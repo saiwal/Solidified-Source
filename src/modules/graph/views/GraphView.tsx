@@ -139,7 +139,10 @@ export default function GraphView() {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const css = getComputedStyle(document.documentElement);
-      const rim = css.getPropertyValue("--color-rim-strong").trim() || "#999";
+      // Edges use the muted *text* tone: every preset contrast-checks it
+      // against the surface, unlike rim-strong (a border tone that faded
+      // to near-invisible once alpha'd on light and low-contrast themes).
+      const edge = css.getPropertyValue("--color-muted").trim() || "#777";
       const txt = css.getPropertyValue("--color-txt").trim() || "#222";
       const accent = css.getPropertyValue("--color-accent").trim() || "#36f";
       const q = query().trim().toLowerCase();
@@ -159,10 +162,10 @@ export default function GraphView() {
       for (const l of links) {
         const s = l.source as SimNode, d = l.target as SimNode;
         const on = center && (s === center || d === center);
-        ctx.strokeStyle = on ? accent : rim;
+        ctx.strokeStyle = on ? accent : edge;
         // Shared-term edges are dashed and fainter: a link is a claim the
         // author made, a shared tag only a hint.
-        ctx.globalAlpha = on ? 0.9 : focus || q ? 0.15 : l.kind ? 0.3 : 0.5;
+        ctx.globalAlpha = on ? 0.9 : focus || q ? 0.2 : l.kind ? 0.45 : 0.7;
         ctx.setLineDash(l.kind ? [4 / view.k, 3 / view.k] : []);
         ctx.beginPath();
         ctx.moveTo(s.x!, s.y!);
