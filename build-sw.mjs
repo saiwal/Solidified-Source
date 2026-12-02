@@ -332,13 +332,19 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
+  // Absolute: payload urls are often relative, client.url never is.
+  var url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil(
     clients.matchAll({ type: 'window' }).then(function (clientList) {
       for (var i = 0; i < clientList.length; i++) {
         if (clientList[i].url === url && 'focus' in clientList[i]) {
           return clientList[i].focus();
         }
+      }
+      // Reuse the open app window rather than stacking a new one per click.
+      var win = clientList[0];
+      if (win && 'navigate' in win) {
+        return win.focus().then(function (c) { return (c || win).navigate(url); });
       }
       if (clients.openWindow) return clients.openWindow(url);
     })

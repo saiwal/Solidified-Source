@@ -241,6 +241,9 @@ export type RawDictionary = {
     error_desc:              string;
     try_again:               string;
     pwa_update:              string;
+    outbox_queued:           string;
+    outbox_sent:             string;
+    outbox_failed:           string;
     dismiss_notification:    string;
     notifications:           string;
     remote_visitor:          string;

@@ -3,7 +3,7 @@ import assert from "node:assert";
 
 (globalThis as any).location = { href: "https://example.org/network" };
 
-const { isCacheableGet, isSpaUrl } = await import("./offline-fallback.ts");
+const { isCacheableGet, isSpaUrl, oldestBeyondCap } = await import("./offline-fallback.ts");
 
 assert(isCacheableGet("GET", "/spa/network?star=1"));
 assert(isCacheableGet("get", "https://example.org/spa/hq-messages?offset=0"));
@@ -21,5 +21,9 @@ assert(!isCacheableGet("GET", "/photo/abc"));
 assert(isSpaUrl("/spa/item"));
 assert(isSpaUrl("/spa/network?dbegin=x"));
 assert(!isSpaUrl("/api/z/1.0/channel/stream"));
+
+// the cap drops the oldest writes; a missing stamp counts as oldest
+assert.deepEqual(oldestBeyondCap(["a", "b", "c", "d"], [30, 10, undefined, 20], 2), ["c", "b"]);
+assert.deepEqual(oldestBeyondCap(["a"], [1], 2), []);
 
 console.log("offline-fallback: ok");

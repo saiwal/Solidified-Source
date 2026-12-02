@@ -338,12 +338,14 @@ const PostComposer: Component<ComposerProps> = (props) => {
       }
       const json = (await res.json().catch(() => ({}))) as {
         data?: { post?: { iid?: number } };
+        queued?: boolean;
       };
       if (!json.data?.post) {
         throw new Error("Server reported failure. Check Hubzilla logs.");
       }
 
-      toast.success(publishAt() ? t("editor.post_scheduled") : t("editor.post_published"));
+      // Queued offline (lib/outbox.ts) — the outbox says so itself.
+      if (!json.queued) toast.success(publishAt() ? t("editor.post_scheduled") : t("editor.post_published"));
       props.onPosted?.(json.data.post.iid ?? 0);
       attach.clear();
       props.onClose();

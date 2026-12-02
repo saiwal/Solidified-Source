@@ -1,4 +1,5 @@
 import { getCsrfToken, resetCsrfToken } from './csrf';
+import { isQueueable, enqueue } from './outbox';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -9,7 +10,8 @@ function isCsrfError(body: unknown): boolean {
   return code === 'csrf_invalid' || msg === 'Invalid CSRF token';
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+/** `queueOffline: false` is for the outbox's own replay, which must not re-queue. */
+export async function apiFetch(path: string, init: RequestInit = {}, queueOffline = true): Promise<Response> {
   const method = (init.method ?? 'GET').toUpperCase();
   const isMutating = MUTATING.has(method);
 
@@ -19,11 +21,22 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     ...(isMutating ? { 'X-CSRF-Token': await getCsrfToken() } : {}),
   });
 
-  const res = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: await buildHeaders(),
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      credentials: 'include',
+      headers: await buildHeaders(),
+    });
+  } catch (err) {
+    // No network at all (the CSRF fetch or the POST threw): a new post or
+    // comment goes to the outbox instead of failing — see outbox.ts.
+    if (queueOffline && (err as Error)?.name !== 'AbortError'
+      && typeof init.body === 'string' && isQueueable(method, path)) {
+      return enqueue(path, init.body);
+    }
+    throw err;
+  }
 
   if (isMutating && res.status === 403) {
     const body = await res.clone().json().catch(() => null);
