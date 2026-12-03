@@ -643,11 +643,17 @@ type BgKind = "pattern" | "background";
 const _BASE = import.meta.env.BASE_URL;
 const PATTERN_FOLDER = `${_BASE}patterns/`;
 const BG_FOLDER = `${_BASE}bg/`;
+// Presets are stored with the theme's asset path baked in; one picked under
+// another Utsukta theme points at that theme's folder. Map it onto ours, or
+// it lands in the type="url" custom field, which refuses a relative path.
+const rebasePreset = (url: string) =>
+  url.replace(/^\/view\/theme\/[^/]+\/assets\/(patterns|bg)\//, `${_BASE}$1/`);
 
 
 function BackgroundPicker() {
   const { t } = useI18n();
-  const bgUrl = useBgUrl();
+  const rawBgUrl = useBgUrl();
+  const bgUrl = () => rebasePreset(rawBgUrl());
   const bgFit = useBgFit();
 
   // Seeds; the effect below follows later changes.
