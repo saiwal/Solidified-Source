@@ -12,7 +12,7 @@ import { UnseenBadge } from "../components/UnseenBadge";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
 import { handleNsfwToggleClick } from "@utsukta/spa-core/lib/nsfw";
-import { markItemSeen } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import CommentComposer from "@/shared/editor/composers/CommentComposer";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
@@ -220,7 +220,7 @@ function ListRow(props: {
       (entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          markItemSeen(p.uuid);
+          markItemSeen(p.uuid, badgeOwner(p));
         }
       },
       { threshold: 0.5 },
@@ -585,7 +585,7 @@ function InboxRow(props: {
       (entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          markItemSeen(p.uuid);
+          markItemSeen(p.uuid, badgeOwner(p));
         }
       },
       { threshold: 0.5 },

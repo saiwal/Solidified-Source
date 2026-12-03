@@ -8,7 +8,7 @@
 // or masonry's column reshuffle on prepend all remount cards, and none of
 // those should replay the entrance. Also tracks which uuids are on screen
 // (`visibleUuids`) so the stream's live-count poll asks only about those.
-import { onCleanup, createSignal } from "solid-js";
+import { onCleanup, createSignal, flush } from "solid-js";
 
 // ponytail: grows by one short string per post seen, never trimmed — a few
 // KB over a long session; cap it if sessions ever run to tens of thousands.
@@ -122,23 +122,24 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 // away, the insert happens off-screen and we scroll up to the first new card
 // — the "↑ N new posts" pill promises that — which reveals as it arrives.
 export function prependWithMotion(update: () => void, oldTop: string | undefined, newTop: string) {
-  if (oldTop && !visibleUuids.has(oldTop)) {
+  // Solid 2 batches writes: flush so the new cards (and their `els` entries)
+  // exist before we scroll to them — without it the lookup misses and the
+  // pill loads posts without moving to the top.
+  const apply = (behavior: ScrollBehavior) => {
     update();
-    els.get(newTop)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
-    return;
-  }
-  if (!("startViewTransition" in document) || reducedMotion() || transitionNames.size) return update();
+    flush();
+    els.get(newTop)?.scrollIntoView({ behavior, block: "start" });
+  };
+  if (oldTop && !visibleUuids.has(oldTop)) return apply(reducedMotion() ? "auto" : "smooth");
+  if (!("startViewTransition" in document) || reducedMotion() || transitionNames.size) return apply("auto");
   // Only on-screen cards get names: every named element is snapshotted, and
   // a long scrolled stream would mean hundreds of them.
   [...visibleUuids].forEach((u, i) => transitionNames.set(u, `hz-card-${i}`));
   transitionNames.forEach((name, u) => { const el = els.get(u); if (el) nameCard(el, name); });
-  document.startViewTransition(() => {
-    update();
-    // Scroll anchoring would otherwise hold the old top card still and park
-    // the new posts just above the viewport when the page is scrolled a bit.
-    // Done inside the update, so it's part of the animated-to state.
-    els.get(newTop)?.scrollIntoView({ block: "nearest" });
-  }).finished.finally(() => {
+  // Scroll anchoring would otherwise hold the old top card still and park
+  // the new posts above the viewport. Done inside the update, so it's part
+  // of the animated-to state.
+  document.startViewTransition(() => apply("auto")).finished.finally(() => {
     transitionNames.forEach((_, u) => {
       els.get(u)?.style.removeProperty("view-transition-name");
       els.get(u)?.style.removeProperty("view-transition-class");

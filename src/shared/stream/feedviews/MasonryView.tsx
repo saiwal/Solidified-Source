@@ -12,7 +12,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
 import EventCard from "@/shared/stream/components/EventCard";
 import { parseEventData } from "@utsukta/spa-core/lib/activity.mapper";
-import { markItemSeen } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import { MdFillPush_pin, MdOutlineCheck, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineFavorite_border, MdOutlineRefresh, MdOutlineReply, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
@@ -76,7 +76,7 @@ function MasonryCard(props: {
         (entries) => {
           if (entries[0].isIntersecting) {
             observer.disconnect();
-            markItemSeen(p.uuid);
+            markItemSeen(p.uuid, badgeOwner(p));
           }
         },
         { threshold: 0.5 },
