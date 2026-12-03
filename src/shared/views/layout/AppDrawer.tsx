@@ -39,7 +39,9 @@ function hrefOf(item: NavItemDef): string {
 // screen than a list and every target is thumb-sized. Shared with the
 // favorites quick menu and quick compose so all three look alike.
 export const tileClass =
-  "group flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 " +
+  // hz-tile / hz-tile-icon / hz-tile-label, hz-drawer-group(-head),
+  // hz-drawer-heading: hook classes for the overlay themes.
+  "hz-tile group flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 " +
   "text-txt hover:bg-elevated active:bg-elevated transition-colors";
 
 export function TileFace(props: { icon: JSX.Element; label: string }) {
@@ -47,14 +49,14 @@ export function TileFace(props: { icon: JSX.Element; label: string }) {
     <>
       <span
         aria-hidden="true"
-        class="w-12 h-12 rounded-2xl bg-elevated border border-rim shrink-0
+        class="hz-tile-icon w-12 h-12 rounded-2xl bg-elevated border border-rim shrink-0
                flex items-center justify-center text-muted
                group-data-[active]:bg-accent-muted group-data-[active]:border-accent
                group-data-[active]:text-accent-txt"
       >
         {props.icon}
       </span>
-      <span class="w-full text-center text-[0.6875rem] leading-tight line-clamp-2 break-words">
+      <span class="hz-tile-label w-full text-center text-[0.6875rem] leading-tight line-clamp-2 break-words">
         {props.label}
       </span>
     </>
@@ -116,7 +118,7 @@ function AppGrid(props: {
 
 function GroupHeading(props: { label: string }) {
   return (
-    <p class="px-1 pb-2 text-[0.625rem] font-semibold uppercase tracking-widest text-muted">
+    <p class="hz-drawer-heading px-1 pb-2 text-[0.625rem] font-semibold uppercase tracking-widest text-muted">
       {props.label}
     </p>
   );
@@ -218,7 +220,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
         ${moreOpen() ? "translate-y-0 bottom-16" : "translate-y-full bottom-16"}
       `}
     >
-      <div class="mx-auto mt-3 mb-3 w-9 h-1 rounded-full bg-rim shrink-0" />
+      <div class="hz-sheet-handle mx-auto mt-3 mb-3 w-9 h-1 rounded-full bg-rim shrink-0" />
 
       <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-4">
         {/* Brand */}
@@ -280,13 +282,13 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                 <Collapsible
                   open={openGroup() === group.id}
                   onOpenChange={() => toggleGroup(group.id)}
-                  class="rounded-2xl border border-rim bg-elevated/40 overflow-hidden"
+                  class="hz-drawer-group rounded-2xl border border-rim bg-elevated/40 overflow-hidden"
                   panelClass="px-2 pb-2"
                   header={(trigger) => (
                     <button
                       type="button"
                       {...trigger}
-                      class="w-full min-h-12 flex items-center gap-2 px-4 text-left text-sm font-semibold text-txt hover:bg-elevated transition-colors"
+                      class="hz-drawer-group-head w-full min-h-12 flex items-center gap-2 px-4 text-left text-sm font-semibold text-txt hover:bg-elevated transition-colors"
                     >
                       <span class="flex-1 min-w-0 truncate">
                         {t(group.labelKey)}

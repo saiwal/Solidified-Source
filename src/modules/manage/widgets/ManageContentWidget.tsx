@@ -29,7 +29,7 @@ const ChannelCard: Component<{
 
   return (
     <div
-      class={`hz-card flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
+      class={`hz-item hz-card flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
     >
       {/* Avatar */}
       <div class="relative shrink-0">
@@ -81,6 +81,7 @@ const ChannelCard: Component<{
         <Show when={!props.channel.is_current}>
           <Button
             size="sm"
+            data-open
             onClick={() => props.onSwitch(props.channel.channel_id)}
             disabled={props.disabled}
           >

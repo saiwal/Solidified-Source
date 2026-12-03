@@ -264,3 +264,38 @@ body::after {
     .hz-setting-widget-shell, .hz-setting-corner-radius) {
   display: none;
 }
+
+/* ── Mobile nav (MobileMenu / AppDrawer / FloatingActions, below lg) ──
+   A status bar: one phosphor rule on top, lowercase labels, the open cell
+   inverted like a selected line. The sheets are panes (a rule on top, no
+   glow-blurred shadow, a dashed handle); groups, tiles and the floating
+   buttons are 1px frames with no shadow, and the current app inverts.
+   Hooks: hz-mobilebar*, hz-sheet-*, hz-drawer-*, hz-tile*, hz-fab*. */
+.hz-mobilebar {
+  border-top: 1px solid var(--color-txt);
+  padding: 0;
+  gap: 0;
+}
+.hz-mobilebar-btn { height: 100%; color: var(--color-muted); text-transform: lowercase; }
+.hz-mobilebar-btn[aria-expanded="true"] { background: var(--color-txt); color: var(--color-base); text-shadow: none; }
+.hz-mobilebar-btn:not([aria-expanded="true"]):hover { background: transparent; color: var(--color-txt); }
+:is(#app-drawer, #favorites-sheet) {
+  border-top: 1px solid var(--color-txt);
+  box-shadow: none;
+}
+.hz-sheet-handle { width: 3rem; height: 0; border-radius: 0; background: transparent; border-top: 2px dashed var(--color-muted); }
+:is(.hz-sheet-title, .hz-drawer-group-head, .hz-drawer-heading) { text-transform: lowercase; }
+.hz-sheet-title::before, .hz-drawer-group-head > span:first-child::before { content: "> "; color: var(--color-muted); }
+.hz-drawer-group { background: transparent; border-color: var(--color-muted); }
+.hz-drawer-group-head[aria-expanded="true"] { border-bottom: 1px dashed var(--color-muted); }
+.hz-tile-icon { background: transparent; border-color: var(--color-muted); color: var(--color-txt); }
+.hz-tile[data-active] .hz-tile-icon { background: var(--color-txt); color: var(--color-base); border-color: var(--color-txt); }
+.hz-tile[data-active] { color: var(--color-txt); }
+:is(.hz-fab, .hz-fab-label) {
+  border-radius: 0;
+  border-color: var(--color-muted);
+  box-shadow: none;
+  background: var(--color-base);
+}
+.hz-fab:hover { border-color: var(--color-txt); box-shadow: none; }
+:is(.hz-fab-label, .hz-tile-label) { text-transform: lowercase; }

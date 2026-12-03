@@ -135,7 +135,7 @@ function CardRow(props: { card: Card; onEdit: () => void; onDelete: () => void }
   const primary = () => c().emails[0]?.value ?? c().tels[0]?.value ?? "";
 
   return (
-    <li class={`${cardClass()} flex items-center gap-3 p-3`}>
+    <li class={`hz-item ${cardClass()} flex items-center gap-3 p-3`}>
       <Show
         when={c().photo}
         fallback={

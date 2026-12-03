@@ -228,6 +228,17 @@ export type RawDictionary = {
     keys_search:        string;
     keys_help:          string;
     keys_tabs:          string;
+    keys_play_pause:    string;
+    keys_seek:          string;
+    keys_skip:          string;
+    keys_mute:          string;
+    keys_period:        string;
+    keys_today:         string;
+    keys_reply:         string;
+    keys_close:         string;
+    keys_primary:       string;
+    keys_page_search:   string;
+    keys_page_tabs:     string;
   };
   ui: {
     load_failed:             string;

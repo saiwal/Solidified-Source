@@ -250,7 +250,7 @@ export default function WebpageComposer(props: Props) {
         <>
           {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("webpages.title_placeholder")}
             value={store.title()}

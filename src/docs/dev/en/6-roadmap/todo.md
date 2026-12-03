@@ -891,10 +891,24 @@ Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
   webpages, bookmarks, chat, tools, photos, settings, manage, notifications): the notifications
   widget got `hz-notify-*` hooks and a ruled/inverting look. Left on purpose: the editor's
   round dictation wrapper. Not checked: inbox/graph/pubstream (not installed for any demo
-  channel on ddev).
-- **Broadsheet** (newspaper): serif display, masthead with date/edition replacing the top nav,
-  section nav row, lead story in CSS `columns` with a drop cap, right sidebar as an "In brief"
-  column. WidgetShell = ruled box, small-caps title (start from `legend`).
+  channel on ddev). Mobile nav (bottom bar, sheets, drawer, tiles, floating buttons) done
+  2026-12-04: ink-ruled cells, inverting when open.
+- **Broadsheet** — *built 2026-12-04 as `gazette`* (`themes/gazette`, `npm run build:gazette`).
+  Keeps colour schemes; Playfair Display + Source Serif 4 + Libre Franklin bundled; square
+  corners. `Masthead.tsx` (dateline + site name, compacts on scroll) over the shared `TopBar`
+  restyled as a centred text section nav; WidgetShell = open column item, kicker over an ink
+  rule; lead story (first FeedView post: drop cap, headline + 2 columns when titled and
+  expanded) via new `hz-feed`/`hz-post-title`/`hz-post-body` hooks. Module pass done 2026-12-04
+  (network, channel, profile, hq, articles + article view, cards, wiki + page, webpages,
+  bookmarks, notepad, chat, messenger, tools, cloud, photos, calendar, directory, settings,
+  manage, cart, siteinfo; apps/account menus, palette, inline composer, comments; mobile
+  hq/calendar/articles/drawer; dark/gruvbox-dark/nord): selected segments (Tabs, sort, view
+  switcher) are accent text over an underline instead of a filled pill; the drop cap needs a
+  titled lead too. Composer themed 2026-12-04 ("copy desk": ink frame, kicker over a double rule,
+  title as a Playfair headline via new `hz-composer-title`, summary as an italic standfirst via
+  `hz-composer-summary`, editor surface unfilled with an accent-on-focus underline). Not checked:
+  admin, inbox, graph, games, pubstream, visitor pages. Mobile masthead + mobile nav done
+  2026-12-04.
 - **Desktop OS** (retro windowed, invented look — don't copy a real OS): widgets/pages as bevelled
   windows with title bars, desktop icons or start menu as nav, taskbar at the bottom. Shadow
   `WidgetShell`, `Button`, `Modal`, `Menu` in `src/ui/`.
@@ -904,7 +918,8 @@ Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
   `matrix` + new shared presets `phosphor-amber`/`phosphor-white` (in `theme.css`, THEMES,
   `ColorSchemes.php`; TUI regenerated). Widgets = `legend` look, squared. Prompt-line nav = the
   shared `TopBar.tsx` (moved out of brutalist) with `[n]` tab numbers; `KeyHints.tsx` status line
-  with working keys (j/k, enter, n, /, ?, 1–9). Module pass done 2026-12-04 (network,
+  listing the live keys of the shared keymap (`keymap.json`, bound app-wide in every theme since
+  2026-12-04; the hint line is module-aware). Module pass done 2026-12-04 (network,
   channel, profile, hq, articles, cards, wiki, webpages, bookmarks, notepad, chat, messenger,
   tools, cloud, photos, calendar, directory, settings, manage, cart, siteinfo, notifications;
   menus, palette, post modal, composer; mobile hq/drawer/calendar): primary/danger buttons
@@ -912,7 +927,8 @@ Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
   Settings hides scheme + corner radius (new `hz-setting-corner-radius` hook). Fixed in both
   overlays: the corner-roundness setting's inline `--radius-*` beat the theme's zeroed tokens
   (now `!important`). Not checked: admin, inbox, graph, games, pubstream (no demo channel with
-  them / no admin login). Not done: box-drawing characters for posts (frames are CSS borders).
+  them / no admin login). Mobile nav done 2026-12-04 (status-bar cells inverting when open, dashed sheet
+  handle, `> ` prompts on sheet/group titles). Not done: box-drawing characters for posts (frames are CSS borders).
 - **Field notebook**: ruled paper, posts as taped-in cards, handwriting fonts, sticky-note
   widgets, binder-margin left nav. Builds on the `sketchy` presets; mostly CSS + WidgetShell.
 - **Instrument panel**: dark panels, indicator-light nav, LCD counters (shadow `CountBadge`,

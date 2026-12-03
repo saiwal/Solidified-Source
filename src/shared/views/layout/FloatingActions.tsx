@@ -7,7 +7,8 @@ import type { ViewerRole } from "@utsukta/spa-core/store/site-config";
 import { IconButton } from "@ui/Button";
 import { moduleCategory } from "./app-categories";
 import {
-  floatingAction, mobilePrimary, pageMenuGroups, pageSearch,
+  floatingAction, mobilePrimary, pageMenuGroups, pageSearch, pageSearchOpen as searchOpen,
+  setPageSearchOpen as setSearchOpen,
   useMobileActions, type PageAction, type PageSearch,
 } from "./PageActions";
 import { hasMinimized } from "@/shared/views/modal-host";
@@ -16,13 +17,19 @@ import { hasMinimized } from "@/shared/views/modal-host";
 // import) stay out of the shell bundle.
 const ComposeDialItems = lazy(() => import("./ComposeDialItems"));
 
+// hz-fab / hz-fab-label: hook classes for the overlay themes.
 const ROUND =
-  "w-10 h-10 rounded-full flex items-center justify-center bg-elevated border border-rim " +
+  "hz-fab w-10 h-10 rounded-full flex items-center justify-center bg-elevated border border-rim " +
   "shadow hover:shadow-md transition-all disabled:opacity-60";
 
+// Only controls that bring up the on-screen keyboard. A <select>, a range or
+// a colour input keeps focus after you pick a value, and counting it as
+// typing hid the column — a settings form's Save included, which appears on
+// exactly that change — until the next tap elsewhere.
+const TEXT_INPUT =
+  "input:is(:not([type]), [type=text], [type=search], [type=email], [type=url], [type=tel], [type=password], [type=number])";
 const isEditable = (el: EventTarget | null) =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable || el.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select"));
+  el instanceof HTMLElement && (el.isContentEditable || el.matches(`${TEXT_INPUT}, textarea`));
 
 /**
  * The floating column bottom-right. One flex column, so the buttons stack
@@ -51,7 +58,6 @@ export default function FloatingActions(props: {
   const location = useLocation();
 
   const [composing, setComposing] = createSignal(false);
-  const [searchOpen, setSearchOpen] = createSignal(false);
   const [dialOpen, setDialOpen] = createSignal(false);
   const [typing, setTyping] = createSignal(false);
   const close = () => { setDialOpen(false); setComposing(false); };
@@ -179,7 +185,7 @@ export function DialItem(props: { action: PageAction; onPick: () => void }) {
   const cls = "flex items-center gap-2 disabled:opacity-60";
   const body = () => (
     <>
-      <span class="max-w-[60vw] truncate px-2.5 py-1 rounded-md bg-elevated border border-rim shadow text-sm text-txt">
+      <span class="hz-fab-label max-w-[60vw] truncate px-2.5 py-1 rounded-md bg-elevated border border-rim shadow text-sm text-txt">
         {a().label}
       </span>
       <span class={`${ROUND} ${a().primary ? "text-accent-txt" : ""}`}>{actionIcon(a())}</span>

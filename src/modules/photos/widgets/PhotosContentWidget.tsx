@@ -435,6 +435,7 @@ function SquarePhotoTile(props: { photo: Photo; sel: PhotoSelection }) {
   return (
     <div class="group relative aspect-square overflow-hidden bg-surface">
       <button
+        data-open
         onClick={() => sel.selectMode() ? sel.toggleOne(p().resource_id) : open()}
         class="block w-full h-full cursor-pointer"
       >

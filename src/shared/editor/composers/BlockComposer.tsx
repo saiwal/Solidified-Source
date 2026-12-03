@@ -201,7 +201,7 @@ export default function BlockComposer(props: Props) {
         <>
           {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("webpages.block_title_placeholder")}
             value={store.title()}

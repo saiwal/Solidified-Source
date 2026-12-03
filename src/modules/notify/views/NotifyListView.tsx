@@ -114,7 +114,7 @@ export default function NotifyListView() {
               <button
                 type="button"
                 onClick={() => open(entry)}
-                class="w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors"
+                class="hz-item w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors"
               >
                 <Show when={entry.photo}>
                   <Avatar src={entry.photo} name={entry.name ?? ""} size={8} />

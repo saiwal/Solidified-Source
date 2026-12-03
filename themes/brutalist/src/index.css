@@ -289,3 +289,51 @@ button.rounded-full { border-radius: 0; }
 /* Top bar in edit-layout mode: each draggable tab is boxed by a dashed rule,
    as the rail's favorites are. */
 .hz-topbar .hz-topbar-editing { outline: 2px dashed var(--color-accent); outline-offset: -4px; }
+
+/* ── Mobile nav (MobileMenu / AppDrawer / FloatingActions, below lg) ──
+   The bottom bar is the top bar's slab turned over: an ink rule on top,
+   every cell divided by a rule, caps labels, and the open cell inverts.
+   The two sheets are slabs too (ink top edge, a thick ink handle, no soft
+   shadow); drawer groups, launcher tiles and the floating buttons are
+   framed and square. Hooks: hz-mobilebar*, hz-sheet-*, hz-drawer-*,
+   hz-tile*, hz-fab*. */
+.hz-mobilebar {
+  border-top: var(--brut-border) solid var(--color-txt);
+  padding: 0;
+  gap: 0;
+}
+.hz-mobilebar-btn {
+  height: 100%;
+  color: var(--color-txt);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hz-mobilebar-btn + .hz-mobilebar-btn { border-left: 2px solid var(--color-txt); }
+.hz-mobilebar-btn[aria-expanded="true"] { background: var(--color-txt); color: var(--color-surface); }
+.hz-mobilebar-btn:not([aria-expanded="true"]):hover { background: var(--color-elevated); }
+:is(#app-drawer, #favorites-sheet) {
+  border-top: var(--brut-border) solid var(--color-txt);
+  box-shadow: none;
+}
+.hz-sheet-handle { width: 3rem; height: 0.375rem; border-radius: 0; background: var(--color-txt); }
+.hz-sheet-title { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+.hz-drawer-group {
+  border: 2px solid var(--color-txt);
+  background: var(--color-surface);
+  box-shadow: var(--brut-shadow-sm);
+}
+.hz-drawer-group-head { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+.hz-drawer-group-head[aria-expanded="true"] { background: var(--color-txt); color: var(--color-surface); }
+.hz-drawer-group-head[aria-expanded="true"] span { color: var(--color-surface); }
+.hz-drawer-heading { color: var(--color-txt); font-weight: 700; }
+.hz-tile-icon { border: 2px solid var(--color-txt); color: var(--color-txt); }
+.hz-tile[data-active] .hz-tile-icon { background: var(--color-txt); color: var(--color-surface); border-color: var(--color-txt); }
+.hz-tile-label { font-weight: 700; }
+:is(.hz-fab, .hz-fab-label) {
+  border-radius: 0;
+  border: 2px solid var(--color-txt);
+  box-shadow: var(--brut-shadow-sm);
+  background: var(--color-surface);
+}
+.hz-fab-label { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; }

@@ -228,11 +228,35 @@ falls back to the site theme.
 get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
 cycles the three and saves the pick, so Settings hides its scheme field.
 `ui/WidgetShell.tsx` is the default `legend` look with square corners.
-`KeyHints.tsx` is the lg+ status line and its keys — j/k step through
-`.hz-post` cards, enter opens the focused one (`data-uuid` on PostCard), n new
-post, / palette, ? help, 1–9 the top bar's tabs, numbered by a CSS counter.
-They stand down in text fields and under a `dialog:modal` (not any
-`role="dialog"`: MobileMenu's favorites sheet is always mounted).
+`KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
+app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
+`shared/views/layout/KeyShortcuts.tsx` and each view's `useShortcuts`), and
+the line renders `activeHints()` — the global keys plus the scopes on screen,
+so the player keys only while Jellyfin plays and the calendar and messenger
+keys only on those pages. j/k/enter, c (the page's main action), s (find on
+page) and [ ] (page tabs) work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
+top bar's tabs here, the rail's links in solidified).
+
+`gazette` (`npm run build:gazette`) is brutalist's recipe in newsprint: it keeps
+the user's colour scheme, bundles Playfair Display, Source Serif 4 and Libre
+Franklin, and its `Layout.tsx` adds `Masthead.tsx` (a dateline and the site
+name as the paper's title, shrinking to one line once you scroll; smaller and
+alone below `lg`) above the shared `TopBar`, which its CSS turns into a
+centred, text-only section nav.
+`ui/WidgetShell.tsx` is an open column item: a small-caps kicker over a heavy
+ink rule. The first post of a card stream is the lead story, done entirely in
+CSS on the `hz-feed` (FeedView), `hz-post-title` and `hz-post-body` (PostCard)
+hooks: a big headline and, when it has a title, a drop cap and (body shown in
+full) two columns. Selected segmented tabs are underlined, not filled.
+The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
+composer's title input) and `hz-composer-summary` (`SummaryField`).
+
+The mobile nav (below `lg`) has hooks too, and all three overlays restyle it:
+`hz-mobilebar` / `hz-mobilebar-btn` (the bottom bar; open = `aria-expanded`),
+`#favorites-sheet` and `#app-drawer` with `hz-sheet-handle` / `hz-sheet-title`,
+`hz-drawer-group` / `hz-drawer-group-head` / `hz-drawer-heading`, the launcher
+tiles' `hz-tile` / `hz-tile-icon` / `hz-tile-label` (current app =
+`[data-active]`), and the floating buttons' `hz-fab` / `hz-fab-label`.
 
 ## Same CSS framework, different Solid.js code — not needed
 

@@ -19,6 +19,7 @@ import { Motion, fade } from "@/shared/views/anim";
 import { Button, IconButton } from "@ui/Button";
 
 import { cardClass } from "@ui/Card";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 function rangeForView(view: ViewType, anchor: Date): CalRange {
   if (view === "list") {
     const now = new Date();
@@ -57,6 +58,14 @@ export default function CalendarContentWidget() {
     if (!n) return;
     loadCalendar(n, r, version > 0);
   });
+
+  // The "calendar" keys (keymap.json). New event (c) and the view tabs ([ ])
+  // are the universal page keys.
+  useShortcuts("calendar", () => (viewType() !== "list" ? {
+    "calendar.previous": () => { navigate(-1); },
+    "calendar.next": () => { navigate(1); },
+    "calendar.today": () => { setAnchor(new Date()); },
+  } : {}));
 
   function navigate(dir: -1 | 1) {
     setAnchor(d => {

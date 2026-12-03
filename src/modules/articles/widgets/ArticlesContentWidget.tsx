@@ -55,7 +55,7 @@ function ArticleEntry(props: { post: Post; nick: string; onOpen: () => void }) {
   return (
     <article
       onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) props.onOpen(); }}
-      class={"group cursor-pointer p-6 " + cardClass()}
+      class={"hz-item group cursor-pointer p-6 " + cardClass()}
     >
       <h2 class="text-lg font-semibold leading-snug">
         <a

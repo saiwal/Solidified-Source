@@ -17,7 +17,8 @@ export default function CardShell(props: { uuid: string; class?: string; waitFor
     <Presence initial={false}>
       <Show when={!isExiting(props.uuid)}>
         <Motion.div
-          class={props.class}
+          // hz-item: a list item the j/k keys walk (shared/views/layout/KeyShortcuts.tsx).
+          class={`hz-item ${props.class ?? ""}`}
           data-reveal-wait={props.waitForImage ? "" : undefined}
           ref={reveal(() => props.uuid)}
           exit={{ opacity: 0, height: 0, transition: { duration: EXIT_MS / 1000, easing: [0.4, 0, 0.2, 1] } }}

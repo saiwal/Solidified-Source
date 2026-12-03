@@ -5,6 +5,7 @@ import Layout from "./Layout";
 import { getRoutes } from "./router";
 import { I18nProvider, useI18n, hasStoredLocalePreference, resolveSupportedLocale } from "@utsukta/spa-core/i18n";
 import NotFound from "@/shared/views/NotFound";
+import KeyShortcuts from "@/shared/views/layout/KeyShortcuts";
 import { getModule, isModuleActive } from "@utsukta/spa-core/module-registry";
 import { useInstalledApps, useNavData } from "@utsukta/spa-core/store/nav-store";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
@@ -148,6 +149,7 @@ export default function App() {
   <QueryClientProvider client={queryClient}>
   <I18nProvider>
     <LocaleSync />
+    <KeyShortcuts />
     <Router>{(props) => <Layout>{props.children}</Layout>}</Router>
     <QueryDevtools />
   </I18nProvider>

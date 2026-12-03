@@ -38,6 +38,8 @@ export interface PageAction {
 interface Source {
   label?: () => string | undefined;
   actions: () => PageAction[];
+  /** Every action, at any width — the keyboard's "c" (pagePrimary). */
+  all: () => PageAction[];
 }
 
 // Registered in onMount, not during render: the router renders the next page
@@ -128,6 +130,17 @@ export function useFloatingAction(action: () => PageAction | undefined) {
   onCleanup(() => setFloatingAction(undefined));
 }
 
+/** The innermost visible, enabled primary action at any width: what the
+ * "page.primary" key (c) runs. */
+export function pagePrimary(): PageAction | undefined {
+  const all = sources();
+  for (let i = all.length - 1; i >= 0; i--) {
+    const a = all[i].all().find((x) => x.primary && x.show !== false && !x.disabled);
+    if (a) return a;
+  }
+  return undefined;
+}
+
 // ── Search ──────────────────────────────────────────────────────────────────
 
 /** A page's search, offered in the floating "more" column on mobile. */
@@ -152,12 +165,15 @@ export function pageSearch(): PageSearch | undefined {
   return undefined;
 }
 
-/** Offers this view's search in the floating "more" column while mounted, on
- * mobile only — hide the inline search toggle while `useMobileActions()`. */
+/** Offers this view's search while mounted: in the floating "more" column on
+ * mobile (hide the inline search toggle while `useMobileActions()`), and at
+ * any width as the docked search bar the "page.search" key (s) opens. */
 export function usePageSearch(search: () => PageSearch | undefined) {
-  const mobile = useMobileActions();
-  useRegistration(setSearches, () => (mobile() ? search() : undefined));
+  useRegistration(setSearches, search);
 }
+
+/** Whether the docked page-search bar (FloatingActions) is open. */
+export const [pageSearchOpen, setPageSearchOpen] = createSignal(false);
 
 // ── PageActions ─────────────────────────────────────────────────────────────
 
@@ -180,6 +196,7 @@ export default function PageActions(props: {
   useRegistration(setSources, {
     label: () => props.label ?? contextLabel?.(),
     actions: () => (mobile() ? props.actions : []),
+    all: () => props.actions,
   });
 
   const visible = () => props.actions.filter((a) => a.show !== false);

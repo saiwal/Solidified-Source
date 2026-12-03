@@ -59,7 +59,7 @@ function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => voi
   const snippetLink = () => props.item.target?.permalink;
 
   return (
-    <div class="flex items-start gap-3 px-4 py-3">
+    <div class="hz-item flex items-start gap-3 px-4 py-3">
       <Show when={props.item.author.photo?.src}>
         <Avatar src={props.item.author.photo?.src} name={props.item.author.name ?? ""} size={8} />
       </Show>

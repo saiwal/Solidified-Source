@@ -517,7 +517,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
             <>
               <Show when={caps.title}>
                 <Input
-                  class="w-full font-bold"
+                  class="hz-composer-title w-full font-bold"
                   type="text"
                   placeholder={t("editor.title_placeholder")}
                   value={store.title()}

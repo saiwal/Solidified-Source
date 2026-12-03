@@ -1861,7 +1861,7 @@ export default function PostCard(props: {
         {/* Title */}
         <Show when={props.post.title}>
           <div
-            class="mt-6 prose prose-sm dark:prose-invert max-w-none
+            class="hz-post-title mt-6 prose prose-sm dark:prose-invert max-w-none
                    [&>*]:font-bold [&>*]:tracking-tight [&>*]:text-lg [&>*]:text-txt"
             innerHTML={DOMPurify.sanitize(props.post.title!)}
             onClick={handleBodyClick}
@@ -1888,7 +1888,8 @@ export default function PostCard(props: {
             >
               <div
                 ref={setBodyRef}
-                class={`prose-code:break-all ${POST_PROSE} text-muted`}
+                // hz-post-title / hz-post-body: hooks for overlay themes (gazette's lead story).
+                class={`hz-post-body prose-code:break-all ${POST_PROSE} text-muted`}
                 innerHTML={renderedBody()}
                 onClick={handleBodyClick}
                 onMouseUp={handleBodyMouseUp}

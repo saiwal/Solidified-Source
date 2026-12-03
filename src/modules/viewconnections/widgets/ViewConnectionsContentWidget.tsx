@@ -40,7 +40,7 @@ function ConnectionCard(props: { conn: ChannelConn }) {
     <article
       // Slides up as it scrolls into view, staggered — same entrance as stream cards.
       ref={reveal(() => `conn:${props.conn.url}`)}
-      class={`${cardClass()} group relative flex flex-col items-center text-center min-w-0 px-3 pt-5 pb-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-black/5`}
+      class={`hz-item ${cardClass()} group relative flex flex-col items-center text-center min-w-0 px-3 pt-5 pb-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-black/5`}
     >
       <div class="relative">
         <Avatar src={props.conn.photo} size={18} class="ring-1 ring-rim ring-offset-4 ring-offset-surface transition-all group-hover:ring-accent/60" />

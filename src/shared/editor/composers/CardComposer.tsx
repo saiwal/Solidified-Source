@@ -415,7 +415,7 @@ export default function CardComposer(props: Props) {
         <>
           {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("editor.card_title_placeholder")}
             value={store.title()}

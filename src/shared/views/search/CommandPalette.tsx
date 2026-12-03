@@ -2,7 +2,7 @@
 // files and bookmarks at once — your own, or on another channel's page what
 // you may see of theirs (useSearchScope). Mounted once in Layout. The
 // mobile app drawer reuses the same search pieces in its own sheet.
-import { createMemo, createSignal, onSettled, Show, type Accessor } from "solid-js";
+import { createMemo, createSignal, Show, type Accessor } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
@@ -41,18 +41,8 @@ export function contentEntries(results: FindResult[], groupOf: (r: FindResult) =
 }
 
 export default function CommandPalette(props: { navItems: Accessor<NavItemDef[]> }) {
-  // Global shortcut. Ctrl+K in a browser otherwise focuses the URL bar's search.
-  onSettled(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen(!paletteOpen());
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
-
+  // Opened by Ctrl/⌘+K: the "palette.toggle" binding (keymap.json), bound
+  // in shared/views/layout/KeyShortcuts.tsx.
   return (
     <Show when={paletteOpen()}>
       <Palette navItems={props.navItems} onClose={() => setPaletteOpen(false)} />
