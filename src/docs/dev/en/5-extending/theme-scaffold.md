@@ -206,6 +206,20 @@ theme's whole palette and its font (bundled from `themes/stardate/src/fonts`).
 Nothing about it lives in solidified's `src/`, `public/` or spa-core: keep an
 overlay's look inside its own folder.
 
+`brutalist` is mostly CSS: `index.css` (fonts, zeroed `--radius-*` tokens,
+rules keyed off solidified's `hz-*` hook classes) and `ui/WidgetShell.tsx`,
+plus a `Layout.tsx` copy whose only change is a top bar (`TopBar.tsx`) in place
+of the left rail. A file that exists only in the overlay (like `TopBar.tsx`) is
+imported relatively: srcShadow only swaps files that exist in `src/`, so an
+`@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
+the current page with `aria-current`/`data-active`, so two links to one URL
+both highlight. It keeps the user's colour scheme by drawing every
+border and shadow in `--color-txt`. Two traps it hit: a rule that must beat a
+Tailwind `!` utility has to sit in `@layer utilities` (a layered `!important`
+beats an unlayered one), and a first deploy also needs the slug added to the
+hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
+falls back to the site theme.
+
 ## Same CSS framework, different Solid.js code — not needed
 
 If the new theme is staying on Tailwind and Solid.js, and only the branding

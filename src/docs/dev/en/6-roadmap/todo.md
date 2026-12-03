@@ -878,8 +878,20 @@ https://claude.ai/artifact/PqZySB1o49vYj5AvVa4WZ6
 Suggested order: Brutalist first (mostly CSS, so it tests the pipeline cheaply), then Broadsheet or
 Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
 
-- **Brutalist**: thick black borders, hard offset shadows, all-caps nav bar, one loud accent, no
-  radii. Mostly `index.css` + one WidgetShell look (black title band).
+- **Brutalist** — *started 2026-12-04* (`themes/brutalist`, `npm run build:brutalist`). CSS-only
+  v1: keeps the user's colour schemes (every border/shadow is `--color-txt`), zeroes the
+  `--radius-*` tokens, bundles Archivo Black + Space Grotesk, one WidgetShell look (ink title
+  band); font and widget style are fixed. Top nav done: overlay `Layout.tsx` + `TopBar.tsx`
+  replace the left rail at lg+ (favorites as tabs, the rest in an Apps menu, account menu;
+  leftBottom slot moves to the right sidebar; tabs drag-reorder in edit-layout mode; the channel
+  switcher is flattened into the account menu). Raw-button + composer pass done (segmented
+  controls/chips/pressed buttons invert on ARIA state, `rounded-full` buttons go square, the
+  composer modal gets an ink title band, `hz-submit-*` hooks on the editor's split button).
+  Module pass done 2026-12-04 (admin, wiki, cart, directory, messenger, articles, cards,
+  webpages, bookmarks, chat, tools, photos, settings, manage, notifications): the notifications
+  widget got `hz-notify-*` hooks and a ruled/inverting look. Left on purpose: the editor's
+  round dictation wrapper. Not checked: inbox/graph/pubstream (not installed for any demo
+  channel on ddev).
 - **Broadsheet** (newspaper): serif display, masthead with date/edition replacing the top nav,
   section nav row, lead story in CSS `columns` with a drop cap, right sidebar as an "In brief"
   column. WidgetShell = ruled box, small-caps title (start from `legend`).

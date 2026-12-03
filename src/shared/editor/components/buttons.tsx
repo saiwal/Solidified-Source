@@ -263,12 +263,15 @@ export const SplitSubmitButton: Component<SplitSubmitButtonProps> = (props) => {
   });
 
   return (
-    <span ref={wrapper} class="relative inline-flex items-stretch">
+    // hz-submit-split / hz-submit / hz-submit-menu: hook classes for themes —
+    // this is the one raw (non-@ui) button pair left in the composer.
+    <span ref={wrapper} class="hz-submit-split relative inline-flex items-stretch">
       <button
         type="button"
         disabled={props.disabled}
         onClick={props.onClick}
         class={
+          "hz-submit " +
           (props.icon ? "p-2.5 " : "px-5 py-1.5 text-sm font-semibold ") +
           "bg-accent text-accent-fg hover:opacity-90 " +
           "active:opacity-80 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed " +
@@ -288,6 +291,7 @@ export const SplitSubmitButton: Component<SplitSubmitButtonProps> = (props) => {
           aria-expanded={(open()) ? "true" : "false"}
           onClick={() => setOpen(!open())}
           class={
+            "hz-submit-menu " +
             (props.icon ? "pl-1.5 pr-2 rounded-r-lg" : "px-2 rounded-r-lg") +
             " border-l border-accent-fg/25 bg-accent text-accent-fg hover:opacity-90 active:opacity-80 transition-opacity"
           }

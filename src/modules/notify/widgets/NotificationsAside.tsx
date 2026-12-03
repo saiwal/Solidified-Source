@@ -224,6 +224,7 @@ function decodeHtmlEntities(str: string): string {
 }
 
 // ── Shared group chrome ───────────────────────────────────────────────────────
+// hz-notify-group / -label / -count / -item / -footer: hook classes for themes.
 // One flat header row for every group (buckets and the fixed panels alike), so
 // the panel reads as a single list instead of a stack of bordered cards.
 const GROUP_HEADER =
@@ -255,12 +256,12 @@ function GroupHeader(props: {
   return (
     <button type="button" {...props.trigger} class={GROUP_HEADER}>
       <span class="shrink-0 text-muted" aria-hidden="true">{props.icon}</span>
-      <span class="flex-1 min-w-0 truncate text-xs text-muted">{props.label}</span>
+      <span class="hz-notify-label flex-1 min-w-0 truncate text-xs text-muted">{props.label}</span>
       <Show when={props.dot}>
         <span class="w-1.5 h-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
       </Show>
       <Show when={props.count}>
-        <span class="inline-flex items-center shrink-0 rounded-md px-1.5 py-0.5 text-[0.625rem] font-medium leading-tight tabular-nums bg-accent text-accent-fg">
+        <span class="hz-notify-count inline-flex items-center shrink-0 rounded-md px-1.5 py-0.5 text-[0.625rem] font-medium leading-tight tabular-nums bg-accent text-accent-fg">
           {props.count}
         </span>
       </Show>
@@ -335,7 +336,7 @@ function NotifRow(props: {
       <a
         href={resolveNotifyPath(props.n.notify_link)}
         onClick={handleClick}
-        class="flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
+        class="hz-notify-item flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
                hover:bg-elevated/50 flex-1 min-w-0"
       >
         <Show when={props.n.photo}>
@@ -609,7 +610,7 @@ function StreamGroup(props: {
         </Show>
       </Show>
 
-      <div class="flex items-center gap-2 px-2 pt-1">
+      <div class="hz-notify-footer flex items-center gap-2 px-2 pt-1">
         <Show when={props.href(startersOnly())}>
           {(href) => <a
             href={href()}
@@ -669,7 +670,7 @@ function NoticeRow(props: {
     <a
       href={resolveNotifyPath(props.entry.href)}
       onClick={handleClick}
-      class="flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
+      class="hz-notify-item flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
              hover:bg-elevated/50"
     >
       <Show when={props.entry.author_img}>
@@ -897,7 +898,7 @@ function AnnouncementsGroup(props: {
           <div class="space-y-0.5">
             <For each={props.list}>
               {(a) => (
-                <div class="flex items-start gap-2 px-2 py-2 rounded-lg hover:bg-elevated/50">
+                <div class="hz-notify-item flex items-start gap-2 px-2 py-2 rounded-lg hover:bg-elevated/50">
                   <div class="min-w-0 flex-1">
                     <Show when={a.title}>
                       <p class="text-xs font-semibold text-txt">{a.title}</p>
@@ -1614,7 +1615,7 @@ export default function NotificationsAside() {
             />
           </Show>
 
-          <div class="mt-1 border-t border-rim/60 px-2 pb-0.5 pt-2 flex items-center gap-2">
+          <div class="hz-notify-footer mt-1 border-t border-rim/60 px-2 pb-0.5 pt-2 flex items-center gap-2">
             <a
               href="/notifications"
               onClick={(e) => {

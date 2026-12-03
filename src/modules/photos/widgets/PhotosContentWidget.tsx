@@ -560,18 +560,13 @@ function createPhotoUpload(
 function UploadButton(props: { up: ReturnType<typeof createPhotoUpload> }) {
   const { t } = useI18n();
   return (
-    <button
-      onClick={() => props.up.pick()}
-      disabled={!!props.up.progress()}
-      class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium
-             bg-accent/10 text-accent hover:bg-accent/20 transition-colors
-             disabled:opacity-50 disabled:cursor-not-allowed"
-    >
+    // The page's main action, so a primary button like New Event / New Article.
+    <Button size="sm" onClick={() => props.up.pick()} disabled={!!props.up.progress()}>
       <MdFillCloud_upload size={15} />
       {props.up.progress()
         ? `${props.up.progress()!.done}/${props.up.progress()!.total}`
         : t("photos.upload")}
-    </button>
+    </Button>
   );
 }
 

@@ -24,12 +24,12 @@ const ChannelCard: Component<{
   const { t } = useI18n();
   const borderClass = () =>
     props.channel.is_current
-      ? "border-blue-500 dark:border-blue-400"
+      ? "border-accent"
       : "border-rim";
 
   return (
     <div
-      class={`flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
+      class={`hz-card flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
     >
       {/* Avatar */}
       <div class="relative shrink-0">
