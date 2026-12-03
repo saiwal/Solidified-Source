@@ -51,4 +51,11 @@ export const layout: RawDictionary["layout"] = {
   search:             "खोजें",
   scroll_top:         "ऊपर जाएँ",
   no_favorites:       "किसी ऐप को यहाँ पिन करने के लिए ऐप ड्रॉअर में उस पर स्टार लगाएँ।",
+  keys_label:         "कीबोर्ड शॉर्टकट",
+  keys_move:          "चलें",
+  keys_open:          "खोलें",
+  keys_new_post:      "नई पोस्ट",
+  keys_search:        "खोजें",
+  keys_help:          "मदद",
+  keys_tabs:          "टैब",
 };

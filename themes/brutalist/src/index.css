@@ -52,15 +52,17 @@
   --color-rim-strong: var(--color-txt);
 
   /* No rounded corners anywhere: every rounded-* utility reads these.
+     !important because the corner-roundness setting writes them as inline
+     style on <html>, which beats any plain stylesheet rule.
      rounded-full (avatars, switches, pills) is not a variable and stays. */
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --radius-3xl: 0;
-  --radius-4xl: 0;
+  --radius-xs: 0 !important;
+  --radius-sm: 0 !important;
+  --radius-md: 0 !important;
+  --radius-lg: 0 !important;
+  --radius-xl: 0 !important;
+  --radius-2xl: 0 !important;
+  --radius-3xl: 0 !important;
+  --radius-4xl: 0 !important;
 
   --brut-border: 3px;
   --brut-shadow: 6px 6px 0 var(--color-txt);
@@ -278,9 +280,9 @@ button.rounded-full { border-radius: 0; }
 }
 
 /* Settings → Display: hide the choices this theme fixes (the font pairing,
-   the widget frame — see php/fixed_settings.php). Hook classes hz-setting-*
+   the widget frame, the corners — see php/fixed_settings.php). Hook classes hz-setting-*
    in DisplaySection. Colour scheme stays: it still applies. */
-:is(.hz-setting-font-family, .hz-setting-widget-shell) {
+:is(.hz-setting-font-family, .hz-setting-widget-shell, .hz-setting-corner-radius) {
   display: none;
 }
 

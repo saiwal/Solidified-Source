@@ -1664,6 +1664,8 @@ export default function PostCard(props: {
   return (
     <div
       ref={cardRef}
+      // data-uuid: lets a theme's keyboard shortcuts open the focused post.
+      data-uuid={props.post.uuid}
       class={
         (props.seamless
           ? "hz-post-detail hz-glass-clear relative bg-surface p-3 wide-md:p-5"

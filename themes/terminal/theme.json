@@ -1,0 +1,5 @@
+{
+  "name": "Terminal",
+  "version": "0.1.0",
+  "description": "A phosphor screen. Monospace type, square line frames, a prompt-line nav with numbered tabs and a keyboard-hint status line, in green, amber or white phosphor."
+}

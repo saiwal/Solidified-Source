@@ -1,4 +1,4 @@
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, For, Show, untrack } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { MdOutlineCheck, MdOutlineDrag_indicator, MdOutlineExpand_more } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -22,8 +22,10 @@ import { categoryApps, groupNavItems, pinnedNavItems } from "@/shared/views/layo
 const str = (v: string | (() => string)) => (typeof v === "function" ? v() : v);
 
 /**
- * Brutalist's desktop nav (lg and up): one bar across the top in place of
- * solidified's left rail (DesktopMenu). Brand | tabs | Apps menu | utilities |
+ * The overlay themes' desktop nav (lg and up): one bar across the top in
+ * place of solidified's left rail (DesktopMenu). Brutalist and terminal import
+ * it from their Layout.tsx (solidified never does) and restyle it through the
+ * hz-topbar-* hook classes in their own index.css. Brand | tabs | Apps menu | utilities |
  * account menu. Below lg the shared MobileMenu is unchanged.
  *
  * Same data and rules as DesktopMenu: in your own context the tabs are your
@@ -68,7 +70,8 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
     const href = () => str(p.item.href);
     return (
       <div
-        ref={drag().registerRef(p.item.path)}
+        // One-time read: a ref binds once at mount (drag() reads viewerRole).
+        ref={untrack(() => drag().registerRef(p.item.path))}
         class={["flex shrink-0 items-stretch", {
           "hz-topbar-editing": editingWidgets(),
           "opacity-50": drag().draggingKey() === p.item.path,

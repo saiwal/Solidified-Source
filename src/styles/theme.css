@@ -823,6 +823,80 @@
   --color-warning-fg: #111111;
 }
 
+/* ── Phosphor Amber / Phosphor White ─────────────────────────────
+   Monochrome CRT palettes (amber P3, white P4), Matrix's siblings: the
+   terminal overlay theme offers only these three. Statuses keep their own
+   hues so danger/success still read apart from the phosphor. */
+[data-theme="phosphor-amber"] {
+  --color-base:     #0f0a02;
+  --color-surface:  #160f04;
+  --color-elevated: #22180a;
+  --color-overlay:  #080501;
+
+  --color-txt:      #ffd9a0;
+  --color-muted:    #c08a3a;
+  --color-subtle:   #6b4a1c;
+
+  --color-rim:      #3a2a10;
+  --color-rim-strong: #6b4a1c;
+
+  --color-accent:       #ffb347;
+  --color-accent-muted: #3a2508;
+  --color-accent-txt:   #ffc56e;
+  --color-accent-fg:    #0f0a02;
+
+  /* danger */
+  --color-danger: #ff6a4d;
+  --color-danger-muted: #3a120c;
+  --color-danger-txt: #ff8a70;
+  --color-danger-fg: #0f0a02;
+  /* success */
+  --color-success: #b8e86a;
+  --color-success-muted: #1f2a0c;
+  --color-success-txt: #c8f07e;
+  --color-success-fg: #0f0a02;
+  /* warning */
+  --color-warning: #ffe066;
+  --color-warning-muted: #33290a;
+  --color-warning-txt: #ffe680;
+  --color-warning-fg: #0f0a02;
+}
+
+[data-theme="phosphor-white"] {
+  --color-base:     #0b0c0d;
+  --color-surface:  #121416;
+  --color-elevated: #1b1e21;
+  --color-overlay:  #060708;
+
+  --color-txt:      #e8eaec;
+  --color-muted:    #a0a6ac;
+  --color-subtle:   #50565c;
+
+  --color-rim:      #2c3035;
+  --color-rim-strong: #50565c;
+
+  --color-accent:       #f4f6f7;
+  --color-accent-muted: #2c3035;
+  --color-accent-txt:   #ffffff;
+  --color-accent-fg:    #0b0c0d;
+
+  /* danger */
+  --color-danger: #ff6b6b;
+  --color-danger-muted: #331414;
+  --color-danger-txt: #ff8787;
+  --color-danger-fg: #0b0c0d;
+  /* success */
+  --color-success: #7ee787;
+  --color-success-muted: #12291a;
+  --color-success-txt: #8ff096;
+  --color-success-fg: #0b0c0d;
+  /* warning */
+  --color-warning: #f2cc60;
+  --color-warning-muted: #2e2610;
+  --color-warning-txt: #f5d77a;
+  --color-warning-fg: #0b0c0d;
+}
+
 /* ── Sketchy / Sketchy Dark ──────────────────────────────────────
    After Bootswatch "Sketchy" (MIT, Thomas Park), as shipped by the adminlte
    theme. Paper-white with pencil-grey ink; shapes/fonts in index.css. */

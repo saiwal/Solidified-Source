@@ -1,12 +1,13 @@
 // Brutalist overlay of src/Layout.tsx (srcShadow swaps it in for THEME=brutalist).
 // A copy of solidified's Layout with three changes — keep it in step with the
 // base file, and keep these the only differences:
-//   1. TopBar (./shared/views/layout/TopBar) above the content row replaces
+//   1. TopBar (src/shared/views/layout/TopBar, shared with the terminal
+//      overlay; solidified never imports it) above the content row replaces
 //      DesktopMenu, the left rail;
 //   2. the leftBottom slot, homeless without the rail, renders at the top of
 //      the right sidebar;
 //   3. base imports go through @/ (overlay rule: tsc resolves them the same
-//      way); TopBar exists only in this overlay, so it is imported relatively.
+//      way).
 import { Show, Errored, Loading, type ParentComponent, createEffect } from "solid-js";
 import { useLayoutChrome } from "@utsukta/spa-core/lib/useLayoutChrome";
 import { useAppliedBg } from "@utsukta/spa-core/lib/background";
@@ -30,7 +31,7 @@ import { hasMinimized } from "@/shared/views/modal-host";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { usePWA } from "@/pwa";
-import TopBar from "./shared/views/layout/TopBar"; // overlay-only file: relative, not @/
+import TopBar from "@/shared/views/layout/TopBar";
 import MobileMenu from "@/shared/views/layout/MobileMenu";
 import { setMobileNavAvailable } from "@/shared/views/layout/PageActions";
 import FloatingActions from "@/shared/views/layout/FloatingActions";

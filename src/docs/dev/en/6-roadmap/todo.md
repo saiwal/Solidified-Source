@@ -898,9 +898,21 @@ Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
 - **Desktop OS** (retro windowed, invented look — don't copy a real OS): widgets/pages as bevelled
   windows with title bars, desktop icons or start menu as nav, taskbar at the bottom. Shadow
   `WidgetShell`, `Button`, `Modal`, `Menu` in `src/ui/`.
-- **Terminal**: monospace, box-drawing frames, prompt-line nav, keyboard-hint footer. Lock to
-  `matrix` + new phosphor presets (amber, white); can share palettes with the TUI via
-  `gen-themes.py`.
+- **Terminal** — *built 2026-12-04* (`themes/terminal`, `npm run build:terminal`). JetBrains
+  Mono (solidified's copy), square 1px phosphor frames, no shadows, inverted selection,
+  scanlines + faint glow (off under prefers-contrast/reduced-transparency). Palette locked to
+  `matrix` + new shared presets `phosphor-amber`/`phosphor-white` (in `theme.css`, THEMES,
+  `ColorSchemes.php`; TUI regenerated). Widgets = `legend` look, squared. Prompt-line nav = the
+  shared `TopBar.tsx` (moved out of brutalist) with `[n]` tab numbers; `KeyHints.tsx` status line
+  with working keys (j/k, enter, n, /, ?, 1–9). Module pass done 2026-12-04 (network,
+  channel, profile, hq, articles, cards, wiki, webpages, bookmarks, notepad, chat, messenger,
+  tools, cloud, photos, calendar, directory, settings, manage, cart, siteinfo, notifications;
+  menus, palette, post modal, composer; mobile hq/drawer/calendar): primary/danger buttons
+  outlined (fill on hover), every `rounded-full` squared (avatars too), palette/menu rows invert,
+  Settings hides scheme + corner radius (new `hz-setting-corner-radius` hook). Fixed in both
+  overlays: the corner-roundness setting's inline `--radius-*` beat the theme's zeroed tokens
+  (now `!important`). Not checked: admin, inbox, graph, games, pubstream (no demo channel with
+  them / no admin login). Not done: box-drawing characters for posts (frames are CSS borders).
 - **Field notebook**: ruled paper, posts as taped-in cards, handwriting fonts, sticky-note
   widgets, binder-margin left nav. Builds on the `sketchy` presets; mostly CSS + WidgetShell.
 - **Instrument panel**: dark panels, indicator-light nav, LCD counters (shadow `CountBadge`,

@@ -208,10 +208,12 @@ overlay's look inside its own folder.
 
 `brutalist` is mostly CSS: `index.css` (fonts, zeroed `--radius-*` tokens,
 rules keyed off solidified's `hz-*` hook classes) and `ui/WidgetShell.tsx`,
-plus a `Layout.tsx` copy whose only change is a top bar (`TopBar.tsx`) in place
-of the left rail. A file that exists only in the overlay (like `TopBar.tsx`) is
-imported relatively: srcShadow only swaps files that exist in `src/`, so an
-`@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
+plus a `Layout.tsx` copy whose only change is a top bar in place of the left
+rail. That bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's
+tree (which never imports it) so brutalist and terminal share one copy; each
+restyles it through its `hz-topbar-*` hook classes. A file that exists only in
+an overlay (like terminal's `KeyHints.tsx`) is imported relatively: srcShadow
+only swaps files that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
 the current page with `aria-current`/`data-active`, so two links to one URL
 both highlight. It keeps the user's colour scheme by drawing every
 border and shadow in `--color-txt`. Two traps it hit: a rule that must beat a
@@ -219,6 +221,18 @@ Tailwind `!` utility has to sit in `@layer utilities` (a layered `!important`
 beats an unlayered one), and a first deploy also needs the slug added to the
 hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
 falls back to the site theme.
+
+`terminal` (`npm run build:terminal`) is brutalist's recipe with a palette lock:
+`scheme-lock.ts` allows only `matrix`, `phosphor-amber` and `phosphor-white`
+(the last two are ordinary presets in `theme.css`, so solidified and the TUI
+get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
+cycles the three and saves the pick, so Settings hides its scheme field.
+`ui/WidgetShell.tsx` is the default `legend` look with square corners.
+`KeyHints.tsx` is the lg+ status line and its keys — j/k step through
+`.hz-post` cards, enter opens the focused one (`data-uuid` on PostCard), n new
+post, / palette, ? help, 1–9 the top bar's tabs, numbered by a CSS counter.
+They stand down in text fields and under a `dialog:modal` (not any
+`role="dialog"`: MobileMenu's favorites sheet is always mounted).
 
 ## Same CSS framework, different Solid.js code — not needed
 

@@ -221,6 +221,13 @@ export type RawDictionary = {
     search:             string;
     scroll_top:         string;
     no_favorites:       string;
+    keys_label:         string;
+    keys_move:          string;
+    keys_open:          string;
+    keys_new_post:      string;
+    keys_search:        string;
+    keys_help:          string;
+    keys_tabs:          string;
   };
   ui: {
     load_failed:             string;

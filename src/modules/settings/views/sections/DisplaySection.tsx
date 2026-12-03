@@ -364,7 +364,7 @@ export default function DisplaySection() {
           </Field>
 
           {/* Corner roundness */}
-          <Field label={t("settings.corner_radius")} hint={t("settings.corner_radius_hint")}>
+          <Field label={t("settings.corner_radius")} hint={t("settings.corner_radius_hint")} class="hz-setting-corner-radius">
             <input type="hidden" name="corner_radius" value={cornerRadius()} />
             <div class="flex gap-2 flex-wrap">
               <For each={[

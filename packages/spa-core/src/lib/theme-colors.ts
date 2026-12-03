@@ -41,7 +41,7 @@ export const THEME_VARS = [
   { key: "base", css: "--color-base", derive: (c: CustomThemeColors) => c.base },
   { key: "surface", css: "--color-surface", derive: (c) => mix(c.base, tint(c), "8%") },
   // Raised and recessed surfaces do not follow the light/dark tint: across the
-  // 23 presets, elevated is lighter than base in every one and overlay is
+  // 25 presets, elevated is lighter than base in every one and overlay is
   // darker in all but two, light themes included.
   { key: "elevated", css: "--color-elevated", derive: (c) => mix(c.base, "white", "18%") },
   { key: "overlay", css: "--color-overlay", derive: (c) => mix(c.base, "black", "8%") },

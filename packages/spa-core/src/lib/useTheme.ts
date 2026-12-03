@@ -23,6 +23,8 @@ export const DARK_THEMES = new Set<ThemeId>([
   "one-dark",
   "cyberpunk",
   "matrix",
+  "phosphor-amber",
+  "phosphor-white",
   "rose-pine",
   "high-contrast",
 ]);
