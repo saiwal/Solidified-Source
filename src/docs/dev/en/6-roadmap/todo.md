@@ -866,3 +866,33 @@ adding a new unrelated dependency:
 ### Magicui-solid (https://axuj.github.io/magicui-solid/)
 
  - magicui-solid is a port of Magic UI components for SolidJS. It provides beautifully designed, animated UI components that you can copy, paste, and customize into your SolidJS projects.
+
+## More overlay themes
+
+Six theme concepts built the same way as `stardate`: a `THEME=<slug>` overlay build with
+`themes/<slug>/src/` shadowing `Layout.tsx`, `index.css` and `ui/WidgetShell.tsx` as needed, plus
+an optional locked palette (`scheme-lock.ts`) and font. See `5-extending/theme-scaffold.md`,
+"Overlay themes". Mockups (same Network page in each look):
+https://claude.ai/artifact/PqZySB1o49vYj5AvVa4WZ6
+
+Suggested order: Brutalist first (mostly CSS, so it tests the pipeline cheaply), then Broadsheet or
+Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
+
+- **Brutalist**: thick black borders, hard offset shadows, all-caps nav bar, one loud accent, no
+  radii. Mostly `index.css` + one WidgetShell look (black title band).
+- **Broadsheet** (newspaper): serif display, masthead with date/edition replacing the top nav,
+  section nav row, lead story in CSS `columns` with a drop cap, right sidebar as an "In brief"
+  column. WidgetShell = ruled box, small-caps title (start from `legend`).
+- **Desktop OS** (retro windowed, invented look — don't copy a real OS): widgets/pages as bevelled
+  windows with title bars, desktop icons or start menu as nav, taskbar at the bottom. Shadow
+  `WidgetShell`, `Button`, `Modal`, `Menu` in `src/ui/`.
+- **Terminal**: monospace, box-drawing frames, prompt-line nav, keyboard-hint footer. Lock to
+  `matrix` + new phosphor presets (amber, white); can share palettes with the TUI via
+  `gen-themes.py`.
+- **Field notebook**: ruled paper, posts as taped-in cards, handwriting fonts, sticky-note
+  widgets, binder-margin left nav. Builds on the `sketchy` presets; mostly CSS + WidgetShell.
+- **Instrument panel**: dark panels, indicator-light nav, LCD counters (shadow `CountBadge`,
+  `Stat`), gauges for quota (`ProgressBar`). Overlaps stardate's sci-fi niche — lowest priority.
+
+Each needs a slug that isn't an existing folder in `utsukta-themes/` and a `build:<slug>` script
+like `build:stardate`.
