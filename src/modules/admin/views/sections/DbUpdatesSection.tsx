@@ -8,6 +8,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { DataTable } from "@ui/DataTable";
 import type { DataTableColumn } from "@utsukta/spa-core/types/ui.types";
 import { Card } from "@ui/Card";
+import { Badge } from "@ui/Badge";
 
 export default function DbUpdatesSection() {
   const { t } = useI18n();
@@ -27,9 +28,9 @@ export default function DbUpdatesSection() {
 
             <Show when={list().length > 0}>
               <DataTable
-                columns={dbColumns(list()[0])}
+                columns={dbColumns(t)}
                 rows={list()}
-                rowKey={(row) => Object.values(row).join("|")}
+                rowKey={(row) => row.update}
                 class="rounded-lg border border-rim"
               />
             </Show>
@@ -41,13 +42,17 @@ export default function DbUpdatesSection() {
   );
 }
 
-function dbColumns(sample: DbUpdate | undefined): DataTableColumn<DbUpdate>[] {
-  return Object.keys(sample ?? {}).map((key) => ({
-    key,
-    header: key,
-    class: "text-xs truncate",
-    cell: (row) => String(row[key] ?? "—"),
-  }));
+function dbColumns(t: ReturnType<typeof useI18n>["t"]): DataTableColumn<DbUpdate>[] {
+  return [
+    { key: "update", header: t("admin.col_update"), class: "font-mono text-xs", cell: (row) => row.update },
+    {
+      key: "status",
+      header: t("admin.col_status"),
+      cell: (row) => row.status === "success"
+        ? <span class="text-xs text-muted">{t("admin.db_success")}</span>
+        : <Badge tone="danger">{t("admin.db_failed")}</Badge>,
+    },
+  ];
 }
 
 function Skeleton() {

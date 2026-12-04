@@ -277,13 +277,43 @@ export default function GraphView() {
     };
 
     let drag: { node: SimNode | null; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null = null;
+    // Touch pinch: two pointers zoom around their midpoint and pan with it.
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch: { d: number; k: number; wx: number; wy: number } | null = null;
+    const local = (p: { x: number; y: number }) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: p.x - r.left - w / 2, y: p.y - r.top - h / 2 };
+    };
+    const pair = () => {
+      const [a, b] = [...pts.values()];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, m: local({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) };
+    };
     const down = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        // A second finger turns whatever the first was doing into a pinch.
+        if (drag?.node) { drag.node.fx = null; drag.node.fy = null; sim.alphaTarget(0); }
+        drag = null;
+        const { d, m } = pair();
+        pinch = { d, k: view.k, wx: (m.x - view.x) / view.k, wy: (m.y - view.y) / view.k };
+        return;
+      }
+      if (pts.size > 2) return;
       const node = hit(e.clientX, e.clientY);
       drag = { node, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
       if (node) { node.fx = node.x; node.fy = node.y; }
     };
     const move = (e: PointerEvent) => {
+      if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) {
+        if (pts.size < 2) return;
+        const { d, m } = pair();
+        const k = Math.min(6, Math.max(0.2, pinch.k * d / pinch.d));
+        view = { k, x: m.x - pinch.wx * k, y: m.y - pinch.wy * k };
+        draw();
+        return;
+      }
       if (!drag) {
         const n = hit(e.clientX, e.clientY);
         if (n !== hover) { hover = n; canvas.style.cursor = n ? "pointer" : "default"; draw(); }
@@ -300,7 +330,10 @@ export default function GraphView() {
         draw();
       }
     };
-    const up = () => {
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      // The finger left after a pinch neither pans nor selects.
+      if (pinch) { if (!pts.size) pinch = null; return; }
       if (!drag) return;
       const { node, moved } = drag;
       drag = null;

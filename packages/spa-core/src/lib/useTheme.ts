@@ -25,6 +25,7 @@ export const DARK_THEMES = new Set<ThemeId>([
   "matrix",
   "phosphor-amber",
   "phosphor-white",
+  "phosphor-blue",
   "rose-pine",
   "high-contrast",
 ]);

@@ -7,7 +7,7 @@
 //      the right sidebar;
 //   3. KeyHints (./KeyHints, overlay-only so imported relatively) is the
 //      keyboard-hint status line under everything, and ./scheme-lock pins the
-//      palette to the three phosphors;
+//      palette to the four phosphors;
 //   4. base imports go through @/ (overlay rule: tsc resolves them the same
 //      way).
 import "./scheme-lock";

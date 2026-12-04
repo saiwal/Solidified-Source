@@ -3569,6 +3569,9 @@ export type RawDictionary = {
     db_desc:          string;
     records:          string;
     no_db_records:    string;
+    col_update:       string;
+    db_success:       string;
+    db_failed:        string;
     features_title:   string;
     features_desc:    string;
     save:             string;

@@ -1,5 +1,7 @@
 import { useI18n, LOCALES, type Locale } from "@utsukta/spa-core/i18n/index";
 import { For, Show } from "solid-js";
+import { Portal } from "@solidjs/web";
+import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { Motion, Presence, scalePreset } from "@utsukta/spa-core/lib/motion-presets";
 import { useDropdown } from "@utsukta/spa-core/lib/useDropdown";
 import { MdOutlineCheck } from "solid-icons/md";
@@ -27,6 +29,10 @@ const LanguageSwitcher = () => {
         <span class="text-xs font-semibold uppercase tracking-wide">{locale()}</span>
       </IconButton>
 
+      {/* Portaled like ThemeToggle's panel (Portal outside Presence — see
+          there): inline, the panel stayed in the nav's stacking context and
+          slid under the page. */}
+      <Portal mount={(void open(), topLayer())}>
       <Presence>
         <Show when={open()}>
           <Motion.div
@@ -60,6 +66,7 @@ const LanguageSwitcher = () => {
           </Motion.div>
         </Show>
       </Presence>
+      </Portal>
     </>
   );
 };

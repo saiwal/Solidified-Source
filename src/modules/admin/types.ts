@@ -325,8 +325,8 @@ export interface AdminProfileFields {
 // ── DB updates ────────────────────────────────────────────────────────────────
 
 export interface DbUpdate {
-  dbstructure_id: number;
-  [key: string]: unknown;
+  update: number;
+  status: "success" | "failed";
 }
 
 // ── Logs ──────────────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@
 
    A phosphor screen: one monospace face, square 1px frames, no shadows, and
    selection shown the way a terminal shows it — inverted. Colours come from
-   the three phosphor palettes (matrix, phosphor-amber, phosphor-white;
+   the phosphor palettes (matrix, phosphor-amber, phosphor-white, phosphor-blue;
    ./scheme-lock.ts pins anything else to matrix), so this file speaks only
    in --color-* tokens. JetBrains Mono is solidified's own /fonts copy. */
 @import "../../../src/index.css";

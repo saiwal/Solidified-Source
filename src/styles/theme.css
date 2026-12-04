@@ -824,8 +824,8 @@
 }
 
 /* ── Phosphor Amber / Phosphor White ─────────────────────────────
-   Monochrome CRT palettes (amber P3, white P4), Matrix's siblings: the
-   terminal overlay theme offers only these three. Statuses keep their own
+   Monochrome CRT palettes (amber P3, white P4, blue below), Matrix's siblings:
+   the terminal overlay theme offers only these four. Statuses keep their own
    hues so danger/success still read apart from the phosphor. */
 [data-theme="phosphor-amber"] {
   --color-base:     #0f0a02;
@@ -895,6 +895,42 @@
   --color-warning-muted: #2e2610;
   --color-warning-txt: #f5d77a;
   --color-warning-fg: #0b0c0d;
+}
+
+/* Phosphor Blue: a blue P7/P11-style tube — cold on near-black navy. */
+[data-theme="phosphor-blue"] {
+  --color-base:     #02070f;
+  --color-surface:  #04101c;
+  --color-elevated: #0a1a2c;
+  --color-overlay:  #01040a;
+
+  --color-txt:      #b8dcff;
+  --color-muted:    #5a9ad8;
+  --color-subtle:   #1e4670;
+
+  --color-rim:      #10263e;
+  --color-rim-strong: #1e4670;
+
+  --color-accent:       #4db8ff;
+  --color-accent-muted: #082a44;
+  --color-accent-txt:   #7ccaff;
+  --color-accent-fg:    #02070f;
+
+  /* danger */
+  --color-danger: #ff6a6a;
+  --color-danger-muted: #3a1214;
+  --color-danger-txt: #ff8a8a;
+  --color-danger-fg: #02070f;
+  /* success */
+  --color-success: #7ee8a0;
+  --color-success-muted: #0e2a1c;
+  --color-success-txt: #92f0b0;
+  --color-success-fg: #02070f;
+  /* warning */
+  --color-warning: #ffd866;
+  --color-warning-muted: #33290a;
+  --color-warning-txt: #ffe080;
+  --color-warning-fg: #02070f;
 }
 
 /* ── Sketchy / Sketchy Dark ──────────────────────────────────────

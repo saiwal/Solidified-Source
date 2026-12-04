@@ -22,6 +22,7 @@ export const THEMES = [
   { id: "matrix", label: "Matrix" },
   { id: "phosphor-amber", label: "Phosphor Amber" },
   { id: "phosphor-white", label: "Phosphor White" },
+  { id: "phosphor-blue", label: "Phosphor Blue" },
   { id: "high-contrast", label: "High Contrast" },
   { id: "high-contrast-light", label: "High Contrast Light" },
   { id: "sketchy", label: "Sketchy (own font & corners)" },

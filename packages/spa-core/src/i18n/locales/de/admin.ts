@@ -55,6 +55,9 @@ export const admin: RawDictionary["admin"] = {
   db_desc:          "Verlauf der Datenbankstruktur-Updates.",
   records:          "Eintrag/Einträge",
   no_db_records:    "Keine DB-Update-Einträge.",
+  col_update:       "Update",
+  db_success:       "Angewendet",
+  db_failed:        "Fehlgeschlagen — erneut unter /admin/dbsync",
   // FeaturesSection
   features_title:   "Funktionen",
   features_desc:    "Optionale Seitenfunktionen aktivieren oder deaktivieren.",

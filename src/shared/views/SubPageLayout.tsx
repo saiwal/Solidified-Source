@@ -1,4 +1,4 @@
-import { Show, createMemo, createSignal, createEffect, untrack } from "solid-js";
+import { Show, createMemo, createSignal, createEffect, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { createMediaQuery } from "@solid-primitives/media";
@@ -105,6 +105,17 @@ export default function SubPageLayout(props: Props) {
     if (to) navigate(to, { replace: true });
   });
 
+  // Desktop: the section nav sticks to the top of #main-content (the app's
+  // scroll box) and scrolls on its own, capped at that box's visible height.
+  const [paneH, setPaneH] = createSignal(0);
+  onSettled(() => {
+    const main = document.getElementById("main-content");
+    if (!main) return;
+    const ro = new ResizeObserver(() => setPaneH(main.clientHeight));
+    ro.observe(main);
+    return () => ro.disconnect();
+  });
+
   const highlightKey = () => (atBase() ? lastKey() : props.activeKey);
 
   const activeItem = () =>
@@ -120,9 +131,11 @@ export default function SubPageLayout(props: Props) {
           // "Surfaces" — .hz-nav-sidebar), not bare page background.
           "hz-nav-sidebar bg-surface shrink-0 flex flex-col border-rim",
           "w-full md:w-[224px] lg:w-[240px]",
-          "border-b md:border-b-0 md:border-r",
+          "border-b md:border-b-0",
+          "md:sticky md:top-0 md:self-start md:overflow-y-auto overscroll-contain",
           atBase() ? "flex" : "hidden md:flex",
         ].join(" ")}
+        style={isDesktop() && paneH() ? { "max-height": `${paneH()}px` } : undefined}
       >
         <Show when={props.sidebarHeader}>
           <div class="px-3 pt-3">{props.sidebarHeader}</div>
@@ -141,7 +154,9 @@ export default function SubPageLayout(props: Props) {
       {/* ── Right detail ─────────────────────────────────── */}
       <main
         class={[
-          "flex-1 min-w-0 flex flex-col",
+          // The divider lives here, not on the sticky (content-height) aside,
+          // so it still runs the full page height.
+          "flex-1 min-w-0 flex flex-col border-rim md:border-l",
           atBase() ? "hidden md:flex" : "flex",
         ].join(" ")}
       >

@@ -121,7 +121,7 @@ function ChannelCard(props: {
     .join("");
 
   return (
-    <div class={`rounded-lg border bg-surface px-3 py-2.5 flex items-center gap-3 transition-colors
+    <div class={`rounded-lg border bg-surface px-3 py-2.5 flex flex-wrap items-center gap-3 transition-colors
       ${ch.blocked ? "border-danger/60" : "border-rim"}`}>
       {/* Avatar */}
       <div class={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold
@@ -156,7 +156,7 @@ function ChannelCard(props: {
       </div>
 
       {/* Actions */}
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0 ml-auto">
         <Button
           variant="ghost"
           size="sm"
