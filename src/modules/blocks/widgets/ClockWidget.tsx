@@ -125,7 +125,7 @@ export default function ClockWidget(props: WidgetProps) {
         </Show>
 
         <Show when={mode() === "clock"}>
-          <p class="text-2xl font-semibold text-txt tabular-nums">{clockTime()}</p>
+          <p class="hz-readout text-2xl font-semibold text-txt tabular-nums">{clockTime()}</p>
           <p class="text-xs text-muted mt-1">
             {clockDate()} · {timezone().split("/").pop()?.replace(/_/g, " ")}
           </p>
@@ -133,7 +133,7 @@ export default function ClockWidget(props: WidgetProps) {
 
         <Show when={mode() === "countdown"}>
           <p
-            class={["text-2xl font-semibold tabular-nums", {
+            class={["hz-readout text-2xl font-semibold tabular-nums", {
               "text-accent": remainingMs() <= 0,
               "text-txt": remainingMs() > 0,
             }]}

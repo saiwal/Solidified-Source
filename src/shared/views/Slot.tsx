@@ -347,6 +347,7 @@ const Slot: Component<SlotProps> = (props) => {
         {(g) => (
           <div
             class="empty:hidden"
+            data-widget={g.widget.id}
             ref={[rowSpan(isFullWidth ? 16 : undefined), helpable(() => widgetHelpTarget(g.widget))]}
           >
             <WidgetKeyContext value={g.widget.id}>
@@ -370,6 +371,7 @@ const Slot: Component<SlotProps> = (props) => {
                 <div
                   class="empty:hidden"
                   data-span={entry.span ?? 12}
+                  data-widget={entry.widget.id}
                   ref={[rowSpan(isFullWidth ? 16 : undefined), helpable(() => widgetHelpTarget(entry.widget))]}
                 >
                   <WidgetKeyContext value={entry.key}>

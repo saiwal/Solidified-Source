@@ -24,13 +24,13 @@ export default function PlayerBar() {
     <Presence>
       <Show when={current()}>
         {(track) => (
-          <Motion.div {...slideUp}
-            class="sticky bottom-[4.75rem] lg:bottom-4 z-30 mt-10 rounded-2xl bg-surface/85 backdrop-blur-xl shadow-xl ring-1 ring-rim/40 overflow-hidden">
+          <Motion.div {...slideUp} data-playing={playing() ? "" : undefined}
+            class="hz-np hz-np-bar sticky bottom-[4.75rem] lg:bottom-4 z-30 mt-10 rounded-2xl bg-surface/85 backdrop-blur-xl shadow-xl ring-1 ring-rim/40 overflow-hidden">
             <div class="h-0.5 bg-elevated/60" aria-hidden="true">
-              <div class="h-full bg-accent transition-[width] duration-300 ease-linear" style={{ width: `${pct()}%` }} />
+              <div class="hz-np-progress h-full bg-accent transition-[width] duration-300 ease-linear" style={{ width: `${pct()}%` }} />
             </div>
             <div class="flex items-center gap-3 p-2 pr-3">
-              <button type="button" onClick={() => openPlayer()} class="flex flex-1 min-w-0 items-center gap-3 text-left rounded-xl"
+              <button type="button" onClick={() => openPlayer()} class="hz-np-art flex flex-1 min-w-0 items-center gap-3 text-left rounded-xl"
                 aria-label={t("jellyfin.open_player")}>
                 <Art src={currentSession() ? imageUrl(currentSession()!, track(), 96) : null} class="w-11 h-11" />
                 <span class="min-w-0">
@@ -38,21 +38,21 @@ export default function PlayerBar() {
                     <Show when={party() && partyKind() === "audio"}>
                       <MdOutlineGroups size={14} class="shrink-0 text-accent-txt" title={party()!.name} />
                     </Show>
-                    <span class="truncate">{track().Name}</span>
+                    <span class="hz-np-title truncate">{track().Name}</span>
                   </span>
                   <span class="block text-xs text-muted truncate">{track().Artists?.join(", ") || track().AlbumArtist}</span>
                 </span>
               </button>
 
               <div class="flex items-center">
-                <IconButton label={t("jellyfin.previous")} class="hidden sm:inline-flex" onClick={prev}>
+                <IconButton label={t("jellyfin.previous")} class="hz-np-ctl hz-np-prev hidden sm:inline-flex" onClick={prev}>
                   <MdFillSkip_previous size={22} />
                 </IconButton>
                 <button type="button" onClick={toggle} title={playing() ? t("jellyfin.pause") : t("jellyfin.play")}
-                  class={`mx-1 inline-flex items-center justify-center w-10 h-10 rounded-full bg-accent text-accent-fg hover:brightness-110 transition ${loading() ? "animate-pulse" : ""}`}>
+                  class={`hz-np-ctl hz-np-toggle mx-1 inline-flex items-center justify-center w-10 h-10 rounded-full bg-accent text-accent-fg hover:brightness-110 transition ${loading() ? "animate-pulse" : ""}`}>
                   <Show when={playing()} fallback={<MdFillPlay_arrow size={24} />}><MdFillPause size={24} /></Show>
                 </button>
-                <IconButton label={t("jellyfin.next")} onClick={next} disabled={!hasNext()}>
+                <IconButton label={t("jellyfin.next")} class="hz-np-ctl hz-np-next" onClick={next} disabled={!hasNext()}>
                   <MdFillSkip_next size={22} />
                 </IconButton>
               </div>
@@ -60,6 +60,8 @@ export default function PlayerBar() {
               <div class="hidden md:flex items-center gap-1 w-36">
                 <IconButton
                   label={muted() ? t("jellyfin.unmute") : t("jellyfin.mute")}
+                  class="hz-np-ctl hz-np-mute"
+                  data-muted={muted() || volume() === 0 ? "" : undefined}
                   onClick={() => setMuted(!muted())}
                 >
                   <Show when={muted() || volume() === 0} fallback={<MdFillVolume_up size={18} />}><MdFillVolume_off size={18} /></Show>
@@ -69,7 +71,7 @@ export default function PlayerBar() {
                   class="flex-1 min-w-0 h-1 accent-[var(--color-accent)]" />
               </div>
 
-              <IconButton label={t("jellyfin.open_player")} onClick={() => openPlayer()}>
+              <IconButton label={t("jellyfin.open_player")} class="hz-np-ctl hz-np-open" onClick={() => openPlayer()}>
                 <MdFillKeyboard_arrow_up size={22} />
               </IconButton>
             </div>

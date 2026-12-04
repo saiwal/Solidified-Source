@@ -51,14 +51,14 @@ function buildWeeks(days: number, counts: Record<string, number>): { date: strin
   return weeks;
 }
 
-function levelClass(count: number, max: number): string {
-  if (count <= 0) return "bg-elevated";
+// 0 = no posts, 1–4 = quarters of the busiest day. data-level carries it to
+// themes (terminal draws ·░▒▓█).
+function level(count: number, max: number): number {
+  if (count <= 0) return 0;
   const ratio = max > 0 ? count / max : 1;
-  if (ratio > 0.75) return "bg-accent";
-  if (ratio > 0.5) return "bg-accent/70";
-  if (ratio > 0.25) return "bg-accent/45";
-  return "bg-accent/25";
+  return ratio > 0.75 ? 4 : ratio > 0.5 ? 3 : ratio > 0.25 ? 2 : 1;
 }
+const LEVEL_CLASS = ["bg-elevated", "bg-accent/25", "bg-accent/45", "bg-accent/70", "bg-accent"];
 
 export default function ActivityHeatmapWidget() {
   const nick = usePageNick();
@@ -95,7 +95,8 @@ export default function ActivityHeatmapWidget() {
                   <For each={week}>
                     {(day) => (
                       <div
-                        class={`w-[10px] h-[10px] rounded-[2px] ${levelClass(day.count, max())}`}
+                        data-level={level(day.count, max())}
+                        class={`hz-heat-cell w-[10px] h-[10px] rounded-[2px] ${LEVEL_CLASS[level(day.count, max())]}`}
                         title={`${day.count} · ${day.date}`}
                       />
                     )}

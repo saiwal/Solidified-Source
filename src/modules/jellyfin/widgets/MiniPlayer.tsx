@@ -114,8 +114,8 @@ function Row(props: {
   // for the pointer only (one tab stop, one announcement).
   const open = () => { if (props.local) openPlayer(); };
   return (
-    <Motion.div {...slideUp} class="flex w-full items-start gap-3 p-2 rounded-2xl bg-surface ring-1 ring-rim/40">
-      <a href="/jellyfin" tabindex="-1" aria-hidden="true" class="shrink-0" onClick={open}>
+    <Motion.div {...slideUp} data-playing={props.playing ? "" : undefined} class="hz-np flex w-full items-start gap-3 p-2 rounded-2xl bg-surface ring-1 ring-rim/40">
+      <a href="/jellyfin" tabindex="-1" aria-hidden="true" class="hz-np-art shrink-0" onClick={open}>
         <Art src={props.s ? imageUrl(props.s, props.item, 160) : null} class="w-16 h-16" />
       </a>
       <div class="min-w-0 flex-1 flex flex-col gap-1">
@@ -124,7 +124,7 @@ function Row(props: {
             <Show when={party()}>
               <span title={t("jellyfin.party_badge", { name: party()!.name })} class="shrink-0 mt-0.5 text-accent-txt"><MdFillGroups size={14} /></span>
             </Show>
-            <span class="line-clamp-2 break-words">{props.item.Name}</span>
+            <span class="hz-np-title line-clamp-2 break-words">{props.item.Name}</span>
           </span>
           <Show when={props.subtitle}>
             <span class="block text-xs text-muted truncate">{props.subtitle}</span>
@@ -135,13 +135,13 @@ function Row(props: {
         </a>
         <Show when={props.controllable}>
           <div class="flex items-center gap-1 -ml-1.5">
-            <IconButton label={t("jellyfin.previous")} size="sm" onClick={() => props.onPrev()}>
+            <IconButton label={t("jellyfin.previous")} size="sm" class="hz-np-ctl hz-np-prev" onClick={() => props.onPrev()}>
               <MdFillSkip_previous size={20} />
             </IconButton>
             <IconButton
               label={props.playing ? t("jellyfin.pause") : t("jellyfin.play")}
               size="sm"
-              class={props.loading ? "animate-pulse" : ""}
+              class={`hz-np-ctl hz-np-toggle ${props.loading ? "animate-pulse" : ""}`}
               onClick={() => props.onToggle()}
             >
               <Show when={props.playing} fallback={<MdFillPlay_arrow size={24} />}>
@@ -151,6 +151,7 @@ function Row(props: {
             <IconButton
               label={t("jellyfin.next")}
               size="sm"
+              class="hz-np-ctl hz-np-next"
               disabled={!props.hasNext}
               onClick={() => props.onNext()}
             >

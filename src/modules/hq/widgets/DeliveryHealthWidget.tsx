@@ -41,13 +41,13 @@ export default function DeliveryHealthWidget() {
         </p>
         <Show
           when={health().sites.length}
-          fallback={<p class="text-xs text-success-txt mt-1">{t("widgets.delivery_all_ok")}</p>}
+          fallback={<p class="hz-status-ok text-xs text-success-txt mt-1">{t("widgets.delivery_all_ok")}</p>}
         >
           <p class="text-xs text-muted mt-3 mb-1">{t("widgets.delivery_failing")}</p>
           <ul class="space-y-1">
             <For each={health().sites}>
               {(s) => (
-                <li class="flex items-baseline gap-2 text-xs" title={s.last_result}>
+                <li class="hz-status-fail flex items-baseline gap-2 text-xs" title={s.last_result}>
                   <span class="truncate flex-1 text-txt">{s.site}</span>
                   <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
                 </li>

@@ -3,6 +3,7 @@
 // browser tab throttling can't drift the clock. visitorVisible: false —
 // this is a productivity tool for the page owner, not page content.
 
+import { ProgressBar } from "@ui/ProgressBar";
 import { createSignal, onSettled } from "solid-js";
 import type { WidgetProps } from "@utsukta/spa-core/types/module.types";
 import { toast } from "@utsukta/spa-core/store/toast";
@@ -96,14 +97,9 @@ export default function PomodoroWidget(props: WidgetProps) {
         {phase() === "work" ? t("widgets.pomo_work") : t("widgets.pomo_break")}
       </p>
 
-      <p class="text-3xl font-semibold text-txt tabular-nums">{display()}</p>
+      <p class="hz-readout text-3xl font-semibold text-txt tabular-nums">{display()}</p>
 
-      <div class="mt-2 h-1 rounded-full bg-elevated overflow-hidden">
-        <div
-          class="h-full bg-accent rounded-full transition-all duration-500"
-          style={{ width: `${progress()}%` }}
-        />
-      </div>
+      <ProgressBar value={progress()} class="mt-2" />
 
       <div class="mt-3 flex items-center justify-center gap-2">
         <Button size="sm" onClick={startPause}>

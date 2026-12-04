@@ -70,8 +70,10 @@ main h1:not(.prose *, .hz-post *, :has(svg, img))::before {
 }
 
 /* CRT scanlines over everything, under the pointer. Off where contrast or
-   less motion/visual noise is asked for, and in print. */
-body::after {
+   less motion/visual noise is asked for, and in print. A modal <dialog>
+   sits in the top layer, above any z-index, so it draws its own copy. */
+body::after,
+dialog:modal::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -84,7 +86,7 @@ body::after {
   );
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), print {
-  body::after { display: none; }
+  body::after, dialog:modal::after { display: none; }
   body { text-shadow: none; }
 }
 
@@ -253,8 +255,62 @@ body::after {
   background: currentColor;
   animation: term-blink 1.1s steps(1) infinite;
 }
+/* ── Jellyfin mini-player (hz-np-* hooks in MiniPlayer.tsx) ─────────
+   A framed panel, the cover left in colour, and the block cursor after
+   the title while it plays. */
+.hz-np { box-shadow: none; border: 1px solid var(--color-rim); }
+.hz-np[data-playing] .hz-np-title::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.3em;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: term-blink 1.1s steps(1) infinite;
+}
+/* Controls as bracketed words; the buttons keep their aria-labels. */
+.hz-np-ctl { padding: 0.125rem 0.25rem; font-size: 0.75rem; }
+.hz-np-ctl svg { display: none; }
+.hz-np-prev::before { content: "[prev]"; }
+.hz-np-toggle::before { content: "[play]"; }
+.hz-np[data-playing] .hz-np-toggle::before { content: "[pause]"; }
+.hz-np-next::before { content: "[next]"; }
+.hz-np-ctl:disabled { opacity: 0.4; }
+/* The full player: no blurred cover wash or drop shadows, the round
+   accent play button flattened to a word like the rest. A pressed toggle
+   gets a `*`. Favourite/share/more are other components' buttons, reached
+   through display:contents wrappers. */
+.hz-np-ambient { display: none; }
+/* The library's floating bar: opaque, no blur; progress is a txt line. */
+.hz-np-bar { background: var(--color-surface); backdrop-filter: none; }
+.hz-np-bar .hz-np-progress { background: var(--color-txt); }
+.hz-np-full, .hz-np-full .hz-np-art > div { box-shadow: none; }
+.hz-np-ctl { width: auto; height: auto; background: transparent; color: inherit; }
+.hz-np-toggle { border: 1px solid currentColor; padding: 0.25rem 0.5rem; }
+.hz-np-toggle:hover { background: var(--color-txt); color: var(--color-base); filter: none; }
+.hz-np-full .hz-np-ctl { font-size: 0.875rem; }
+:is(.hz-np-fav, .hz-np-share, .hz-np-more) button { padding: 0.125rem 0.25rem; font-size: 0.875rem; }
+:is(.hz-np-fav, .hz-np-share, .hz-np-more) svg { display: none; }
+.hz-np-close::before { content: "[close]"; }
+.hz-np-open::before { content: "[open]"; }
+.hz-np-shuffle::before { content: "[shuf]"; }
+.hz-np-shuffle[aria-pressed="true"]::before { content: "[shuf*]"; }
+.hz-np-repeat[data-repeat="all"]::before { content: "[rpt*]"; }
+.hz-np-repeat[data-repeat="one"]::before { content: "[rpt1]"; }
+.hz-np-repeat::before { content: "[rpt]"; }
+.hz-np-viz::before { content: "[viz]"; }
+.hz-np-viz[aria-pressed="true"]::before { content: "[viz*]"; }
+.hz-np-stop::before { content: "[stop]"; }
+.hz-np-mute::before { content: "[mute]"; }
+.hz-np-mute[data-muted]::before { content: "[muted]"; }
+.hz-np-fav button::before { content: "[fav]"; }
+.hz-np-fav button[aria-pressed="true"]::before { content: "[fav*]"; }
+.hz-np-share button::before { content: "[share]"; }
+.hz-np-more button::before { content: "[more]"; }
 @media (prefers-reduced-motion: reduce) {
-  .hz-keyhints::after { animation: none; }
+  .hz-keyhints::after,
+  .hz-np[data-playing] .hz-np-title::after { animation: none; }
 }
 
 /* Settings → Display: hide what this theme fixes (php/fixed_settings.php).
@@ -299,3 +355,92 @@ body::after {
 }
 .hz-fab:hover { border-color: var(--color-txt); box-shadow: none; }
 :is(.hz-fab-label, .hz-tile-label) { text-transform: lowercase; }
+
+/* ── Typing cursor: a block, like the prompt's (bar where caret-shape
+   isn't supported yet). ──────────────────────────────────────────── */
+:is(input, textarea, [contenteditable="true"]) {
+  caret-color: var(--color-txt);
+  caret-shape: block;
+}
+
+/* ── Progress bars (@ui ProgressBar): a row of block cells, the empty
+   ones dim. The hairline xs bars stay lines. ─────────────────────── */
+.hz-progress:not(.h-0\.5) {
+  height: 0.75rem;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--color-muted) 35%, transparent) 0 6px, transparent 6px 8px);
+}
+.hz-progress:not(.h-0\.5) > div {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+/* ── Big numbers (clock, countdown, pomodoro, weather, perf stats):
+   a brighter bloom, like a lit readout. ────────────────────────── */
+.hz-readout {
+  font-weight: 700;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--color-txt) 55%, transparent);
+}
+
+/* ── Weather: the condition as a glyph, not an icon. ────────────── */
+.hz-wx-icon svg { display: none; }
+.hz-wx-icon::before {
+  content: attr(data-glyph);
+  display: block;
+  width: 2.5rem;
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ── Activity heatmap: shade characters instead of tinted squares. ─ */
+.hz-heat-cell {
+  background: none;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 10px;
+  text-align: center;
+  color: var(--color-txt);
+}
+.hz-heat-cell::before { content: "░"; }
+.hz-heat-cell[data-level="0"]::before { content: "·"; color: var(--color-muted); }
+.hz-heat-cell[data-level="2"]::before { content: "▒"; }
+.hz-heat-cell[data-level="3"]::before { content: "▓"; }
+.hz-heat-cell[data-level="4"]::before { content: "█"; }
+
+/* ── Perf stats: every sparkline in the phosphor, not six hues. ─── */
+.hz-perf svg [stroke] { stroke: var(--color-txt); }
+.hz-perf svg [fill]:not([fill="none"]) { fill: var(--color-txt); }
+
+/* ── Quote: printed as `fortune` output. ────────────────────────── */
+.hz-quote::before {
+  content: "$ fortune";
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.hz-quote blockquote { font-style: normal; }
+.hz-quote-next { width: auto; height: auto; padding: 0.125rem 0.25rem; font-size: 0.75rem; }
+.hz-quote-next svg { display: none; }
+.hz-quote-next::before { content: "[next]"; }
+
+/* ── Tag clouds: bare #words; the selected one stays inverted. ──── */
+.hz-tagcloud { column-gap: 0.75rem; }
+.hz-tagcloud .hz-chip:not([aria-pressed="true"]) {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0.125rem;
+}
+
+/* ── Archive: [+]/[-] years, months drawn like `tree`. ──────────── */
+.hz-archive-caret { transform: none !important; font-size: 0; }
+.hz-archive-caret::before { content: "[+]"; font-size: 0.75rem; }
+[aria-expanded="true"] > .hz-archive-caret::before { content: "[-]"; }
+.hz-archive-month > button { padding-left: calc(var(--ws-px) + 0.5rem); }
+.hz-archive-month > button::before { content: "├─"; color: var(--color-muted); }
+.hz-archive-month:last-child > button::before { content: "└─"; }
+
+/* ── Delivery health: status words. ─────────────────────────────── */
+.hz-status-ok::before { content: "[ok] "; font-weight: 700; }
+.hz-status-fail::before { content: "[fail]"; color: var(--color-danger-txt); }
