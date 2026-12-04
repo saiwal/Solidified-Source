@@ -79,6 +79,7 @@ export const ui: RawDictionary["ui"] = {
   connected_check:        "✓ Connected",
   edit_connection:        "Edit Connection",
   connected_since:        "Connected since",
+  channel_since:          "Since {{year}}",
   view_channel:           "View Channel",
   back:                   "Back",
   send_dm:                "Direct message",

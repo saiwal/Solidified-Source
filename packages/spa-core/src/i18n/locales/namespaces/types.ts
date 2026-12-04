@@ -319,6 +319,7 @@ export type RawDictionary = {
     connected_check:         string;
     edit_connection:         string;
     connected_since:         string;
+    channel_since:           string;
     view_channel:            string;
     back:                    string;
     send_dm:                 string;
