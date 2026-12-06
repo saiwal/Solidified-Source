@@ -15,7 +15,7 @@ export const ADMIN_ITEMS: SubPageItem[] = [
   { path: "inspect-queue", label: "Inspect Queue" },
   { path: "queueworker", label: "Queueworker" },
   { path: "profile-fields", label: "Profile Fields" },
-  { path: "db-updates", label: "DB Updates" },
+  { path: "dbsync", label: "DB Updates" },
   { path: "logs", label: "Logs" },
 ];
 // Derive all sub-routes from ADMIN_ITEMS so the list is always in sync.
