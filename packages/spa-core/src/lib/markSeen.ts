@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import { apiFetch } from "./fetch";
 import { editingWidgets } from "../store/widget-layout";
 import { queryClient } from "./query-client";
@@ -69,6 +70,14 @@ function flush() {
   // Core's /sse_bs marking, minus the every-bucket counts it computes after.
   apiFetch("/spa/notifications/seen", { method: "POST", body: JSON.stringify({ ids }) })
     .then(refreshUnreadBadges, () => {});
+}
+
+// Posts opened this session. Streams keep their fetched `unseen` flag, so the
+// "new" badge checks this to drop once the post is opened (not merely scrolled past).
+const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
+export const wasOpened = (uuid: string) => opened().has(uuid);
+export function markItemOpened(uuid: string): void {
+  setOpened((s) => (s.has(uuid) ? s : new Set(s).add(uuid)));
 }
 
 /** The owner hash to pass markItemSeen for a stream post: only an unread

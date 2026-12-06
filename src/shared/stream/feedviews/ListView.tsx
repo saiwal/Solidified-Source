@@ -12,7 +12,7 @@ import { UnseenBadge } from "../components/UnseenBadge";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
 import { handleNsfwToggleClick } from "@utsukta/spa-core/lib/nsfw";
-import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, markItemOpened, wasOpened, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import CommentComposer from "@/shared/editor/composers/CommentComposer";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
@@ -260,7 +260,7 @@ function ListRow(props: {
           class="flex-1 min-w-0 px-3 pt-2.5 pb-1.5 cursor-pointer space-y-0.5"
         >
           <div class="flex items-center gap-1.5 min-w-0">
-            <Show when={p.flags.includes("unseen")}>
+            <Show when={p.flags.includes("unseen") && !wasOpened(p.uuid)}>
               <span class="shrink-0 inline-flex px-1.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-accent text-accent-fg leading-none">
                 New
               </span>
@@ -609,7 +609,10 @@ function InboxRow(props: {
 
   async function toggleExpand() {
     const next = !expanded();
-    if (next) expandedByMid.add(p.mid);
+    if (next) {
+      expandedByMid.add(p.mid);
+      if (p.uuid) markItemOpened(p.uuid);
+    }
     else expandedByMid.delete(p.mid);
     setExpanded(next);
 
