@@ -17,6 +17,19 @@ export interface IntegrationApp {
   photo: string;
 }
 
+export interface HubTheme {
+  id: string;
+  name: string;
+  description: string;
+  screenshot: string | null;
+  /** a classic theme's schemes; [] for spa-core themes */
+  schemas: string[];
+  /** a spa-core theme: the SPA display prefs below apply to it */
+  spa: boolean;
+  /** display prefs the theme pins (its php/fixed_settings.php) */
+  fixed: string[];
+}
+
 export interface NewChannelMeta {
   default_role: string;
   roles: ChannelRole[];
@@ -26,6 +39,9 @@ export interface NewChannelMeta {
   canadd: boolean;
   protocols: FederationProtocol[];
   integrations: IntegrationApp[];
+  themes: HubTheme[];
+  default_theme: string;
+  widget_shell: string;
 }
 
 export interface CheckAddrResult {
@@ -39,6 +55,9 @@ export interface CreateChannelPayload {
   permissions_role?: string;
   protocols?: string[];
   integrations?: string[];
+  theme?: string;
+  schema?: string;
+  widget_shell?: string;
   color_scheme?: string;
   custom_theme_colors?: string;
   font_size?: string;

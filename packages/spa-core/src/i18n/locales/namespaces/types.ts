@@ -1842,6 +1842,10 @@ export type RawDictionary = {
     cards_config_desc:        string;
     integ_kanban:             string;
     integ_kanban_desc:        string;
+    startpage_config: string;
+    startpage_config_desc: string;
+    startpage_page: string;
+    startpage_page_hint: string;
     // Danger zone
     danger_remove_channel:   string;
     danger_remove_desc:      string;
@@ -4074,6 +4078,10 @@ export type RawDictionary = {
     step_protocols:           string;
     step_integrations:        string;
     step_appearance:          string;
+    step_theme:               string;
+    theme_desc:               string;
+    schema_label:             string;
+    schema_default:           string;
     step_review:              string;
     back:                     string;
     next:                     string;

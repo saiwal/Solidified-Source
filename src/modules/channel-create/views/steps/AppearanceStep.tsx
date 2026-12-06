@@ -5,6 +5,8 @@ import { RADIUS_MAP, type CornerRadius } from "@utsukta/spa-core/lib/corner-radi
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdFillCheck } from "solid-icons/md";
 import { Badge } from "@ui/Badge";
+import { Field, Select } from "@ui/Field";
+import { WIDGET_SHELLS } from "@utsukta/spa-core/lib/widget-shell";
 
 const FONT_SIZE_OPTS: { value: FontSize; labelKey: string }[] = [
   { value: "small", labelKey: "settings.font_size_small" },
@@ -22,6 +24,14 @@ const RADIUS_OPTS: { value: CornerRadius; labelKey: string; px: string }[] = [
 ];
 
 export default function AppearanceStep(props: {
+  /** a classic theme's schemes; the SPA prefs below are for spa-core themes */
+  schemas: string[];
+  schema: string;
+  setSchema: (v: string) => void;
+  /** whether the chosen theme takes this display pref (not pinned, spa-core) */
+  offers: (key: string) => boolean;
+  widgetShell: string;
+  setWidgetShell: (v: string) => void;
   colorScheme: ThemeId;
   setColorScheme: (v: ThemeId) => void;
   fontSize: FontSize;
@@ -40,6 +50,18 @@ export default function AppearanceStep(props: {
 
   return (
     <div class="space-y-5">
+      <Show when={props.schemas.length > 0}>
+        <Field label={t("channel_create.schema_label")}>
+          <Select class="w-full" onChange={(e) => props.setSchema(e.currentTarget.value)}>
+            <option value="" selected={!props.schema}>{t("channel_create.schema_default")}</option>
+            <For each={props.schemas}>
+              {(s) => <option value={s} selected={s === props.schema}>{s}</option>}
+            </For>
+          </Select>
+        </Field>
+      </Show>
+
+      <Show when={props.offers("font_size")}>
       {/* Live preview card, scoped to the chosen theme/typography/radius */}
       <div
         data-theme={props.colorScheme}
@@ -73,6 +95,7 @@ export default function AppearanceStep(props: {
       </div>
 
       {/* Color scheme swatches */}
+      <Show when={props.offers("color_scheme")}>
       <div class="space-y-2">
         <label class="text-sm font-medium text-txt">{t("channel_create.color_scheme_label")}</label>
         <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -105,6 +128,8 @@ export default function AppearanceStep(props: {
         </div>
       </div>
 
+      </Show>
+
       {/* Font size */}
       <div class="space-y-2">
         <label class="text-sm font-medium text-txt">{t("settings.font_size")}</label>
@@ -126,7 +151,19 @@ export default function AppearanceStep(props: {
         </div>
       </div>
 
+      {/* Widget frame */}
+      <Show when={props.offers("widget_shell")}>
+        <Field label={t("settings.widget_shell")} hint={t("settings.widget_shell_hint")}>
+          <Select class="w-full" onChange={(e) => props.setWidgetShell(e.currentTarget.value)}>
+            <For each={WIDGET_SHELLS}>
+              {(id) => <option value={id} selected={id === props.widgetShell}>{t(`settings.widget_shell_${id}`)}</option>}
+            </For>
+          </Select>
+        </Field>
+      </Show>
+
       {/* Corner radius */}
+      <Show when={props.offers("corner_radius")}>
       <div class="space-y-2">
         <label class="text-sm font-medium text-txt">{t("settings.corner_radius")}</label>
         <div class="flex gap-2 flex-wrap">
@@ -155,6 +192,8 @@ export default function AppearanceStep(props: {
           </For>
         </div>
       </div>
+      </Show>
+      </Show>
     </div>
   );
 }

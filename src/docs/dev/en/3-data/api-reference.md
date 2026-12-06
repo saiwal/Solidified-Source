@@ -33,8 +33,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /regate/:token` | Submit verification code, activate/queue account | `{ next: 'pending_approval' }` or account result |
 | **password-reset** | `GET /password-reset[/:token]` | Get reset form token, or validate a reset token | `{ token }` / `{ valid }` |
 | | `POST /password-reset[/:token]` | Request reset email, or submit new password (rate-limited) | `{ sent }` / `{ success }` |
-| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields / `{ suggestion }` |
-| | `POST /new-channel` | Create the account's first channel | new channel info |
+| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields, `themes` (`[{id, name, description, screenshot, spa, fixed[], schemas[]}]` — `fixed` = the theme's `php/fixed_settings.php`, `schemas` = a classic theme's schemes), `default_theme`, `widget_shell` / `{ suggestion }` |
+| | `POST /new-channel` | Create the account's first channel; optional `theme` (an allowed theme) + `schema` (one of its `schemas`) → `channel_theme`, `color_scheme`, `font_size`, `corner_radius`, `widget_shell` | new channel info |
 | **manage** | `GET /manage` | List channels available to the current account | list of channels |
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
 | **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
@@ -133,6 +133,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **files** | `GET /files/:nick/download` (no hash) | Owner only: the whole cloud as one zip | zip file |
 | **settings** | `GET /settings[/display\|profile\|features\|account\|privacy\|channel\|apps\|notifications\|integrations\|danger\|locations]` | Read one settings section (defaults to `display`) | section object |
 | | `POST /settings[/<same sections>]` | Save one settings section | `{ status }` |
+| | `POST /settings/integrations` `{ action: "startpage", startpage }` | Startpage addon: set `channel_startpage` (same column and normalisation as the addon's `/startpage`; 403 unless the app is installed). `GET …/integrations` returns it as `startpage`; `GET /nav` sends it as `viewer.startpage` only while the app is installed | `{ status, startpage }` |
 | **admin** | `GET /admin[/summary\|site\|accounts\|channels\|security\|features\|addons\|themes\|inspect-queue\|queueworker\|profile-fields\|db-updates\|logs]` | Admin dashboard data per section (admin only) | section data |
 | | `POST /admin/:section` `{ action, ... }` | Admin actions: approve/deny registration, change service class, block account, etc. | `{ status }` / updated record |
 

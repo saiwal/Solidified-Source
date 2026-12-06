@@ -42,7 +42,9 @@ export default function LoginForm(props: LoginFormProps) {
       // with no channel yet (e.g. signed up while auto_channel_create was
       // off) has to go through channel creation before anything else in
       // the SPA — which all assumes an active channel — can render.
-      window.location.href = result.nick ? (props.dest ?? "/hq") : "/new_channel";
+      // "/" (not /hq) so core's Home redirects to the member's start page
+      // (Startpage addon, then admin/site), exactly as a classic login does.
+      window.location.href = result.nick ? (props.dest ?? "/") : "/new_channel";
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("auth.login_failed"));
       // The server consumes the login token on every attempt, even failed

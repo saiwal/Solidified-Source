@@ -196,7 +196,11 @@ export default defineConfig({
       // leading source segments to keep the v3 deploy layout.
       targets: [
         { src: "src/docs", dest: "../", rename: { stripBase: 1 } },
-        { src: "src/img", dest: "../", rename: { stripBase: 1 } },
+        // An overlay theme's own img/ (its screenshot, for /admin/themes and the
+        // new-channel theme picker) replaces solidified's rather than racing it.
+        OVERLAY_DIR_REL && existsSync(path.resolve(import.meta.dirname, OVERLAY_DIR_REL, "../img"))
+          ? { src: path.posix.join(OVERLAY_DIR_REL, "../img"), dest: "../", rename: { stripBase: 2 } }
+          : { src: "src/img", dest: "../", rename: { stripBase: 1 } },
         { src: "src/mod", dest: "../", rename: { stripBase: 1 } },
         { src: "src/php", dest: "../", rename: { stripBase: 1 } },
         { src: "src/hooks", dest: "../", rename: { stripBase: 1 } },

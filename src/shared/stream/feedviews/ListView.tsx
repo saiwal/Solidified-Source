@@ -844,7 +844,7 @@ export default function ListView(props: {
 
   return (
     <>
-      <Card raised class="overflow-hidden max-w-5xl mx-auto">
+      <Card raised class="overflow-clip max-w-5xl mx-auto">
         <For
           each={props.posts}
           fallback={

@@ -14,6 +14,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import IdentityStep from "./steps/IdentityStep";
 import ProtocolsStep from "./steps/ProtocolsStep";
 import IntegrationsStep from "./steps/IntegrationsStep";
+import ThemeStep from "./steps/ThemeStep";
 import AppearanceStep from "./steps/AppearanceStep";
 import ReviewStep from "./steps/ReviewStep";
 import SuccessStep from "./steps/SuccessStep";
@@ -22,7 +23,7 @@ import { Card } from "@ui/Card";
 import { Spinner } from "@ui/Spinner";
 import { EmptyState } from "@ui/EmptyState";
 
-type StepId = "identity" | "protocols" | "integrations" | "appearance" | "review";
+type StepId = "identity" | "protocols" | "integrations" | "theme" | "appearance" | "review";
 
 export default function NewChannelView() {
   const { t } = useI18n();
@@ -37,6 +38,11 @@ export default function NewChannelView() {
   const [role, setRole] = createSignal("");
   const [protocols, setProtocols] = createSignal<Set<string>>(new Set());
   const [integrations, setIntegrations] = createSignal<Set<string>>(new Set());
+  // Seeded from meta once it lands; writable after (Solid 2 derived signal).
+  const [theme, setTheme] = createSignal(() => meta()?.default_theme ?? "");
+  // A classic theme's scheme; back to its default whenever the theme changes.
+  const [schema, setSchema] = createSignal(() => (void theme(), ""));
+  const [widgetShell, setWidgetShell] = createSignal(() => meta()?.widget_shell ?? "card");
   const [colorScheme, setColorScheme] = createSignal<ThemeId>("light");
   const [fontSize, setFontSize] = createSignal<FontSize>("medium");
   const [cornerRadius, setCornerRadius] = createSignal<CornerRadius>("default");
@@ -94,11 +100,25 @@ export default function NewChannelView() {
   });
   onCleanup(() => window.clearTimeout(checkTimer));
 
+  // A display pref is offered (and sent) only when the chosen theme is a
+  // spa-core one that doesn't pin it — the wizard's twin of the hz-setting-*
+  // hiding in Settings › Display.
+  const chosen = () => meta()?.themes.find((x) => x.id === theme());
+  const offers = (key: string) => {
+    const th = chosen();
+    return !th || (th.spa && !th.fixed.includes(key));
+  };
+  // Font size is pinned by no theme, so it stands for "a spa-core theme".
+  const hasOptions = () => offers("font_size") || (chosen()?.schemas.length ?? 0) > 0;
+  const ifOffered = <T,>(key: string, v: T) => (offers(key) ? v : undefined);
+
   const steps = createMemo<StepId[]>(() => {
     const arr: StepId[] = ["identity"];
     if ((meta()?.protocols.length ?? 0) > 0) arr.push("protocols");
     if ((meta()?.integrations.length ?? 0) > 0) arr.push("integrations");
-    arr.push("appearance", "review");
+    if ((meta()?.themes.length ?? 0) > 1) arr.push("theme");
+    if (hasOptions()) arr.push("appearance");
+    arr.push("review");
     return arr;
   });
 
@@ -154,9 +174,12 @@ export default function NewChannelView() {
         permissions_role: role() || undefined,
         protocols: Array.from(protocols()),
         integrations: Array.from(integrations()),
-        color_scheme: colorScheme(),
-        font_size: fontSize(),
-        corner_radius: cornerRadius(),
+        theme: theme() || undefined,
+        schema: schema() || undefined,
+        color_scheme: ifOffered("color_scheme", colorScheme()),
+        font_size: ifOffered("font_size", fontSize()),
+        corner_radius: ifOffered("corner_radius", cornerRadius()),
+        widget_shell: ifOffered("widget_shell", widgetShell()),
       });
       setCreatedNick(result.nick);
       setDone(true);
@@ -172,6 +195,7 @@ export default function NewChannelView() {
       case "identity": return t("channel_create.step_identity");
       case "protocols": return t("channel_create.step_protocols");
       case "integrations": return t("channel_create.step_integrations");
+      case "theme": return t("channel_create.step_theme");
       case "appearance": return t("channel_create.step_appearance");
       case "review": return t("channel_create.step_review");
     }
@@ -274,8 +298,17 @@ export default function NewChannelView() {
                     onToggle={toggleIntegration}
                   />
                 </Match>
+                <Match when={step() === "theme"}>
+                  <ThemeStep themes={m().themes} theme={theme()} setTheme={setTheme} />
+                </Match>
                 <Match when={step() === "appearance"}>
                   <AppearanceStep
+                    schemas={chosen()?.schemas ?? []}
+                    schema={schema()}
+                    setSchema={setSchema}
+                    offers={offers}
+                    widgetShell={widgetShell()}
+                    setWidgetShell={setWidgetShell}
                     colorScheme={colorScheme()}
                     setColorScheme={setColorScheme}
                     fontSize={fontSize()}
@@ -293,7 +326,8 @@ export default function NewChannelView() {
                     roles={m().roles}
                     protocols={Array.from(protocols())}
                     integrations={Array.from(integrations())}
-                    colorScheme={colorScheme()}
+                    theme={[chosen()?.name ?? theme(), schema()].filter(Boolean).join(" · ")}
+                    colorScheme={ifOffered("color_scheme", colorScheme())}
                   />
                 </Match>
               </Switch>
