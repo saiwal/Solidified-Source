@@ -286,6 +286,7 @@ export const editor = {
   publish_at:               "Set publish date",
   nocomment_toggle:         "Disable comments",
   local_only_toggle:        "Local only (don't deliver)",
+  group_only_toggle:        "Only deliver to mentioned groups (not all followers)",
   expire_at:                "Expires",
   dtp_clear:                "Clear",
   dtp_done:                 "Done",

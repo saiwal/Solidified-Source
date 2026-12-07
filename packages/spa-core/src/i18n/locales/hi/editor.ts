@@ -277,6 +277,7 @@ export const editor: RawDictionary["editor"] = {
   publish_at:               "प्रकाशन तिथि निर्धारित करें",
   nocomment_toggle:         "टिप्पणियाँ अक्षम करें",
   local_only_toggle:        "केवल स्थानीय (डिलीवर न करें)",
+  group_only_toggle:        "केवल उल्लिखित समूहों को डिलीवर करें (सभी फ़ॉलोअर्स को नहीं)",
   expire_at:                "समाप्ति",
   dtp_clear:                "हटाएँ",
   dtp_done:                 "हो गया",

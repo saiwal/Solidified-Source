@@ -1295,6 +1295,7 @@ export type RawDictionary = {
     publish_at:               string;
     nocomment_toggle:         string;
     local_only_toggle:        string;
+    group_only_toggle:        string;
     expire_at:                string;
     dtp_clear:                string;
     dtp_done:                 string;

@@ -14,7 +14,7 @@
 import { createSignal, onCleanup, useContext, Show, Loading, lazy, type Component, createEffect, untrack } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
-import { MdOutlineClose, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
+import { MdOutlineClose, MdOutlineGroups, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { parseCoord, reverseGeocode, type Coord } from "@utsukta/spa-core/lib/osm";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
 const MapPickerModal = lazy(() => import("../map/MapPickerModal"));
@@ -180,6 +180,11 @@ const PostComposer: Component<ComposerProps> = (props) => {
   const [publishAt, setPublishAt] = createSignal("");
   const [noComment, setNoComment] = createSignal(false);
   const [localOnly, setLocalOnly] = createSignal(false);
+  // On by default: the server applies it only when the public post actually
+  // @-mentions a group (Lemmy community, forum) — GroupOnly.php — so a
+  // mention of a person costs nothing. Toggle off to reach followers too.
+  const [groupOnly, setGroupOnly] = createSignal(true);
+  const hasMention = () => /(^|[\s>\]])@\S/.test(store.body());
 
   function geotag() {
     if (!navigator.geolocation) return;
@@ -287,6 +292,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       }
       if (noComment()) payload.nocomment = 1;
       if (localOnly()) payload.local_only = 1;
+      if (groupOnly() && mode === "public" && hasMention()) payload.group_only = 1;
 
       if (mode === "public") {
         payload.scope = "public";
@@ -387,6 +393,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       publishAt: publishAt(),
       noComment: noComment(),
       localOnly: localOnly(),
+      groupOnly: groupOnly(),
     };
     if (mode === "custom") {
       extra.allow = [...acl.allowEntries()];
@@ -409,6 +416,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
     if (typeof extra.publishAt === "string") setPublishAt(extra.publishAt);
     if (typeof extra.noComment === "boolean") setNoComment(extra.noComment);
     if (typeof extra.localOnly === "boolean") setLocalOnly(extra.localOnly);
+    if (typeof extra.groupOnly === "boolean") setGroupOnly(extra.groupOnly);
     const p = extra.poll as { answers: string[]; expireValue: string; expireUnit: string; multiple?: boolean } | undefined;
     if (p) {
       poll.setEnabled(true);
@@ -782,6 +790,17 @@ const PostComposer: Component<ComposerProps> = (props) => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
                   </svg>
+                </ToggleButton>
+              </Show>
+
+              {/* Group-only delivery — public posts that @-mention someone */}
+              <Show when={acl.mode() === "public" && hasMention() && !localOnly() && !props.hideAcl && !props.parentId && !isEdit()}>
+                <ToggleButton
+                  active={groupOnly()}
+                  onClick={() => setGroupOnly((v) => !v)}
+                  title={t("editor.group_only_toggle")}
+                >
+                  <MdOutlineGroups class="w-3.5 h-3.5 shrink-0" />
                 </ToggleButton>
               </Show>
 

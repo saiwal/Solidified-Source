@@ -286,6 +286,7 @@ export const editor = {
   publish_at:               "Veröffentlichungsdatum festlegen",
   nocomment_toggle:         "Kommentare deaktivieren",
   local_only_toggle:        "Nur lokal (keine Zustellung)",
+  group_only_toggle:        "Nur an erwähnte Gruppen zustellen (nicht an alle Follower)",
   expire_at:                "Läuft ab",
   dtp_clear:                "Löschen",
   dtp_done:                 "Fertig",
