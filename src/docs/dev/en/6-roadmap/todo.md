@@ -863,6 +863,57 @@ Before patching, check how a real Lemmy instance renders a Hubzilla group thread
 fixing, pubcrawl's `encode_activity` hook can emit `Announce(original)` for `Notifier tgroup`
 items going to AP followers.
 
+### Background: group specs (FEPs, checked 2026-12-08)
+
+ActivityPub itself only defines the `Group` actor type and `to`/`cc`/`bto`/`bcc` addressing. It
+says nothing about membership, join approval or members-only content. Groups are specified in FEPs:
+
+- **FEP-1b12, Group federation** (Lemmy, Friendica, NodeBB, Mbin): the group re-broadcasts each
+  member post as `Announce(Create)` to its followers. It is written for public groups. Lemmy's
+  private communities add `manuallyApprovesFollowers` and signed fetch on top of it.
+- **FEP-400e, Publicly-appendable collections**, and **FEP-171b, Conversation Containers** (the
+  streams family): the group owns each conversation as a collection, and posts are added to it
+  with `Add`. Hubzilla's `target: Collection` plus `Add` follows this model. Private groups
+  already exist on top of it.
+- **FEP-db0e, Authentication mechanism for non-public groups**: a draft add-on to 400e. Fetches
+  from a private group's server must carry an HTTP signature (from any actor on the fetching
+  server) so the server can check membership. Whether it has been finalised is unverified.
+
+So the real gap is **two competing group models**, not public versus private: Hubzilla is
+400e/171b-style, Lemmy is 1b12. A pubcrawl bridge has to speak 1b12 (`Announce`) to Lemmy servers
+and keep `Add`/collections towards Zot and streams servers. The SocialHub discussions agree on the
+shape of a private group: a public profile, approval to join, content only to approved followers,
+signed fetch. Lemmy's RFC and FEP-db0e both follow it. Read "How do we handle Groups (Reconciling
+FEP-400e and FEP-1b12)?" before writing the patch; someone may have settled this already.
+
+**That thread (read 2026-12-08; 61 posts, 2024-04 to 2024-11)** reached no consensus ("evenly
+split", in the last informal poll). Participants: Lemmy (nutomic), NodeBB, Mitra (silverpill),
+Friendica, Discourse, Smithereen. No Hubzilla maintainer took part. Useful points:
+- **Lemmy won't change**: "we are not going to rewrite the Lemmy federation". So 1b12 `Announce`
+  is what Lemmy will always need from us. The thread never says how Lemmy treats an incoming `Add`.
+- **silverpill's reconciliation proposal (post 41)**: both camps support FEP-7888 `context`;
+  400e implementations move to Conversation Containers (FEP-171b, published 2024-11); 1b12
+  implementations add a `target` (the context collection) to their `Announce`. "Consumers can
+  easily accept both." A second suggestion (post 43) is to send both: the group sends `Announce`,
+  and the context owner sends `Add`.
+- **Moderation**: a group removing someone else's post should send `Remove`, not `Delete`. This
+  was broadly agreed, and Lemmy already does it ("Delete for your own posts, Remove for mod
+  actions"). Check what a Hubzilla group's moderator delete federates as.
+- **Friendica's private groups** (1b12-based) get the member list from the group's `followers`
+  collection with a signed request. This is the same signed-fetch idea as FEP-db0e and Lemmy's RFC.
+- **Hubzilla is a hybrid, not plain 1b12** (checked in core). nutomic counted Hubzilla as a 1b12
+  user in 2024, but the code shows otherwise:
+  - top-level relays are a new `Create` by the group, with the original wrapped in `[share]` and
+    `target` set to the conversation collection (`items.php:~3420-3465`);
+  - only comments go out as `Announce` (`tag_deliver`, `items.php:~2745`).
+
+  So the bridge work is the top-level post: send 1b12's `Announce(Create)` to AP followers, maybe
+  alongside the current object, as in post 43.
+
+Links: https://w3id.org/fep/1b12 ·
+https://socialhub.activitypub.rocks/t/fep-db0e-authentication-mechanism-for-non-public-groups/4197 ·
+https://socialhub.activitypub.rocks/t/how-we-handle-groups-reconciling-fep-400e-and-fep-1b12/4088
+
 ### Follow-up: Lemmy private communities (Lemmy 1.0, alpha as of 2026-12)
 
 Design: LemmyNet/rfcs `0005-private-communities.md` (merged 2024-07).

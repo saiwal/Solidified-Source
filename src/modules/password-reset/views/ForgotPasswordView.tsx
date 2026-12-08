@@ -1,4 +1,4 @@
-import { createSignal, onSettled, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { fetchPasswordResetToken, requestPasswordReset } from "../api/api";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -8,34 +8,20 @@ import { Card } from "@ui/Card";
 
 export default function ForgotPasswordView() {
   const { t } = useI18n();
-  const [token, setToken] = createSignal("");
   const [email, setEmail] = createSignal("");
   const [loading, setLoading] = createSignal(false);
   const [sent, setSent] = createSignal(false);
-
-  onSettled(() => { void (async () => {
-    try {
-      setToken(await fetchPasswordResetToken());
-    } catch {
-      toast.error(t("auth.load_form_error"));
-    }
-  })(); });
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await requestPasswordReset(email().trim(), token());
+      // One-time token, 10-min cookie: fetch it at submit, never at mount.
+      await requestPasswordReset(email().trim(), await fetchPasswordResetToken());
       setSent(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("auth.reset_request_failed"));
-      setToken("");
-      try {
-        setToken(await fetchPasswordResetToken());
-      } catch {
-        toast.error(t("auth.load_form_error"));
-      }
     } finally {
       setLoading(false);
     }
@@ -87,7 +73,7 @@ export default function ForgotPasswordView() {
               />
             </div>
 
-            <Button class="w-full" type="submit" disabled={loading() || !token()}>
+            <Button class="w-full" type="submit" disabled={loading()}>
               {loading() ? t("auth.reset_requesting") : t("auth.reset_request_submit")}
             </Button>
 

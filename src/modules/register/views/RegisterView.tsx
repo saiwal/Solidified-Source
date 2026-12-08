@@ -37,8 +37,12 @@ export default function RegisterView() {
 
     setLoading(true);
     try {
+      // The form token is one-time (consumed even by a failed attempt) and its
+      // cookie lives 10 min, so the cached config's token is often dead. GET
+      // re-issues the live cookie's token, or mints a new one.
+      const { token } = await fetchRegisterConfig();
       const result = await submitRegister({
-        token: cfg.token,
+        token,
         email: email() || undefined,
         password: password(),
         password2: password2(),

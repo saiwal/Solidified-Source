@@ -1,4 +1,4 @@
-import { createSignal, onSettled } from "solid-js";
+import { createSignal } from "solid-js";
 import { fetchLoginToken, submitLogin, submitRmagic } from "../api/api";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -16,7 +16,6 @@ interface LoginFormProps {
 export default function LoginForm(props: LoginFormProps) {
   const { t } = useI18n();
   const navData = useNavData();
-  const [token, setToken] = createSignal("");
   const [username, setUsername] = createSignal("");
   const [password, setPassword] = createSignal("");
   const [remember, setRemember] = createSignal(false);
@@ -24,20 +23,15 @@ export default function LoginForm(props: LoginFormProps) {
   const [remoteAddr, setRemoteAddr] = createSignal("");
   const [remoteLoading, setRemoteLoading] = createSignal(false);
 
-  onSettled(() => { void (async () => {
-    try {
-      setToken(await fetchLoginToken());
-    } catch {
-      toast.error(t("auth.load_form_error"));
-    }
-  })(); });
-
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const result = await submitLogin(username(), password(), token(), remember());
+      // The token is one-time (consumed even by a failed attempt) and its
+      // cookie lives 10 min, so fetch it at submit, never at mount.
+      const token = await fetchLoginToken();
+      const result = await submitLogin(username(), password(), token, remember());
       // Full reload so auth state re-initialises from scratch. An account
       // with no channel yet (e.g. signed up while auto_channel_create was
       // off) has to go through channel creation before anything else in
@@ -47,18 +41,7 @@ export default function LoginForm(props: LoginFormProps) {
       window.location.href = result.nick ? (props.dest ?? "/") : "/new_channel";
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("auth.login_failed"));
-      // The server consumes the login token on every attempt, even failed
-      // ones. Keep the form disabled until a fresh token has actually
-      // arrived, otherwise a fast retry reuses the dead token and always
-      // fails with a confusing "invalid security token" error.
-      setToken("");
-      try {
-        setToken(await fetchLoginToken());
-      } catch {
-        toast.error(t("auth.load_form_error"));
-      } finally {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
@@ -143,7 +126,7 @@ export default function LoginForm(props: LoginFormProps) {
           </label>
         </div>
 
-        <Button class="w-full" type="submit" disabled={loading() || !token()}>
+        <Button class="w-full" type="submit" disabled={loading()}>
           {loading() ? t("auth.signing_in") : t("auth.sign_in")}
         </Button>
       </form>
