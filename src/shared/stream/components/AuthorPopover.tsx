@@ -19,7 +19,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { useFloating } from "@utsukta/spa-core/lib/useFloating";
 import { usePlatformSoftware } from "@utsukta/spa-core/lib/usePlatformSoftware";
 import { PlatformIcon, platformLabel, networkBadge, type NetworkBadge } from "./PlatformIcons";
-import { Button, IconButton } from "@ui/Button";
+import { Button, IconButton, iconButtonClass } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Spinner } from "@ui/Spinner";
 import { Badge } from "@ui/Badge";
@@ -420,8 +420,8 @@ export default function AuthorPopover(props: Props) {
                   <a
                     href={chanviewUrl()}
                     title={t("ui.view_profile")}
-                    class="w-8 h-8 flex items-center justify-center rounded-lg border border-rim text-muted
-                           hover:border-accent hover:text-accent transition-colors"
+                    aria-label={t("ui.view_profile")}
+                    class={iconButtonClass("outline", "sm")}
                   >
                     <MdOutlinePerson size={16} />
                   </a>
@@ -429,67 +429,67 @@ export default function AuthorPopover(props: Props) {
 
                 <Show when={isLocal() && !isSelf()}>
                   <Show when={cs().tag === "loading"}>
-                    <button disabled class="w-8 h-8 flex items-center justify-center rounded-lg border border-rim text-muted cursor-default">
+                    <IconButton label={t("ui.loading")} variant="outline" size="sm" disabled>
                       <Spinner size="sm" />
-                    </button>
+                    </IconButton>
                   </Show>
 
                   <Show when={cs().tag === "not_connected"}>
-                    <button
+                    <IconButton
+                      label={t("ui.connect")}
+                      variant="outline"
+                      size="sm"
+                      class="bg-accent! text-accent-fg! border-accent! hover:opacity-90"
                       onClick={handleConnect}
-                      title={t("ui.connect")}
-                      class="w-8 h-8 flex items-center justify-center rounded-lg bg-accent text-accent-fg
-                             hover:opacity-90 transition-opacity"
                     >
                       <MdOutlinePerson_add size={16} />
-                    </button>
+                    </IconButton>
                   </Show>
 
                   <Show when={cs().tag === "just_connected"}>
-                    <IconButton label={t("ui.connected_check")} size="sm" disabled>
+                    <IconButton label={t("ui.connected_check")} variant="outline" size="sm" disabled>
                       <MdOutlineCheck size={16} />
                     </IconButton>
                   </Show>
 
                   <Show when={cs().tag === "connected"}>
-                    <button
+                    <IconButton
+                      label={t("ui.edit_connection")}
+                      variant="outline"
+                      size="sm"
                       onClick={handleEditClick}
                       disabled={!editReady()}
-                      title={t("ui.edit_connection")}
-                      class="w-8 h-8 flex items-center justify-center rounded-lg border border-rim text-muted
-                             hover:border-accent hover:text-accent transition-colors
-                             disabled:opacity-50 disabled:cursor-default disabled:hover:border-rim disabled:hover:text-muted"
                     >
                       <Show when={editReady()} fallback={<Spinner size="sm" />}>
                         <MdOutlineEdit size={16} />
                       </Show>
-                    </button>
+                    </IconButton>
                   </Show>
 
                   <Show when={xchanHash()}>
-                    <IconButton label={t("ui.send_dm")} size="sm" onClick={handleDm}>
+                    <IconButton label={t("ui.send_dm")} variant="outline" size="sm" onClick={handleDm}>
                       <MdOutlineEmail size={16} />
                     </IconButton>
                     <ChatAppsButton xchan={xchanHash()} />
                     <Show when={chatroomsInstalled()}>
-                      <button
+                      <IconButton
+                        label={t("ui.start_chatroom")}
+                        variant="outline"
+                        size="sm"
                         onClick={handleChatButtonClick}
                         disabled={chatCreating()}
-                        title={t("ui.start_chatroom")}
-                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-rim text-muted
-                               hover:border-accent hover:text-accent transition-colors
-                               disabled:opacity-50 disabled:cursor-default disabled:hover:border-rim disabled:hover:text-muted"
                       >
                         <Show when={!chatCreating()} fallback={<Spinner size="sm" />}>
                           <MdOutlineChat_bubble size={16} />
                         </Show>
-                      </button>
+                      </IconButton>
                     </Show>
 
                     <Show when={superblockInstalled()}>
                     <IconButton
                       label={blockState() === "blocked" ? t("blocklist.blocked") : t("blocklist.block")}
                       variant="outline"
+                      size="sm"
                       pressed={blockState() === "blocked"}
                       class={blockState() === "blocked" ? "text-danger-txt! border-danger" : "hover:text-danger-txt hover:border-danger"}
                       onClick={handleBlockButtonClick}
