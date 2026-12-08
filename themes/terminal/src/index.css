@@ -41,6 +41,27 @@
 .rounded,
 .rounded-full { border-radius: 0; }
 
+/* @ui Spinner: the default ring, squared by the rule above, spun as a "U".
+   Here it's the classic | / - \ cursor instead: a 1ch window over the four
+   glyphs, stepped sideways (works where animating `content` doesn't). */
+.hz-spinner {
+  border: 0;
+  animation: none;
+  width: 1ch;
+  height: auto;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: middle;
+  font-family: var(--term-font);
+}
+.hz-spinner::before {
+  content: "|/-\\";
+  display: block;
+  width: 4ch;
+  animation: hz-term-spin 0.6s steps(4) infinite;
+}
+@keyframes hz-term-spin { to { transform: translateX(-4ch); } }
+
 /* ── Type ──────────────────────────────────────────────────────────
    The face is the theme (font_family is in php/fixed_settings.php):
    unlayered, so it beats both the base layer and the font picker's
