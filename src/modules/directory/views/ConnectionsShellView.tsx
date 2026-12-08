@@ -20,6 +20,9 @@ const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
 
 const PrivacyGroupDetail = lazy(() => import("./sections/PrivacyGroupDetailView"));
 
+// Classic Hubzilla's own paths, served here as sections (registered in index.ts).
+const CLASSIC_PATHS: Record<string, string> = { connections: "connections", tokens: "guest-access" };
+
 const DEFAULT_BY_ROLE: Partial<Record<string, string>> = {
   owner:     "connections",
   local:     "people",
@@ -34,11 +37,14 @@ export default function ConnectionsShellView() {
 
   // parts[0] = section slug, parts[1] = optional id
   // e.g. /directory/privacy-groups/26  →  ["privacy-groups", "26"]
+  //      /connections, /tokens         →  ["connections"], ["guest-access"] (classic paths)
   //      /directory/privacy-groups     →  ["privacy-groups"]
   //      /directory                    →  []
-  const pathParts = createMemo<string[]>(() =>
-    location.pathname.replace(/^\/directory\/?/, "").split("/").filter(Boolean)
-  );
+  const pathParts = createMemo<string[]>(() => {
+    const parts = location.pathname.replace(/^\/directory\/?|^\//, "").split("/").filter(Boolean);
+    if (parts[0] in CLASSIC_PATHS) parts[0] = CLASSIC_PATHS[parts[0]];
+    return parts;
+  });
 
   const activeKey = createMemo<string>(() => {
     const seg = pathParts()[0] ?? "";

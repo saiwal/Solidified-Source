@@ -7,7 +7,8 @@ import {
 import type { ConnectionFilter, ConnectionOrder, Connection } from "../../connections/api";
 import { deleteConnection, approveConnection, fetchConnectionByAddress, fetchConnectionById } from "../../connections/api";
 import { addConnection } from "../../people/api";
-import { useSearchParams, useNavigate } from "@solidjs/router";
+import { useSearchParams, useNavigate, useLocation } from "@solidjs/router";
+import { connectionRequestId } from "@utsukta/spa-core/lib/notifyLink";
 import ImportConnectionsModal from "../ImportConnectionsModal";
 import ConnectionEditorModal from "@/shared/views/ConnectionEditorModal";
 import PageActions, { useMobileActions } from "@/shared/views/layout/PageActions";
@@ -425,6 +426,8 @@ export default function ConnectionsSection() {
   const [importOpen, setImportOpen] = createSignal(false);
   const [permsOpen, setPermsOpen] = createSignal(untrack(() => perms().length > 0));
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   let sentinelRef!: HTMLDivElement;
 
@@ -440,12 +443,15 @@ export default function ConnectionsSection() {
     // Deep-link from a notification (e.g. "new connection request") — see
     // resolveNotifyPath, which routes classic connections#<abook_id> intro
     // links here as ?open=<abook_id> so the accept/reject modal opens directly.
-    const openId = Number(searchParams.open);
+    // Core itself lands on the classic /connections#<abook_id> after a follow.
+    const hashId = connectionRequestId(location.pathname + location.hash);
+    const openId = Number(searchParams.open) || hashId || 0;
     if (openId > 0) {
       fetchConnectionById(openId).then((conn) => {
         if (conn) setNewConn(conn);
       });
-      setSearchParams({ open: undefined });
+      if (hashId) navigate(location.pathname + location.search, { replace: true });
+      else setSearchParams({ open: undefined });
     }
   });
 

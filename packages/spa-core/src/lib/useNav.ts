@@ -153,7 +153,7 @@ export function appNavigable(url: string): boolean {
 
 // Owner sees "owner" and "local" context items (they are a local user too).
 // "admin" items are also included when the viewer is a site admin.
-function visibleForOwner(context: NavItemDef["context"]): boolean {
+export function visibleForOwner(context: NavItemDef["context"]): boolean {
   if (!context || context === "all" || context === "owner" || context === "local") return true;
   if (context === "admin") return isAdmin();
   if (Array.isArray(context))

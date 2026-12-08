@@ -120,10 +120,25 @@ export interface SlotsDef {
  help?: () => Promise<{ default: Component }>;
 }
 
+/** A sub-section of a module (a settings page, a directory tab, a tool) that
+ *  the Ctrl+K palette can jump to. Same gates as SubPageLayout's items. */
+export interface SearchItemDef {
+  /** Absolute path, e.g. "/settings/privacy". */
+  path: string;
+  label: string | (() => string);
+  context?: NavContext | NavContext[];
+  /** Url fragment of a Hubzilla app that must be installed (SubPageItem.requiresApp). */
+  requiresApp?: string;
+  /** Id of a module that must be active (isModuleActive). */
+  module?: string;
+}
+
 export interface ModuleDef {
   id: string;
   routes: RouteDef[];
   navItem?: NavItemDef;
+  /** Sub-sections listed in the Ctrl+K palette under this module. */
+  searchItems?: SearchItemDef[];
   /** @deprecated Use widgets instead. Ignored by the registry. */
   slots?: SlotsDef;
   widgets?: WidgetDef[];

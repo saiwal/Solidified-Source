@@ -14,7 +14,7 @@ import { Spinner } from "@ui/Spinner";
 import { MdOutlineTune } from "solid-icons/md";
 import ResultList from "../search/ResultList";
 import SearchFilters from "../search/SearchFilters";
-import { contentEntries } from "../search/CommandPalette";
+import { contentEntries, loadJumpLabels, useJumpItems } from "../search/CommandPalette";
 import { emptyFilters, useContentSearch, useSearchScope } from "../search/search";
 import { getNavIcon } from "../NavItem";
 import { NavUtilityIcons } from "../NavUtilities";
@@ -150,10 +150,12 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
   const [query, setQuery] = createSignal("");
   const searchTerm = () => query().trim().toLowerCase();
   const searching = () => searchTerm().length > 0;
+  // Same jump list as the Ctrl+K palette: every module + its sub-sections.
+  const jumpItems = useJumpItems(navItems);
   const matches = createMemo(() => {
     const term = searchTerm();
     if (!term) return [];
-    return navItems().filter((item) =>
+    return jumpItems().filter((item) =>
       labelOf(item).toLowerCase().includes(term),
     );
   });
@@ -199,6 +201,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
         setQuery("");
         return;
       }
+      loadJumpLabels();
       const current = groups().find((g) =>
         g.items.some((item) => moduleIdForPath(item.path) === activeModuleId()),
       );

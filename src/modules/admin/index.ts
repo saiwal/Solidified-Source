@@ -32,6 +32,7 @@ registerModule({
     ...adminRoutes,
   ],
   requiresAuth: true,
+  searchItems: ADMIN_ITEMS.map((i) => ({ ...i, path: `/admin/${i.path}` })),
 
   navItem: {
     label: () => useI18n().t("nav.admin"),
