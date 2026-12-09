@@ -169,7 +169,7 @@ export default function ArticleView() {
   const openTranslation = (article: Article) =>
     openComposer({
       kind: "article",
-      scope: `article:new:translation:${article.uuid}`,
+      scope: `article:new:translation:${article.uuid}`, fresh: true,
       title: t("articles.add_translation"),
       props: {
         uid: auth()!.uid,
