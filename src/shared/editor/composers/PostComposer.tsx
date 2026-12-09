@@ -12,8 +12,6 @@
  */
 
 import { createSignal, onCleanup, useContext, Show, Loading, lazy, type Component, createEffect, untrack } from "solid-js";
-import { Portal } from "@solidjs/web";
-import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { MdOutlineClose, MdOutlineGroups, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { parseCoord, reverseGeocode, type Coord } from "@utsukta/spa-core/lib/osm";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
@@ -849,9 +847,10 @@ const PostComposer: Component<ComposerProps> = (props) => {
         />
       </ComposerModal>
 
-      <Portal mount={topLayer()}>
-        <MentionEmojiPopups wiring={wiring} />
-      </Portal>
+      {/* No Portal around this: each popup portals itself to topLayer().
+          Nesting portals left the inner one hosted on <body>, outside the
+          app root, so Solid's delegated onMouseDown never fired. */}
+      <MentionEmojiPopups wiring={wiring} />
     </Show>
   );
 };

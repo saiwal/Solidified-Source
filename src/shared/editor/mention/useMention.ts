@@ -225,7 +225,7 @@ export function useMention(): MentionState {
       range.deleteContents();
       const textNode = document.createTextNode(tag + "\u00A0");
       range.insertNode(textNode);
-      range.setStartAfter(textNode);
+      range.setStart(textNode, textNode.length); // in the text, not after it: an element-level caret has no rect and Chrome draws it at the line end
       range.collapse(true);
       sel.removeAllRanges();
       sel.addRange(range);

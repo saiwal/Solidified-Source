@@ -80,7 +80,7 @@ export function ColorPicker(props: {
 
       <Show when={open()}>
         <Portal mount={topLayer()}>
-        <div ref={setPanelRef} class={`${PANEL} w-52`} style={floatStyle()}>
+        <div ref={setPanelRef} data-editor-popup class={`${PANEL} w-52`} style={floatStyle()}>
           <Show when={props.onClear}>
             <button type="button"
                     onMouseDown={press(() => { props.onClear!(); setOpen(false); })} onClick={keyPress(() => { props.onClear!(); setOpen(false); })}
@@ -187,6 +187,7 @@ export function PromptPanel(props: {
         <Portal mount={topLayer()}>
         <div
           ref={setPanelRef}
+          data-editor-popup
           class={`${PANEL} w-60 flex flex-col gap-2`}
           style={floatStyle()}
           onKeyDown={(e) => {
@@ -256,7 +257,7 @@ export function OptionMenu(props: {
 
       <Show when={open()}>
         <Portal mount={topLayer()}>
-        <div ref={setPanelRef} class={`${PANEL} w-44`} style={floatStyle()}>
+        <div ref={setPanelRef} data-editor-popup class={`${PANEL} w-44`} style={floatStyle()}>
           <For each={props.options}>
             {(o) => (
               <button type="button"

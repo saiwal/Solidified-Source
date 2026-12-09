@@ -146,7 +146,7 @@ export function useTag(
       range.deleteContents();
       const textNode = document.createTextNode(`#${entry.name} `);
       range.insertNode(textNode);
-      range.setStartAfter(textNode);
+      range.setStart(textNode, textNode.length); // in the text, not after it: an element-level caret has no rect and Chrome draws it at the line end
       range.collapse(true);
       sel.removeAllRanges();
       sel.addRange(range);
