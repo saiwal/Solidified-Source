@@ -26,6 +26,7 @@ import CardShell from "../CardShell";
 import { Button, IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
+import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -392,6 +393,8 @@ function MessageRow(props: {
   locale: string;
 }) {
   const { t } = useI18n();
+  const [bodyRef, setBodyRef] = createSignal<HTMLDivElement>();
+  usePlyr(bodyRef, () => props.msg.body);
   const auth = useAuth();
   const canInteract = () => auth()?.isLoggedIn === true;
   return (
@@ -425,6 +428,7 @@ function MessageRow(props: {
         </div>
         <div
           class="text-sm text-txt/80 leading-relaxed [&>p]:my-0.5 [&_img]:max-w-xs [&_img]:rounded"
+          ref={setBodyRef}
           innerHTML={props.msg.body}
           onClick={handleNsfwToggleClick}
         />

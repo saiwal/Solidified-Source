@@ -18,6 +18,7 @@ import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
 import { isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
 import { EmptyState } from "@ui/EmptyState";
+import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 import { Button } from "@ui/Button";
 function useColumnCount(el: () => HTMLElement | undefined): () => number {
   return useMasonryColumnCount(el, 16, 3);
@@ -45,7 +46,8 @@ function MasonryCard(props: {
       : (p.commentCount ?? 0);
   const [expanded, setExpanded] = createSignal(false);
   let cardRef!: HTMLDivElement;
-  let bodyRef!: HTMLDivElement;
+  const [bodyRef, setBodyRef] = createSignal<HTMLDivElement>();
+  usePlyr(bodyRef, () => p.body);
   const [overflows, setOverflows] = createSignal(false);
   const { locale, t } = useI18n();
   const eventData = () =>
@@ -53,7 +55,7 @@ function MasonryCard(props: {
     (p.body.includes("[event-summary]") ? parseEventData(p.body) : undefined);
 
   const checkOverflow = () => {
-    const el = bodyRef;
+    const el = untrack(bodyRef);
     if (!el) return;
     const prev = el.style.maxHeight;
     el.style.maxHeight = "none";
@@ -65,7 +67,7 @@ function MasonryCard(props: {
   onSettled(() => {
     const cleanups: (() => void)[] = [];
     checkOverflow();
-    const imgs = bodyRef?.querySelectorAll("img");
+    const imgs = untrack(bodyRef)?.querySelectorAll("img");
     imgs?.forEach((img) => {
       if (!img.complete)
         img.addEventListener("load", checkOverflow, { once: true });
@@ -108,7 +110,10 @@ function MasonryCard(props: {
     <>
       <div
         ref={cardRef}
-        onClick={() => props.onOpenModal()}
+        onClick={(e) => {
+          // Player controls live inside the tile — don't open the post on them.
+          if (!(e.target as Element).closest(".plyr")) props.onOpenModal();
+        }}
         class={["hz-post-tile relative mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer", { "border-l-4 border-l-accent/50": isFlatReply() }]}
       >
         <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
@@ -231,7 +236,7 @@ function MasonryCard(props: {
               }}
             >
               <div
-                ref={bodyRef}
+                ref={setBodyRef}
                 class="post-body text-sm text-muted leading-relaxed wrap-anywhere
                      [&>p]:my-0.5 [&_img:not(.share-avatar)]:w-full [&_img:not(.share-avatar)]:rounded-lg [&_img:not(.share-avatar)]:mt-2 [&_img:not(.share-avatar)]:mb-1
                      [&>blockquote]:border-l-2 [&>blockquote]:border-accent [&>blockquote]:pl-2 [&>blockquote]:text-accent"
