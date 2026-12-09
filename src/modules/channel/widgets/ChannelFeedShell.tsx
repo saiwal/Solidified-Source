@@ -80,11 +80,11 @@ export default function ChannelFeedShell(props: {
     openComposer({
       kind: "post",
       scope: wall ? `post:wall:${nick()}` : "post:new",
+      fresh: true,
       title,
       props: {
         profileUid: profileUid(),
         hideAcl: isVisitor(),
-        scopeKey: wall ? `post:wall:${nick()}` : undefined,
         wallOwner: wall ? { ...wall, nick: nick() } : undefined,
         onPosted: () => {
           // A wall-to-wall post to a forum is stored as a DM to the group, so

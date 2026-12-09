@@ -43,7 +43,7 @@ export function useQuickActions() {
         onClick: () =>
           openComposer({
             kind: "post",
-            scope: "post:new",
+            scope: "post:new", fresh: true,
             title: t("editor.new_post"),
             props: { profileUid: auth()?.uid ?? 0 },
           }),
@@ -56,7 +56,7 @@ export function useQuickActions() {
       onClick: () =>
         openComposer({
           kind: "dm",
-          scope: "dm:new",
+          scope: "dm:new", fresh: true,
           title: t("editor.dm_new_message"),
           props: { profileUid: auth()?.uid ?? 0 },
         }),
@@ -85,7 +85,7 @@ export function useQuickActions() {
         onClick: () =>
           openComposer({
             kind: "article",
-            scope: "article:new",
+            scope: "article:new", fresh: true,
             title: t("articles.new_article"),
             props: { uid: auth()?.uid ?? 0, nick: nick() },
           }),
@@ -99,7 +99,7 @@ export function useQuickActions() {
         onClick: () =>
           openComposer({
             kind: "card",
-            scope: "card:new",
+            scope: "card:new", fresh: true,
             title: t("cards.new_card"),
             // Drop the cached card list so /cards refetches with the new one.
             props: { uid: auth()?.uid ?? 0, nick: nick(), onSaved: resetCards },

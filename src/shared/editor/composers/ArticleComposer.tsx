@@ -44,6 +44,8 @@ import { Input } from "@ui/Field";
 import type { MimeType } from "../types/editor.types";
 
 interface Props {
+  /** Draft/attachment scope for a new item — set by a `fresh` openComposer. */
+  scopeKey?: string;
   profileUid: number;
   nick: string;
   /** Pass existing article data to edit rather than create */
@@ -83,7 +85,7 @@ export default function ArticleComposer(props: Props) {
   // ── Scope (shared by both stores for matching IDB keys) ─────────────────────
   const scope = untrack(() => props.initial?.uuid
     ? `article:edit:${props.initial.uuid}`
-    : "article:new");
+    : (props.scopeKey ?? "article:new"));
 
   // ── Attachment store ─────────────────────────────────────────────────────────
   const attach = untrack(() => createAttachmentStore(props.nick, scope));

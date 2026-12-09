@@ -139,7 +139,7 @@ export default function KeyShortcuts() {
           "post.new": () => {
             openComposer({
               kind: "post",
-              scope: "post:new",
+              scope: "post:new", fresh: true,
               title: t("editor.new_post"),
               props: { profileUid: auth()!.uid },
             });

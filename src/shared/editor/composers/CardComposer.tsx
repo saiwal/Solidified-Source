@@ -51,6 +51,8 @@ import type { MimeType } from "../types/editor.types";
 export type { CardTemplate };
 
 interface Props {
+  /** Draft/attachment scope for a new item — set by a `fresh` openComposer. */
+  scopeKey?: string;
   profileUid: number;
   nick: string;
   /** Pass existing card data to edit rather than create */
@@ -86,7 +88,7 @@ export default function CardComposer(props: Props) {
   // ── Scope (shared by both stores for matching IDB keys) ─────────────────────
   const scope = untrack(() => props.initial?.uuid
     ? `card:edit:${props.initial.uuid}`
-    : "card:new");
+    : (props.scopeKey ?? "card:new"));
 
   // ── Attachment store ─────────────────────────────────────────────────────────
   const attach = untrack(() => createAttachmentStore(props.nick, scope));

@@ -113,6 +113,9 @@ export default function DraftsWidget() {
         // DM recipients ride in the draft's `extra`, restored by DMComposer
         // from the pending-draft written above.
         onPosted: () => void deleteServerDraft(entry.draft.id),
+        // A fresh composer's scope is unique (post:new:<token>), so the
+        // composer has to be told it to find its pending-draft.
+        scopeKey: entry.scope,
         onClose: () => void storageDel(channelKey(`pending-draft:${entry.scope}`)),
       },
     });
