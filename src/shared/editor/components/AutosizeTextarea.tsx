@@ -36,6 +36,9 @@ const AutosizeTextarea: Component<AutosizeTextareaProps> = (props) => {
       if (!retried) { retried = true; requestAnimationFrame(resize); }
       return;
     }
+    // Hidden (a folded optional field): scrollHeight is 0 and would pin the
+    // height at 0px. The ResizeObserver below measures it once it shows.
+    if (ref.clientWidth === 0) return;
     const style = window.getComputedStyle(ref);
     const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
     const paddingTop = parseFloat(style.paddingTop) || 0;
@@ -52,7 +55,21 @@ const AutosizeTextarea: Component<AutosizeTextareaProps> = (props) => {
     ref.style.overflowY = ref.scrollHeight > maxHeight ? "auto" : "hidden";
   }
 
-  onSettled(() => { void (resize)(); });
+  onSettled(() => {
+    resize();
+    if (!ref) return;
+    // Re-measure when the width changes — including 0 → visible, when a hidden
+    // field is shown. Width only: our own height writes must not re-trigger it.
+    const el = ref;
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      resize();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   createEffect(() => props.value(), () => {
     resize();
   });

@@ -56,8 +56,16 @@ export function useEditorFloor(): () => string {
 const collapseWhenEmpty = "[&:not(:has(>*))]:hidden";
 
 export interface ComposerShellProps {
-  /** Meta fields — title, summary, slug, format/language, series, category. */
+  /** Always-visible head — the title and its slug line. */
+  head?: JSX.Element;
+  /** Required fields that stay in the main column (DM recipients, subject). */
   meta?: JSX.Element;
+  /**
+   * Optional fields — an <OptionalFields>. Between head and editor while the
+   * composer is narrow; a side column once it is `@3xl` (fullscreen, the
+   * webpage/block editor pages). Only CSS moves it, so nothing remounts.
+   */
+  aside?: JSX.Element;
   /** RichEditor (+ AttachmentBar), the region that absorbs spare height. */
   editor: JSX.Element;
   /** Full-width extras below the editor: encrypt/decrypt, drafts, location. */
@@ -115,32 +123,57 @@ const ComposerShell: Component<ComposerShellProps> = (props) => {
       // z-[160] clears every app layer: modal backdrop and mobile tab bar
       // (z-50), right sidebar (z-40), offline banner (z-100), routing bar
       // (z-150) — see Layout.tsx.
-      class={
+      // @container/composer: the aside's two-column switch keys off the
+      // composer's own width, not the viewport — a docked composer on a wide
+      // screen is still narrow.
+      class={`@container/composer ${
         zenMode()
-          ? "fixed inset-0 z-[160] mx-auto max-w-4xl flex flex-col gap-2 bg-surface p-2 sm:p-4"
-          : `flex flex-col flex-1 min-h-0 gap-2.5 ${props.class ?? ""}`
-      }
+          ? "fixed inset-0 z-[160] mx-auto max-w-4xl flex flex-col bg-surface p-2 sm:p-4"
+          : `flex flex-col flex-1 min-h-0 ${props.class ?? ""}`
+      }`}
     >
-      <Show when={props.meta}>
-        <div class={`shrink-0 space-y-2 ${collapseWhenEmpty} ${zenHidden()}`}>{props.meta}</div>
-      </Show>
+      {/* Narrow: one column — the main wrapper is `contents`, so its regions
+          and the aside are siblings ordered head → meta → aside → editor →
+          panels → actions (negative orders, so an editorClass="contents"
+          editor's children keep their default 0 and stay after them).
+          Wide: a row — the wrapper becomes the main column, the aside a
+          scrolling side column on the right. */}
+      <div class="flex flex-col flex-1 min-h-0 gap-2.5 @3xl/composer:flex-row @3xl/composer:gap-6">
+        <div class="contents @3xl/composer:flex @3xl/composer:flex-col @3xl/composer:flex-1 @3xl/composer:min-w-0 @3xl/composer:min-h-0 @3xl/composer:gap-2.5">
+          <Show when={props.head}>
+            <div class={`-order-3 shrink-0 space-y-1 ${collapseWhenEmpty} ${zenHidden()}`}>{props.head}</div>
+          </Show>
 
-      <div
-        class={`${
-          zenMode()
-            ? "flex-1 min-h-0 flex flex-col"
-            : (props.editorClass ?? `flex-1 ${floor()} flex flex-col`)
-        }`}
-      >
-        {props.editor}
-      </div>
+          <Show when={props.meta}>
+            <div class={`-order-2 shrink-0 space-y-2 ${collapseWhenEmpty} ${zenHidden()}`}>{props.meta}</div>
+          </Show>
 
-      <Show when={props.panels}>
-        <div class={`shrink-0 space-y-2 ${collapseWhenEmpty} ${zenHidden()}`}>{props.panels}</div>
-      </Show>
+          <div
+            class={`${
+              zenMode()
+                ? "flex-1 min-h-0 flex flex-col"
+                : (props.editorClass ?? `flex-1 ${floor()} flex flex-col`)
+            }`}
+          >
+            {props.editor}
+          </div>
 
-      <div class={`shrink-0 flex flex-wrap items-center gap-2 pb-1 ${zenHidden()}`}>
-        {props.actions}
+          <Show when={props.panels}>
+            <div class={`shrink-0 space-y-2 ${collapseWhenEmpty} ${zenHidden()}`}>{props.panels}</div>
+          </Show>
+
+          <div class={`shrink-0 flex flex-wrap items-center gap-2 pb-1 ${zenHidden()}`}>
+            {props.actions}
+          </div>
+        </div>
+
+        <Show when={props.aside}>
+          <div
+            class={`-order-1 shrink-0 ${collapseWhenEmpty} ${zenHidden()} @3xl/composer:order-1 @3xl/composer:w-72 @3xl/composer:min-h-0 @3xl/composer:overflow-y-auto @3xl/composer:border-l @3xl/composer:border-rim @3xl/composer:pl-6`}
+          >
+            {props.aside}
+          </div>
+        </Show>
       </div>
     </div>
     </ZenHostContext>

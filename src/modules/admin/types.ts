@@ -79,6 +79,7 @@ export interface AdminSite {
   enable_context_help: boolean;
   sse_enabled: boolean;
   feed_contacts: boolean;
+  fetch_replies: boolean;
 
   // Advanced / technical
   verifyssl: boolean;

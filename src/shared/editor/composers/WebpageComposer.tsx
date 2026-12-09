@@ -19,6 +19,7 @@ import EncryptToggle from "../components/EncryptToggle";
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import AttachmentBar from "../attachments/AttachmentBar";
 import ComposerShell from "../components/ComposerShell";
+import OptionalFields from "../components/OptionalFields";
 import { zenMode } from "@utsukta/spa-core/store/zen";
 import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
@@ -246,9 +247,8 @@ export default function WebpageComposer(props: Props) {
 
   return (
     <ComposerShell
-      meta={
+      head={
         <>
-          {/* Title */}
           <Input
             class="hz-composer-title w-full font-bold"
             type="text"
@@ -256,86 +256,99 @@ export default function WebpageComposer(props: Props) {
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-
-          {/* Summary */}
-          <Show when={caps.summary}>
-            <SummaryField
-              value={store.summary}
-              onInput={store.setSummary}
-              placeholder={t("editor.article_summary_placeholder")}
-              class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
-            />
-          </Show>
-
-          {/* Slug */}
           <Show when={caps.slug}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} hideLabel />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/page/${props.nick}/`} />
           </Show>
-
-          {/* Content format — core's mimetype_select() on Editwebpage */}
-          <Show when={caps.format}>
-            <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} />
-          </Show>
-
-          {/* Page layout template assignment — choose, or create a new one inline */}
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-              {t("webpages.layout_template_label")}
-              <Select size="sm" ref={selectRef} onChange={(e) => {
-                  setLayoutTemplate(e.currentTarget.value);
-                  setJustCreatedTemplate(false);
-                }}>
-                <option value="">{t("webpages.layout_template_default")}</option>
-                <For each={templateList()}>
-                  {([id, tpl]) => <option value={id}>{tpl.name}</option>}
-                </For>
-              </Select>
-
-              <Button variant="ghost" size="sm" onClick={() => setCreatingTemplate((o) => !o)}>
-                <MdFillAdd size={12} />
-                {t("webpages.new_template")}
-              </Button>
-
-              {/* Same pencil/checkmark toggle as Layout.tsx's sidebar header and
-                  LayoutTemplatesView.tsx's per-row button — one-click access to
-                  editing this page's real regions without hunting for the
-                  sidebar pencil separately. */}
-              <IconButton
-                label={editingWidgets() ? t("widgets.done_editing") : t("widgets.edit_layout")}
-                size="sm"
-                pressed={editingWidgets()}
-                onClick={() => setEditingWidgets(!editingWidgets())}
-              >
-                <Show when={editingWidgets()} fallback={<MdOutlineEdit size={14} />}>
-                  <MdFillCheck size={14} />
-                </Show>
-              </IconButton>
-            </div>
-
-            <Show when={layoutTemplate() && templateChrome(layoutTemplate()) === "zen"}>
-              <p class="text-xs text-warning-txt">{t("webpages.zen_chrome_notice")}</p>
-            </Show>
-
-            <Show when={creatingTemplate()}>
-              <TemplateNameForm
-                onCancel={() => setCreatingTemplate(false)}
-                onSubmit={async (name) => {
-                  const id = await createTemplate(name);
-                  setCreatingTemplate(false);
-                  if (id) {
-                    setLayoutTemplate(id);
-                    setJustCreatedTemplate(true);
-                  }
-                }}
-              />
-            </Show>
-
-            <Show when={justCreatedTemplate()}>
-              <p class="text-xs text-muted">{t("webpages.template_created_hint")}</p>
-            </Show>
-          </div>
-
         </>
+      }
+      aside={
+        <OptionalFields
+          leading={
+            <Show when={caps.format}>
+              <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} chip />
+            </Show>
+          }
+          fields={[
+            ...(caps.summary ? [{
+              id: "summary",
+              label: t("editor.summary_label"),
+              filled: () => !!store.summary().trim(),
+              summary: () => store.summary().trim(),
+              render: () => (
+                <SummaryField
+                  value={store.summary}
+                  onInput={store.setSummary}
+                  placeholder={t("editor.article_summary_placeholder")}
+                  class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
+                />
+              ),
+            }] : []),
+            {
+              // Page layout template — choose, or create a new one inline
+              id: "layout",
+              label: t("webpages.layout_template_label"),
+              filled: () => !!layoutTemplate(),
+              summary: () => templateList().find(([id]) => id === layoutTemplate())?.[1].name ?? "",
+              render: () => (
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <Select size="sm" ref={selectRef} aria-label={t("webpages.layout_template_label")} onChange={(e) => {
+                          setLayoutTemplate(e.currentTarget.value);
+                          setJustCreatedTemplate(false);
+                        }}>
+                        <option value="">{t("webpages.layout_template_default")}</option>
+                        <For each={templateList()}>
+                          {([id, tpl]) => <option value={id}>{tpl.name}</option>}
+                        </For>
+                      </Select>
+
+                      <Button variant="ghost" size="sm" onClick={() => setCreatingTemplate((o) => !o)}>
+                        <MdFillAdd size={12} />
+                        {t("webpages.new_template")}
+                      </Button>
+
+                      {/* Same pencil/checkmark toggle as Layout.tsx's sidebar header and
+                          LayoutTemplatesView.tsx's per-row button — one-click access to
+                          editing this page's real regions without hunting for the
+                          sidebar pencil separately. */}
+                      <IconButton
+                        label={editingWidgets() ? t("widgets.done_editing") : t("widgets.edit_layout")}
+                        size="sm"
+                        pressed={editingWidgets()}
+                        onClick={() => setEditingWidgets(!editingWidgets())}
+                      >
+                        <Show when={editingWidgets()} fallback={<MdOutlineEdit size={14} />}>
+                          <MdFillCheck size={14} />
+                        </Show>
+                      </IconButton>
+                    </div>
+
+                    <Show when={layoutTemplate() && templateChrome(layoutTemplate()) === "zen"}>
+                      <p class="text-xs text-warning-txt">{t("webpages.zen_chrome_notice")}</p>
+                    </Show>
+
+                    <Show when={creatingTemplate()}>
+                      <TemplateNameForm
+                        onCancel={() => setCreatingTemplate(false)}
+                        onSubmit={async (name) => {
+                          const id = await createTemplate(name);
+                          setCreatingTemplate(false);
+                          if (id) {
+                            setLayoutTemplate(id);
+                            setJustCreatedTemplate(true);
+                          }
+                        }}
+                      />
+                    </Show>
+
+                    <Show when={justCreatedTemplate()}>
+                      <p class="text-xs text-muted">{t("webpages.template_created_hint")}</p>
+                    </Show>
+                  </div>
+              ),
+            },
+          ]}
+        />
       }
       editor={
         <>

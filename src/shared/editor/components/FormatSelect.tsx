@@ -16,10 +16,12 @@
  * written body into visible garbage, a non-empty body gets one confirm.
  */
 
-import { Show, For, type Component } from "solid-js";
+import { Show, For, untrack, type Component } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { CONTENT_TYPES, type MimeType } from "@utsukta/spa-core/lib/mimetypes";
 import { Select } from "@ui/Field";
+import { chipClass } from "@ui/Chip";
+import { WIDE } from "./OptionalFields";
 
 const LABEL_KEY = {
   "text/bbcode": "editor.format_bbcode",
@@ -36,7 +38,12 @@ export interface FormatSelectProps {
   /** Restrict the offered formats (posts and the wiki offer narrower sets). */
   choices?: readonly MimeType[];
   hideLabel?: boolean;
+  /** A compact chip-styled select for OptionalFields' `leading` row. */
+  chip?: boolean;
 }
+
+/** Chip-styled native select: a chip in the row, full width in the wide column. */
+export const chipSelectClass = `${chipClass("neutral", "sm")} max-w-full pr-1 @3xl/composer:w-full @3xl/composer:justify-start`;
 
 const FormatSelect: Component<FormatSelectProps> = (props) => {
   const { t } = useI18n();
@@ -46,6 +53,29 @@ const FormatSelect: Component<FormatSelectProps> = (props) => {
     if (next === props.value()) return;
     if ((props.body?.() ?? "").trim() && !confirm(t("editor.format_switch_confirm"))) return;
     props.onChange(next);
+  }
+
+  const options = () => (
+    <For each={choices()}>
+      {(mime) => <option value={mime}>{t(LABEL_KEY[mime])}</option>}
+    </For>
+  );
+
+  // The variant is fixed per mount (deliberate one-time read).
+  if (untrack(() => props.chip)) {
+    return (
+      <label class="min-w-0 @3xl/composer:w-full">
+        <span class={WIDE.label}>{t("editor.format")}</span>
+        <select
+          class={chipSelectClass}
+          aria-label={t("editor.format")}
+          value={props.value()}
+          onChange={(e) => change(e.currentTarget.value as MimeType)}
+        >
+          {options()}
+        </select>
+      </label>
+    );
   }
 
   return (

@@ -32,6 +32,8 @@ export const channel: RawDictionary["channel"] = {
   field_born:       "Born",
   field_hometown:   "Hometown",
   field_relationship: "Relationship",
+  field_partner: "Partner",
+  field_since: "Since",
   field_sexual:     "Sexual preference",
   field_politics:   "Politics",
   field_religion:   "Religion",

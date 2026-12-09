@@ -1127,6 +1127,10 @@ export type RawDictionary = {
     language_placeholder:   string;
     series_label:           string;
     deck_label:             string;
+    summary_label:          string;
+    categories_label:       string;
+    edit_slug:              string;
+    slug_done:              string;
     series_placeholder:     string;
     deck_placeholder:       string;
     series_order_label:     string;
@@ -1422,6 +1426,19 @@ export type RawDictionary = {
     group_work:        string;
     group_contact:     string;
     group_custom:      string;
+    group_location: string;
+    address: string;
+    locality: string;
+    region: string;
+    postal_code: string;
+    country_name: string;
+    location_hint: string;
+    partner: string;
+    partner_hint: string;
+    howlong: string;
+    preview: string;
+    preview_title: string;
+    preview_hint: string;
     tags_hint:         string;
     // fields (reuse existing labels where possible)
     fullname:          string;
@@ -2374,6 +2391,8 @@ export type RawDictionary = {
     field_born:       string;
     field_hometown:   string;
     field_relationship: string;
+    field_partner: string;
+    field_since: string;
     field_sexual:     string;
     field_politics:   string;
     field_religion:   string;

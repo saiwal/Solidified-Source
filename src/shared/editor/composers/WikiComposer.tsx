@@ -65,17 +65,11 @@ export default function WikiComposer(props: Props) {
   return (
     <ComposerShell
       meta={
-        <>
-          <Show when={props.allowFormatChange}>
-            <FormatSelect
-              value={mime}
-              onChange={setMimeOverride}
-              body={body}
-              choices={WIKI_FORMATS}
-            />
-          </Show>
-
-        </>
+        <Show when={props.allowFormatChange}>
+          <div class="w-fit max-w-full">
+            <FormatSelect value={mime} onChange={setMimeOverride} body={body} choices={WIKI_FORMATS} chip />
+          </div>
+        </Show>
       }
       editor={
         <>

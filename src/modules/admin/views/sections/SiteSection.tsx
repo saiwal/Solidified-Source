@@ -93,6 +93,7 @@ export default function SiteSection() {
       "enable_context_help",
       "sse_enabled",
       "feed_contacts",
+      "fetch_replies",
       "verifyssl",
     ],
   });
@@ -511,6 +512,12 @@ export default function SiteSection() {
                 name="feed_contacts"
                 label="Allow feeds as connections"
                 checked={d().feed_contacts ?? false}
+              />
+              <Toggle
+                name="fetch_replies"
+                label="Fetch replies"
+                hint="Fetch the replies collection of fetched ActivityPub posts in the background. Possibly heavy system resource usage"
+                checked={d().fetch_replies ?? false}
               />
 
             </Card>

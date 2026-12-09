@@ -24,6 +24,7 @@ import RichEditor from "../core/RichEditor";
 import ComposerModal from "../components/ComposerModal";
 import { ComposerFrameContext } from "@/shared/views/modal-host";
 import ComposerShell from "../components/ComposerShell";
+import OptionalFields from "../components/OptionalFields";
 import { CAPABILITIES, type MimeType } from "../types/editor.types";
 import type { EditPayload } from "@utsukta/spa-core/lib/item-api";
 import AclPicker from "../components/AclPicker";
@@ -521,50 +522,66 @@ const PostComposer: Component<ComposerProps> = (props) => {
             separate top-level children of ComposerModal's body. */}
         <ComposerShell
           class="p-3"
-          meta={
-            <>
-              <Show when={caps.title}>
-                <Input
-                  class="hz-composer-title w-full font-bold"
-                  type="text"
-                  placeholder={t("editor.title_placeholder")}
-                  value={store.title()}
-                  onInput={(e) => store.setTitle(e.currentTarget.value)}
-                />
-              </Show>
-
-              <Show when={caps.summary && !props.parentId}>
-                <SummaryField
-                  value={store.summary}
-                  onInput={store.setSummary}
-                  placeholder={t("editor.post_summary_placeholder")}
-                  class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
-                />
-              </Show>
-
-              <Show when={caps.category && !props.parentId && (!props.wallOwner || feature("categories"))}>
-                <CategoryTagsField
-                  tags={categoryTags.categoryTags}
-                  pending={categoryTags.pendingCategory}
-                  onPendingInput={categoryTags.setPendingCategory}
-                  onKeyDown={categoryTags.onCategoryKeyDown}
-                  onRemove={categoryTags.removeCategoryTag}
-                  onBlur={() => {
-                    if (categoryTags.pendingCategory().trim()) {
-                      categoryTags.addCategoryTag(categoryTags.pendingCategory());
-                    }
-                  }}
-                  suggestions={categoryTags.suggestions}
-                  activeSuggestion={categoryTags.activeSuggestion}
-                  onSelectSuggestion={categoryTags.addCategoryTag}
-                  placeholder={t("editor.category_placeholder")}
-                  showLabel
-                  hideLabel
-                />
-              </Show>
-
-            </>
+          head={
+            <Show when={caps.title}>
+              <Input
+                class="hz-composer-title w-full font-bold"
+                type="text"
+                placeholder={t("editor.title_placeholder")}
+                value={store.title()}
+                onInput={(e) => store.setTitle(e.currentTarget.value)}
+              />
+            </Show>
           }
+          // A reply has no optional fields — no aside, so no empty side column.
+          aside={props.parentId ? undefined : (
+            <OptionalFields
+              fields={[
+                {
+                  id: "summary",
+                  label: t("editor.summary_label"),
+                  when: () => caps.summary,
+                  filled: () => !!store.summary().trim(),
+                  summary: () => store.summary().trim(),
+                  render: () => (
+                    <SummaryField
+                      value={store.summary}
+                      onInput={store.setSummary}
+                      placeholder={t("editor.post_summary_placeholder")}
+                      class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
+                    />
+                  ),
+                },
+                {
+                  id: "categories",
+                  label: t("editor.categories_label"),
+                  when: () => caps.category && (!props.wallOwner || feature("categories")),
+                  filled: () => categoryTags.categoryTags().length > 0,
+                  summary: () => categoryTags.categoryTags().join(", "),
+                  render: () => (
+                    <CategoryTagsField
+                      tags={categoryTags.categoryTags}
+                      pending={categoryTags.pendingCategory}
+                      onPendingInput={categoryTags.setPendingCategory}
+                      onKeyDown={categoryTags.onCategoryKeyDown}
+                      onRemove={categoryTags.removeCategoryTag}
+                      onBlur={() => {
+                        if (categoryTags.pendingCategory().trim()) {
+                          categoryTags.addCategoryTag(categoryTags.pendingCategory());
+                        }
+                      }}
+                      suggestions={categoryTags.suggestions}
+                      activeSuggestion={categoryTags.activeSuggestion}
+                      onSelectSuggestion={categoryTags.addCategoryTag}
+                      placeholder={t("editor.category_placeholder")}
+                      showLabel
+                      hideLabel
+                    />
+                  ),
+                },
+              ]}
+            />
+          )}
           editor={
           <div ref={wiring.wrapperRef} class="flex flex-col flex-1 min-h-0">
             <RichEditor

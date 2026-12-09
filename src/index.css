@@ -1285,10 +1285,6 @@ html.hz-theme-fade *::after {
   .animate-hz-reveal { animation: none; }
 }
 
-/* Find & replace (editor/core/FindReplace.tsx) — CSS Custom Highlight API,
-   so matches are painted without touching the editor's DOM. */
-::highlight(hz-find) { background-color: var(--color-warning-muted); }
-::highlight(hz-find-current) { background-color: var(--color-warning); color: var(--color-warning-fg); }
 
 /* Floated images ([img=…x float=left|right]): breathing room for the text
    that wraps them, and a post body that grows to contain them. Matched on the

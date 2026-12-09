@@ -35,6 +35,8 @@ type ChannelProfile = {
   keywords: string[];
   gender: string;
   marital: string;
+  partner?: string;
+  howlong?: string;
   sexual: string;
   politic: string;
   religion: string;
@@ -86,10 +88,18 @@ function renderBbcode(raw?: string): string {
   }
 }
 
-export default function ProfileView(props: { full?: boolean }) {
-  const nick = usePageNick();
+/** `nick` + `previewId`: the owner's preview of one of their profiles (profile editor). */
+export default function ProfileView(props: { full?: boolean; nick?: string; previewId?: number }) {
+  const pageNick = usePageNick();
+  const nick = () => props.nick ?? pageNick();
   const viewerRole = useViewerRole();
-  const [profile] = createAsyncResource("channel-profile", () => nick(), fetchProfile);
+  // The preview query string rides in the source, so it gets its own cache
+  // entry under "channel-profile" (which profile saves invalidate).
+  const [profile] = createAsyncResource(
+    "channel-profile",
+    () => (props.previewId && nick() ? `${nick()}?preview=${props.previewId}` : nick()),
+    fetchProfile,
+  );
 
   const isOwner = () => viewerRole() === "owner";
   const isVisitor = () => viewerRole() === "remote" || viewerRole() === "anonymous";
@@ -98,10 +108,12 @@ export default function ProfileView(props: { full?: boolean }) {
 
   return (
     <div class="mb-6">
+      <Show when={!props.previewId}>
       <PageActions mobileOnly actions={[
         { label: t("channel.edit_profile"), icon: MdOutlineEdit, href: "/settings/profile", show: isOwner() },
         { label: t("nav.settings"), icon: MdOutlineSettings, href: "/settings", show: isOwner() },
       ]} />
+      </Show>
       <AsyncBoundary quiet fallback={<ProfileSkeleton />}>
       {/* Keyed: the cards read the profile once at setup, so a refetched
           profile has to remount them. */}
@@ -395,17 +407,19 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
 
         {/* Field sections */}
         <Show when={
-          p.gender || p.marital || p.sexual || (p.dob && p.dob !== "0000-00-00") || p.hometown ||
+          p.gender || p.marital || p.partner || p.sexual || (p.dob && p.dob !== "0000-00-00") || p.hometown ||
           p.politic || p.religion || p.interest || p.romance || p.likes || p.dislikes ||
           p.music || p.book || p.tv || p.film || p.work || p.education || p.contact || p.channels
         }>
           <div class="border-t border-rim pt-5 space-y-5">
-            <Show when={p.gender || p.marital || p.sexual || (p.dob && p.dob !== "0000-00-00") || p.hometown}>
+            <Show when={p.gender || p.marital || p.partner || p.sexual || (p.dob && p.dob !== "0000-00-00") || p.hometown}>
               <FieldSection label={t("channel.group_personal")}>
                 <Field label={t("channel.field_gender")}       value={p.gender} />
                 <Field label={t("channel.field_born")}         value={formatDob(p.dob, locale())} />
                 <Field label={t("channel.field_hometown")}     value={p.hometown} />
                 <Field label={t("channel.field_relationship")} value={p.marital} />
+                <Field label={t("channel.field_partner")}      value={p.partner ?? ""} />
+                <Field label={t("channel.field_since")}        value={formatDob(p.howlong ?? "", locale())} />
                 <Field label={t("channel.field_sexual")}       value={p.sexual} />
               </FieldSection>
             </Show>

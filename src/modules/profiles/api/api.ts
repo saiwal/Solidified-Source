@@ -35,6 +35,14 @@ export interface ProfileData extends ProfileListItem {
   dislikes: string;
   contact: string;
   channels: string;
+  address: string;
+  locality: string;
+  region: string;
+  postal_code: string;
+  country_name: string;
+  partner: string;
+  /** YYYY-MM-DD, or "" when unset. */
+  howlong: string;
   avatar_l: string | null;
   cover_url: string | null;
   // Admin-defined fields (profdef), values from profext
