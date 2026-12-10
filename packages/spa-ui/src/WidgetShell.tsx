@@ -134,6 +134,27 @@ const LOOKS: Record<WidgetShellId, Look> = {
     noIcon: true,
     fold: true,
   },
+  // A flat block under a solid colour band (red, blue, yellow down a column)
+  // with a disc before the title. Colours, rule and disc: hz-ws-bauhaus in
+  // src/index.css, since the band cycles by position.
+  bauhaus: {
+    root: `${cardClass()} hz-ws-bauhaus overflow-hidden [--ws-px:1rem]`,
+    header: "gap-2 min-h-9 px-4 py-1.5",
+    title: "flex-1 min-w-0 truncate text-[0.8125rem] font-bold",
+    footer: "justify-end border-t-2 border-txt px-4 py-2",
+    noIcon: true,
+  },
+  // A cut-out: ink edge, hard shadow, a slight tilt, and the title on a
+  // yellow sticker label. Styled by hz-ws-zine in src/index.css. No
+  // overflow-hidden: the label pokes out of the edge.
+  zine: {
+    root: `${cardClass()} hz-ws-zine [--ws-px:1rem]`,
+    header: "gap-2 min-h-9 px-3 pt-2 pb-1",
+    title: "hz-ws-zine-label min-w-0 truncate",
+    actions: "ml-auto",
+    footer: "justify-end border-t-2 border-dashed border-txt px-4 py-2",
+    noIcon: true,
+  },
 };
 
 const Chevron = (p: { open: boolean }) => (

@@ -933,6 +933,45 @@
   --color-warning-fg: #02070f;
 }
 
+/* ── Bauhaus ──────────────────────────────────────────────────
+   Cream ground, ink, and the primaries: red is the accent; blue and yellow
+   come in with the bauhaus widget shell (--bh-* in index.css). Text pairs
+   are ≥4.5:1 on base and surface. */
+[data-theme="bauhaus"] {
+  --color-base: #efe8d8;
+  --color-surface: #fbf8f1;
+  --color-elevated: #ffffff;
+  --color-overlay: #f6f1e6;
+
+  --color-txt: #111111;
+  --color-muted: #3f3b33;
+  --color-subtle: #5a554a;
+
+  --color-rim: #8a8373;
+  --color-rim-strong: #111111;
+
+  --color-accent: #c62a1f;
+  --color-accent-muted: #f6d6cf;
+  --color-accent-txt: #a8231a;
+  --color-accent-fg: #ffffff;
+
+  /* danger */
+  --color-danger: #b3261e;
+  --color-danger-muted: #f3d3ce;
+  --color-danger-txt: #9a1f17;
+  --color-danger-fg: #ffffff;
+  /* success */
+  --color-success: #2e7d32;
+  --color-success-muted: #d6e8d2;
+  --color-success-txt: #1f5f24;
+  --color-success-fg: #ffffff;
+  /* warning */
+  --color-warning: #f2c21b;
+  --color-warning-muted: #f8e7a8;
+  --color-warning-txt: #6e5000;
+  --color-warning-fg: #111111;
+}
+
 /* ── Sketchy / Sketchy Dark ──────────────────────────────────────
    After Bootswatch "Sketchy" (MIT, Thomas Park), as shipped by the adminlte
    theme. Paper-white with pencil-grey ink; shapes/fonts in index.css. */

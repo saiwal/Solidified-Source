@@ -4,7 +4,7 @@
 import { createContext, createSignal } from "solid-js";
 
 export const WIDGET_SHELLS = [
-  "card", "section", "banded", "rail", "glass", "legend", "tab", "compact", "fold",
+  "card", "section", "banded", "rail", "glass", "legend", "tab", "compact", "fold", "bauhaus", "zine",
 ] as const;
 export type WidgetShellId = (typeof WIDGET_SHELLS)[number];
 

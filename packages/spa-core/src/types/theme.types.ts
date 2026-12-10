@@ -5,6 +5,7 @@ export const THEMES = [
   { id: "mint", label: "Mint Fresh" },
   { id: "sakura", label: "Sakura" },
   { id: "latte-cream", label: "Latte Cream" },
+  { id: "bauhaus", label: "Bauhaus" },
   { id: "dark", label: "Dark" },
   { id: "nord", label: "Nord" },
   { id: "dracula", label: "Dracula" },

@@ -18,7 +18,9 @@ export type FontFamily =
   | "inter"
   | "atkinson-hyperlegible"
   | "literata"
-  | "jetbrains-mono";
+  | "jetbrains-mono"
+  | "josefin-sans"
+  | "special-elite";
 
 export const FONT_SIZES: Record<FontSize, string> = {
   small: "14px",
@@ -49,6 +51,8 @@ export const FONT_FAMILIES: Record<FontFamily, string> = {
   "atkinson-hyperlegible": `"Atkinson Hyperlegible", ${D}, ui-sans-serif, sans-serif`,
   literata:           `"Literata", ${D}, Georgia, serif`,
   "jetbrains-mono":   `"JetBrains Mono", ${D}, ui-monospace, monospace`,
+  "josefin-sans":     `"Josefin Sans", ${D}, ui-sans-serif, sans-serif`,
+  "special-elite":    `"Special Elite", ${D}, ui-monospace, "Courier New", monospace`,
 };
 
 export const FONT_FAMILY_IDS = Object.keys(FONT_FAMILIES) as FontFamily[];

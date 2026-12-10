@@ -153,6 +153,8 @@ export const settings: RawDictionary["settings"] = {
   widget_shell_tab: "टैब",
   widget_shell_compact: "सघन",
   widget_shell_fold: "समेटने योग्य",
+  widget_shell_bauhaus: "बाउहाउस",
+  widget_shell_zine: "ज़ीन",
   corner_radius_hint:      "ऐप में कोने कितने गोल दिखें। तुरंत प्रभावी होता है।",
   corner_radius_none:      "तीखे",
   corner_radius_sm:        "हल्के",

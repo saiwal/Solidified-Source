@@ -306,6 +306,7 @@ export default function DisplaySection() {
                 <option value="nunito"       selected={previewFamily() === "nunito"}>Nunito — rounded, approachable</option>
                 <option value="saira"        selected={previewFamily() === "saira"}>Saira — condensed, versatile</option>
                 <option value="share-tech"   selected={previewFamily() === "share-tech"}>Share Tech — sharp geometric</option>
+                <option value="josefin-sans" selected={previewFamily() === "josefin-sans"}>Josefin Sans — Bauhaus geometric</option>
               </optgroup>
               <optgroup label={t("settings.font_group_editorial")}>
                 <option value="playfair"          selected={previewFamily() === "playfair"}>Playfair Display — elegant serif</option>
@@ -317,6 +318,7 @@ export default function DisplaySection() {
                 <option value="iosevka"         selected={previewFamily() === "iosevka"}>Iosevka — programmer's mono</option>
                 <option value="righteous"       selected={previewFamily() === "righteous"}>Righteous — bold &amp; retro</option>
                 <option value="jetbrains-mono"  selected={previewFamily() === "jetbrains-mono"}>JetBrains Mono — for code</option>
+                <option value="special-elite"   selected={previewFamily() === "special-elite"}>Special Elite — typewriter zine</option>
               </optgroup>
               <optgroup label={t("settings.font_group_rounded")}>
                 <option value="comfortaa" selected={previewFamily() === "comfortaa"}>Comfortaa — rounded geometric</option>

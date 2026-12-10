@@ -1671,6 +1671,8 @@ export type RawDictionary = {
     widget_shell_tab: string;
     widget_shell_compact: string;
     widget_shell_fold: string;
+    widget_shell_bauhaus: string;
+    widget_shell_zine: string;
     corner_radius_hint:      string;
     corner_radius_none:      string;
     corner_radius_sm:        string;

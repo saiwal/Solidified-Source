@@ -187,6 +187,97 @@
   padding: 0.375rem 0.5rem;
 }
 
+:root[data-widget-shell="bauhaus"] .bb-share {
+  border: 2px solid var(--color-txt);
+  border-radius: 0;
+  box-shadow: none;
+  margin-right: 0;
+}
+:root[data-widget-shell="bauhaus"] .bb-share-header {
+  background: var(--bh-red);
+  color: #ffffff;
+  border-bottom: 2px solid var(--color-txt);
+}
+:root[data-widget-shell="bauhaus"] .bb-share-header :is(a, span) { color: #ffffff; }
+
+:root[data-widget-shell="zine"] .bb-share {
+  border: 2px solid var(--color-txt);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--color-txt);
+}
+:root[data-widget-shell="zine"] .bb-share-header {
+  border-bottom: 2px dashed var(--color-txt);
+  font-family: var(--zn-type);
+}
+
+/* ── Bauhaus and zine widget shells (LOOKS in spa-ui/src/WidgetShell.tsx) ──
+   Both bring fixed colours that carry fixed text colours, so they read on
+   every scheme; edges are drawn in --color-txt. */
+:root {
+  --bh-red: #c62a1f;
+  --bh-blue: #1f4fa3;
+  --bh-yellow: #f2c21b;
+  --zn-yellow: #fff36b;
+  --zn-type: 'Special Elite', ui-monospace, 'Courier New', monospace;
+  --zn-marker: 'Permanent Marker', 'Special Elite', cursive;
+}
+
+/* Bauhaus: flat, one ink rule, no shadow; the band cycles red, blue, yellow
+   down a column (scoped to the look, like zine's tilt). Slot wraps widgets to varying depths, so the colour is a
+   variable set on whichever element is the nth widget-holding sibling, and
+   each band inherits the nearest. A first one sets red only when a later
+   sibling holds a widget too, so a lone wrapper deeper down can't reset it. */
+.hz-ws-bauhaus {
+  border: 2px solid var(--color-txt);
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-widget-shell="bauhaus"] :nth-child(3n+1 of :is(.hz-ws-bauhaus, :has(.hz-ws-bauhaus))):has(~ .hz-ws-bauhaus, ~ * .hz-ws-bauhaus) {
+  --bh-band: var(--bh-red); --bh-band-fg: #ffffff;
+}
+:root[data-widget-shell="bauhaus"] :nth-child(3n+2 of :is(.hz-ws-bauhaus, :has(.hz-ws-bauhaus))) { --bh-band: var(--bh-blue); --bh-band-fg: #ffffff; }
+:root[data-widget-shell="bauhaus"] :nth-child(3n of :is(.hz-ws-bauhaus, :has(.hz-ws-bauhaus))) { --bh-band: var(--bh-yellow); --bh-band-fg: #111111; }
+.hz-ws-bauhaus > header {
+  background: var(--bh-band, var(--bh-red));
+  border-bottom: 2px solid var(--color-txt);
+}
+.hz-ws-bauhaus > header :is(h3, a, button, span, svg) { color: var(--bh-band-fg, #ffffff); }
+/* The disc is the header's first flex item, so it stays on the title's line. */
+.hz-ws-bauhaus > header::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--bh-band-fg, #ffffff);
+}
+
+/* Zine: an ink cut-out with a hard shadow, tilted a little (alternating
+   where it can tell), and the title on a yellow sticker in marker. */
+.hz-ws-zine {
+  border: 2px solid var(--color-txt);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--color-txt);
+  transform: rotate(var(--zn-tilt, -0.6deg));
+}
+/* Same nearest-ancestor trick as the bauhaus band. Scoped to the look, so
+   other looks don't pay for the :has() matching. */
+:root[data-widget-shell="zine"] :nth-child(even of :is(.hz-ws-zine, :has(.hz-ws-zine))) { --zn-tilt: 0.5deg; }
+.hz-ws-zine > footer { font-family: var(--zn-type); }
+.hz-ws-zine-label {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--zn-marker);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+  background: var(--zn-yellow);
+  color: #111111;
+  padding: 0.05rem 0.6rem;
+  transform: rotate(-2deg);
+  box-shadow: 2px 2px 0 var(--color-txt);
+}
+
 /* ── Surfaces: frosted glass / see-through (Settings → Display, pconfig spa/glass_ui) ──
    lib/glass.ts sets <html data-glass>. Cards, panels and filled widget
    shells go see-through, and the sidebars clear so there is something

@@ -193,6 +193,8 @@ export const settings: RawDictionary["settings"] = {
   widget_shell_tab: "Tab",
   widget_shell_compact: "Compact",
   widget_shell_fold: "Collapsible",
+  widget_shell_bauhaus: "Bauhaus",
+  widget_shell_zine: "Zine",
   corner_radius_hint:    "Controls how rounded corners appear throughout the app. Takes effect immediately.",
   corner_radius_none:    "Sharp",
   corner_radius_sm:      "Subtle",

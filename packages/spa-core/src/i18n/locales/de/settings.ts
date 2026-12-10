@@ -193,6 +193,8 @@ export const settings: RawDictionary["settings"] = {
   widget_shell_tab: "Reiter",
   widget_shell_compact: "Kompakt",
   widget_shell_fold: "Einklappbar",
+  widget_shell_bauhaus: "Bauhaus",
+  widget_shell_zine: "Zine",
   corner_radius_hint:    "Steuert, wie rund die Ecken in der gesamten App erscheinen. Wird sofort wirksam.",
   corner_radius_none:    "Scharf",
   corner_radius_sm:      "Dezent",
