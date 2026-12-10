@@ -33,11 +33,11 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /regate/:token` | Submit verification code, activate/queue account | `{ next: 'pending_approval' }` or account result |
 | **password-reset** | `GET /password-reset[/:token]` | Get reset form token, or validate a reset token | `{ token }` / `{ valid }` |
 | | `POST /password-reset[/:token]` | Request reset email, or submit new password (rate-limited) | `{ sent }` / `{ success }` |
-| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields / `{ suggestion }` |
-| | `POST /new-channel` | Create the account's first channel | new channel info |
+| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields, `themes` (`[{id, name, description, screenshot, spa, fixed[], schemas[]}]` — `fixed` = the theme's `php/fixed_settings.php`, `schemas` = a classic theme's schemes), `default_theme`, `widget_shell` / `{ suggestion }` |
+| | `POST /new-channel` | Create the account's first channel; optional `theme` (an allowed theme) + `schema` (one of its `schemas`) → `channel_theme`, `color_scheme`, `font_size`, `corner_radius`, `widget_shell` | new channel info |
 | **manage** | `GET /manage` | List channels available to the current account | list of channels |
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
-| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary | nav/app config |
+| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
 | **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
 | **siteinfo** | `GET /siteinfo` | Public site stats & metadata | site info object |
@@ -51,9 +51,9 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **announcements** | `GET /announcements` | Latest site-wide announcements (public) | list of announcements |
 | | `POST /announcements` `{ action:'create'\|'delete', ... }` | Admin: create/delete announcement | updated list/status |
 | **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick | `{ ...posts/meta }` |
-| **profile** | `GET /profile/:nick[/connections\|posts]` | Public profile fields, or profile's connections/post list | profile / `{ connections, total, hidden }` |
+| **profile** | `GET /profile/:nick[/connections\|posts][?preview=<id>]` | Public profile fields (the observer's assigned profile, or with `preview` the owner's own profile `<id>`, as core's `/profile/<id>/view`), or profile's connections/post list | profile / `{ connections, total, hidden }` |
 | **profiles** | `GET /profiles[/:id[/contacts]]` | List/get multi-profiles for own channel, or contacts assigned to one | profile(s) |
-| | `POST /profiles[/:id[/set-default\|assign\|unassign]]` | Create/update/delete a profile; assign contacts to it | `{ status, id }` |
+| | `POST /profiles/new\|/:id\|/:id/delete\|/:id/contacts` | Create, update (partial: unsent fields are kept; includes location `address`/`locality`/`region`/`postal_code`/`country_name`, `partner`, `howlong` YYYY-MM-DD), delete (empty body), assign contacts. An update rebuilds the vCard, linkifies tags, fires `profile_post`, and on the default profile posts `profile_activity` if `post_profilechange` is on | `{ status, id }` |
 | **xchan** | `GET /xchan?hash=` | Look up a federated actor (xchan) by hash/address | xchan record |
 | **connections** | `GET /connections[?address=][/permcats]` | List connections (`order=name\|name_desc\|connected\|connected_desc\|recent\|unseen`; `unseen=1` adds per-connection unread counts, `order=unseen` sorts most-unread first), exact lookup by address, or permission-role catalog | connections / permcats |
 | | `POST /connections/:id/:action` | Approve/ignore/archive/etc. a connection | updated connection |
@@ -70,6 +70,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
+| | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
 | | `POST /drafts[/:mid[/delete]]` | Create, update, or delete a draft | draft object / `{ status }` |
@@ -89,6 +90,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /notes` `{ body, mimetype? }` | Create a note directly (bypasses `/item`) | note object |
 | **notify** | `GET /notify/:id` | Look up + mark seen one `notify` row; return redirect target | `{ url, ... }` |
 | **notifications** | `GET /notifications` | Full "System Notifications" list (up to 50, unseen-first) | list |
+| | `POST /notifications/markread` `{keys}` | Mark whole buckets read (`network`, `home`, `dm`, `all_events`, `notify`, `pubs`, `forum_<abook_id>`) | `{ ok }` |
+| | `POST /notifications/seen` `{ids}` | Mark items read by uuid or `b64.` mid (max 500) — core's `/sse_bs?sse_rmids=` marking, without its notification counts | `{ ok }` |
 | **stream-widgets** | `GET /stream-widgets[/tags\|categories\|popular]` | Sidebar widget data for the current stream view | widget data |
 | **widget-layout** | `POST /widget-layout` `{ layout }` | Save (or `null` to clear) the owner's custom widget arrangement | `{ status }` |
 | **widget-templates** | `GET /widget-templates` | Owner's saved widget-layout templates | list |
@@ -131,6 +134,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **files** | `GET /files/:nick/download` (no hash) | Owner only: the whole cloud as one zip | zip file |
 | **settings** | `GET /settings[/display\|profile\|features\|account\|privacy\|channel\|apps\|notifications\|integrations\|danger\|locations]` | Read one settings section (defaults to `display`) | section object |
 | | `POST /settings[/<same sections>]` | Save one settings section | `{ status }` |
+| | `POST /settings/integrations` `{ action: "startpage", startpage }` | Startpage addon: set `channel_startpage` (same column and normalisation as the addon's `/startpage`; 403 unless the app is installed). `GET …/integrations` returns it as `startpage`; `GET /nav` sends it as `viewer.startpage` only while the app is installed | `{ status, startpage }` |
 | **admin** | `GET /admin[/summary\|site\|accounts\|channels\|security\|features\|addons\|themes\|inspect-queue\|queueworker\|profile-fields\|db-updates\|logs]` | Admin dashboard data per section (admin only) | section data |
 | | `POST /admin/:section` `{ action, ... }` | Admin actions: approve/deny registration, change service class, block account, etc. | `{ status }` / updated record |
 

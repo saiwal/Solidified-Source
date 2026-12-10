@@ -36,7 +36,7 @@ export default function ArticlesHeaderWidget() {
   const openArticle = () =>
     openComposer({
       kind: "article",
-      scope: "article:new",
+      scope: "article:new", fresh: true,
       title: t("articles.new_article"),
       props: {
         uid: auth()!.uid,

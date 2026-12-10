@@ -3,6 +3,7 @@
 // data the full Account settings page renders (a 403/empty response there
 // just means the widget renders nothing).
 
+import { ProgressBar } from "@ui/ProgressBar";
 import { For, Show } from "solid-js";
 import { fetchAccountSettings } from "@/modules/settings/api/api";
 import type { AccountQuota } from "@/modules/settings/store/types";
@@ -54,12 +55,7 @@ function QuotaTile(props: { quota: AccountQuota }) {
   return (
     <div class="flex items-center gap-2 text-xs" title={title()}>
       <span class="text-txt truncate shrink-0 max-w-[40%]">{label()}</span>
-      <div class="flex-1 min-w-0 h-1.5 rounded-full bg-elevated overflow-hidden">
-        <div
-          class={["h-full rounded-full bg-accent transition-all", { "bg-danger": pct() >= 90 }]}
-          style={{ width: `${pct()}%` }}
-        />
-      </div>
+      <ProgressBar value={pct()} size="md" tone={pct() >= 90 ? "danger" : "accent"} class="flex-1 min-w-0" />
     </div>
   );
 }

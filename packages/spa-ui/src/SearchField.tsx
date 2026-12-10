@@ -32,6 +32,18 @@ export function SearchField(props: SearchFieldProps) {
         aria-label={own.label}
         onInput={(e) => own.onInput(e.currentTarget.value)}
         onKeyDown={(e) => {
+          // A type=search input spends the first Escape clearing itself, so
+          // in a dialog (the Ctrl+K palette) it took two presses to close.
+          // Escape there closes the dialog; requestClose goes through
+          // `cancel`, like the native Escape, where the browser has it.
+          const dialog = e.key === "Escape" ? e.currentTarget.closest("dialog") : null;
+          if (dialog) {
+            e.preventDefault();
+            const d = dialog as HTMLDialogElement & { requestClose?: () => void };
+            if (d.requestClose) d.requestClose();
+            else d.close();
+            return;
+          }
           if (e.key === "Enter" && own.onSearch) {
             e.preventDefault();
             own.onSearch(own.value);

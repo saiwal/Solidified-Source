@@ -21,6 +21,7 @@ import { useMentionEmojiWiring } from "../mention/useMentionEmojiWiring";
 import MentionEmojiPopups from "../mention/MentionEmojiPopups";
 import AttachmentBar from "../attachments/AttachmentBar";
 import ComposerShell, { useEditorFloor } from "../components/ComposerShell";
+import OptionalFields from "../components/OptionalFields";
 import { setZenMode } from "@utsukta/spa-core/store/zen";
 import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
@@ -50,6 +51,8 @@ import type { MimeType } from "../types/editor.types";
 export type { CardTemplate };
 
 interface Props {
+  /** Draft/attachment scope for a new item — set by a `fresh` openComposer. */
+  scopeKey?: string;
   profileUid: number;
   nick: string;
   /** Pass existing card data to edit rather than create */
@@ -85,7 +88,7 @@ export default function CardComposer(props: Props) {
   // ── Scope (shared by both stores for matching IDB keys) ─────────────────────
   const scope = untrack(() => props.initial?.uuid
     ? `card:edit:${props.initial.uuid}`
-    : "card:new");
+    : (props.scopeKey ?? "card:new"));
 
   // ── Attachment store ─────────────────────────────────────────────────────────
   const attach = untrack(() => createAttachmentStore(props.nick, scope));
@@ -411,39 +414,94 @@ export default function CardComposer(props: Props) {
     <ComposerShell
       class="p-3"
       editorClass="contents"
-      meta={
+      head={
         <>
-          {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("editor.card_title_placeholder")}
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-
-          {/* Summary */}
-          <Show when={caps.summary}>
-            <SummaryField
-              value={store.summary}
-              onInput={store.setSummary}
-              placeholder={t("editor.card_summary_placeholder")}
-              class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
-            />
-          </Show>
-
-          {/* Slug — its own line */}
           <Show when={caps.slug}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} hideLabel />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/cards/${props.nick}/`} />
           </Show>
-
-          {/* Content format — core's mimetype_select() */}
-          <Show when={caps.format}>
-            <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} />
-          </Show>
-
+        </>
+      }
+      aside={
+        <OptionalFields
+          leading={
+            <Show when={caps.format}>
+              <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} chip />
+            </Show>
+          }
+          fields={[
+            ...(caps.summary ? [{
+              id: "summary",
+              label: t("editor.summary_label"),
+              filled: () => !!store.summary().trim(),
+              summary: () => store.summary().trim(),
+              render: () => (
+                <SummaryField
+                  value={store.summary}
+                  onInput={store.setSummary}
+                  placeholder={t("editor.card_summary_placeholder")}
+                  class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
+                />
+              ),
+            }] : []),
+            {
+              id: "deck",
+              label: t("editor.deck_label"),
+              filled: () => !!deck().trim(),
+              summary: () => deck().trim() + (deckOrder() ? ` #${deckOrder()}` : ""),
+              render: () => (
+                <DeckField
+                  name={deck}
+                  onNameInput={onDeckNameInput}
+                  order={deckOrder}
+                  onOrderInput={setDeckOrder}
+                  onKeyDown={onDeckKeyDown}
+                  suggestions={deckSuggestions}
+                  activeSuggestion={deckActiveSuggestion}
+                  onSelectSuggestion={selectDeckSuggestion}
+                  hideLabel
+                />
+              ),
+            },
+            ...(caps.category ? [{
+              id: "categories",
+              label: t("editor.categories_label"),
+              filled: () => categoryTags.categoryTags().length > 0,
+              summary: () => categoryTags.categoryTags().join(", "),
+              render: () => (
+                <CategoryTagsField
+                  tags={categoryTags.categoryTags}
+                  pending={categoryTags.pendingCategory}
+                  onPendingInput={categoryTags.setPendingCategory}
+                  onKeyDown={categoryTags.onCategoryKeyDown}
+                  onRemove={categoryTags.removeCategoryTag}
+                  onBlur={() => {
+                    if (categoryTags.pendingCategory().trim()) {
+                      categoryTags.addCategoryTag(categoryTags.pendingCategory());
+                    }
+                  }}
+                  suggestions={categoryTags.suggestions}
+                  activeSuggestion={categoryTags.activeSuggestion}
+                  onSelectSuggestion={categoryTags.addCategoryTag}
+                  placeholder={t("editor.category_field_placeholder")}
+                  showLabel
+                  hideLabel
+                />
+              ),
+            }] : []),
+          ]}
+        />
+      }
+      editor={
+        <>
           {/* Authoring template — segmented control */}
-          <div role="tablist" class="flex items-center gap-1 p-0.5 rounded-lg bg-elevated w-fit">
+          <div role="tablist" class="shrink-0 flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-elevated w-fit">
             <For each={CARD_TEMPLATES}>
               {(tpl) => (
                 <button
@@ -461,45 +519,6 @@ export default function CardComposer(props: Props) {
               )}
             </For>
           </div>
-
-          {/* Deck — optional */}
-          <DeckField
-            name={deck}
-            onNameInput={onDeckNameInput}
-            order={deckOrder}
-            onOrderInput={setDeckOrder}
-            onKeyDown={onDeckKeyDown}
-            suggestions={deckSuggestions}
-            activeSuggestion={deckActiveSuggestion}
-            onSelectSuggestion={selectDeckSuggestion}
-            hideLabel
-          />
-
-          {/* Category — its own line */}
-          <Show when={caps.category}>
-            <CategoryTagsField
-              tags={categoryTags.categoryTags}
-              pending={categoryTags.pendingCategory}
-              onPendingInput={categoryTags.setPendingCategory}
-              onKeyDown={categoryTags.onCategoryKeyDown}
-              onRemove={categoryTags.removeCategoryTag}
-              onBlur={() => {
-                if (categoryTags.pendingCategory().trim()) {
-                  categoryTags.addCategoryTag(categoryTags.pendingCategory());
-                }
-              }}
-              suggestions={categoryTags.suggestions}
-              activeSuggestion={categoryTags.activeSuggestion}
-              onSelectSuggestion={categoryTags.addCategoryTag}
-              placeholder={t("editor.category_field_placeholder")}
-              showLabel
-              hideLabel
-            />
-          </Show>
-        </>
-      }
-      editor={
-        <>
       {/* Template sub-forms — the three assembled templates collect their
           parts here instead of using the rich editor, and take the editor's
           slot so they fill the modal the same way it does. */}

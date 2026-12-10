@@ -1,11 +1,18 @@
-// Ctrl/Cmd+K: jump to any app, or search wiki, articles, cards, notes, posts,
+// Ctrl/Cmd+K: jump to any app or app section, or search wiki, articles, cards, notes, posts,
 // files and bookmarks at once — your own, or on another channel's page what
 // you may see of theirs (useSearchScope). Mounted once in Layout. The
 // mobile app drawer reuses the same search pieces in its own sheet.
-import { createMemo, createSignal, onSettled, Show, type Accessor } from "solid-js";
+import { createMemo, createSignal, Show, type Accessor } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
+import type { NavContext, NavItemDef } from "@utsukta/spa-core/types/module.types";
+import { getModules, isAppInstalled, isModuleActive, moduleIdForPath } from "@utsukta/spa-core/module-registry";
+import { visibleForOwner } from "@utsukta/spa-core/lib/useNav";
+import { ensureNamespaces } from "@utsukta/spa-core/i18n";
+import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
+import { useViewerRole } from "@utsukta/spa-core/store/site-config";
+import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
+import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { Modal, modalPanelClass } from "@ui/Modal";
 import { SearchField } from "@ui/SearchField";
 import { Spinner } from "@ui/Spinner";
@@ -18,8 +25,52 @@ import {
   emptyFilters, FIND_ICON, paletteOpen, setPaletteOpen, useContentSearch, useSearchScope, type FindResult,
 } from "./search";
 
-const label = (i: NavItemDef) => (typeof i.label === "function" ? i.label() : i.label);
+const label = (i: { label: NavItemDef["label"] }) => (typeof i.label === "function" ? i.label() : i.label);
 const href = (i: NavItemDef) => (typeof i.href === "function" ? i.href() : i.href);
+
+/**
+ * Everything the palette can jump to: the nav, plus — for a local user — every
+ * other module they may open (the nav holds only pinned/featured apps), plus
+ * each reachable module's sub-sections (ModuleDef.searchItems), labelled
+ * "Module › Section" so typing the module's name lists them all.
+ */
+export function useJumpItems(navItems: Accessor<NavItemDef[]>): Accessor<NavItemDef[]> {
+  const installed = useInstalledApps();
+  const role = useViewerRole();
+  const mods = getModules();
+  return createMemo(() => {
+    const local = isLocalUser();
+    const r = role();
+    const ok = (ctx?: NavContext | NavContext[]) =>
+      local ? visibleForOwner(ctx) : !ctx || [ctx].flat().some((c) => c === "all" || c === r);
+    const active = (id: string) => isModuleActive(id, installed(), disabledFrontendModules());
+    const out = [...navItems()];
+    const reachable = new Set(out.map((i) => moduleIdForPath(i.path)));
+    for (const m of mods) {
+      const nav = m.navItem;
+      if (!nav || !active(m.id)) continue;
+      if (!reachable.has(m.id)) {
+        if (!local || !ok(nav.context)) continue;
+        out.push(nav);
+      }
+      for (const s of m.searchItems ?? []) {
+        if (!ok(s.context) || (s.module && !active(s.module))) continue;
+        if (s.requiresApp && !isAppInstalled(installed(), s.requiresApp)) continue;
+        out.push({ label: () => `${label(nav)} › ${label(s)}`, icon: nav.icon, path: s.path, href: s.path });
+      }
+    }
+    const seen = new Set<string>();
+    return out.filter((i) => !seen.has(href(i)) && !!seen.add(href(i)));
+  });
+}
+
+/** Sub-section labels live in module namespaces that load with the module's
+ *  chunk; fetch them when a search opens so they match before the module was
+ *  ever visited. */
+export function loadJumpLabels() {
+  void ensureNamespaces([...new Set(getModules().filter((m) => m.searchItems)
+    .flatMap((m) => [m.id.replace(/-/g, "_"), ...(m.i18n ?? [])]))]);
+}
 
 /** Nav items as palette entries: all matches, or the first few when idle. */
 export function navEntries(items: NavItemDef[], term: string, group: string): Entry[] {
@@ -41,18 +92,8 @@ export function contentEntries(results: FindResult[], groupOf: (r: FindResult) =
 }
 
 export default function CommandPalette(props: { navItems: Accessor<NavItemDef[]> }) {
-  // Global shortcut. Ctrl+K in a browser otherwise focuses the URL bar's search.
-  onSettled(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen(!paletteOpen());
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
-
+  // Opened by Ctrl/⌘+K: the "palette.toggle" binding (keymap.json), bound
+  // in shared/views/layout/KeyShortcuts.tsx.
   return (
     <Show when={paletteOpen()}>
       <Palette navItems={props.navItems} onClose={() => setPaletteOpen(false)} />
@@ -68,10 +109,12 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
   const [showFilters, setShowFilters] = createSignal(false);
   const [active, setActive] = createSignal(0);
   const scope = useSearchScope();
+  const jumpItems = useJumpItems(props.navItems);
+  loadJumpLabels();
   const { results } = useContentSearch(term, filters, scope.canSearch, scope.channel);
 
   const entries = createMemo(() => {
-    const nav = navEntries(props.navItems(), term(), t("layout.palette_jump"));
+    const nav = navEntries(jumpItems(), term(), t("layout.palette_jump"));
     const content = contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`));
     return [...nav, ...content];
   });

@@ -8,7 +8,7 @@ import {
   CryptoEvent, decodeRecoveryKey, deriveRecoveryKeyFromPassphrase, type VerificationRequest,
 } from "matrix-js-sdk/lib/crypto-api/index.js";
 import { createSignal } from "solid-js";
-import { clearSession, currentUid, dbPrefix, dropDatabases, live, loadSession, saveSession, type MatrixSession } from "../matrix-session";
+import { accountPrefix, clearSession, currentUid, dbPrefix, dropDatabases, live, loadSession, saveSession, type MatrixSession } from "../matrix-session";
 
 export { sdk };
 
@@ -116,7 +116,13 @@ async function finishLogin(baseUrl: string, req: sdk.LoginRequest): Promise<void
     ...req,
     initial_device_display_name: `Hubzilla (${location.host})`,
   });
-  const s: MatrixSession = { uid: currentUid(), baseUrl, userId: r.user_id, deviceId: r.device_id, accessToken: r.access_token };
+  const uid = currentUid();
+  // A fresh device: earlier devices' stores for this account are orphans.
+  await dropDatabases(accountPrefix(uid, r.user_id));
+  const s: MatrixSession = {
+    uid, baseUrl, userId: r.user_id, deviceId: r.device_id, accessToken: r.access_token,
+    db: `${accountPrefix(uid, r.user_id)}-${r.device_id}`,
+  };
   saveSession(s);
   await start(s);
 }

@@ -24,7 +24,8 @@ const SummaryField: Component<SummaryFieldProps> = (props) => (
     onInput={props.onInput}
     placeholder={props.placeholder}
     maxLines={props.maxLines ?? 5}
-    class={props.class}
+    // hz-composer-summary: hook for themes, like hz-composer-title on the title inputs.
+    class={`hz-composer-summary ${props.class ?? ""}`}
   />
 );
 

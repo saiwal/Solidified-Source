@@ -222,7 +222,7 @@ export default function BookmarksContentWidget() {
                     <div class="divide-y divide-rim">
                       <For each={menu.items}>
                         {(item, index) => (
-                          <div class="px-4 py-3 hover:bg-elevated group transition-colors">
+                          <div class="hz-item px-4 py-3 hover:bg-elevated group transition-colors">
                             <Show
                               when={editing() === item.id}
                               fallback={

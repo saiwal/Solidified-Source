@@ -87,6 +87,10 @@ export function getRoutes() {
   return routes;
 }
 
+export function getModules(): ModuleDef[] {
+  return [...modules.values()];
+}
+
 export function getModule(id: string) {
   return modules.get(id) ?? null;
 }

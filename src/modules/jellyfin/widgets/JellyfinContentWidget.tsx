@@ -1,4 +1,4 @@
-import { createSignal, Show, onSettled, onCleanup, createEffect } from "solid-js";
+import { createSignal, Show, createEffect } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -20,25 +20,27 @@ import {
 import { joinParty, party } from "../syncplay";
 import { Button } from "@ui/Button";
 import { Field, Input } from "@ui/Field";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 
 /**
- * Player shortcuts while /jellyfin is open: Space play/pause, ←/→ seek 10s,
- * Shift+←/→ previous/next, M mute. Ignored while typing in a field.
+ * The "player" keys (keymap.json) while /jellyfin is open: p play/pause,
+ * , and . seek 10s, < and > previous/next, m mute. Bound only while something
+ * is loaded and no video is up (the video player has its own keys), so the
+ * hint line shows them only then.
  */
 function usePlayerShortcuts() {
-  const onKey = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !current() || videoActive()) return;
-    const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))) return;
-    if (e.key === " ") toggle();
-    else if (e.key === "ArrowRight") e.shiftKey ? next() : seek(position() + 10);
-    else if (e.key === "ArrowLeft") e.shiftKey ? prev() : seek(position() - 10);
-    else if (e.key === "m" || e.key === "M") setMuted(!muted());
-    else return;
-    e.preventDefault();
-  };
-  onSettled(() => { document.addEventListener("keydown", onKey); });
-  onCleanup(() => document.removeEventListener("keydown", onKey));
+  useShortcuts("player", () =>
+    !current() || videoActive()
+      ? {}
+      : {
+          "player.toggle": () => { toggle(); },
+          "player.back": () => { seek(position() - 10); },
+          "player.forward": () => { seek(position() + 10); },
+          "player.previous": () => { prev(); },
+          "player.next": () => { next(); },
+          "player.mute": () => { setMuted(!muted()); },
+        },
+  );
 }
 
 /**

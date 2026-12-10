@@ -136,7 +136,7 @@ function ProfileCard(props: {
   const p = props.profile;
 
   return (
-    <Card class="flex items-center gap-4 px-4 py-3">
+    <Card class="hz-item flex items-center gap-4 px-4 py-3">
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2">
           <span class="text-sm font-medium text-txt truncate">{p.profile_name}</span>

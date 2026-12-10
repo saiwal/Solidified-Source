@@ -23,6 +23,7 @@ import { Card } from "@ui/Card";
 import { Spinner } from "@ui/Spinner";
 import { ChatAddressFields } from "@/shared/views/ChatApps";
 import ProfileVisibility from "./ProfileVisibility";
+import ProfileView from "@/modules/channel/views/ProfileView";
 // Lazy-loaded so Filerobot + React don't inflate the profile chunk
 const ImageEditor = isolate(lazy(() => import("@/shared/views/ImageEditor")));
 
@@ -47,6 +48,7 @@ export default function ProfileEditView() {
   const { t } = useI18n();
   const params = useParams<{ id: string }>();
   const [saving, setSaving] = createSignal(false);
+  const [previewOpen, setPreviewOpen] = createSignal(false);
 
   // Photo editor state
   const [avatarFile, setAvatarFile] = createSignal<File | null>(null);
@@ -433,6 +435,12 @@ export default function ProfileEditView() {
                 <Field label={t("profiles.marital")}>
                   <Input class="w-full" type="text" name="marital" value={p().marital ?? ""} />
                 </Field>
+                <Field label={t("profiles.partner")} hint={t("profiles.partner_hint")}>
+                  <Input class="w-full" type="text" name="partner" value={p().partner ?? ""} />
+                </Field>
+                <Field label={t("profiles.howlong")}>
+                  <Input class="w-full" type="date" name="howlong" value={p().howlong ?? ""} />
+                </Field>
                 <Field label={t("profiles.sexual")}>
                   <Input class="w-full" type="text" name="sexual" value={p().sexual ?? ""} />
                 </Field>
@@ -441,6 +449,29 @@ export default function ProfileEditView() {
                 </Field>
                 <Field label={t("profiles.religion")}>
                   <Input class="w-full" type="text" name="religion" value={p().religion ?? ""} />
+                </Field>
+              </div>
+            </Section>
+</Card>
+<Card class="p-5 space-y-4">
+            {/* Location — region/country are core's basic fields, the rest advanced */}
+            <Section title={t("profiles.group_location")}>
+              <p class="text-xs text-muted">{t("profiles.location_hint")}</p>
+              <Field label={t("profiles.address")}>
+                <Input class="w-full" type="text" name="address" autocomplete="street-address" value={p().address ?? ""} />
+              </Field>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label={t("profiles.locality")}>
+                  <Input class="w-full" type="text" name="locality" autocomplete="address-level2" value={p().locality ?? ""} />
+                </Field>
+                <Field label={t("profiles.region")}>
+                  <Input class="w-full" type="text" name="region" autocomplete="address-level1" value={p().region ?? ""} />
+                </Field>
+                <Field label={t("profiles.postal_code")}>
+                  <Input class="w-full" type="text" name="postal_code" autocomplete="postal-code" value={p().postal_code ?? ""} />
+                </Field>
+                <Field label={t("profiles.country_name")}>
+                  <Input class="w-full" type="text" name="country_name" autocomplete="country-name" value={p().country_name ?? ""} />
                 </Field>
               </div>
             </Section>
@@ -527,9 +558,12 @@ export default function ProfileEditView() {
               </Section>
             </Show>
 
-            <div class="flex items-center gap-3 pt-2 border-t border-rim">
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-rim">
               <Button type="submit" disabled={saving()}>
                 {saving() ? t("profiles.saving") : t("profiles.save")}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setPreviewOpen(true)}>
+                {t("profiles.preview")}
               </Button>
               <Show when={!p().is_default}>
                 <span class="text-xs text-muted">{t("profiles.profile_name_hint")}</span>
@@ -537,6 +571,21 @@ export default function ProfileEditView() {
             </div>
 </Card>
 						</form>
+            <Show when={previewOpen()}>
+              <Modal onClose={() => setPreviewOpen(false)}>
+                <ModalPanel
+                  size="lg"
+                  title={t("profiles.preview_title")}
+                  description={t("profiles.preview_hint")}
+                  onClose={() => setPreviewOpen(false)}
+                  class="max-h-[90vh] overflow-y-auto"
+                >
+                  <div class="p-4">
+                    <ProfileView full nick={currentNick()} previewId={p().id} />
+                  </div>
+                </ModalPanel>
+              </Modal>
+            </Show>
             <Show when={!p().is_default}>
               <div class="mt-8"><ProfileVisibility profileId={p().id} /></div>
             </Show>

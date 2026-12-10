@@ -81,11 +81,11 @@ registerModule({
     ...subRoutes,
     // Classic-Hubzilla entry points people paste into webpages / menus.
     { path: "/follow", component: () => import("./views/FollowView") },
-    {
-      path: "/connections",
-      component: () => import("./views/ConnectionsRedirectView"),
-    },
+    // Classic Hubzilla's own paths for these sections: the same shell, not a redirect.
+    { path: "/connections", component: () => import("./views/ConnectionsShellView") },
+    { path: "/tokens", component: () => import("./views/ConnectionsShellView") },
   ],
+  searchItems: CONNECTIONS_ITEMS.map((i) => ({ ...i, path: `/directory/${i.path}` })),
   navItem: {
     label: () => useI18n().t("nav.directory"),
     icon: "directory",

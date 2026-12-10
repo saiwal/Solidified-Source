@@ -175,7 +175,15 @@ export interface OpenComposerSpec {
   title: string;
   props: Record<string, unknown>;
   mode?: ComposerMode;
+  /** A blank composer: `scope` is a base ("post:new") the host makes unique,
+   *  handed to the composer as `scopeKey`. Never dedupes, never restores a
+   *  local snapshot — an unfinished one is found in the drafts widget. */
+  fresh?: boolean;
 }
+
+const freshScopes = new Set<string>();
+/** Scope minted by a `fresh` open — its local snapshot is never read again. */
+export const isFreshScope = (scope: string) => freshScopes.has(scope);
 
 const [entries, setEntries] = createSignal<ComposerEntry[]>([]);
 
@@ -198,6 +206,13 @@ export function openComposer(spec: OpenComposerSpec): string {
 }
 
 function openComposerNow(spec: OpenComposerSpec): string {
+  if (spec.fresh) {
+    // Time + seq: seq restarts per page load, and a server draft from an
+    // earlier session keeps its scope — a bare seq could collide with it.
+    const scope = `${spec.scope}:${Date.now().toString(36)}${++seq}`;
+    freshScopes.add(scope);
+    spec = { ...spec, fresh: false, scope, props: { ...spec.props, scopeKey: scope } };
+  }
   const existing = findByScope(entries(), spec.scope);
   if (existing) {
     // Reopening an active scope must not create a second composer on the same

@@ -43,7 +43,7 @@ function Ambient(props: { src: string | null }) {
     return () => a.cancel();
   });
   return (
-    <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="hz-np-ambient absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <Show when={props.src}>
         <img ref={el} src={props.src!} alt="" class="absolute inset-0 w-full h-full object-cover blur-3xl opacity-40 saturate-150 scale-[1.35]" />
       </Show>
@@ -68,14 +68,14 @@ export default function FullPlayer() {
     <Show when={fullOpen() && current()}>
       <Modal onClose={() => setFullOpen(false)} label={t("jellyfin.now_playing")} bare
         class="fixed inset-0 z-[70] m-0 h-dvh w-screen max-h-none max-w-none bg-black/40 p-0 lg:p-8 flex items-stretch lg:items-center justify-center">
-        <Motion.div {...pop}
-          class="relative w-full lg:max-w-6xl h-full lg:h-[86vh] lg:rounded-3xl overflow-hidden bg-surface shadow-2xl text-txt">
+        <Motion.div {...pop} data-playing={playing() ? "" : undefined}
+          class="hz-np hz-np-full relative w-full lg:max-w-6xl h-full lg:h-[86vh] lg:rounded-3xl overflow-hidden bg-surface shadow-2xl text-txt">
           <Ambient src={currentSession() && current() ? imageUrl(currentSession()!, current()!, 600) : null} />
 
           <div class="relative h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <IconButton
               label={t("jellyfin.close")}
-              class="absolute top-3 right-3 z-10"
+              class="hz-np-ctl hz-np-close absolute top-3 right-3 z-10"
               onClick={() => setFullOpen(false)}
             >
               <MdFillKeyboard_arrow_down size={26} />
@@ -87,7 +87,7 @@ export default function FullPlayer() {
                 <section class="flex flex-col items-center justify-center gap-6 px-6 pt-14 pb-8 lg:p-12">
                   <Show when={track().Id} keyed>
                     {(_id) => (
-                      <Motion.div {...fade} class="w-full max-w-[min(22rem,70vw)]">
+                      <Motion.div {...fade} class="hz-np-art w-full max-w-[min(22rem,70vw)]">
                         <Art src={currentSession() ? imageUrl(currentSession()!, track(), 600) : null}
                           class="w-full aspect-square !rounded-2xl shadow-2xl" />
                       </Motion.div>
@@ -95,7 +95,7 @@ export default function FullPlayer() {
                   </Show>
 
                   <div class="w-full max-w-md text-center space-y-1">
-                    <h2 class="text-xl sm:text-2xl font-semibold text-txt">{track().Name}</h2>
+                    <h2 class="hz-np-title text-xl sm:text-2xl font-semibold text-txt">{track().Name}</h2>
                     <p class="text-muted">{track().Artists?.join(", ") || track().AlbumArtist}</p>
                     <Show when={track().Album}><p class="text-sm text-muted/80">{track().Album}</p></Show>
                   </div>
@@ -113,22 +113,24 @@ export default function FullPlayer() {
                   <Show when={error()}><p class="text-sm text-danger-txt">{t("jellyfin.err_playback")}</p></Show>
 
                   <div class="flex items-center gap-2 sm:gap-4">
-                    <IconButton label={t("jellyfin.shuffle")} pressed={shuffled()} onClick={toggleShuffle}>
+                    <IconButton label={t("jellyfin.shuffle")} class="hz-np-ctl hz-np-shuffle" pressed={shuffled()} onClick={toggleShuffle}>
                       <MdFillShuffle size={20} />
                     </IconButton>
-                    <IconButton label={t("jellyfin.previous")} onClick={prev}>
+                    <IconButton label={t("jellyfin.previous")} class="hz-np-ctl hz-np-prev" onClick={prev}>
                       <MdFillSkip_previous size={30} />
                     </IconButton>
                     <button type="button" onClick={toggle} title={playing() ? t("jellyfin.pause") : t("jellyfin.play")}
-                      class={`inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent text-accent-fg shadow-lg hover:brightness-110 transition ${loading() ? "animate-pulse" : ""}`}>
+                      class={`hz-np-ctl hz-np-toggle inline-flex items-center justify-center w-16 h-16 rounded-full bg-accent text-accent-fg shadow-lg hover:brightness-110 transition ${loading() ? "animate-pulse" : ""}`}>
                       <Show when={playing()} fallback={<MdFillPlay_arrow size={36} />}><MdFillPause size={36} /></Show>
                     </button>
-                    <IconButton label={t("jellyfin.next")} onClick={next} disabled={!hasNext()}>
+                    <IconButton label={t("jellyfin.next")} class="hz-np-ctl hz-np-next" onClick={next} disabled={!hasNext()}>
                       <MdFillSkip_next size={30} />
                     </IconButton>
                     <IconButton
                       label={t(repeat() === "one" ? "jellyfin.repeat_one" : repeat() === "all" ? "jellyfin.repeat_all" : "jellyfin.repeat_off")}
                       pressed={repeat() !== "off"}
+                      class="hz-np-ctl hz-np-repeat"
+                      data-repeat={repeat()}
                       onClick={cycleRepeat}
                     >
                       <Show when={repeat() === "one"} fallback={<MdFillRepeat size={20} />}><MdFillRepeat_one size={20} /></Show>
@@ -143,14 +145,16 @@ export default function FullPlayer() {
                     <Show when={currentSession()}>
                       {(s) => (
                         <>
-                          <FavoriteButton s={s()} item={track()} size={20} />
-                          <ShareButton session={s()} item={track()} icon />
-                          <TrackMenu s={s()} tracks={[track()]} mixSeed={track()} />
+                          {/* display:contents hooks so the terminal theme can word these */}
+                          <span class="hz-np-fav contents"><FavoriteButton s={s()} item={track()} size={20} /></span>
+                          <span class="hz-np-share contents"><ShareButton session={s()} item={track()} icon /></span>
+                          <span class="hz-np-more contents"><TrackMenu s={s()} tracks={[track()]} mixSeed={track()} /></span>
                         </>
                       )}
                     </Show>
                     <IconButton
                       label={t("jellyfin.visualizer")}
+                      class="hz-np-ctl hz-np-viz"
                       pressed={visualizerOn()}
                       onClick={toggleVisualizer}
                     >
@@ -158,6 +162,7 @@ export default function FullPlayer() {
                     </IconButton>
                     <IconButton
                       label={t("jellyfin.close_player")}
+                      class="hz-np-ctl hz-np-stop"
                       onClick={() => { setFullOpen(false); stop(); }}
                     >
                       <MdOutlineStop_circle size={20} />
@@ -165,6 +170,8 @@ export default function FullPlayer() {
                     <span class="mx-2 h-5 w-px bg-rim/60" aria-hidden="true" />
                     <IconButton
                       label={muted() ? t("jellyfin.unmute") : t("jellyfin.mute")}
+                      class="hz-np-ctl hz-np-mute"
+                      data-muted={muted() || volume() === 0 ? "" : undefined}
                       onClick={() => setMuted(!muted())}
                     >
                       <Show when={muted() || volume() === 0} fallback={<MdFillVolume_up size={20} />}><MdFillVolume_off size={20} /></Show>

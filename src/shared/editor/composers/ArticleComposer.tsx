@@ -37,12 +37,15 @@ import ComposerActionBar from "../components/ComposerActionBar";
 import { MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import DateTimePicker from "../components/DateTimePicker";
 import ComposerShell from "../components/ComposerShell";
+import OptionalFields from "../components/OptionalFields";
 import { underlineFieldClass } from "../lib/fieldStyles";
 import { createWysiwygGate } from "../core/wysiwygSafe";
 import { Input } from "@ui/Field";
 import type { MimeType } from "../types/editor.types";
 
 interface Props {
+  /** Draft/attachment scope for a new item — set by a `fresh` openComposer. */
+  scopeKey?: string;
   profileUid: number;
   nick: string;
   /** Pass existing article data to edit rather than create */
@@ -82,7 +85,7 @@ export default function ArticleComposer(props: Props) {
   // ── Scope (shared by both stores for matching IDB keys) ─────────────────────
   const scope = untrack(() => props.initial?.uuid
     ? `article:edit:${props.initial.uuid}`
-    : "article:new");
+    : (props.scopeKey ?? "article:new"));
 
   // ── Attachment store ─────────────────────────────────────────────────────────
   const attach = untrack(() => createAttachmentStore(props.nick, scope));
@@ -322,88 +325,94 @@ export default function ArticleComposer(props: Props) {
   return (
     <ComposerShell
       class="p-3"
-      meta={
+      head={
         <>
-          {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("editor.article_title_placeholder")}
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-
-          {/* Summary */}
-          <Show when={caps.summary}>
-            <SummaryField
-              value={store.summary}
-              onInput={store.setSummary}
-              placeholder={t("editor.article_summary_placeholder")}
-              class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
-            />
-          </Show>
-
-          {/* Slug — its own line */}
           <Show when={caps.slug}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} hideLabel />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/articles/${props.nick}/`} />
           </Show>
-
-          {/* Content format + language — one line from `sm` up. Both render as
-              `flex-1 min-w-0` so they split the row evenly; with caps.format
-              off, Language takes the full width on its own. They stack below
-              `sm`: two <select>s sharing a phone-width row squeeze past their
-              option text and overflow the composer. */}
-          <div class="flex flex-col wide:flex-row wide:items-end gap-4">
-            {/* Content format — core's mimetype_select() */}
-            <Show when={caps.format}>
-              <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} hideLabel />
-            </Show>
-
-            {/* Language — required */}
-            <LanguageField
-              value={lang}
-              onInput={setLang}
-              exclude={props.translationOf?.excludeLangs}
-              hideLabel
-            />
-          </div>
-
-          {/* Series — optional */}
-          <SeriesField
-            name={series}
-            onNameInput={onSeriesNameInput}
-            order={seriesOrder}
-            onOrderInput={setSeriesOrder}
-            onKeyDown={onSeriesKeyDown}
-            suggestions={seriesSuggestions}
-            activeSuggestion={seriesActiveSuggestion}
-            onSelectSuggestion={selectSeriesSuggestion}
-            hideLabel
-          />
-
-          {/* Category — its own line */}
-          <Show when={caps.category}>
-            <CategoryTagsField
-              tags={categoryTags.categoryTags}
-              pending={categoryTags.pendingCategory}
-              onPendingInput={categoryTags.setPendingCategory}
-              onKeyDown={categoryTags.onCategoryKeyDown}
-              onRemove={categoryTags.removeCategoryTag}
-              onBlur={() => {
-                if (categoryTags.pendingCategory().trim()) {
-                  categoryTags.addCategoryTag(categoryTags.pendingCategory());
-                }
-              }}
-              suggestions={categoryTags.suggestions}
-              activeSuggestion={categoryTags.activeSuggestion}
-              onSelectSuggestion={categoryTags.addCategoryTag}
-              placeholder={t("editor.category_field_placeholder")}
-              showLabel
-              hideLabel
-            />
-          </Show>
-
         </>
+      }
+      aside={
+        <OptionalFields
+          leading={
+            <>
+              {/* Content format — core's mimetype_select() */}
+              <Show when={caps.format}>
+                <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} chip />
+              </Show>
+              {/* Language — required, so always on the row */}
+              <LanguageField value={lang} onInput={setLang} exclude={props.translationOf?.excludeLangs} chip />
+            </>
+          }
+          fields={[
+            ...(caps.summary ? [{
+              id: "summary",
+              label: t("editor.summary_label"),
+              filled: () => !!store.summary().trim(),
+              summary: () => store.summary().trim(),
+              render: () => (
+                <SummaryField
+                  value={store.summary}
+                  onInput={store.setSummary}
+                  placeholder={t("editor.article_summary_placeholder")}
+                  class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
+                />
+              ),
+            }] : []),
+            {
+              id: "series",
+              label: t("editor.series_label"),
+              filled: () => !!series().trim(),
+              summary: () => series().trim() + (seriesOrder() ? ` #${seriesOrder()}` : ""),
+              render: () => (
+                <SeriesField
+                  name={series}
+                  onNameInput={onSeriesNameInput}
+                  order={seriesOrder}
+                  onOrderInput={setSeriesOrder}
+                  onKeyDown={onSeriesKeyDown}
+                  suggestions={seriesSuggestions}
+                  activeSuggestion={seriesActiveSuggestion}
+                  onSelectSuggestion={selectSeriesSuggestion}
+                  hideLabel
+                />
+              ),
+            },
+            ...(caps.category ? [{
+              id: "categories",
+              label: t("editor.categories_label"),
+              filled: () => categoryTags.categoryTags().length > 0,
+              summary: () => categoryTags.categoryTags().join(", "),
+              render: () => (
+                <CategoryTagsField
+                  tags={categoryTags.categoryTags}
+                  pending={categoryTags.pendingCategory}
+                  onPendingInput={categoryTags.setPendingCategory}
+                  onKeyDown={categoryTags.onCategoryKeyDown}
+                  onRemove={categoryTags.removeCategoryTag}
+                  onBlur={() => {
+                    if (categoryTags.pendingCategory().trim()) {
+                      categoryTags.addCategoryTag(categoryTags.pendingCategory());
+                    }
+                  }}
+                  suggestions={categoryTags.suggestions}
+                  activeSuggestion={categoryTags.activeSuggestion}
+                  onSelectSuggestion={categoryTags.addCategoryTag}
+                  placeholder={t("editor.category_field_placeholder")}
+                  showLabel
+                  hideLabel
+                />
+              ),
+            }] : []),
+          ]}
+        />
       }
       editor={
         <div ref={wiring.wrapperRef} class="flex-1 min-h-0 flex flex-col">

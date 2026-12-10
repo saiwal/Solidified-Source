@@ -15,8 +15,6 @@
  */
 
 import { createSignal, createEffect, onCleanup, useContext, Show, For, type Component, untrack } from "solid-js";
-import { Portal } from "@solidjs/web";
-import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { createComposerStore } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
 import ComposerModal from "../components/ComposerModal";
@@ -424,9 +422,10 @@ const DMComposer: Component<DMComposerProps> = (props) => {
         />
       </ComposerModal>
 
-      <Portal mount={topLayer()}>
-        <MentionEmojiPopups wiring={wiring} />
-      </Portal>
+      {/* No Portal around this: each popup portals itself to topLayer().
+          Nesting portals left the inner one hosted on <body>, outside the
+          app root, so Solid's delegated onMouseDown never fired. */}
+      <MentionEmojiPopups wiring={wiring} />
     </Show>
   );
 };

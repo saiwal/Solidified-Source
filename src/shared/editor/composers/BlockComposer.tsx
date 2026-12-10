@@ -197,34 +197,34 @@ export default function BlockComposer(props: Props) {
 
   return (
     <ComposerShell
-      meta={
+      head={
         <>
-          {/* Title */}
           <Input
-            class="w-full font-bold"
+            class="hz-composer-title w-full font-bold"
             type="text"
             placeholder={t("webpages.block_title_placeholder")}
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-
           {/* Name — the identifier the HTML Block widget's preset dropdown looks it up by */}
           <Show when={caps.slug}>
             <SlugField
               value={store.slug}
               onInput={store.setSlug}
               title={store.title}
-              label={t("webpages.block_name_label") as string}
+              prefix={`${t("webpages.block_name_label")}: `}
               placeholder={t("webpages.block_name_placeholder") as string}
             />
           </Show>
-
-          {/* Content format — core's mimetype_select() */}
-          <Show when={caps.format}>
-            <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} />
-          </Show>
-
         </>
+      }
+      meta={
+        // A lone picker: a chip in the main column, not a side column of one select.
+        <Show when={caps.format}>
+          <div class="w-fit max-w-full">
+            <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} chip />
+          </div>
+        </Show>
       }
       editor={
         <>

@@ -10,6 +10,7 @@ registerModule({
     { path: "/games",     component: gameView },
     ...GAMES.map((game) => ({ path: `/games/${game.id}`, component: gameView })),
   ],
+  searchItems: GAMES.map((game) => ({ path: `/games/${game.id}`, label: () => String(useI18n().t(game.labelKey)) })),
   navItem: {
     path: "/games",
     href: "/games",

@@ -10,6 +10,9 @@ registerModule({
     { path: "/tools",      component: toolView },
     ...TOOLS.map((tool) => ({ path: `/tools/${tool.id}`, component: toolView })),
   ],
+  searchItems: TOOLS.map((tool) => ({
+    path: `/tools/${tool.id}`, label: () => String(useI18n().t(tool.labelKey)), module: tool.moduleId,
+  })),
   navItem: {
     path: "/tools",
     href: "/tools",

@@ -51,7 +51,7 @@ export function CatalogGrid() {
       <div class="columns-1 sm:columns-2 lg:columns-3 gap-4">
         <For each={catalogWithQty()}>
           {(item) => (
-            <div class="break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-3">
+            <div class="hz-item break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-3">
               <Show when={item.photo_url}>
                 <img src={item.photo_url!} alt={item.desc}
                   class="w-full h-auto block rounded-xl bg-surface" />

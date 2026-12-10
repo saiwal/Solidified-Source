@@ -1,5 +1,6 @@
 // Extension is explicit so offline-fallback.test.ts can run under plain node.
-import { storageDel, storageGet, storageKeys, storageSet } from "./storage.ts";
+import { createStore, get, set, getMany, delMany, keys, clear, type UseStore } from "idb-keyval";
+import { storageDel, storageKeys } from "./storage.ts";
 
 // Last-resort offline cache sitting under every /spa/ GET in the app.
 //
@@ -20,7 +21,63 @@ const SKIP = /[?&]dbegin=|\/spa\/item\/counts\b|\/spa\/admin\/logs\b|\/spa\/vaul
 // and the admin log tail (polled every few seconds; server logs don't belong in IndexedDB);
 // the credential vault — its ciphertext must not sit on disk beside the key that opens it
 const MAX_BODY = 512 * 1024;
-const key = (url: string) => `offline:${url}`;
+
+// Every distinct URL (each ?start= page, search, album…) is its own entry, so
+// this is capped: past CAP the oldest writes go. Bodies and write times live
+// in separate databases so a prune reads only the small timestamps, never
+// hundreds of bodies of up to 512 KB each.
+const CAP = 1000;
+let bodies: UseStore | undefined;
+let stamps: UseStore | undefined;
+// Lazy: createStore opens the database at once, and the test runs under node.
+const bodyDb = () => (bodies ??= createStore("hz-offline", "responses"));
+const stampDb = () => (stamps ??= createStore("hz-offline-t", "stamps"));
+let writesSincePrune = 0;
+
+async function record(url: string, body: string): Promise<void> {
+  await Promise.all([set(url, body, bodyDb()), set(url, Date.now(), stampDb())]);
+  if (++writesSincePrune >= 50) {
+    writesSincePrune = 0;
+    await pruneOffline();
+  }
+}
+
+async function pruneOffline(): Promise<void> {
+  const ks = (await keys(stampDb())) as string[];
+  if (ks.length <= CAP) return;
+  const ts = await getMany<number | undefined>(ks, stampDb());
+  const drop = oldestBeyondCap(ks, ts, CAP);
+  await Promise.all([delMany(drop, bodyDb()), delMany(drop, stampDb())]);
+}
+
+/** Keys to drop so `cap` remain, oldest write first. Exported for the test. */
+export function oldestBeyondCap(ks: string[], ts: (number | undefined)[], cap: number): string[] {
+  return ks
+    .map((k, i) => [k, ts[i] ?? 0] as const)
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, Math.max(0, ks.length - cap))
+    .map(([k]) => k);
+}
+
+// Logout: without this, the next offline launch answers /spa/pconfig from the
+// recording and boots as the previous user, private streams included. Also
+// empties the service worker's API caches, which hold the same responses.
+export async function clearOfflineData(): Promise<void> {
+  await Promise.all([clear(bodyDb()), clear(stampDb()), dropLegacyKeys()]);
+  if ("caches" in globalThis) {
+    await Promise.all(["theme-api", "api-config", "api-json"].map((n) => caches.delete(n)));
+    // The warmed /hq shell is kept (it boots the app offline) but embeds the
+    // signed-in user's address (default.php's `zid`): store a logged-out copy.
+    // Not a navigation, so the SW's navigation route doesn't intercept it.
+    const shell = await fetch("/hq", { credentials: "same-origin", cache: "reload" }).catch(() => null);
+    if (shell?.ok) {
+      // Rebuilt: /hq redirects when logged out, and a redirected Response
+      // can't answer a navigation (see the install warm in build-sw.mjs).
+      await (await caches.open("app-shell"))
+        .put("/hq", new Response(await shell.blob(), { status: 200, headers: shell.headers }));
+    }
+  }
+}
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -28,22 +85,11 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-// Whether a URL already has an offline copy — lets callers skip re-warming
-// what's already on disk.
-export async function hasOfflineCopy(url: string): Promise<boolean> {
-  return (await storageGet<string | undefined>(key(url), undefined)) !== undefined;
-}
-
-// Logout: without this, the next offline launch answers /spa/pconfig from the
-// recording and boots as the previous user, private streams included. Also
-// empties the service worker's API caches, which hold the same responses.
-// Drafts share this database and are deliberately kept.
-export async function clearOfflineData(): Promise<void> {
+// Before the cap existed, responses sat uncapped in the shared keyval-store
+// (beside drafts) as offline:<url>. Nothing reads them any more.
+async function dropLegacyKeys(): Promise<void> {
   const ks = await storageKeys();
   await Promise.all(ks.filter((k) => k.startsWith("offline:")).map(storageDel));
-  if ("caches" in globalThis) {
-    await Promise.all(["theme-api", "api-config", "api-json"].map((n) => caches.delete(n)));
-  }
 }
 
 export function isCacheableGet(method: string, url: string): boolean {
@@ -79,6 +125,7 @@ export function hubReachable(): boolean {
 
 export function installOfflineFallback(): void {
   const nativeFetch = window.fetch.bind(window);
+  void dropLegacyKeys().catch(() => {});
 
   const setReachable = (v: boolean) => {
     if (v === reachable) return;
@@ -133,13 +180,13 @@ export function installOfflineFallback(): void {
           .clone()
           .text()
           .then((body) => {
-            if (body.length <= MAX_BODY) storageSet(key(url), body);
+            if (body.length <= MAX_BODY) return record(url, body);
           })
           .catch(() => {});
       }
       return res;
     } catch (err) {
-      const body = await storageGet<string | undefined>(key(url), undefined);
+      const body = await get<string | undefined>(url, bodyDb()).catch(() => undefined);
       if (body === undefined) throw err;
       return new Response(body, {
         status: 200,

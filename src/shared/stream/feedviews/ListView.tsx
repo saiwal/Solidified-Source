@@ -12,7 +12,7 @@ import { UnseenBadge } from "../components/UnseenBadge";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
 import { handleNsfwToggleClick } from "@utsukta/spa-core/lib/nsfw";
-import { markItemSeen } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, markItemOpened, wasOpened, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import CommentComposer from "@/shared/editor/composers/CommentComposer";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
@@ -26,6 +26,7 @@ import CardShell from "../CardShell";
 import { Button, IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
+import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -220,7 +221,7 @@ function ListRow(props: {
       (entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          markItemSeen(p.uuid);
+          markItemSeen(p.uuid, badgeOwner(p));
         }
       },
       { threshold: 0.5 },
@@ -260,7 +261,7 @@ function ListRow(props: {
           class="flex-1 min-w-0 px-3 pt-2.5 pb-1.5 cursor-pointer space-y-0.5"
         >
           <div class="flex items-center gap-1.5 min-w-0">
-            <Show when={p.flags.includes("unseen")}>
+            <Show when={p.flags.includes("unseen") && !wasOpened(p.uuid)}>
               <span class="shrink-0 inline-flex px-1.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-accent text-accent-fg leading-none">
                 New
               </span>
@@ -392,6 +393,8 @@ function MessageRow(props: {
   locale: string;
 }) {
   const { t } = useI18n();
+  const [bodyRef, setBodyRef] = createSignal<HTMLDivElement>();
+  usePlyr(bodyRef, () => props.msg.body);
   const auth = useAuth();
   const canInteract = () => auth()?.isLoggedIn === true;
   return (
@@ -425,6 +428,7 @@ function MessageRow(props: {
         </div>
         <div
           class="text-sm text-txt/80 leading-relaxed [&>p]:my-0.5 [&_img]:max-w-xs [&_img]:rounded"
+          ref={setBodyRef}
           innerHTML={props.msg.body}
           onClick={handleNsfwToggleClick}
         />
@@ -585,7 +589,7 @@ function InboxRow(props: {
       (entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          markItemSeen(p.uuid);
+          markItemSeen(p.uuid, badgeOwner(p));
         }
       },
       { threshold: 0.5 },
@@ -609,7 +613,10 @@ function InboxRow(props: {
 
   async function toggleExpand() {
     const next = !expanded();
-    if (next) expandedByMid.add(p.mid);
+    if (next) {
+      expandedByMid.add(p.mid);
+      if (p.uuid) markItemOpened(p.uuid);
+    }
     else expandedByMid.delete(p.mid);
     setExpanded(next);
 
@@ -844,7 +851,7 @@ export default function ListView(props: {
 
   return (
     <>
-      <Card raised class="overflow-hidden max-w-5xl mx-auto">
+      <Card raised class="overflow-clip max-w-5xl mx-auto">
         <For
           each={props.posts}
           fallback={

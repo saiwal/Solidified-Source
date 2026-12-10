@@ -23,6 +23,9 @@ export const DARK_THEMES = new Set<ThemeId>([
   "one-dark",
   "cyberpunk",
   "matrix",
+  "phosphor-amber",
+  "phosphor-white",
+  "phosphor-blue",
   "rose-pine",
   "high-contrast",
 ]);
@@ -87,10 +90,19 @@ function injectCustomThemeStyle(colors: CustomThemeColors) {
   styleEl.textContent = buildCustomThemeCSS(colors);
 }
 
+// The browser/OS chrome (Android status bar, installed-PWA title bar) follows
+// <meta name="theme-color">; keep it on the applied scheme's surface colour
+// instead of the static slate in default.php.
+function syncThemeColor() {
+  document.querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", resolvedColor("--color-surface"));
+}
+
 export function applyCustomThemeColors(colors: CustomThemeColors) {
   injectCustomThemeStyle(colors);
   document.documentElement.setAttribute("data-theme", "custom");
   document.documentElement.classList.toggle("dark", colors.isDark);
+  syncThemeColor();
 }
 
 export function applyTheme(id: ThemeId) {
@@ -100,6 +112,7 @@ export function applyTheme(id: ThemeId) {
   }
   document.documentElement.setAttribute("data-theme", id);
   document.documentElement.classList.toggle("dark", DARK_THEMES.has(id));
+  syncThemeColor();
 }
 
 /**

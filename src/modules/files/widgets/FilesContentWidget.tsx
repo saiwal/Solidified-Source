@@ -305,7 +305,7 @@ const FileRow: Component<{
 }> = (props) => {
   const { t } = useI18n();
   return (
-  <div class={`flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors ${
+  <div class={`hz-item flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors ${
     props.selected ? "bg-accent/10" : "hover:bg-elevated"
   }`}>
     <Show when={props.selectable} fallback={<span class="w-4 shrink-0" />}>
@@ -320,6 +320,7 @@ const FileRow: Component<{
 
     <div class="flex-1 min-w-0">
       <button
+        data-open
         onClick={() => props.onOpen(props.item)}
         class={`text-sm font-medium text-left truncate w-full ${
           props.item.is_dir ? "text-accent hover:underline" : "text-txt"

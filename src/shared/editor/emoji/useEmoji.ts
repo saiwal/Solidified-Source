@@ -149,7 +149,7 @@ export function useEmoji(): EmojiState {
       frag.appendChild(img);
       frag.appendChild(spaceNode);
       range.insertNode(frag);
-      range.setStartAfter(spaceNode);
+      range.setStart(spaceNode, spaceNode.length); // in the text, not after it: an element-level caret has no rect and Chrome draws it at the line end
       range.collapse(true);
       sel.removeAllRanges();
       sel.addRange(range);

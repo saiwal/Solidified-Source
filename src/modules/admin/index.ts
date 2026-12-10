@@ -15,7 +15,7 @@ export const ADMIN_ITEMS: SubPageItem[] = [
   { path: "inspect-queue", label: "Inspect Queue" },
   { path: "queueworker", label: "Queueworker" },
   { path: "profile-fields", label: "Profile Fields" },
-  { path: "db-updates", label: "DB Updates" },
+  { path: "dbsync", label: "DB Updates" },
   { path: "logs", label: "Logs" },
 ];
 // Derive all sub-routes from ADMIN_ITEMS so the list is always in sync.
@@ -32,6 +32,7 @@ registerModule({
     ...adminRoutes,
   ],
   requiresAuth: true,
+  searchItems: ADMIN_ITEMS.map((i) => ({ ...i, path: `/admin/${i.path}` })),
 
   navItem: {
     label: () => useI18n().t("nav.admin"),

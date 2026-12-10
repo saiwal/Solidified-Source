@@ -14,7 +14,7 @@ import CommentThread from "@/shared/views/CommentThread";
 import ActionBtn, { pop, createConfirmTap } from "./ActionBtn";
 import formatPostDate from "@utsukta/spa-core/lib/date";
 import { POST_PROSE } from "@/shared/lib/prose";
-import { markItemSeen } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import { scrollHighlightIntoView } from "@utsukta/spa-core/lib/scrollHighlightIntoView";
 import { useCommentOrder } from "@utsukta/spa-core/store/comment-order";
 import { useReplyMention } from "@utsukta/spa-core/store/reply-mention";
@@ -819,7 +819,13 @@ export default function PostCard(props: {
     if (handleDecryptClick(e)) return;
   }
 
-  const atMount = untrack(() => ({ highlight: !!(props.highlighted && props.compact), uuid: props.post.uuid }));
+  // One-time read: the card marks itself seen once, on first sight.
+  const atMount = untrack(() => ({
+    highlight: !!(props.highlighted && props.compact),
+    uuid: props.post.uuid,
+    unseen: props.post.flags.includes("unseen"),
+    owner: badgeOwner(props.post),
+  }));
   onSettled(() => {
     const cleanups: (() => void)[] = [];
     if (atMount.highlight) {
@@ -827,12 +833,12 @@ export default function PostCard(props: {
     }
 
     const uuid = atMount.uuid;
-    if (!uuid) return () => cleanups.forEach((f) => f());
+    if (!uuid || !atMount.unseen) return () => cleanups.forEach((f) => f());
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
           observer.disconnect();
-          markItemSeen(uuid);
+          markItemSeen(uuid, atMount.owner);
           props.onSeen?.(uuid);
         }
       },
@@ -1658,6 +1664,8 @@ export default function PostCard(props: {
   return (
     <div
       ref={cardRef}
+      // data-uuid: lets a theme's keyboard shortcuts open the focused post.
+      data-uuid={props.post.uuid}
       class={
         (props.seamless
           ? "hz-post-detail hz-glass-clear relative bg-surface p-3 wide-md:p-5"
@@ -1853,7 +1861,7 @@ export default function PostCard(props: {
         {/* Title */}
         <Show when={props.post.title}>
           <div
-            class="mt-6 prose prose-sm dark:prose-invert max-w-none
+            class="hz-post-title mt-6 prose prose-sm dark:prose-invert max-w-none
                    [&>*]:font-bold [&>*]:tracking-tight [&>*]:text-lg [&>*]:text-txt"
             innerHTML={DOMPurify.sanitize(props.post.title!)}
             onClick={handleBodyClick}
@@ -1880,7 +1888,8 @@ export default function PostCard(props: {
             >
               <div
                 ref={setBodyRef}
-                class={`prose-code:break-all ${POST_PROSE} text-muted`}
+                // hz-post-title / hz-post-body: hooks for overlay themes (gazette's lead story).
+                class={`hz-post-body prose-code:break-all ${POST_PROSE} text-muted`}
                 innerHTML={renderedBody()}
                 onClick={handleBodyClick}
                 onMouseUp={handleBodyMouseUp}

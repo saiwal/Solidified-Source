@@ -47,12 +47,12 @@ export default function QuoteWidget() {
 
   return (
     <WidgetShell>
-    <div class="px-(--ws-px) py-4">
+    <div class="hz-quote px-(--ws-px) py-4">
       <div class="flex items-start justify-between gap-2">
         <blockquote class="text-sm text-txt italic leading-snug">
           “{QUOTES[index()][0]}”
         </blockquote>
-        <IconButton label={t("widgets.quote_shuffle")} size="sm" class="shrink-0" onClick={shuffle}>
+        <IconButton label={t("widgets.quote_shuffle")} size="sm" class="hz-quote-next shrink-0" onClick={shuffle}>
           <IoShuffleOutline size={16} />
         </IconButton>
       </div>

@@ -75,7 +75,7 @@ export interface ComposerModalProps {
    *  the fixed height a composer's editor needs — for the post viewer, where a
    *  short post would otherwise sit above an empty gap. */
   fitContent?: boolean;
-  /** Page-mode column width. Default "max-w-4xl". */
+  /** Page-mode column width. Default "max-w-7xl", the post viewer's width. */
   pageWidthClass?: string;
   /** Extra header controls rendered before the close button. */
   headerExtra?: JSX.Element;
@@ -196,9 +196,10 @@ export default function ComposerModal(props: ComposerModalProps) {
             : "h-[min(37.5rem,calc(100dvh_-_8rem))]")
         );
       case "page":
-        // Same bg as the wrapper, so the column has no visible edge at all —
-        // max-w-4xl still keeps the measure readable on a wide monitor.
-        return base + `bg-base w-full ${props.pageWidthClass ?? "max-w-4xl"} h-full`;
+        // Same bg as the wrapper, so the column has no visible edge at all.
+        // As wide as the post viewer: a composer here goes two-column
+        // (ComposerShell), and the side column takes ~18rem of it.
+        return base + `bg-base w-full ${props.pageWidthClass ?? "max-w-7xl"} h-full`;
       default:
         return base + card + `rounded-xl w-full ${props.widthClass ?? "max-w-2xl"} ${props.fitContent ? "max-h-[85dvh]" : "h-[85dvh]"}`;
     }

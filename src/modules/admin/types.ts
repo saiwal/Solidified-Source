@@ -79,6 +79,7 @@ export interface AdminSite {
   enable_context_help: boolean;
   sse_enabled: boolean;
   feed_contacts: boolean;
+  fetch_replies: boolean;
 
   // Advanced / technical
   verifyssl: boolean;
@@ -325,8 +326,8 @@ export interface AdminProfileFields {
 // ── DB updates ────────────────────────────────────────────────────────────────
 
 export interface DbUpdate {
-  dbstructure_id: number;
-  [key: string]: unknown;
+  update: number;
+  status: "success" | "failed";
 }
 
 // ── Logs ──────────────────────────────────────────────────────────────────────

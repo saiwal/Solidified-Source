@@ -61,6 +61,17 @@ function iconFor(code: number, isDay: boolean): Component {
   return WiNa;
 }
 
+// The same codes as text, for the terminal theme (hz-wx-icon there).
+function glyphFor(code: number, isDay: boolean): string {
+  if (code === 0) return isDay ? "☀" : "☾";
+  if (code <= 3) return "☁";
+  if (code === 45 || code === 48) return "≡";
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "☂";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄";
+  if (code >= 95) return "⚡";
+  return "?";
+}
+
 export default function WeatherWidget(props: WidgetProps) {
   const { t } = useI18n();
   const location = () => String(props.config?.location ?? "");
@@ -104,9 +115,11 @@ export default function WeatherWidget(props: WidgetProps) {
         >
         <Show when={weather()}>
           <div class="flex items-center gap-3">
-            {icon()({ size: 40, class: "text-accent shrink-0" })}
+            <span class="hz-wx-icon shrink-0" data-glyph={glyphFor(weather()!.weathercode, weather()!.is_day)}>
+              {icon()({ size: 40, class: "text-accent" })}
+            </span>
             <div class="flex-1 min-w-0">
-              <p class="text-2xl font-semibold text-txt tabular-nums">
+              <p class="hz-readout text-2xl font-semibold text-txt tabular-nums">
                 {Math.round(weather()!.temperature)}°{unit() === "f" ? "F" : "C"}
               </p>
               <p class="text-xs text-muted truncate">{weather()!.label}</p>

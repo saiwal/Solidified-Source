@@ -326,7 +326,7 @@ const MessageItem: Component<{
         onPointerDown={(e) => props.onPointerDown?.(e)}
         style={props.swipeDx ? { transform: `translateX(${props.swipeDx}px)` } : undefined}
         class={[`
-          group w-full text-left px-3.5 py-2 flex items-start gap-2
+          hz-item group w-full text-left px-3.5 py-2 flex items-start gap-2
           transition-colors duration-150 relative cursor-pointer touch-pan-y
           hover:bg-overlay
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent

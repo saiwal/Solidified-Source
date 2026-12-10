@@ -12,9 +12,7 @@
  */
 
 import { createSignal, onCleanup, useContext, Show, Loading, lazy, type Component, createEffect, untrack } from "solid-js";
-import { Portal } from "@solidjs/web";
-import { topLayer } from "@utsukta/spa-core/lib/top-layer";
-import { MdOutlineClose, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
+import { MdOutlineClose, MdOutlineGroups, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { parseCoord, reverseGeocode, type Coord } from "@utsukta/spa-core/lib/osm";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
 const MapPickerModal = lazy(() => import("../map/MapPickerModal"));
@@ -24,6 +22,7 @@ import RichEditor from "../core/RichEditor";
 import ComposerModal from "../components/ComposerModal";
 import { ComposerFrameContext } from "@/shared/views/modal-host";
 import ComposerShell from "../components/ComposerShell";
+import OptionalFields from "../components/OptionalFields";
 import { CAPABILITIES, type MimeType } from "../types/editor.types";
 import type { EditPayload } from "@utsukta/spa-core/lib/item-api";
 import AclPicker from "../components/AclPicker";
@@ -180,6 +179,11 @@ const PostComposer: Component<ComposerProps> = (props) => {
   const [publishAt, setPublishAt] = createSignal("");
   const [noComment, setNoComment] = createSignal(false);
   const [localOnly, setLocalOnly] = createSignal(false);
+  // On by default: the server applies it only when the public post actually
+  // @-mentions a group (Lemmy community, forum) — GroupOnly.php — so a
+  // mention of a person costs nothing. Toggle off to reach followers too.
+  const [groupOnly, setGroupOnly] = createSignal(true);
+  const hasMention = () => /(^|[\s>\]])@\S/.test(store.body());
 
   function geotag() {
     if (!navigator.geolocation) return;
@@ -287,6 +291,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       }
       if (noComment()) payload.nocomment = 1;
       if (localOnly()) payload.local_only = 1;
+      if (groupOnly() && mode === "public" && hasMention()) payload.group_only = 1;
 
       if (mode === "public") {
         payload.scope = "public";
@@ -338,12 +343,14 @@ const PostComposer: Component<ComposerProps> = (props) => {
       }
       const json = (await res.json().catch(() => ({}))) as {
         data?: { post?: { iid?: number } };
+        queued?: boolean;
       };
       if (!json.data?.post) {
         throw new Error("Server reported failure. Check Hubzilla logs.");
       }
 
-      toast.success(publishAt() ? t("editor.post_scheduled") : t("editor.post_published"));
+      // Queued offline (lib/outbox.ts) — the outbox says so itself.
+      if (!json.queued) toast.success(publishAt() ? t("editor.post_scheduled") : t("editor.post_published"));
       props.onPosted?.(json.data.post.iid ?? 0);
       attach.clear();
       props.onClose();
@@ -385,6 +392,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       publishAt: publishAt(),
       noComment: noComment(),
       localOnly: localOnly(),
+      groupOnly: groupOnly(),
     };
     if (mode === "custom") {
       extra.allow = [...acl.allowEntries()];
@@ -407,6 +415,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
     if (typeof extra.publishAt === "string") setPublishAt(extra.publishAt);
     if (typeof extra.noComment === "boolean") setNoComment(extra.noComment);
     if (typeof extra.localOnly === "boolean") setLocalOnly(extra.localOnly);
+    if (typeof extra.groupOnly === "boolean") setGroupOnly(extra.groupOnly);
     const p = extra.poll as { answers: string[]; expireValue: string; expireUnit: string; multiple?: boolean } | undefined;
     if (p) {
       poll.setEnabled(true);
@@ -511,50 +520,66 @@ const PostComposer: Component<ComposerProps> = (props) => {
             separate top-level children of ComposerModal's body. */}
         <ComposerShell
           class="p-3"
-          meta={
-            <>
-              <Show when={caps.title}>
-                <Input
-                  class="w-full font-bold"
-                  type="text"
-                  placeholder={t("editor.title_placeholder")}
-                  value={store.title()}
-                  onInput={(e) => store.setTitle(e.currentTarget.value)}
-                />
-              </Show>
-
-              <Show when={caps.summary && !props.parentId}>
-                <SummaryField
-                  value={store.summary}
-                  onInput={store.setSummary}
-                  placeholder={t("editor.post_summary_placeholder")}
-                  class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
-                />
-              </Show>
-
-              <Show when={caps.category && !props.parentId && (!props.wallOwner || feature("categories"))}>
-                <CategoryTagsField
-                  tags={categoryTags.categoryTags}
-                  pending={categoryTags.pendingCategory}
-                  onPendingInput={categoryTags.setPendingCategory}
-                  onKeyDown={categoryTags.onCategoryKeyDown}
-                  onRemove={categoryTags.removeCategoryTag}
-                  onBlur={() => {
-                    if (categoryTags.pendingCategory().trim()) {
-                      categoryTags.addCategoryTag(categoryTags.pendingCategory());
-                    }
-                  }}
-                  suggestions={categoryTags.suggestions}
-                  activeSuggestion={categoryTags.activeSuggestion}
-                  onSelectSuggestion={categoryTags.addCategoryTag}
-                  placeholder={t("editor.category_placeholder")}
-                  showLabel
-                  hideLabel
-                />
-              </Show>
-
-            </>
+          head={
+            <Show when={caps.title}>
+              <Input
+                class="hz-composer-title w-full font-bold"
+                type="text"
+                placeholder={t("editor.title_placeholder")}
+                value={store.title()}
+                onInput={(e) => store.setTitle(e.currentTarget.value)}
+              />
+            </Show>
           }
+          // A reply has no optional fields — no aside, so no empty side column.
+          aside={props.parentId ? undefined : (
+            <OptionalFields
+              fields={[
+                {
+                  id: "summary",
+                  label: t("editor.summary_label"),
+                  when: () => caps.summary,
+                  filled: () => !!store.summary().trim(),
+                  summary: () => store.summary().trim(),
+                  render: () => (
+                    <SummaryField
+                      value={store.summary}
+                      onInput={store.setSummary}
+                      placeholder={t("editor.post_summary_placeholder")}
+                      class={`w-full px-0 py-1.5 text-sm text-txt placeholder:text-muted resize-none ${underlineFieldClass}`}
+                    />
+                  ),
+                },
+                {
+                  id: "categories",
+                  label: t("editor.categories_label"),
+                  when: () => caps.category && (!props.wallOwner || feature("categories")),
+                  filled: () => categoryTags.categoryTags().length > 0,
+                  summary: () => categoryTags.categoryTags().join(", "),
+                  render: () => (
+                    <CategoryTagsField
+                      tags={categoryTags.categoryTags}
+                      pending={categoryTags.pendingCategory}
+                      onPendingInput={categoryTags.setPendingCategory}
+                      onKeyDown={categoryTags.onCategoryKeyDown}
+                      onRemove={categoryTags.removeCategoryTag}
+                      onBlur={() => {
+                        if (categoryTags.pendingCategory().trim()) {
+                          categoryTags.addCategoryTag(categoryTags.pendingCategory());
+                        }
+                      }}
+                      suggestions={categoryTags.suggestions}
+                      activeSuggestion={categoryTags.activeSuggestion}
+                      onSelectSuggestion={categoryTags.addCategoryTag}
+                      placeholder={t("editor.category_placeholder")}
+                      showLabel
+                      hideLabel
+                    />
+                  ),
+                },
+              ]}
+            />
+          )}
           editor={
           <div ref={wiring.wrapperRef} class="flex flex-col flex-1 min-h-0">
             <RichEditor
@@ -783,6 +808,17 @@ const PostComposer: Component<ComposerProps> = (props) => {
                 </ToggleButton>
               </Show>
 
+              {/* Group-only delivery — public posts that @-mention someone */}
+              <Show when={acl.mode() === "public" && hasMention() && !localOnly() && !props.hideAcl && !props.parentId && !isEdit()}>
+                <ToggleButton
+                  active={groupOnly()}
+                  onClick={() => setGroupOnly((v) => !v)}
+                  title={t("editor.group_only_toggle")}
+                >
+                  <MdOutlineGroups class="w-3.5 h-3.5 shrink-0" />
+                </ToggleButton>
+              </Show>
+
               {/* Poll toggle */}
               <Show when={caps.poll && !props.parentId && !isEdit()}>
                 <PollToggleButton
@@ -811,9 +847,10 @@ const PostComposer: Component<ComposerProps> = (props) => {
         />
       </ComposerModal>
 
-      <Portal mount={topLayer()}>
-        <MentionEmojiPopups wiring={wiring} />
-      </Portal>
+      {/* No Portal around this: each popup portals itself to topLayer().
+          Nesting portals left the inner one hosted on <body>, outside the
+          app root, so Solid's delegated onMouseDown never fired. */}
+      <MentionEmojiPopups wiring={wiring} />
     </Show>
   );
 };

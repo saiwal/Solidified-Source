@@ -30,6 +30,8 @@ export const channel: RawDictionary["channel"] = {
   field_born:       "जन्म",
   field_hometown:   "गृहनगर",
   field_relationship: "संबंध",
+  field_partner: "साथी",
+  field_since: "कब से",
   field_sexual:     "यौन प्राथमिकता",
   field_politics:   "राजनीति",
   field_religion:   "धर्म",

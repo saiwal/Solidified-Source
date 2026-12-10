@@ -286,6 +286,7 @@ class Admin
             'enable_context_help'      => self::cfgBool('enable_context_help'),
             'sse_enabled'              => self::cfgBool('sse_enabled'),
             'feed_contacts'            => self::cfgBool('feed_contacts'),
+            'fetch_replies'            => self::cfgBool('fetch_replies'),
 
             // Advanced / technical
             'verifyssl'                => self::cfgBool('verifyssl', true),
@@ -326,7 +327,7 @@ class Admin
             'publish_all', 'no_community_page', 'mirror_frontpage',
             'verify_email', 'register_wo_email', 'auto_channel_create',
             'invitation_only', 'invitation_also',
-            'enable_context_help', 'sse_enabled', 'feed_contacts', 'verifyssl',
+            'enable_context_help', 'sse_enabled', 'feed_contacts', 'fetch_replies', 'verifyssl',
         ];
 
         foreach ($str_fields as $k)
@@ -1345,10 +1346,20 @@ class Admin
 
     // ── DB updates ────────────────────────────────────────────────────────────
 
+    /**
+     * Applied/failed schema updates, as core records them: config cat
+     * 'database', k '_<n>' (older hubs: 'update_r<n>'), v 'success' or the
+     * failure. Same source as core's /admin/dbsync, which retries failures.
+     */
     private function getDbUpdates(): void
     {
-        $updates = q("SELECT * FROM dbstructure ORDER BY dbstructure_id DESC LIMIT 100");
-        Response::send(['updates' => $updates ?: []]);
+        $updates = [];
+        foreach (q("SELECT k, v FROM config WHERE cat = 'database'") ?: [] as $r) {
+            if (!preg_match('/(\d+)$/', $r['k'], $m)) continue;
+            $updates[] = ['update' => intval($m[1]), 'status' => $r['v'] === 'success' ? 'success' : 'failed'];
+        }
+        usort($updates, fn($a, $b) => $b['update'] <=> $a['update']);
+        Response::send(['updates' => array_slice($updates, 0, 100)]);
     }
 
     // ── Logs ──────────────────────────────────────────────────────────────────

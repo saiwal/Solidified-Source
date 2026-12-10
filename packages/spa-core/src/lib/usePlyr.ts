@@ -51,30 +51,127 @@ function patchDownloadButton(plyrContainer: Element): void {
   });
 }
 
+// Waveform for audio: drawn on first play (decoding needs the whole file, so
+// a feed of audio posts stays cheap until one is played). Any failure — CORS
+// on a remote file, an HTML answer, an undecodable format, a file over the
+// cap — leaves Plyr's plain progress bar.
+// ponytail: decodes in the main thread and re-downloads the file (HTTP cache
+// permitting); hub-side precomputed peaks if long audio ever matters.
+const WAVEFORM_MAX_BYTES = 20 * 1024 * 1024;
+const WAVEFORM_BARS = 160;
+
+async function audioPeaks(url: string, signal: AbortSignal): Promise<number[]> {
+  const res = await fetch(url, { signal });
+  const type = res.headers.get('content-type') ?? '';
+  const len = Number(res.headers.get('content-length') ?? 0);
+  if (!res.ok || type.startsWith('text/') || len > WAVEFORM_MAX_BYTES) {
+    throw new Error('no waveform');
+  }
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > WAVEFORM_MAX_BYTES) throw new Error('too large');
+  const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf);
+  const data = audio.getChannelData(0);
+  const step = Math.max(1, Math.floor(data.length / WAVEFORM_BARS));
+  const peaks: number[] = [];
+  for (let i = 0; i < WAVEFORM_BARS; i++) {
+    let max = 0;
+    for (let j = i * step, end = Math.min(j + step, data.length); j < end; j++) {
+      const v = Math.abs(data[j]);
+      if (v > max) max = v;
+    }
+    peaks.push(max);
+  }
+  const top = Math.max(...peaks) || 1;
+  return peaks.map((p) => p / top);
+}
+
+function addWaveform(player: Plyr, media: HTMLMediaElement, signal: AbortSignal): void {
+  let started = false;
+  player.on('play', async () => {
+    if (started) return;
+    started = true;
+    let peaks: number[];
+    try {
+      peaks = await audioPeaks(media.currentSrc || media.src, signal);
+    } catch {
+      return;
+    }
+    const container = media.closest('.plyr');
+    const progress = container?.querySelector('.plyr__progress');
+    if (signal.aborted || !container || !progress) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'plyr__waveform';
+    canvas.setAttribute('aria-hidden', 'true');
+    progress.prepend(canvas);
+    container.classList.add('plyr--waveform');
+
+    const draw = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(dpr, dpr);
+      // Theme tokens, read per draw so a scheme switch repaints correctly.
+      const css = getComputedStyle(canvas);
+      const played = css.getPropertyValue('--color-accent').trim();
+      const rest = css.getPropertyValue('--color-muted').trim();
+      const at = media.duration ? media.currentTime / media.duration : 0;
+      const bar = w / peaks.length;
+      peaks.forEach((p, i) => {
+        const bh = Math.max(2, p * h);
+        ctx.fillStyle = i / peaks.length < at ? played : rest;
+        ctx.globalAlpha = i / peaks.length < at ? 1 : 0.5;
+        ctx.fillRect(i * bar, (h - bh) / 2, Math.max(1, bar - 1), bh);
+      });
+    };
+    draw();
+    media.addEventListener('timeupdate', draw, { signal });
+    media.addEventListener('seeked', draw, { signal });
+    const ro = new ResizeObserver(draw);
+    ro.observe(canvas);
+    signal.addEventListener('abort', () => ro.disconnect());
+  });
+}
+
+// One player on one node; returns its dispose.
+function initPlayer(PlyrCtor: typeof Plyr, target: HTMLElement): () => void {
+  const abort = new AbortController();
+  let player: Plyr | null = null;
+  try {
+    player = new PlyrCtor(target, PLYR_OPTIONS);
+    player.on('error', () => {});
+    player.on('ready', () => {
+      const container = target.closest('.plyr');
+      if (container) patchDownloadButton(container);
+    });
+    if (target instanceof HTMLAudioElement) addWaveform(player, target, abort.signal);
+  } catch (_) {
+    player = null;
+  }
+  return () => {
+    abort.abort();
+    try { player?.destroy(); } catch (_) {}
+  };
+}
+
 // Single-element variant for a video/audio node whose ref is known directly
 // (e.g. a preview modal), rather than scanning a rendered-body container.
 // Returns a dispose function — call it from onCleanup at the ref call site.
 export function mountPlyr(el: HTMLMediaElement): () => void {
-  let player: Plyr | null = null;
+  let dispose: (() => void) | null = null;
   let disposed = false;
 
   import('plyr').then(({ default: PlyrCtor }) => {
     if (disposed || !el.isConnected) return;
-    try {
-      player = new PlyrCtor(el, PLYR_OPTIONS);
-      player.on('error', () => {});
-      player.on('ready', () => {
-        const container = el.closest('.plyr');
-        if (container) patchDownloadButton(container);
-      });
-    } catch (_) {
-      player = null;
-    }
+    dispose = initPlayer(PlyrCtor, el);
   });
 
   return () => {
     disposed = true;
-    try { player?.destroy(); } catch (_) {}
+    dispose?.();
   };
 }
 
@@ -82,56 +179,24 @@ export function usePlyr(
   containerRef: () => HTMLElement | undefined,
   body: () => string,
 ) {
-  let instances: Plyr[] = [];
-
   createEffect(() => [body(), containerRef()] as const, ([, el]) => {
-    const cleanups: (() => void)[] = [];
-
-    instances.forEach(p => { try { p.destroy(); } catch (_) {} });
-    instances = [];
-
     if (!el) return;
-
-    const hasMedia =
-      el.querySelector('video, audio, [data-plyr-provider]') !== null;
-    if (!hasMedia) return;
+    if (!el.querySelector('video, audio, [data-plyr-provider]')) return;
 
     // `active` guards against a stale .then() firing after the effect re-runs
     // or the component unmounts before the async import resolves.
     let active = true;
-    cleanups.push(() => {
-      active = false;
-      instances.forEach(p => { try { p.destroy(); } catch (_) {} });
-      instances = [];
-    });
+    const disposers: (() => void)[] = [];
 
     import('plyr').then(({ default: PlyrCtor }) => {
       if (!active || !el.isConnected) return;
-
-      const init = (target: HTMLMediaElement | HTMLElement): Plyr | null => {
-        try {
-          const player = new PlyrCtor(target, PLYR_OPTIONS);
-          player.on('error', () => {});
-          player.on('ready', () => {
-            const container = target.closest('.plyr');
-            if (container) patchDownloadButton(container);
-          });
-          return player;
-        } catch (_) {
-          return null;
-        }
-      };
-
-      el.querySelectorAll<HTMLMediaElement>('video, audio').forEach(media => {
-        const p = init(media);
-        if (p) instances.push(p);
-      });
-      el.querySelectorAll<HTMLElement>('[data-plyr-provider]').forEach(embed => {
-        const p = init(embed);
-        if (p) instances.push(p);
-      });
+      el.querySelectorAll<HTMLElement>('video, audio, [data-plyr-provider]')
+        .forEach((t) => disposers.push(initPlayer(PlyrCtor, t)));
     });
-    return () => cleanups.forEach((f) => f());
+    return () => {
+      active = false;
+      disposers.forEach((d) => d());
+    };
   });
 }
 

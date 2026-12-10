@@ -343,6 +343,10 @@ export const settings: RawDictionary["settings"] = {
   cards_config_desc: "Options for the Cards app",
   integ_kanban:      "Kanban board",
   integ_kanban_desc: "Adds a kanban view to your cards page. Cards with the “kanban” category are laid out in columns by deck.",
+  startpage_config: "Start page",
+  startpage_config_desc: "The page you land on after login or when opening the hub",
+  startpage_page: "Page to load after login",
+  startpage_page_hint: "Examples: \"apps\", \"network?f=&gid=37\" (privacy group), \"channel\" or \"notifications/system\". Leave blank for the default.",
   // Danger zone
   danger_remove_channel:   "Remove this channel",
   danger_remove_desc:      "Permanently deletes {{name}} (@{{nick}}) and all its posts, connections, and data. This cannot be undone.",

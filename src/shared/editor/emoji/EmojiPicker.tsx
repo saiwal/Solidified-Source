@@ -220,6 +220,7 @@ export default function EmojiPicker(props: EmojiPickerProps) {
         <Portal mount={topLayer()}>
         <div
           ref={setPanelRef}
+          data-editor-popup
           class="z-50 w-[22rem] max-w-[calc(100vw-1rem)] bg-surface border border-rim rounded-lg shadow-xl overflow-hidden flex flex-col"
           style={floatStyle()}
         >

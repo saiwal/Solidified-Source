@@ -5,7 +5,7 @@ import { storageGet, storageSet, storageDel } from "@utsukta/spa-core/lib/storag
 import { channelKey } from "@utsukta/spa-core/store/auth-store";
 import { saveServerDraft, deleteServerDraft } from "../api/drafts";
 import { isEncryptedBody } from "@utsukta/spa-core/lib/postCrypto";
-import { ComposerFrameContext } from "@/shared/views/modal-host";
+import { ComposerFrameContext, isFreshScope } from "@/shared/views/modal-host";
 import type { MimeType, ComposerMeta } from "../types/editor.types";
 
 export type SubmitFn = (body: string, meta: ComposerMeta) => Promise<void>;
@@ -236,7 +236,7 @@ export function createComposerStore(
   const AUTOSAVE_MS = 5000;
   let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
   /** The autosave in flight, so submit() can wait for its draft to exist. */
-  let pendingAutosave: Promise<void> | undefined;
+  let pendingAutosave: Promise<unknown> | undefined;
   // What the composer opened with (a seed, or a server draft just loaded).
   // Until the content differs there is nothing to save: merely opening an edit
   // or a draft and idling used to write one. null = a restored local snapshot,
@@ -263,6 +263,17 @@ export function createComposerStore(
   });
 
   onCleanup(() => clearTimeout(autosaveTimer));
+
+  // A fresh composer's local snapshot is never restored (its scope is never
+  // reopened blank), so closing it moves the content to the server draft —
+  // the one place it can be found again — and drops the snapshot once saved.
+  let submitted = false;
+  if (isFreshScope(scope)) onCleanup(() => untrack(() => {
+    const draftBody = options?.autosaveBody?.() ?? body();
+    if (submitted || !draftBody.trim()) return void storageDel(DRAFT_KEY);
+    void saveAsDraft(options?.autosaveExtra?.() ?? undefined, options?.autosaveBody?.(), true)
+      .then((ok) => { if (ok) storageDel(DRAFT_KEY); });
+  }));
 
   async function submit(extra: ComposerMeta = {}, bodyOverride?: string) {
     const submitBody = bodyOverride ?? body();
@@ -292,6 +303,7 @@ export function createComposerStore(
         ...extra,
       });
       // Reset on success
+      submitted = true;
       setBody("");
       setTitle("");
       setSummary("");
@@ -337,7 +349,7 @@ export function createComposerStore(
     bodyOverride?: string,
     /** Autosave: stay silent on failure rather than interrupting the writer. */
     silent = false,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const draftBody = bodyOverride ?? body();
     const now = Date.now();
     // Reuse the loaded draft's mid so this updates it in place instead of
@@ -362,12 +374,13 @@ export function createComposerStore(
     const serverMid = await saveServerDraft(tempDraft, scope).finally(() => setDraftSaving((n) => n - 1));
     if (!serverMid) {
       if (!silent) toast.error("Failed to save draft");
-      return;
+      return false;
     }
     const draft: SavedDraft = { ...tempDraft, id: serverMid, serverMid };
     setLoadedDraftId(serverMid);
     setLoadedDraftCreated(draft.created);
     setDraftSavedAt(Date.now());
+    return true;
   }
 
   return {

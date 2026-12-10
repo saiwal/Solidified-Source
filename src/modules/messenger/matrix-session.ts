@@ -14,6 +14,8 @@ export interface MatrixSession {
   userId: string;
   deviceId: string;
   accessToken: string;
+  /** Store prefix, per device. Absent on sessions from before it was. */
+  db?: string;
 }
 
 const key = (uid: number) => `hz-matrix:${uid}`;
@@ -71,8 +73,11 @@ export async function forgetMatrix(): Promise<void> {
   await dropDatabases("hz-matrix-");
 }
 
-/** Database prefix for the SDK's sync + crypto stores. */
-export const dbPrefix = (s: MatrixSession) => `hz-matrix-${s.uid}-${s.userId}`;
+/** Database prefix for the SDK's sync + crypto stores. Per device: the crypto
+ *  store is bound to one device id, so a new login reusing an old device's
+ *  store fails with "the account in the store doesn't match". */
+export const accountPrefix = (uid: number, userId: string) => `hz-matrix-${uid}-${userId}`;
+export const dbPrefix = (s: MatrixSession) => s.db ?? accountPrefix(s.uid, s.userId);
 
 /** The Matrix app (modules/matrix) is switched on for this user — Settings → Integrations. */
 export const matrixEnabled = () =>

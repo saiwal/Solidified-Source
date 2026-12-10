@@ -1,0 +1,478 @@
+/* Gazette overlay theme (THEME=gazette). Replaces src/index.css in this
+   build by the srcShadow plugin; everything solidified styles is imported
+   first, and this file only reshapes it. The @import must stay the first
+   statement (see src/index.css on @import order).
+
+   A daily paper: serif type, hairline column rules, a masthead (Masthead.tsx)
+   over a centred section nav (the shared TopBar), and the first post of a
+   stream set as the lead story. Shape and type, not colour: the user's
+   colour scheme still applies (warm-paper is the closest to newsprint), and
+   every heavy rule is drawn in --color-txt so it holds on dark presets. */
+@import "../../../src/index.css";
+
+/* Playfair Display (headlines), Source Serif 4 (text), Libre Franklin
+   (kickers, chrome) — all SIL OFL, variable, bundled from ./fonts so they
+   ship only with this theme. */
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/PlayfairDisplay-LatinExt.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/PlayfairDisplay-Latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/SourceSerif4-LatinExt.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/SourceSerif4-Latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/SourceSerif4-Italic-LatinExt.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/SourceSerif4-Italic-Latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Libre Franklin';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('./fonts/LibreFranklin-LatinExt.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Libre Franklin';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('./fonts/LibreFranklin-Latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens ────────────────────────────────────────────────────────
+   :root[data-theme] outranks every [data-theme="…"] preset block. Light
+   rules stay the scheme's rim (the column hairlines); strong rules are ink. */
+:root,
+:root[data-theme] {
+  --color-rim-strong: var(--color-txt);
+
+  /* Newsprint has no rounded corners. !important: the corner-roundness
+     setting writes these as inline style on <html> (corner_radius is in
+     php/fixed_settings.php). Avatars (rounded-full) stay round. */
+  --radius-xs: 0 !important;
+  --radius-sm: 0 !important;
+  --radius-md: 0 !important;
+  --radius-lg: 0 !important;
+  --radius-xl: 0 !important;
+  --radius-2xl: 0 !important;
+  --radius-3xl: 0 !important;
+  --radius-4xl: 0 !important;
+
+  --gz-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --gz-text: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --gz-sans: 'Libre Franklin', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--gz-text);
+}
+.rounded { border-radius: 0; }
+button.rounded-full { border-radius: 0; }
+
+/* ── Type ──────────────────────────────────────────────────────────
+   The faces are the theme (font_family is fixed): unlayered, so they beat
+   both the base layer and the font picker's --hz-font-family. Text is
+   serif; controls and labels are the sans, the way a paper sets its
+   kickers and section heads. */
+body { font-family: var(--gz-text); }
+:is(button, input, select, .hz-menu-item, .hz-tab, .hz-btn, label, th) { font-family: var(--gz-sans); }
+:is(input, textarea, [contenteditable], .prose) { font-family: var(--gz-text); }
+:is(h1, h2, h3) {
+  font-family: var(--gz-display);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+main h1 { font-weight: 900; }
+:is(h4, h5, h6) { font-family: var(--gz-sans); }
+:where(.hz-btn, .hz-tab) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+/* The kicker: small-caps sans over a rule (widget titles, dateline). */
+.hz-gazette-kicker {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+/* ── Panels: paper, not cards ──────────────────────────────────────
+   No shadows or rounding; a post is a sheet ruled off at the top in ink,
+   framed only by hairlines. Floating panels (menus, popovers, modals) keep
+   a frame so they read over the page. */
+:is(.hz-card, .hz-post, .hz-post-tile) {
+  box-shadow: none;
+}
+.hz-post {
+  border-width: 0;
+  border-top: 1px solid var(--color-txt);
+}
+.hz-post:hover { box-shadow: none; }
+:is(.hz-modal-panel, .hz-popover, .hz-menu, .hz-sheet, [data-composer-popup]) {
+  border-color: var(--color-txt);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-txt) 18%, transparent);
+}
+
+/* Segmented controls — Tabs' segmented variant, the stream sort tabs, the
+   view switcher: no filled pill; the chosen one is a section head in the
+   nav's manner, accent text over an accent underline. Keyed on ARIA state
+   so raw and @ui segments match; vertical rails (WidgetShell tabs) keep
+   their own marker. */
+.hz-tabs-segmented {
+  background: transparent;
+  padding: 0;
+  gap: 1.25rem;
+}
+.hz-tabs-segmented > .hz-tab { padding-inline: 0; }
+[role="tablist"]:not(.hz-tabs-underline, [aria-orientation="vertical"]) [role="tab"][aria-selected="true"],
+[role="group"] > button[aria-pressed="true"]:not(.hz-btn) {
+  background: transparent;
+  color: var(--color-accent-txt);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+/* Fields stay underlines (design-guidelines), in ink. */
+.hz-input { border-bottom-color: var(--color-txt); }
+
+/* ── Composer: the copy desk ───────────────────────────────────────
+   ComposerModal (hz-composer* hooks) is a proof slip: an ink frame, a
+   kicker over a double rule instead of the accent band, the title typed as
+   a headline (hz-composer-title on every composer's title input) and the
+   summary as an italic standfirst (hz-composer-summary, SummaryField). The
+   editor surface drops its elevated fill and reads as copy on the page, an
+   underline marking it the way every other field is marked. Page mode is a
+   page, so it keeps no frame. */
+.hz-composer:not(.hz-composer-page) {
+  border: 1px solid var(--color-txt);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-txt) 18%, transparent);
+}
+.hz-composer-dock { border-bottom-width: 0 !important; }
+.hz-composer-header {
+  background: var(--color-surface);
+  border-bottom: 4px double var(--color-txt);
+}
+.hz-composer-header h2 {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.hz-composer-footer { border-top: 1px solid var(--color-txt); }
+
+input.hz-composer-title {
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  padding-block: 0.25rem;
+}
+.hz-composer-dock input.hz-composer-title { font-size: 1.375rem; }
+/* Underline fields mark focus with their own accent underline; the global
+   accent outline would box them. */
+:is(.hz-input, .hz-composer input, .hz-composer textarea):focus-visible { outline: none; }
+.hz-composer-summary {
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 1.0625rem !important;
+}
+
+/* The editing surface: no fill (RichEditor's bg-elevated, on the surface and
+   its toolbar row), serif copy at reading size, an ink underline that turns
+   accent on focus. The global :focus-visible outline is dropped here — it
+   boxed the inline composer in accent. */
+.rich-editor .bg-elevated { background: transparent; }
+.rich-editor :is([contenteditable], textarea) {
+  border-bottom: 1px solid var(--color-txt);
+  transition: border-color 150ms;
+}
+.rich-editor [contenteditable] { font-size: 0.9375rem; line-height: 1.65; }
+.rich-editor :is([contenteditable], textarea):focus { border-bottom-color: var(--color-accent); }
+.rich-editor :is([contenteditable], textarea):focus-visible { outline: none; }
+
+/* The split Post/Publish button reads like every other button. */
+.hz-submit-split :is(.hz-submit, .hz-submit-menu) {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── Masthead (Masthead.tsx, lg+) ────────────────────────────────── */
+.hz-masthead { padding: 0.5rem 1.5rem 0; }
+.hz-masthead-dateline {
+  /* date | publisher | since — the outer cells share the slack equally, so
+     the hub name stays centred over the title whatever their widths. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--color-txt);
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt);
+  overflow: hidden;
+  max-height: 2rem;
+  transition: max-height 200ms ease, padding 200ms ease, border-width 200ms ease;
+}
+.hz-masthead-dateline > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hz-masthead-dateline > :only-child { grid-column: 1 / -1; justify-self: center; }
+.hz-masthead-since { text-align: end; }
+.hz-masthead-date-short { display: none; }
+/* The publisher: the hub, set apart from the caps around it. */
+.hz-masthead-publisher {
+  font-family: var(--gz-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.875rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.hz-masthead-publisher:hover { text-decoration: underline; }
+.hz-masthead-title {
+  display: block;
+  padding: 0.75rem 0 0.625rem;
+  border-bottom: 4px double var(--color-txt);
+  text-align: center;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 4.5vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  color: var(--color-txt);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: font-size 200ms ease, padding 200ms ease;
+}
+/* Scrolled past the fold: one slim line. */
+.hz-masthead[data-compact] .hz-masthead-dateline { max-height: 0; padding-bottom: 0; border-bottom-width: 0; }
+.hz-masthead[data-compact] .hz-masthead-title { font-size: 1.5rem; padding: 0.375rem 0 0.25rem; }
+/* Phones and tablets (below lg, no section nav under it): a smaller paper —
+   a short date so date, hub and year share one line, and a title that
+   still fits a 360px screen. */
+@media (max-width: 1023.98px) {
+  .hz-masthead { padding: 0.375rem 1rem 0; }
+  .hz-masthead-dateline { font-size: 0.625rem; letter-spacing: 0.12em; padding-bottom: 0.25rem; }
+  .hz-masthead-dateline { gap: 0.5rem; }
+  .hz-masthead-publisher { font-size: 0.75rem; }
+  .hz-masthead-date-long { display: none; }
+  .hz-masthead-date-short { display: inline; }
+  .hz-masthead-title { font-size: clamp(1.5rem, 7vw, 2.25rem); padding: 0.375rem 0 0.375rem; border-bottom-width: 3px; }
+  .hz-masthead[data-compact] .hz-masthead-title { font-size: 1.125rem; padding: 0.25rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hz-masthead-dateline, .hz-masthead-title { transition: none; }
+}
+
+/* ── Section nav (TopBar.tsx, lg+) ─────────────────────────────────
+   The masthead carries the brand, so the bar's brand cell goes; tabs are
+   text-only sans section heads, centred (auto margins, not justify-content,
+   which would clip the left end once the row overflows and scrolls). */
+/* Padding, not margin: the bar's own bg-surface must reach the edges; the
+   rule is inset like the masthead's. */
+.hz-topbar {
+  padding: 0 1.5rem;
+  min-height: 2.75rem;
+}
+.hz-topbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 1.5rem 0;
+  height: 1px;
+  background: var(--color-txt);
+  pointer-events: none;
+}
+.hz-topbar-brand { display: none !important; }
+.hz-topbar nav > :first-child { margin-left: auto; }
+.hz-topbar nav > :last-child { margin-right: auto; }
+.hz-topbar :is(.hz-topbar-tab, .hz-topbar-account) {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-txt);
+  background: transparent;
+  cursor: pointer;
+}
+.hz-topbar .hz-topbar-tab > span[aria-hidden="true"] { display: none; }
+.hz-topbar div.hz-topbar-tab { cursor: default; font-style: italic; text-transform: none; letter-spacing: 0; font-family: var(--gz-text); font-size: 0.9375rem; font-weight: 400; }
+.hz-topbar :is(.hz-topbar-tab, .hz-topbar-account):hover { color: var(--color-accent-txt); }
+.hz-topbar .hz-topbar-tab[aria-current="page"],
+.hz-topbar :is(.hz-topbar-tab, .hz-topbar-account)[aria-expanded="true"] {
+  color: var(--color-accent-txt);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+.hz-topbar-utils { border-left: 1px solid var(--color-rim); }
+.hz-topbar-account { border-left: 1px solid var(--color-rim); }
+.hz-topbar .hz-topbar-editing { outline: 1px dashed var(--color-accent); outline-offset: -4px; }
+
+/* ── The "In brief" column ─────────────────────────────────────────
+   The right sidebar is ruled off in ink, its widgets stacked with air. */
+#right-sidebar {
+  border-left-color: var(--color-txt);
+  gap: 1.75rem;
+}
+
+/* ── Lead story ────────────────────────────────────────────────────
+   The first post of a card stream (FeedView's hz-feed) is the front page:
+   a double rule and a big headline; when it has one (a title, so likely
+   long enough to carry them) a drop cap too, and — its body shown in
+   full — two columns. An untitled one-liner with a drop cap left the
+   letter hanging beside a single line. Only when expanded: a collapsed body is cut
+   by its wrapper's max-height, and balanced columns would cut both, so the
+   wrapper's inline max-height:none is the switch. Wide screens only. */
+.hz-feed > :first-child .hz-post:not(.hz-post .hz-post) {
+  border-top: 4px double var(--color-txt);
+}
+.hz-feed > :first-child .hz-post:not(.hz-post .hz-post) .hz-post-title > * {
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 1024px) {
+  .hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) [style*="max-height: none"] > .hz-post-body {
+    columns: 2 16rem;
+    column-gap: 1.75rem;
+    column-rule: 1px solid var(--color-rim);
+  }
+  .hz-feed > :first-child .hz-post-body :is(img, figure, pre, blockquote, table, iframe, video, .bb-share) {
+    break-inside: avoid;
+  }
+}
+.hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) .hz-post-body::first-letter {
+  float: left;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 3.6em;
+  line-height: 0.85;
+  padding: 0.12em 0.1em 0 0;
+  color: var(--color-txt);
+}
+
+/* Post bodies: text a touch larger than prose-sm, serif needs it. */
+.hz-post-body { font-size: 0.9375rem; line-height: 1.6; }
+
+/* ── Mobile nav (MobileMenu / AppDrawer / FloatingActions, below lg) ──
+   The bottom bar is the section nav at the foot of the page: a double ink
+   rule above it, kicker labels, and the open section marked the same way —
+   accent text with an accent rule (on its top edge, toward the page). The
+   sheets are a fresh page (double rule on top, no shadow, a hairline for a
+   handle, a kicker title); drawer groups are ruled sections rather than
+   boxes, and the floating buttons are square, ink-framed and flat.
+   Hooks: hz-mobilebar*, hz-sheet-*, hz-drawer-*, hz-tile*, hz-fab*. */
+.hz-mobilebar {
+  border-top: 4px double var(--color-txt);
+  padding: 0;
+  gap: 0;
+}
+.hz-mobilebar-btn {
+  height: 100%;
+  color: var(--color-txt);
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-mobilebar-btn[aria-expanded="true"] {
+  background: transparent;
+  color: var(--color-accent-txt);
+  box-shadow: inset 0 3px 0 var(--color-accent);
+}
+.hz-mobilebar-btn:not([aria-expanded="true"]):hover { background: transparent; color: var(--color-accent-txt); }
+:is(#app-drawer, #favorites-sheet) {
+  border-top: 4px double var(--color-txt);
+  box-shadow: none;
+}
+.hz-sheet-handle { width: 3rem; height: 1px; border-radius: 0; background: var(--color-txt); }
+:is(.hz-sheet-title, .hz-drawer-group-head, .hz-drawer-heading) {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt);
+}
+.hz-drawer-group {
+  border: 0;
+  border-top: 1px solid var(--color-txt);
+  background: transparent;
+}
+.hz-drawer-group-head:hover { background: transparent; color: var(--color-accent-txt); }
+.hz-tile-icon { background: transparent; border-color: var(--color-txt); color: var(--color-txt); }
+.hz-tile:hover { background: transparent; }
+.hz-tile:hover .hz-tile-icon { color: var(--color-accent-txt); border-color: var(--color-accent); }
+.hz-tile-label { font-family: var(--gz-sans); font-weight: 500; }
+:is(.hz-fab, .hz-fab-label) {
+  border-radius: 0;
+  border-color: var(--color-txt);
+  box-shadow: none;
+  background: var(--color-surface);
+}
+.hz-fab-label { font-family: var(--gz-sans); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ── Focus ───────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Settings → Display: hide the choices this theme fixes (the type family,
+   the widget frame, the corners — see php/fixed_settings.php). Hook classes
+   hz-setting-* in DisplaySection. Colour scheme stays: it still applies. */
+:is(.hz-setting-font-family, .hz-setting-widget-shell, .hz-setting-corner-radius) {
+  display: none;
+}

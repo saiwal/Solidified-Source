@@ -33,6 +33,8 @@ export interface NavViewer {
   theme: string;
   timezone: string;
   startpage: string;
+  /** Own channel's creation date (UTC "Y-m-d H:i:s"); null when unknown or not local. */
+  created?: string | null;
 }
 
 export interface NavSubject {
@@ -41,6 +43,8 @@ export interface NavSubject {
   addr: string;
   avatar: string;
   cover: string;
+  /** Channel creation date (UTC "Y-m-d H:i:s"), or null when unknown. */
+  created: string | null;
 }
 
 export interface NavChannel {

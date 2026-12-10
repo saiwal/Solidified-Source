@@ -43,6 +43,7 @@ import { Tabs } from "@ui/Tabs";
 import { CountBadge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { EmptyState } from "@ui/EmptyState";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 
 // The Matrix tab: one lazy chunk (the SDK + crypto wasm come with it), loaded
 // only when the tab opens. HEAVY_TOOLS in build-sw.mjs keeps it out of the precache.
@@ -71,7 +72,12 @@ function RoomRow(props: {
   const { t } = useI18n();
   return (
     <div class={pinRowClass(props.active)}>
-      <button type="button" onClick={props.onOpen} class="flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left">
+      <button
+        type="button"
+        onClick={props.onOpen}
+        aria-current={props.active ? "true" : undefined}
+        class="hz-item flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left"
+      >
         <div class="w-10 h-10 rounded-full bg-accent-muted text-accent flex items-center justify-center shrink-0">
           <MdFillChat size={18} />
         </div>
@@ -230,6 +236,27 @@ export default function MessengerView() {
     navigate(`${base()}/dm/new`, { state: { to } });
   }
 
+  // The "messenger" keys (keymap.json); j/k/enter over the rows are the
+  // universal list keys (hz-item).
+  // Reply: the open conversation's composer — the last editable field in the pane.
+  function focusReply(): boolean | void {
+    const fields = document.querySelectorAll<HTMLElement>(
+      ".hz-messenger-pane :is([contenteditable]:not([contenteditable='false']), textarea)",
+    );
+    const field = fields[fields.length - 1];
+    if (!field) return false;
+    field.focus();
+  }
+  useShortcuts("messenger", () => ({
+    // A DM has a reply box only once a thread is picked (/dm/:people/:uuid).
+    ...(selected() && segs()[1] !== "new" && (segs()[0] !== "dm" || segs()[2]) ? { "messenger.reply": focusReply } : {}),
+    ...(selected() ? {
+      "messenger.close": () => {
+        navigate(tab() === "rooms" ? chatBase() : tab() === "matrix" ? `${base()}/matrix` : base());
+      },
+    } : {}),
+  }));
+
   const roomActive = (n: string, id: number) => path()[0] === "chat" && n === nick() && segs()[1] === String(id);
   const empty = (text: string) => <EmptyState class="px-4">{text}</EmptyState>;
   const section = (text: string) => (
@@ -240,7 +267,11 @@ export default function MessengerView() {
   // One conversation row. The pin sits beside the link, not inside it.
   const dmRow = (g: DmGroup | undefined, key: string, title: string) => (
     <div class={pinRowClass(segs()[0] === "dm" && segs()[1] === key)}>
-      <a href={`${base()}/dm/${encodeURIComponent(key)}`} class="flex-1 min-w-0 flex items-center gap-3 py-2.5">
+      <a
+        href={`${base()}/dm/${encodeURIComponent(key)}`}
+        aria-current={segs()[0] === "dm" && segs()[1] === key ? "page" : undefined}
+        class="hz-item flex-1 min-w-0 flex items-center gap-3 py-2.5"
+      >
         <Avatar src={g?.people[0]?.photo} name={g ? groupName(g) : title} size={10} />
         <div class="flex-1 min-w-0">
           <div class="flex items-baseline gap-2">
@@ -409,7 +440,7 @@ export default function MessengerView() {
       </aside>
 
       {/* ── Conversation ── */}
-      <main class={["flex-1 min-w-0 flex-col min-h-0", { "hidden md:flex": !selected(), flex: selected() }]}>
+      <main class={["hz-messenger-pane flex-1 min-w-0 flex-col min-h-0", { "hidden md:flex": !selected(), flex: selected() }]}>
         <Switch fallback={
           <div class="flex-1 flex flex-col items-center justify-center gap-2 text-muted">
             <MdFillChat size={40} class="opacity-40" />

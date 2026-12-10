@@ -1034,7 +1034,10 @@ export default function RichEditor(props: Props) {
       ref={wrapperEl}
       class={`rich-editor flex flex-col ${props.fill ? "flex-1 min-h-0" : "shrink-0"}`}
     >
-      <Show when={canFind() && editorRef && finding()}>
+      {/* finding() first: editorRef is a plain variable, undefined on the
+          first run (the surface mounts below), and short-circuiting before
+          the signal left the Show subscribed to nothing that ever opens it. */}
+      <Show when={finding() && canFind() && editorRef ? finding() : null}>
         {(f) => (
           <FindReplace
             surface={editorRef!}

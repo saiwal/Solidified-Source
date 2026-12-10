@@ -179,7 +179,7 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
             <p class="px-(--ws-px) py-3 text-xs text-muted">{t("widgets.no_archive")}</p>
           }
         >
-          <ul class="divide-y divide-rim">
+          <ul class="hz-archive divide-y divide-rim">
             <For each={years()}>
               {(yr) => {
                 const isOpen = () => expanded().has(yr.year);
@@ -189,11 +189,13 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
                     <button
                       type="button"
                       onClick={() => toggleYear(yr.year)}
+                      aria-expanded={isOpen() ? "true" : "false"}
                       class="w-full px-(--ws-px) py-2.5 flex items-center gap-2 text-left
                              hover:bg-elevated transition-colors group"
                     >
                       <span
-                        class="text-xs text-muted transition-transform duration-200 shrink-0"
+                        aria-hidden="true"
+                        class="hz-archive-caret text-xs text-muted transition-transform duration-200 shrink-0"
                         style={{ transform: isOpen() ? "rotate(90deg)" : "rotate(0deg)" }}
                       >
                         ▶
@@ -209,7 +211,7 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
                           {(mo) => {
                             const active = () => isActiveMonth(yr.year, mo.month);
                             return (
-                              <li>
+                              <li class="hz-archive-month">
                                 <button
                                   type="button"
                                   onClick={() => props.onMonthClick?.(yr.year, mo.month)}

@@ -1,0 +1,467 @@
+/* Terminal overlay theme (THEME=terminal). Replaces src/index.css in this
+   build by the srcShadow plugin; everything solidified styles is imported
+   first, and this file only reshapes it. The @import must stay the first
+   statement (see src/index.css on @import order).
+
+   A phosphor screen: one monospace face, square 1px frames, no shadows, and
+   selection shown the way a terminal shows it — inverted. Colours come from
+   the phosphor palettes (matrix, phosphor-amber, phosphor-white, phosphor-blue;
+   ./scheme-lock.ts pins anything else to matrix), so this file speaks only
+   in --color-* tokens. JetBrains Mono is solidified's own /fonts copy. */
+@import "../../../src/index.css";
+
+/* ── Tokens ────────────────────────────────────────────────────────
+   :root[data-theme] outranks every [data-theme="…"] preset block. Frames are
+   the dim phosphor (muted), strong rules the bright one (txt). */
+:root,
+:root[data-theme] {
+  --color-rim: var(--color-muted);
+  --color-rim-strong: var(--color-txt);
+
+  --radius-xs: 0 !important;
+  --radius-sm: 0 !important;
+  --radius-md: 0 !important;
+  --radius-lg: 0 !important;
+  --radius-xl: 0 !important;
+  --radius-2xl: 0 !important;
+  --radius-3xl: 0 !important;
+  --radius-4xl: 0 !important;
+
+  --term-font: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--term-font);
+  --font-serif: var(--term-font);
+  --font-mono: var(--term-font);
+  /* The faint bloom phosphor text has on a CRT. */
+  --term-glow: 0 0 2px color-mix(in srgb, var(--color-txt) 45%, transparent);
+}
+/* Plain `rounded` and `rounded-full` aren't tokens: square them directly —
+   pills, dots, count bubbles, the calendar's today mark, switch tracks, and
+   avatars too (a stream's raw avatar imgs and @ui Avatar alike, so they
+   match). */
+.rounded,
+.rounded-full { border-radius: 0; }
+
+/* @ui Spinner: the default ring, squared by the rule above, spun as a "U".
+   Here it's the classic | / - \ cursor instead: a 1ch window over the four
+   glyphs, stepped sideways (works where animating `content` doesn't). */
+.hz-spinner {
+  border: 0;
+  animation: none;
+  width: 1ch;
+  height: auto;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: middle;
+  font-family: var(--term-font);
+}
+.hz-spinner::before {
+  content: "|/-\\";
+  display: block;
+  width: 4ch;
+  animation: hz-term-spin 0.6s steps(4) infinite;
+}
+@keyframes hz-term-spin { to { transform: translateX(-4ch); } }
+
+/* ── Type ──────────────────────────────────────────────────────────
+   The face is the theme (font_family is in php/fixed_settings.php):
+   unlayered, so it beats both the base layer and the font picker's
+   --hz-font-family. Chrome is lowercase, like the prompt. */
+body,
+:is(button, input, textarea, select, kbd, code, pre) {
+  font-family: var(--term-font);
+}
+body { text-shadow: var(--term-glow); }
+:is(h1, h2, h3, h4) {
+  font-family: var(--term-font);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+:where(.hz-tab, .hz-menu-item, .hz-nav-sidebar a, .hz-topbar-tab, .hz-topbar-account, .hz-keyhints) {
+  text-transform: lowercase;
+}
+/* Page titles get a comment-style mark; never inside bodies. */
+main h1:not(.prose *, .hz-post *, :has(svg, img))::before {
+  content: "# ";
+  color: var(--color-muted);
+}
+::selection {
+  background: var(--color-txt);
+  color: var(--color-base);
+  text-shadow: none;
+}
+
+/* CRT scanlines over everything, under the pointer. Off where contrast or
+   less motion/visual noise is asked for, and in print. A modal <dialog>
+   sits in the top layer, above any z-index, so it draws its own copy. */
+body::after,
+dialog:modal::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    color-mix(in srgb, var(--color-overlay) 14%, transparent) 2px 3px
+  );
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), print {
+  body::after, dialog:modal::after { display: none; }
+  body { text-shadow: none; }
+}
+
+/* ── Panels: a 1px phosphor rule, no shadow ────────────────────────── */
+:is(.hz-card, .hz-post, .hz-post-tile, .hz-modal-panel, .hz-popover, .hz-menu, .hz-sheet, .hz-composer) {
+  border: 1px solid var(--color-rim);
+  box-shadow: none;
+}
+:is(.hz-modal-panel, .hz-popover, .hz-menu, .hz-composer) { border-color: var(--color-txt); }
+.hz-post:hover { box-shadow: none; }
+/* j/k (KeyHints.tsx) focuses a post card: the cursor is a bright frame. */
+.hz-post:focus,
+.hz-post:focus-visible {
+  outline: 1px solid var(--color-txt);
+  outline-offset: 2px;
+}
+
+/* ── Controls ─────────────────────────────────────────────────────── */
+.hz-btn { border: 1px solid currentColor; box-shadow: none; }
+/* Ghost/icon buttons sit in rows beside raw buttons: framed only on hover. */
+:is(.hz-btn-ghost, .hz-btn-icon-default, .hz-btn-icon-danger) { border-color: transparent; }
+:is(.hz-btn-ghost, .hz-btn-icon-default, .hz-btn-icon-danger):hover { border-color: currentColor; }
+/* Primary and danger are outlined, filling on hover — a solid block of
+   phosphor is reserved for "selected". Unlayered, so it beats the variant
+   utilities; the editor's split submit button follows. */
+:is(.hz-btn-primary, .hz-submit-split :is(.hz-submit, .hz-submit-menu)) {
+  background: transparent;
+  color: var(--color-accent-txt);
+  border: 1px solid var(--color-accent);
+  font-weight: 700;
+}
+.hz-btn-danger {
+  background: transparent;
+  color: var(--color-danger-txt);
+  border-color: var(--color-danger);
+}
+:is(.hz-btn-primary, .hz-submit-split :is(.hz-submit, .hz-submit-menu)):not(:disabled):hover {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  filter: none;
+  text-shadow: none;
+}
+.hz-btn-danger:not(:disabled):hover {
+  background: var(--color-danger);
+  color: var(--color-danger-fg);
+  text-shadow: none;
+}
+.hz-input {
+  border-bottom-style: dashed;
+  caret-color: var(--color-txt);
+}
+.hz-input:focus { border-bottom-style: solid; border-bottom-color: var(--color-txt); }
+
+/* Selected = inverted, keyed on ARIA state so raw and @ui controls match. */
+.hz-tabs-segmented { background: transparent; padding: 0; gap: 0; border: 1px solid var(--color-rim); }
+.hz-tabs-segmented > .hz-tab + .hz-tab { border-left: 1px solid var(--color-rim); }
+[role="tablist"]:not(.hz-tabs-underline) [role="tab"][aria-selected="true"],
+[role="group"] > button[aria-pressed="true"]:not(.hz-btn),
+.hz-chip[aria-pressed="true"] {
+  background: var(--color-txt);
+  color: var(--color-base);
+  text-shadow: none;
+}
+.hz-tabs-underline [role="tab"][aria-selected="true"] { font-weight: 700; }
+.hz-menu-item:is(:hover, :focus-visible, [data-highlighted]),
+[role="option"][aria-selected="true"] {
+  background: var(--color-txt);
+  color: var(--color-base);
+  text-shadow: none;
+}
+/* An inverted row's secondary text and icons invert with it. */
+:is(.hz-menu-item:is(:hover, :focus-visible, [data-highlighted]), [role="option"][aria-selected="true"]) * {
+  color: inherit;
+}
+
+/* The composer's split Save/Post button (hz-submit-* in buttons.tsx). */
+.hz-submit-split .hz-submit-menu { border-left-width: 0; }
+
+/* Layered on purpose: NavItem's data-active:!bg-elevated and Button's
+   PRESSED colours are !important inside Tailwind's utilities layer, and a
+   layered !important beats any unlayered one. */
+@layer utilities {
+  .hz-nav-sidebar a:is([aria-current="page"], [data-active]),
+  .hz-btn[aria-pressed="true"] {
+    background: var(--color-txt) !important;
+    color: var(--color-base) !important;
+    text-shadow: none;
+  }
+}
+
+/* ── Top bar (shared TopBar.tsx, lg+): a prompt line ───────────────
+   user@hub $ [1] network [2] channel …   — numbered by a CSS counter,
+   the numbers are what KeyHints' 1–9 press. Icons go: text only. */
+.hz-topbar {
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--color-rim);
+}
+.hz-topbar-brand a span { font-weight: 700; }
+.hz-topbar-brand::after {
+  content: " $";
+  white-space: pre;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.hz-topbar nav { counter-reset: term-tab; }
+.hz-topbar :is(.hz-topbar-tab, .hz-topbar-account) {
+  font-size: 0.875rem;
+  color: var(--color-txt);
+  background: transparent;
+  border: 0;
+  padding-inline: 0.625rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hz-topbar a.hz-topbar-tab > span[aria-hidden="true"] { display: none; }
+.hz-topbar nav a.hz-topbar-tab::before {
+  counter-increment: term-tab;
+  content: "[" counter(term-tab) "]";
+  margin-right: 0.5ch;
+  color: var(--color-muted);
+}
+.hz-topbar div.hz-topbar-tab { cursor: default; }
+.hz-topbar :is(a.hz-topbar-tab, button.hz-topbar-tab, .hz-topbar-account):not([aria-current="page"], [aria-expanded="true"]):hover {
+  background: var(--color-elevated);
+}
+.hz-topbar .hz-topbar-tab[aria-current="page"],
+.hz-topbar :is(.hz-topbar-tab, .hz-topbar-account)[aria-expanded="true"] {
+  background: var(--color-txt);
+  color: var(--color-base);
+  text-shadow: none;
+}
+.hz-topbar .hz-topbar-tab[aria-current="page"]::before { color: inherit; }
+.hz-topbar-utils { border-left: 1px solid var(--color-rim); }
+.hz-topbar-account { border-left: 1px solid var(--color-rim); }
+.hz-topbar .hz-topbar-editing { outline: 1px dashed var(--color-txt); outline-offset: -3px; }
+
+/* ── Key hints footer (KeyHints.tsx, lg+): the inverted status line ── */
+.hz-keyhints {
+  background: var(--color-txt);
+  color: var(--color-base);
+  font-size: 0.8125rem;
+  text-shadow: none;
+}
+.hz-keyhints kbd { font-weight: 700; }
+
+/* ── Notifications widget (hz-notify-* hooks in NotificationsAside) ── */
+.hz-notify-count { border: 1px solid currentColor; background: transparent; color: var(--color-txt); }
+.hz-notify-group[aria-expanded="true"] .hz-notify-label { color: var(--color-txt); font-weight: 700; }
+.hz-notify-group[aria-expanded="true"] .hz-notify-label::before { content: "> "; }
+
+/* Focus: a solid phosphor outline, never a blur ring. */
+:focus-visible {
+  outline: 1px solid var(--color-txt);
+  outline-offset: 2px;
+}
+
+/* Blinking block cursor after the prompt. */
+@keyframes term-blink { 50% { opacity: 0; } }
+.hz-keyhints::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: auto;
+  align-self: center;
+  background: currentColor;
+  animation: term-blink 1.1s steps(1) infinite;
+}
+/* ── Jellyfin mini-player (hz-np-* hooks in MiniPlayer.tsx) ─────────
+   A framed panel, the cover left in colour, and the block cursor after
+   the title while it plays. */
+.hz-np { box-shadow: none; border: 1px solid var(--color-rim); }
+.hz-np[data-playing] .hz-np-title::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.3em;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: term-blink 1.1s steps(1) infinite;
+}
+/* Controls as bracketed words; the buttons keep their aria-labels. */
+.hz-np-ctl { padding: 0.125rem 0.25rem; font-size: 0.75rem; }
+.hz-np-ctl svg { display: none; }
+.hz-np-prev::before { content: "[prev]"; }
+.hz-np-toggle::before { content: "[play]"; }
+.hz-np[data-playing] .hz-np-toggle::before { content: "[pause]"; }
+.hz-np-next::before { content: "[next]"; }
+.hz-np-ctl:disabled { opacity: 0.4; }
+/* The full player: no blurred cover wash or drop shadows, the round
+   accent play button flattened to a word like the rest. A pressed toggle
+   gets a `*`. Favourite/share/more are other components' buttons, reached
+   through display:contents wrappers. */
+.hz-np-ambient { display: none; }
+/* The library's floating bar: opaque, no blur; progress is a txt line. */
+.hz-np-bar { background: var(--color-surface); backdrop-filter: none; }
+.hz-np-bar .hz-np-progress { background: var(--color-txt); }
+.hz-np-full, .hz-np-full .hz-np-art > div { box-shadow: none; }
+.hz-np-ctl { width: auto; height: auto; background: transparent; color: inherit; }
+.hz-np-toggle { border: 1px solid currentColor; padding: 0.25rem 0.5rem; }
+.hz-np-toggle:hover { background: var(--color-txt); color: var(--color-base); filter: none; }
+.hz-np-full .hz-np-ctl { font-size: 0.875rem; }
+:is(.hz-np-fav, .hz-np-share, .hz-np-more) button { padding: 0.125rem 0.25rem; font-size: 0.875rem; }
+:is(.hz-np-fav, .hz-np-share, .hz-np-more) svg { display: none; }
+.hz-np-close::before { content: "[close]"; }
+.hz-np-open::before { content: "[open]"; }
+.hz-np-shuffle::before { content: "[shuf]"; }
+.hz-np-shuffle[aria-pressed="true"]::before { content: "[shuf*]"; }
+.hz-np-repeat[data-repeat="all"]::before { content: "[rpt*]"; }
+.hz-np-repeat[data-repeat="one"]::before { content: "[rpt1]"; }
+.hz-np-repeat::before { content: "[rpt]"; }
+.hz-np-viz::before { content: "[viz]"; }
+.hz-np-viz[aria-pressed="true"]::before { content: "[viz*]"; }
+.hz-np-stop::before { content: "[stop]"; }
+.hz-np-mute::before { content: "[mute]"; }
+.hz-np-mute[data-muted]::before { content: "[muted]"; }
+.hz-np-fav button::before { content: "[fav]"; }
+.hz-np-fav button[aria-pressed="true"]::before { content: "[fav*]"; }
+.hz-np-share button::before { content: "[share]"; }
+.hz-np-more button::before { content: "[more]"; }
+@media (prefers-reduced-motion: reduce) {
+  .hz-keyhints::after,
+  .hz-np[data-playing] .hz-np-title::after { animation: none; }
+}
+
+/* Settings → Display: hide what this theme fixes (php/fixed_settings.php).
+   That includes the scheme: the lock would override most of the list, and
+   the nav's palette button (ThemeToggle.tsx) saves the choice anyway. */
+:is(.hz-setting-color-scheme, .hz-setting-custom-colors, .hz-setting-font-family,
+    .hz-setting-widget-shell, .hz-setting-corner-radius) {
+  display: none;
+}
+
+/* ── Mobile nav (MobileMenu / AppDrawer / FloatingActions, below lg) ──
+   A status bar: one phosphor rule on top, lowercase labels, the open cell
+   inverted like a selected line. The sheets are panes (a rule on top, no
+   glow-blurred shadow, a dashed handle); groups, tiles and the floating
+   buttons are 1px frames with no shadow, and the current app inverts.
+   Hooks: hz-mobilebar*, hz-sheet-*, hz-drawer-*, hz-tile*, hz-fab*. */
+.hz-mobilebar {
+  border-top: 1px solid var(--color-txt);
+  padding: 0;
+  gap: 0;
+}
+.hz-mobilebar-btn { height: 100%; color: var(--color-muted); text-transform: lowercase; }
+.hz-mobilebar-btn[aria-expanded="true"] { background: var(--color-txt); color: var(--color-base); text-shadow: none; }
+.hz-mobilebar-btn:not([aria-expanded="true"]):hover { background: transparent; color: var(--color-txt); }
+:is(#app-drawer, #favorites-sheet) {
+  border-top: 1px solid var(--color-txt);
+  box-shadow: none;
+}
+.hz-sheet-handle { width: 3rem; height: 0; border-radius: 0; background: transparent; border-top: 2px dashed var(--color-muted); }
+:is(.hz-sheet-title, .hz-drawer-group-head, .hz-drawer-heading) { text-transform: lowercase; }
+.hz-sheet-title::before, .hz-drawer-group-head > span:first-child::before { content: "> "; color: var(--color-muted); }
+.hz-drawer-group { background: transparent; border-color: var(--color-muted); }
+.hz-drawer-group-head[aria-expanded="true"] { border-bottom: 1px dashed var(--color-muted); }
+.hz-tile-icon { background: transparent; border-color: var(--color-muted); color: var(--color-txt); }
+.hz-tile[data-active] .hz-tile-icon { background: var(--color-txt); color: var(--color-base); border-color: var(--color-txt); }
+.hz-tile[data-active] { color: var(--color-txt); }
+:is(.hz-fab, .hz-fab-label) {
+  border-radius: 0;
+  border-color: var(--color-muted);
+  box-shadow: none;
+  background: var(--color-base);
+}
+.hz-fab:hover { border-color: var(--color-txt); box-shadow: none; }
+:is(.hz-fab-label, .hz-tile-label) { text-transform: lowercase; }
+
+/* ── Typing cursor: a block, like the prompt's (bar where caret-shape
+   isn't supported yet). ──────────────────────────────────────────── */
+:is(input, textarea, [contenteditable="true"]) {
+  caret-color: var(--color-txt);
+  caret-shape: block;
+}
+
+/* ── Progress bars (@ui ProgressBar): a row of block cells, the empty
+   ones dim. The hairline xs bars stay lines. ─────────────────────── */
+.hz-progress:not(.h-0\.5) {
+  height: 0.75rem;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--color-muted) 35%, transparent) 0 6px, transparent 6px 8px);
+}
+.hz-progress:not(.h-0\.5) > div {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+/* ── Big numbers (clock, countdown, pomodoro, weather, perf stats):
+   a brighter bloom, like a lit readout. ────────────────────────── */
+.hz-readout {
+  font-weight: 700;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--color-txt) 55%, transparent);
+}
+
+/* ── Weather: the condition as a glyph, not an icon. ────────────── */
+.hz-wx-icon svg { display: none; }
+.hz-wx-icon::before {
+  content: attr(data-glyph);
+  display: block;
+  width: 2.5rem;
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ── Activity heatmap: shade characters instead of tinted squares. ─ */
+.hz-heat-cell {
+  background: none;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 10px;
+  text-align: center;
+  color: var(--color-txt);
+}
+.hz-heat-cell::before { content: "░"; }
+.hz-heat-cell[data-level="0"]::before { content: "·"; color: var(--color-muted); }
+.hz-heat-cell[data-level="2"]::before { content: "▒"; }
+.hz-heat-cell[data-level="3"]::before { content: "▓"; }
+.hz-heat-cell[data-level="4"]::before { content: "█"; }
+
+/* ── Perf stats: every sparkline in the phosphor, not six hues. ─── */
+.hz-perf svg [stroke] { stroke: var(--color-txt); }
+.hz-perf svg [fill]:not([fill="none"]) { fill: var(--color-txt); }
+
+/* ── Quote: printed as `fortune` output. ────────────────────────── */
+.hz-quote::before {
+  content: "$ fortune";
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.hz-quote blockquote { font-style: normal; }
+.hz-quote-next { width: auto; height: auto; padding: 0.125rem 0.25rem; font-size: 0.75rem; }
+.hz-quote-next svg { display: none; }
+.hz-quote-next::before { content: "[next]"; }
+
+/* ── Tag clouds: bare #words; the selected one stays inverted. ──── */
+.hz-tagcloud { column-gap: 0.75rem; }
+.hz-tagcloud .hz-chip:not([aria-pressed="true"]) {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0.125rem;
+}
+
+/* ── Archive: [+]/[-] years, months drawn like `tree`. ──────────── */
+.hz-archive-caret { transform: none !important; font-size: 0; }
+.hz-archive-caret::before { content: "[+]"; font-size: 0.75rem; }
+[aria-expanded="true"] > .hz-archive-caret::before { content: "[-]"; }
+.hz-archive-month > button { padding-left: calc(var(--ws-px) + 0.5rem); }
+.hz-archive-month > button::before { content: "├─"; color: var(--color-muted); }
+.hz-archive-month:last-child > button::before { content: "└─"; }
+
+/* ── Delivery health: status words. ─────────────────────────────── */
+.hz-status-ok::before { content: "[ok] "; font-weight: 700; }
+.hz-status-fail::before { content: "[fail]"; color: var(--color-danger-txt); }

@@ -342,6 +342,10 @@ export const settings: RawDictionary["settings"] = {
   cards_config_desc: "कार्ड ऐप के विकल्प",
   integ_kanban:      "कानबान बोर्ड",
   integ_kanban_desc: "आपके कार्ड पेज पर कानबान दृश्य जोड़ता है। “kanban” श्रेणी वाले कार्ड डेक के अनुसार स्तंभों में दिखाए जाते हैं।",
+  startpage_config: "प्रारंभ पृष्ठ",
+  startpage_config_desc: "लॉगिन के बाद या हब खोलने पर दिखने वाला पृष्ठ",
+  startpage_page: "लॉगिन के बाद लोड होने वाला पृष्ठ",
+  startpage_page_hint: "उदाहरण: \"apps\", \"network?f=&gid=37\" (गोपनीयता समूह), \"channel\" या \"notifications/system\"। डिफ़ॉल्ट के लिए खाली छोड़ें।",
   // Danger zone
   danger_remove_channel:   "यह चैनल हटाएँ",
   danger_remove_desc:      "{{name}} (@{{nick}}) और उसकी सभी पोस्ट, कनेक्शन और डेटा स्थायी रूप से हटाता है। इसे वापस नहीं किया जा सकता।",

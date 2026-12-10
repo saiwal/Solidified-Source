@@ -207,7 +207,7 @@ export default function InboxView() {
   const compose = (kind: "post" | "dm") =>
     openComposer({
       kind,
-      scope: `${kind}:new`,
+      scope: `${kind}:new`, fresh: true,
       title: t(kind === "post" ? "editor.new_post" : "editor.dm_new_message") as string,
       props: { profileUid: auth()?.uid ?? 0 },
     });

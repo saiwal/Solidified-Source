@@ -12,12 +12,13 @@ export default function ReviewStep(props: {
   roles: ChannelRole[];
   protocols: string[];
   integrations: string[];
-  colorScheme: ThemeId;
+  theme: string;
+  colorScheme?: ThemeId;
 }) {
   const { t } = useI18n();
 
   const roleLabel = () => props.roles.find((r) => r.value === props.role)?.label ?? props.role;
-  const schemeLabel = () => THEMES.find((th) => th.id === props.colorScheme)?.label ?? props.colorScheme;
+  const schemeLabel = () => THEMES.find((th) => th.id === props.colorScheme)?.label ?? "";
 
   const Row = (p: { label: string; value: string }) => (
     <div class="flex items-center justify-between py-2 border-b border-rim last:border-0">
@@ -52,7 +53,12 @@ export default function ReviewStep(props: {
               : t("channel_create.integrations_none")
           }
         />
-        <Row label={t("channel_create.color_scheme_label")} value={schemeLabel()} />
+        <Show when={props.theme}>
+          <Row label={t("settings.theme")} value={props.theme} />
+        </Show>
+        <Show when={props.colorScheme}>
+          <Row label={t("channel_create.color_scheme_label")} value={schemeLabel()} />
+        </Show>
       </Card>
     </div>
   );

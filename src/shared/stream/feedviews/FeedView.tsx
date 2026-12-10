@@ -7,7 +7,6 @@ import { openPost } from "@/shared/views/modal-host";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import CardShell from "../CardShell";
 import { EmptyState } from "@ui/EmptyState";
-
 export function FeedPlaceholder() {
   return (
     <div class="max-w-3xl mx-auto">
@@ -38,7 +37,7 @@ export function FeedPlaceholder() {
 export default function FeedView(props: { posts: ThreadNode[]; handlers: StreamHandlers }) {
   const { t } = useI18n();
   return (
-    <div class="max-w-3xl mx-auto">
+    <div class="hz-feed max-w-3xl mx-auto">
       <For
         each={props.posts}
         fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}

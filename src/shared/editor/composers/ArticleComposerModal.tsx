@@ -8,6 +8,7 @@ export default function ArticleComposerModal(props: {
   uid: number;
   nick: string;
   heading: string;
+  scopeKey?: string;
   initial?: ComponentProps<typeof ArticleComposer>["initial"];
   translationOf?: { uuid: string; excludeLangs: string[] };
   onClose: () => void;
@@ -19,6 +20,7 @@ export default function ArticleComposerModal(props: {
         profileUid={props.uid}
         nick={props.nick}
         initial={props.initial}
+        scopeKey={props.scopeKey}
         translationOf={props.translationOf}
         onSaved={props.onSaved}
         onCancel={props.onClose}

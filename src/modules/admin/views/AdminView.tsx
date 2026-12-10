@@ -18,7 +18,7 @@ const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
   "inspect-queue":lazy(() => import("./sections/QueueSection")),
   queueworker:    lazy(() => import("./sections/QueueworkerSection")),
   "profile-fields":lazy(() => import("./sections/ProfileFieldsSection")),
-  "db-updates":   lazy(() => import("./sections/DbUpdatesSection")),
+  "dbsync":   lazy(() => import("./sections/DbUpdatesSection")),
   logs:           lazy(() => import("./sections/LogsSection")),
 };
 

@@ -17,7 +17,7 @@ import { useCommentOrder } from "@utsukta/spa-core/store/comment-order";
 import type { CommentOrder } from "@utsukta/spa-core/store/comment-order";
 import { useThreadMode } from "@utsukta/spa-core/store/thread-mode";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
-import { markItemSeen } from "@utsukta/spa-core/lib/markSeen";
+import { markItemSeen, markItemOpened } from "@utsukta/spa-core/lib/markSeen";
 import { approveModerationItem, dropModerationItem } from "@/modules/moderate/api";
 
 import ComposerModal from "@/shared/editor/components/ComposerModal";
@@ -80,8 +80,13 @@ async function fetchPostDetail(uuid: string, order: CommentOrder, threaded: bool
   // would otherwise never clear (see HQ message-badge bug: badge kept
   // reappearing for threads with unseen replies).
   if (rawRoot?.item_unseen && rawRoot?.uuid) markItemSeen(rawRoot.uuid);
+  // Clears the "new" badge on the root and on every reply shown — in an
+  // unthreaded stream those replies are rows of their own.
+  markItemOpened(uuid);
+  if (rawRoot?.uuid) markItemOpened(rawRoot.uuid);
   for (const raw of commentsResult.comments ?? []) {
     if (raw?.item_unseen && raw?.uuid) markItemSeen(raw.uuid);
+    if (raw?.uuid) markItemOpened(raw.uuid);
   }
 
   const rootPost: Post = mapActivityToPost(rawRoot);

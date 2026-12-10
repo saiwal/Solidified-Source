@@ -1,8 +1,8 @@
 /**
  * Find & replace for the WYSIWYG surface.
  *
- * Matches are painted with the CSS Custom Highlight API (`::highlight(hz-find)`
- * in index.css), which colours ranges *without touching the DOM* — wrapping
+ * Matches are painted with the CSS Custom Highlight API (`::highlight(hz-find)`,
+ * styled by FIND_CSS below), which colours ranges *without touching the DOM* — wrapping
  * them in <mark>s would leak into htmlToSource and the saved body. Where the
  * API is missing only the current match is scrolled to.
  *
@@ -23,6 +23,20 @@ type HighlightRegistry = { set(k: string, v: unknown): void; delete(k: string): 
 const highlights = (): HighlightRegistry | null =>
   (globalThis as unknown as { CSS?: { highlights?: HighlightRegistry } }).CSS?.highlights ?? null;
 const Highlight = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+
+// Injected here, not in index.css: the build's CSS optimizer (lightningcss)
+// doesn't know the ::highlight() pseudo-element and warns on every build.
+// Theme colours still apply — they're var() tokens.
+const FIND_CSS =
+  "::highlight(hz-find){background-color:var(--color-warning-muted)}" +
+  "::highlight(hz-find-current){background-color:var(--color-warning);color:var(--color-warning-fg)}";
+function ensureFindStyle() {
+  if (document.getElementById("hz-find-style")) return;
+  const el = document.createElement("style");
+  el.id = "hz-find-style";
+  el.textContent = FIND_CSS;
+  document.head.append(el);
+}
 
 export interface FindReplaceProps {
   surface: HTMLElement;
@@ -83,6 +97,7 @@ export default function FindReplace(props: FindReplaceProps) {
     return { reg: highlights(), all, current: all[cur()] };
   }, ({ reg, all, current }) => {
     if (reg && Highlight) {
+      ensureFindStyle();
       reg.set("hz-find", new Highlight(...all));
       reg.set("hz-find-current", current ? new Highlight(current) : new Highlight());
     }

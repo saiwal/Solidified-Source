@@ -221,6 +221,24 @@ export type RawDictionary = {
     search:             string;
     scroll_top:         string;
     no_favorites:       string;
+    keys_label:         string;
+    keys_move:          string;
+    keys_open:          string;
+    keys_new_post:      string;
+    keys_search:        string;
+    keys_help:          string;
+    keys_tabs:          string;
+    keys_play_pause:    string;
+    keys_seek:          string;
+    keys_skip:          string;
+    keys_mute:          string;
+    keys_period:        string;
+    keys_today:         string;
+    keys_reply:         string;
+    keys_close:         string;
+    keys_primary:       string;
+    keys_page_search:   string;
+    keys_page_tabs:     string;
   };
   ui: {
     load_failed:             string;
@@ -241,6 +259,9 @@ export type RawDictionary = {
     error_desc:              string;
     try_again:               string;
     pwa_update:              string;
+    outbox_queued:           string;
+    outbox_sent:             string;
+    outbox_failed:           string;
     dismiss_notification:    string;
     notifications:           string;
     remote_visitor:          string;
@@ -298,6 +319,7 @@ export type RawDictionary = {
     connected_check:         string;
     edit_connection:         string;
     connected_since:         string;
+    channel_since:           string;
     view_channel:            string;
     back:                    string;
     send_dm:                 string;
@@ -1105,6 +1127,10 @@ export type RawDictionary = {
     language_placeholder:   string;
     series_label:           string;
     deck_label:             string;
+    summary_label:          string;
+    categories_label:       string;
+    edit_slug:              string;
+    slug_done:              string;
     series_placeholder:     string;
     deck_placeholder:       string;
     series_order_label:     string;
@@ -1273,6 +1299,7 @@ export type RawDictionary = {
     publish_at:               string;
     nocomment_toggle:         string;
     local_only_toggle:        string;
+    group_only_toggle:        string;
     expire_at:                string;
     dtp_clear:                string;
     dtp_done:                 string;
@@ -1399,6 +1426,19 @@ export type RawDictionary = {
     group_work:        string;
     group_contact:     string;
     group_custom:      string;
+    group_location: string;
+    address: string;
+    locality: string;
+    region: string;
+    postal_code: string;
+    country_name: string;
+    location_hint: string;
+    partner: string;
+    partner_hint: string;
+    howlong: string;
+    preview: string;
+    preview_title: string;
+    preview_hint: string;
     tags_hint:         string;
     // fields (reuse existing labels where possible)
     fullname:          string;
@@ -1820,6 +1860,10 @@ export type RawDictionary = {
     cards_config_desc:        string;
     integ_kanban:             string;
     integ_kanban_desc:        string;
+    startpage_config: string;
+    startpage_config_desc: string;
+    startpage_page: string;
+    startpage_page_hint: string;
     // Danger zone
     danger_remove_channel:   string;
     danger_remove_desc:      string;
@@ -2347,6 +2391,8 @@ export type RawDictionary = {
     field_born:       string;
     field_hometown:   string;
     field_relationship: string;
+    field_partner: string;
+    field_since: string;
     field_sexual:     string;
     field_politics:   string;
     field_religion:   string;
@@ -3548,6 +3594,9 @@ export type RawDictionary = {
     db_desc:          string;
     records:          string;
     no_db_records:    string;
+    col_update:       string;
+    db_success:       string;
+    db_failed:        string;
     features_title:   string;
     features_desc:    string;
     save:             string;
@@ -4049,6 +4098,10 @@ export type RawDictionary = {
     step_protocols:           string;
     step_integrations:        string;
     step_appearance:          string;
+    step_theme:               string;
+    theme_desc:               string;
+    schema_label:             string;
+    schema_default:           string;
     step_review:              string;
     back:                     string;
     next:                     string;

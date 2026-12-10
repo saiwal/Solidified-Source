@@ -130,9 +130,9 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
           ${favOpen() ? "translate-y-0" : "translate-y-full"}
         `}
       >
-        <div class="mx-auto mt-3 mb-3 w-9 h-1 rounded-full bg-rim" />
+        <div class="hz-sheet-handle mx-auto mt-3 mb-3 w-9 h-1 rounded-full bg-rim" />
         <div class="flex items-start gap-2 px-4 pb-3">
-          <p class="min-w-0 flex-1 text-sm font-semibold text-txt truncate">{t("layout.favorites")}</p>
+          <p class="hz-sheet-title min-w-0 flex-1 text-sm font-semibold text-txt truncate">{t("layout.favorites")}</p>
           <IconButton label={t("layout.close")} onClick={() => setFavOpen(false)}>
             <MdOutlineClose size={18} />
           </IconButton>
@@ -177,7 +177,9 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
         // sit just over this bar at bottom-16): if they ever overlap, the
         // pill's edge gets clipped rather than a nav button becoming
         // untappable. Still below the nested-picker band (z-[60]).
-        class="fixed bottom-0 left-0 right-0 z-[55] h-16 lg:hidden
+        // hz-mobilebar / hz-mobilebar-btn / hz-sheet-handle: hook classes for
+        // the overlay themes (like TopBar's hz-topbar-*); open = aria-expanded.
+        class="hz-mobilebar fixed bottom-0 left-0 right-0 z-[55] h-16 lg:hidden
                bg-surface border-t border-rim
                flex items-center px-2 gap-1"
       >
@@ -197,7 +199,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
               {...triggerProps}
               data-tour="nav.user_menu"
               ref={helpable(() => "nav.account_menu")}
-              class={`flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
+              class={`hz-mobilebar-btn flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
                       text-[0.625rem] font-medium transition-colors
                       ${
                         open()
@@ -281,7 +283,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
             onClick={toggleFavorites}
             aria-expanded={(favOpen()) ? "true" : "false"}
             aria-controls="favorites-sheet"
-            class={`flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
+            class={`hz-mobilebar-btn flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
                     text-[0.625rem] font-medium transition-colors
                     ${
                       favOpen()
@@ -301,7 +303,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
           onClick={toggleDrawer}
           aria-expanded={(moreOpen()) ? "true" : "false"}
           aria-controls="app-drawer"
-          class={`flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
+          class={`hz-mobilebar-btn flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
                   text-[0.625rem] font-medium transition-colors
                   ${
                     moreOpen()
@@ -324,7 +326,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
             aria-expanded={(rightOpen()) ? "true" : "false"}
             aria-controls="right-sidebar"
             aria-label={rightOpen() ? "Close panel" : "Open panel"}
-            class={`flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
+            class={`hz-mobilebar-btn flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
                     text-[0.625rem] font-medium transition-colors
                     ${
                       rightOpen()

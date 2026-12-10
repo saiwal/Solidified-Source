@@ -1,9 +1,30 @@
+import { createSignal } from "solid-js";
 import { apiFetch } from "./fetch";
 import { editingWidgets } from "../store/widget-layout";
 import { queryClient } from "./query-client";
 
 // Network filters' per-forum/connection unread badges count item_unseen.
 const refreshUnreadBadges = () => queryClient.invalidateQueries({ queryKey: ["network-conns"] });
+
+// Drop a badge by one the moment its post is seen, instead of after the flush
+// and refetch; the refetch then settles the real number. Badges count unread
+// top-level posts by owner_xchan, so the caller passes the post's owner hash.
+// Covers both cache shapes: the forum list ({items}) and the paged person
+// list ({pages: [{items}]}). `decremented` stops a remounted card (its stream
+// data still says unseen) from counting twice.
+type ConnPage = { items: { xid: string; unseen: number }[]; total: number };
+const decremented = new Set<string>();
+function decrementBadge(uuid: string, owner: string) {
+  if (decremented.has(uuid)) return;
+  decremented.add(uuid);
+  const dec = (p: ConnPage): ConnPage => ({
+    ...p,
+    items: p.items.map((c) => (c.xid === owner && c.unseen > 0 ? { ...c, unseen: c.unseen - 1 } : c)),
+  });
+  queryClient.setQueriesData<ConnPage | { pages: ConnPage[] }>({ queryKey: ["network-conns"] }, (d) =>
+    !d ? d : "pages" in d ? { ...d, pages: d.pages.map(dec) } : dec(d),
+  );
+}
 
 /**
  * Mark a Hubzilla notification (notify table) as seen.
@@ -44,26 +65,38 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 function flush() {
   flushTimer = null;
   if (pending.size === 0) return;
-  const uuids = [...pending].join(",");
+  const ids = [...pending];
   pending.clear();
-  fetch("/sse_bs", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ sse_rmids: uuids }).toString(),
-    credentials: "include",
-  }).then(refreshUnreadBadges, () => {});
+  // Core's /sse_bs marking, minus the every-bucket counts it computes after.
+  apiFetch("/spa/notifications/seen", { method: "POST", body: JSON.stringify({ ids }) })
+    .then(refreshUnreadBadges, () => {});
 }
 
+// Posts opened this session. Streams keep their fetched `unseen` flag, so the
+// "new" badge checks this to drop once the post is opened (not merely scrolled past).
+const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
+export const wasOpened = (uuid: string) => opened().has(uuid);
+export function markItemOpened(uuid: string): void {
+  setOpened((s) => (s.has(uuid) ? s : new Set(s).add(uuid)));
+}
+
+/** The owner hash to pass markItemSeen for a stream post: only an unread
+ *  top-level post counts toward a badge. */
+export const badgeOwner = (p: { item_thread_top: number; via?: { hash?: string } }) =>
+  p.item_thread_top ? p.via?.hash || undefined : undefined;
+
 /**
- * Mark a stream item as seen via the sse_bs endpoint.
- * Calls are coalesced: UUIDs accumulate for 1 s then sent as one request.
+ * Mark a stream item as seen. Calls are coalesced: ids accumulate for 1 s
+ * then go as one request. `owner` (the post's owner xchan) lowers the
+ * network filters' unread badge right away.
  */
-export function markItemSeen(uuid: string): void {
+export function markItemSeen(uuid: string, owner?: string): void {
   // Scrolling past a post while arranging widgets isn't reading it — the user
   // is on their way to the footer slot, and marking the feed read on the way
   // there isn't something they can undo. Guarded here rather than at each
   // observer, since every caller funnels through this.
   if (editingWidgets()) return;
+  if (owner) decrementBadge(uuid, owner);
   pending.add(uuid);
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = setTimeout(flush, 1000);

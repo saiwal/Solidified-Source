@@ -34,6 +34,7 @@ registerModule({
     ...settingsRoutes,
   ],
   requiresAuth: true,
+  searchItems: SETTINGS_ITEMS.map((i) => ({ ...i, path: `/settings/${i.path}` })),
   navItem: {
     label: () => useI18n().t("nav.settings"),
     icon: "settings",

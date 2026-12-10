@@ -13,6 +13,20 @@ import type { ThemeId } from "@utsukta/spa-core/types/theme.types";
 // Before anything can issue a request.
 installOfflineFallback();
 
+// A deploy deletes the previous build's chunks (emptyOutDir) and the new
+// service worker takes over at once (skipWaiting), so a tab still running the
+// old build 404s on its next lazy import. Reload onto the new build — once per
+// 30s, so a chunk that is genuinely missing can't loop. Offline the chunk just
+// isn't cached; reloading wouldn't fetch it, so leave the error to the view.
+window.addEventListener("vite:preloadError", (e) => {
+  if (!navigator.onLine) return;
+  const last = Number(sessionStorage.getItem("hz-chunk-reload") || 0);
+  if (Date.now() - last < 30_000) return;
+  sessionStorage.setItem("hz-chunk-reload", String(Date.now()));
+  e.preventDefault();
+  location.reload();
+});
+
 // Core rewrites /@nick and /~nick to channel/nick server-side (boot.php
 // App::init), but only internally — the browser URL keeps the short form, which
 // no route matches. Mirror the rewrite here, before the router reads

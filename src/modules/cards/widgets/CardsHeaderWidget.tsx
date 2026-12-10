@@ -37,7 +37,7 @@ export default function CardsHeaderWidget() {
   const openCard = () =>
     openComposer({
       kind: "card",
-      scope: "card:new",
+      scope: "card:new", fresh: true,
       title: t("cards.new_card"),
       props: {
         uid: auth()!.uid,

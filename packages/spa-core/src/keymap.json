@@ -1,0 +1,28 @@
+{
+  "$comment": "The keyboard shortcuts, shared by every client: the web app binds them through lib/shortcuts.ts, and other clients (the TUI) mirror this file instead of keeping their own list. Keys come only from here; code supplies handlers per action. Never a key the browser already uses (/ and ' are Firefox's quick find, space and the arrows scroll, mod+ and alt+ chords are browser commands): check:keymap enforces it, with mod+k the one deliberate exception. Notation: lowercase key names (a letter or symbol as typed, enter, space, escape, left, right, up, down), modifiers joined with + (mod = Ctrl, or Cmd on macOS; shift; alt), and a digit range like 1-9 (the handler gets the digit). scope is global or a view's scope, live only while that view is on screen. hint is the i18n key of the short label a hint line shows; consecutive bindings sharing one are listed together (j/k move). Action ids are a contract like widget ids: never rename one.",
+  "version": 1,
+  "bindings": [
+    { "action": "list.next", "key": "j", "scope": "global", "hint": "layout.keys_move" },
+    { "action": "list.prev", "key": "k", "scope": "global", "hint": "layout.keys_move" },
+    { "action": "list.open", "key": "enter", "scope": "global", "hint": "layout.keys_open" },
+    { "action": "page.primary", "key": "c", "scope": "global", "hint": "layout.keys_primary" },
+    { "action": "page.search", "key": "s", "scope": "global", "hint": "layout.keys_page_search" },
+    { "action": "page.tab_prev", "key": "[", "scope": "global", "hint": "layout.keys_page_tabs" },
+    { "action": "page.tab_next", "key": "]", "scope": "global", "hint": "layout.keys_page_tabs" },
+    { "action": "post.new", "key": "n", "scope": "global", "hint": "layout.keys_new_post" },
+    { "action": "palette.toggle", "key": "mod+k", "scope": "global", "hint": "layout.keys_search" },
+    { "action": "help.toggle", "key": "?", "scope": "global", "hint": "layout.keys_help" },
+    { "action": "nav.tab", "key": "1-9", "scope": "global", "hint": "layout.keys_tabs" },
+    { "action": "player.toggle", "key": "p", "scope": "player", "hint": "layout.keys_play_pause" },
+    { "action": "player.back", "key": ",", "scope": "player", "hint": "layout.keys_seek" },
+    { "action": "player.forward", "key": ".", "scope": "player", "hint": "layout.keys_seek" },
+    { "action": "player.previous", "key": "<", "scope": "player", "hint": "layout.keys_skip" },
+    { "action": "player.next", "key": ">", "scope": "player", "hint": "layout.keys_skip" },
+    { "action": "player.mute", "key": "m", "scope": "player", "hint": "layout.keys_mute" },
+    { "action": "calendar.previous", "key": ",", "scope": "calendar", "hint": "layout.keys_period" },
+    { "action": "calendar.next", "key": ".", "scope": "calendar", "hint": "layout.keys_period" },
+    { "action": "calendar.today", "key": "t", "scope": "calendar", "hint": "layout.keys_today" },
+    { "action": "messenger.reply", "key": "r", "scope": "messenger", "hint": "layout.keys_reply" },
+    { "action": "messenger.close", "key": "escape", "scope": "messenger", "hint": "layout.keys_close" }
+  ]
+}

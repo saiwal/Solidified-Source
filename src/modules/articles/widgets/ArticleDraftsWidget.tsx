@@ -52,6 +52,9 @@ export default function ArticleDraftsWidget() {
         uid: auth()!.uid,
         nick: pageNick(),
         initial,
+        // A fresh composer's scope is unique (post:new:<token>), so the
+        // composer has to be told it to find its pending-draft.
+        scopeKey: entry.scope,
         onClose: () => void storageDel(channelKey(`pending-draft:${entry.scope}`)),
         onSaved: () => {
           resetPosts();

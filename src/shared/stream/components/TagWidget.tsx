@@ -130,7 +130,7 @@ const TagWidget: Component<TagWidgetProps> = (props) => {
             <p class="px-(--ws-px) py-3 text-xs text-muted">{t("widgets.no_tags")}</p>
           }
         >
-          <div class="px-(--ws-px) py-3 flex flex-wrap gap-1.5">
+          <div class="hz-tagcloud px-(--ws-px) py-3 flex flex-wrap gap-1.5">
             <For each={visibleTags()}>
               {(tag) => {
                 const isActive = () => props.activeTag === tag.name;

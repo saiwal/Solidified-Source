@@ -343,6 +343,10 @@ export const settings: RawDictionary["settings"] = {
   cards_config_desc: "Optionen für die Karten-App",
   integ_kanban:      "Kanban-Tafel",
   integ_kanban_desc: "Fügt deiner Kartenseite eine Kanban-Ansicht hinzu. Karten mit der Kategorie „kanban“ werden nach Stapel in Spalten angeordnet.",
+  startpage_config: "Startseite",
+  startpage_config_desc: "Die Seite, die nach dem Login oder beim Öffnen des Hubs erscheint",
+  startpage_page: "Seite, die nach dem Login geladen wird",
+  startpage_page_hint: "Beispiele: „apps“, „network?f=&gid=37“ (Gruppe), „channel“ oder „notifications/system“. Leer lassen für die Standardseite.",
   // Danger zone
   danger_remove_channel:   "Diesen Kanal entfernen",
   danger_remove_desc:      "Löscht {{name}} (@{{nick}}) und alle Beiträge, Verbindungen und Daten dauerhaft. Dies kann nicht rückgängig gemacht werden.",
