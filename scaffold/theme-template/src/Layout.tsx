@@ -68,7 +68,7 @@ const Layout: ParentComponent = (props) => {
         </Show>
 
         {/* ── Main content ── */}
-        <main ref={setMainRef} class="flex-1 overflow-y-auto p-4 pb-20 lg:pb-4">
+        <main ref={setMainRef} class="flex-1 overflow-y-auto p-4 pb-16 lg:pb-0">
           <Show when={!hidesWidgetSlots()}>
             <Slot name="header" moduleId={activeModuleId()} />
             <Slot name="contentTop" moduleId={activeModuleId()} />

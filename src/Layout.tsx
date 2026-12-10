@@ -157,9 +157,9 @@ const Layout: ParentComponent = (props) => {
             ref={setMainRef}
             tabindex="-1"
             onScroll={onMainScroll}
-            class={["flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-4 lg:p-6 relative flex flex-col", {
-              "pb-16 lg:pb-6": !hasMinimized(),
-              "pb-28 lg:pb-16": hasMinimized(),
+            class={["flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-4 relative flex flex-col", {
+              "pb-16 lg:pb-0": !hasMinimized(),
+              "pb-28 lg:pb-10": hasMinimized(),
             }]}
             // Minimized-composer pills are fixed over the bottom edge; pad so
             // the last row (and its action icons) can scroll clear of them.
