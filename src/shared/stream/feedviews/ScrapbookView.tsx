@@ -1,4 +1,5 @@
 // src/shared/stream/feedviews/ScrapbookView.tsx
+// hz-scrap-*: hooks for overlay themes (gazette turns the notes into clippings).
 import { For, Show, createSignal, createMemo } from "solid-js";
 import CardShell from "../CardShell";
 import { rowSpan, splitIntoColumns, useColumnCount } from "@utsukta/spa-core/lib/masonry";
@@ -44,7 +45,7 @@ function Stamp(props: { post: ThreadNode; handlers: StreamHandlers }) {
   const canInteract = () => auth()?.isLoggedIn === true;
   const { locale } = useI18n();
   return (
-    <div class="flex items-center gap-2 mt-2 text-[0.6875rem] text-neutral-500" onClick={(e) => e.stopPropagation()}>
+    <div class="hz-scrap-stamp flex items-center gap-2 mt-2 text-[0.6875rem] text-neutral-500" onClick={(e) => e.stopPropagation()}>
       <UnseenBadge post={p} size={13} />
       <span class="font-semibold text-neutral-700 truncate">{p.authorName}</span>
       <span class="shrink-0">· {formatPostDate(p.created, locale())}</span>
@@ -76,12 +77,12 @@ function replyClass(post: ThreadNode): string {
 
 function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handlers: StreamHandlers; onOpen: () => void }) {
   return (
-    <div class={`${props.rotate} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
+    <div class={`hz-scrap-photo ${props.rotate} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
                   mb-5 bg-white p-3 pb-3 shadow-[0_4px_10px_rgba(0,0,0,0.25)] cursor-pointer relative ${replyClass(props.post)}`}
       onClick={props.onOpen}
     >
       {/* pushpin */}
-      <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-red-500 shadow-[0_2px_3px_rgba(0,0,0,0.4)] ring-2 ring-red-700/40 z-10" />
+      <span class="hz-scrap-pin absolute -top-2.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-red-500 shadow-[0_2px_3px_rgba(0,0,0,0.4)] ring-2 ring-red-700/40 z-10" />
       <Show when={props.post.pinned}>
         <span class="absolute top-2 right-2 z-10 text-white bg-black/60 rounded-full p-1" title="Pinned">
           <MdFillPush_pin size={11} />
@@ -89,7 +90,7 @@ function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handl
       </Show>
       <img loading="lazy" decoding="async" src={props.src} alt="" class="w-full aspect-square object-cover" />
       <Show when={props.post.title || excerptOf(props.post, 80)}>
-        <p class="mt-2 text-sm font-serif text-neutral-800 line-clamp-2">
+        <p class="hz-scrap-text mt-2 text-sm font-serif text-neutral-800 line-clamp-2">
           {props.post.title || excerptOf(props.post, 80)}
         </p>
       </Show>
@@ -101,18 +102,18 @@ function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handl
 function StickyNote(props: { post: ThreadNode; rotate: string; color: string; handlers: StreamHandlers; onOpen: () => void }) {
   return (
     <div
-      class={`${props.rotate} ${props.color} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
+      class={`hz-scrap-note ${props.rotate} ${props.color} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
               mb-5 p-4 shadow-[0_4px_10px_rgba(0,0,0,0.2)] cursor-pointer relative ${replyClass(props.post)}`}
       onClick={props.onOpen}
     >
       {/* tape */}
-      <span class="absolute -top-2 left-1/2 -translate-x-1/2 w-14 h-4 bg-neutral-100/60 dark:bg-neutral-100/50 rotate-2 shadow-sm" />
+      <span class="hz-scrap-tape absolute -top-2 left-1/2 -translate-x-1/2 w-14 h-4 bg-neutral-100/60 dark:bg-neutral-100/50 rotate-2 shadow-sm" />
       <Show when={props.post.pinned}>
         <span class="absolute top-2 right-2 text-neutral-700" title="Pinned">
           <MdFillPush_pin size={13} />
         </span>
       </Show>
-      <p class="font-serif text-[0.9375rem] leading-snug text-neutral-800 line-clamp-6">
+      <p class="hz-scrap-text font-serif text-[0.9375rem] leading-snug text-neutral-800 line-clamp-6">
         {props.post.title || excerptOf(props.post, 220)}
       </p>
       <Stamp post={props.post} handlers={props.handlers} />

@@ -104,7 +104,7 @@ export default function WikiHeaderWidget() {
     <Show when={isList()}>
       <div class="space-y-4 max-w-5xl mx-auto p-4 pb-0">
         <div class="flex items-center justify-between">
-          <h1 class="text-xl font-semibold text-txt">{owner() === null ? t("wiki.title_mine") : t("wiki.title_of", { name: owner()! })}</h1>
+          <h1 class="hz-module-title text-xl font-semibold text-txt">{owner() === null ? t("wiki.title_mine") : t("wiki.title_of", { name: owner()! })}</h1>
           <PageActions actions={[
             {
               label: creating() ? t("wiki.cancel") : t("wiki.new_wiki"),

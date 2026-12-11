@@ -279,11 +279,13 @@ export function columnLayout(events: CalEvent[]): TimedEv[] {
  */
 export function eventChip(ev: CalEvent, block = false): { class: string; style?: Record<string, string> } {
   const c = ev.calendarColor;
+  // hz-ev-chip/hz-ev-block + --ev-c: hooks for overlay themes (gazette's almanac).
+  const hook = block ? "hz-ev-chip hz-ev-block" : "hz-ev-chip";
   if (c) {
     return {
-      class: "",
-      style: { background: c + (block ? "40" : "2e"), color: c, ...(block ? { "border-left": `3px solid ${c}` } : {}) },
+      class: hook,
+      style: { "--ev-c": c, background: c + (block ? "40" : "2e"), color: c, ...(block ? { "border-left": `3px solid ${c}` } : {}) },
     };
   }
-  return { class: `bg-accent-muted text-accent-txt${block ? " border-l-[3px] border-l-accent" : ""}` };
+  return { class: `${hook} bg-accent-muted text-accent-txt${block ? " border-l-[3px] border-l-accent" : ""}` };
 }

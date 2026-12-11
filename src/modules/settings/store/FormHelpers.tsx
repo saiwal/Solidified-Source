@@ -34,7 +34,7 @@ export function SaveBar(props: { saving: boolean; label?: string; savingLabel?: 
 export function Section(props: { title: string; children: any }) {
   return (
     <div class="space-y-3">
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">{props.title}</h3>
+      <h3 class="hz-setsection-title text-xs font-semibold uppercase tracking-wide text-muted">{props.title}</h3>
       <div class="space-y-2.5">{props.children}</div>
     </div>
   );
@@ -56,14 +56,14 @@ export function Group(props: {
   children: JSX.Element;
 }) {
   return (
-    <section class={cardClass()} ref={helpable(() => props.help)}>
-      <header class="flex items-center gap-3 px-4 py-3 border-b border-rim">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
+    <section class={`hz-setgroup ${cardClass()}`} ref={helpable(() => props.help)}>
+      <header class="hz-setgroup-head flex items-center gap-3 px-4 py-3 border-b border-rim">
+        <span class="hz-setgroup-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent">
           {props.icon}
         </span>
         <span class="min-w-0">
-          <h3 class="text-sm font-semibold text-txt">{props.title}</h3>
-          <p class="text-xs text-muted">{props.desc}</p>
+          <h3 class="hz-setgroup-title text-sm font-semibold text-txt">{props.title}</h3>
+          <p class="hz-setgroup-desc text-xs text-muted">{props.desc}</p>
         </span>
       </header>
       <div class={"px-4 py-1.5" + (props.columns ? " md:grid md:grid-cols-2 md:gap-x-10 font-scaled:grid-cols-1!" : "")}>

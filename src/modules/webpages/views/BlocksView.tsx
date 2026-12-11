@@ -30,14 +30,14 @@ function formatDate(s: string): string {
 function BlockRow(props: { block: Block; nick: string; onDelete: (iid: number) => void }) {
   const { t } = useI18n();
   return (
-    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
+    <div class="hz-imp-row flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
       <MdOutlineView_module class="w-5 h-5 shrink-0 text-muted select-none" />
 
       <div class="flex-1 min-w-0">
-        <span class="text-sm font-medium text-txt truncate block">
+        <span class="hz-imp-title text-sm font-medium text-txt truncate block">
           {props.block.title || t("webpages.untitled")}
         </span>
-        <span class="text-[0.6875rem] text-muted font-mono truncate block">{props.block.name}</span>
+        <span class="hz-imp-folio text-[0.6875rem] text-muted font-mono truncate block">{props.block.name}</span>
       </div>
 
       <span class={`hidden sm:flex items-center gap-1 text-xs shrink-0 ${
@@ -49,7 +49,7 @@ function BlockRow(props: { block: Block; nick: string; onDelete: (iid: number) =
         {props.block.is_private ? t("webpages.private_label") : t("webpages.public_label")}
       </span>
 
-      <span class="hidden md:block text-xs text-muted w-28 text-right shrink-0">
+      <span class="hz-imp-date hidden md:block text-xs text-muted w-28 text-right shrink-0">
         {formatDate(props.block.edited || props.block.created)}
       </span>
 
@@ -101,7 +101,7 @@ export default function BlocksView() {
     <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 space-y-4">
       <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-txt">{t("webpages.manage_blocks")}</h1>
+          <h1 class="hz-module-title text-lg font-semibold text-txt">{t("webpages.manage_blocks")}</h1>
           <a href={`/webpages/${nick()}`} class="text-xs text-muted hover:text-accent transition-colors">
             {t("webpages.back")}
           </a>
@@ -113,7 +113,7 @@ export default function BlocksView() {
 
 
       {/* Reading panel, like a webpage — readable over a wallpaper. */}
-      <div class={`${cardClass()} p-1.5`}>
+      <div class={`hz-imp-sheet ${cardClass()} p-1.5`}>
       <Show
         when={!blocksLoading()}
         fallback={

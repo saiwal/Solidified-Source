@@ -68,6 +68,8 @@ export const hq: RawDictionary["hq"] = {
   messages:             "संदेश",
   performance:          "प्रदर्शन",
   post_composer:        "पोस्ट कंपोज़र",
+  gazette_placeholder:  "क़लम डुबोइए — क्या ख़बर है?",
+  gazette_send:         "छपाई के लिए भेजें",
   stats:                "आँकड़े",
   upcoming_events:      "आगामी कार्यक्रम",
   scheduled:            "निर्धारित",

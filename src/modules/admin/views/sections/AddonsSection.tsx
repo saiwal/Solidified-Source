@@ -33,11 +33,11 @@ export default function AddonsSection() {
             <div class="space-y-2">
               <For each={list()}>
                 {(addon) => (
-                  <Card class="p-3">
+                  <Card class="hz-ledger-row p-3">
                    <div class="flex items-start justify-between gap-4">
                     <div class="space-y-0.5 min-w-0">
                       <div class="flex items-center gap-2">
-                        <p class="text-sm font-medium text-txt">{addon.name}</p>
+                        <p class="hz-ledger-name text-sm font-medium text-txt">{addon.name}</p>
                         <Show when={addon.active}>
                           <Badge tone="success">
                             {t("admin.active_badge")}

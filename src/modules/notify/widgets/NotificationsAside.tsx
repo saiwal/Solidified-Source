@@ -254,14 +254,14 @@ function GroupHeader(props: {
   open: boolean;
 }) {
   return (
-    <button type="button" {...props.trigger} class={GROUP_HEADER}>
+    <button type="button" {...props.trigger} class={`hz-idx-row ${GROUP_HEADER}`}>
       <span class="shrink-0 text-muted" aria-hidden="true">{props.icon}</span>
-      <span class="hz-notify-label flex-1 min-w-0 truncate text-xs text-muted">{props.label}</span>
+      <span class="hz-notify-label hz-idx-label flex-1 min-w-0 truncate text-xs text-muted">{props.label}</span>
       <Show when={props.dot}>
         <span class="w-1.5 h-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
       </Show>
       <Show when={props.count}>
-        <span class="hz-notify-count inline-flex items-center shrink-0 rounded-md px-1.5 py-0.5 text-[0.625rem] font-medium leading-tight tabular-nums bg-accent text-accent-fg">
+        <span class="hz-notify-count hz-idx-count inline-flex items-center shrink-0 rounded-md px-1.5 py-0.5 text-[0.625rem] font-medium leading-tight tabular-nums bg-accent text-accent-fg">
           {props.count}
         </span>
       </Show>
@@ -340,7 +340,7 @@ function NotifRow(props: {
                hover:bg-elevated/50 flex-1 min-w-0"
       >
         <Show when={props.n.photo}>
-          <Avatar src={props.n.photo} name={props.n.name ?? ""} size={7} class="mt-0.5 shrink-0" />
+          <Avatar src={props.n.photo} name={props.n.name ?? ""} size={7} class="hz-face mt-0.5 shrink-0" />
         </Show>
         <div class="min-w-0 flex-1">
           <p class="text-xs text-txt leading-snug">
@@ -674,7 +674,7 @@ function NoticeRow(props: {
              hover:bg-elevated/50"
     >
       <Show when={props.entry.author_img}>
-        <Avatar src={props.entry.author_img} name={props.entry.author_name} size={7} class="mt-0.5 shrink-0" />
+        <Avatar src={props.entry.author_img} name={props.entry.author_name} size={7} class="hz-face mt-0.5 shrink-0" />
       </Show>
       <div class="min-w-0 flex-1">
         <p class="text-xs text-txt leading-snug">

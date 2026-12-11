@@ -25,7 +25,7 @@ export default function HelpToursWidget() {
         <ul class="px-3 pb-3.5 space-y-1.5">
           <For each={tours}>
             {(tour) => (
-              <li class="flex items-center justify-between gap-2 px-1.5 py-1.5 rounded-lg hover:bg-elevated transition-colors">
+              <li class="hz-coupon flex items-center justify-between gap-2 px-1.5 py-1.5 rounded-lg hover:bg-elevated transition-colors">
                 <div class="min-w-0">
                   <p class="text-xs font-medium text-txt truncate">{tour.label(t)}</p>
                   <Show when={tour.description}>

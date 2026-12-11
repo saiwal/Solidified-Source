@@ -61,10 +61,10 @@ function NoteCard(props: {
   });
 
   return (
-    <Card class="p-4 space-y-3 group hover:border-rim-strong transition-colors">
+    <Card class="hz-note p-4 space-y-3 group hover:border-rim-strong transition-colors">
       <div
         ref={bodyRef}
-        class={`prose prose-sm dark:prose-invert max-w-none text-txt leading-relaxed
+        class={`hz-note-body prose prose-sm dark:prose-invert max-w-none text-txt leading-relaxed
                [&_a]:text-accent [&_a]:no-underline [&_a:hover]:underline
                ${expanded() ? "" : "line-clamp-6"}`}
         innerHTML={renderBody(props.note.body, props.note.mimetype)}
@@ -72,7 +72,7 @@ function NoteCard(props: {
       />
 
       <Show when={props.note.categories?.length}>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="hz-note-books flex flex-wrap gap-1.5">
           <For each={props.note.categories}>
             {(cat) => (
               <Button variant="ghost" size="sm" onClick={() => setSearchParams({ cat, tag: undefined })}>
@@ -102,8 +102,8 @@ function NoteCard(props: {
         </button>
       </Show>
 
-      <div class="flex items-center justify-between text-xs text-muted">
-        <span>{fmtDate(props.note.edited || props.note.created, locale())}</span>
+      <div class="hz-note-foot flex items-center justify-between text-xs text-muted">
+        <span class="hz-note-date">{fmtDate(props.note.edited || props.note.created, locale())}</span>
 
         <Show
           when={!props.confirmingDelete}
@@ -185,7 +185,8 @@ export default function NotepadContentWidget() {
             </div>
           }
         >
-          <Card class="p-4">
+          {/* hz-note*: hooks for overlay themes (gazette's reporter's notebook). */}
+          <Card class="hz-note-pad p-4">
             <NoteComposer
               nick={nick()}
               onSaved={() => loadNotes(true)}
@@ -219,7 +220,7 @@ export default function NotepadContentWidget() {
       </Show>
 
       <Show when={notes().length > 0}>
-        <div class="space-y-3">
+        <div class="hz-notes space-y-3">
           <For each={notes()}>
             {(note) => (<CardShell uuid={note.uuid}>
               <NoteCard

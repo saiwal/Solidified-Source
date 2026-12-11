@@ -13,7 +13,7 @@ export * from "@ui-base/WidgetShell";
 
 const GAZETTE: Look = {
   root: "hz-ws-clear hz-ws-gazette overflow-hidden [--ws-px:0.125rem]",
-  header: "gap-2 min-h-8 px-(--ws-px) pb-1 mb-2 border-b-[3px] border-txt",
+  header: "hz-gz-ws-head gap-2 min-h-8 px-(--ws-px) pb-1 mb-2 border-b-[3px] border-txt",
   title: "hz-gazette-kicker flex-1 min-w-0 truncate text-left text-txt",
   actions: "flex items-center",
   footer: "justify-end px-(--ws-px) pt-2 mt-2 border-t border-rim",

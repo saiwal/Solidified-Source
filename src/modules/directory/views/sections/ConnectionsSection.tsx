@@ -276,15 +276,15 @@ function ConnectionRow(props: { conn: Connection; onChanged: () => void }) {
   return (
     <div>
       <ListRow
-        class={ROW}
+        class={`hz-conn-row ${ROW}`}
         leading={
           <a href={profileHref()}>
-            <Avatar src={props.conn.photo} name={props.conn.name} size={10} />
+            <Avatar src={props.conn.photo} name={props.conn.name} size={10} class="hz-conn-avatar" />
           </a>
         }
         title={
           <span class="flex items-center gap-1.5 flex-wrap">
-            <a href={profileHref()} class="min-w-0 font-medium truncate hover:underline">
+            <a href={profileHref()} class="hz-conn-name min-w-0 font-medium truncate hover:underline">
               {props.conn.name}
             </a>
             <PermissionDot granted={props.conn.granted_perms} />
@@ -600,7 +600,7 @@ export default function ConnectionsSection() {
           <EmptyState>{t("directory.no_connections")}</EmptyState>
         </Match>
         <Match when={true}>
-          <div class="space-y-0.5 -mx-3">
+          <div class="hz-conn-list space-y-0.5 -mx-3">
             <For each={connections()}>
               {(conn) => <CardShell uuid={conn.xchan_hash}><ConnectionRow conn={conn} onChanged={loadConnections} /></CardShell>}
             </For>

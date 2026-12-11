@@ -37,7 +37,7 @@ export default function PhotosHeaderWidget() {
 
   return (
     <div class="max-w-5xl mx-auto flex items-center gap-3 flex-wrap">
-      <h1 class="text-lg font-semibold text-txt">
+      <h1 class="hz-module-title text-lg font-semibold text-txt">
         {owner() === null ? t("photos.title_mine") : t("photos.title_of", { name: owner()! })}
       </h1>
 

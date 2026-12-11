@@ -56,11 +56,11 @@ export default function NotificationsListView() {
   const hasUnseen = () => (entries() ?? []).some((e) => !e.seen);
 
   return (
-    <div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <div class="hz-briefs max-w-3xl mx-auto px-4 py-6 space-y-6">
       {/* Page header */}
       <div class="flex items-center gap-3">
         <MdOutlineNotifications_none class="w-5 h-5 text-accent shrink-0" />
-        <h1 class="text-lg font-semibold text-txt">{t("notify.all_title")}</h1>
+        <h1 class="hz-briefs-title text-lg font-semibold text-txt">{t("notify.all_title")}</h1>
         <Show when={!entries.loading && (entries() ?? []).length > 0}>
           <span class="text-xs text-muted tabular-nums ml-auto">
             {(entries() ?? []).length}
@@ -108,32 +108,33 @@ export default function NotificationsListView() {
 
       {/* Notifications list */}
       <Show when={!entries.loading && (entries() ?? []).length > 0}>
-        <Card raised class="overflow-hidden divide-y divide-rim">
+        <Card raised class="hz-briefs-list overflow-hidden divide-y divide-rim">
           <For each={entries()}>
             {(entry) => (
               <button
                 type="button"
                 onClick={() => open(entry)}
-                class={["hz-item w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors", { "opacity-60": !!entry.seen }]}
+                data-seen={entry.seen ? "" : undefined}
+                class={["hz-item hz-brief w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors", { "opacity-60": !!entry.seen }]}
               >
                 <Show when={entry.photo}>
-                  <Avatar src={entry.photo} name={entry.name ?? ""} size={8} />
+                  <Avatar src={entry.photo} name={entry.name ?? ""} size={8} class="hz-face" />
                 </Show>
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm text-txt leading-snug">
+                <div class="hz-brief-body min-w-0 flex-1">
+                  <p class="hz-brief-text text-sm text-txt leading-snug">
                     <Show when={entry.name}>
-                      <span class="font-semibold">{entry.name} </span>
+                      <span class="hz-brief-who font-semibold">{entry.name} </span>
                     </Show>
                     <span
                       innerHTML={DOMPurify.sanitize(entry.message ?? "")}
                     />
                   </p>
-                  <div class="flex items-center gap-1.5 mt-0.5">
+                  <div class="hz-brief-when flex items-center gap-1.5 mt-0.5">
                     <p class="text-xs text-muted">
                       {relativeTime(entry.when, t)}
                     </p>
                     <Show when={!entry.seen}>
-                      <span class="text-[0.625rem] font-bold text-accent uppercase tracking-wide">
+                      <span class="hz-brief-new text-[0.625rem] font-bold text-accent uppercase tracking-wide">
                         {t("notify.new")}
                       </span>
                     </Show>

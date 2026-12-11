@@ -11,7 +11,9 @@ export function extractHeadings(container: HTMLElement): TocEntry[] {
   const nodes = container.querySelectorAll("h1, h2, h3, h4");
   const entries: TocEntry[] = [];
   nodes.forEach((node, i) => {
-    const text = (node as HTMLElement).innerText?.trim();
+    // textContent, not innerText: innerText applies CSS text-transform, so a
+    // theme that uppercases headings would uppercase the contents list too.
+    const text = node.textContent?.replace(/\s+/g, " ").trim();
     if (!text) return;
     if (!node.id) node.id = `heading-${i}`;
     entries.push({ id: node.id, text, level: parseInt(node.tagName[1], 10) });

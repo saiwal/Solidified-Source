@@ -15,12 +15,12 @@ export function ListRow(props: ListRowProps) {
         <span class="shrink-0">{props.leading}</span>
       </Show>
       <span class="min-w-0 flex-1">
-        <span class="block text-sm text-txt leading-snug">{props.title}</span>
+        <span class="hz-row-title block text-sm text-txt leading-snug">{props.title}</span>
         <Show when={props.subtitle}>
-          <span class="block text-xs text-muted mt-0.5">{props.subtitle}</span>
+          <span class="hz-row-sub block text-xs text-muted mt-0.5">{props.subtitle}</span>
         </Show>
         <Show when={props.meta}>
-          <span class="block text-[0.625rem] text-muted mt-0.5">{props.meta}</span>
+          <span class="hz-row-meta block text-[0.625rem] text-muted mt-0.5">{props.meta}</span>
         </Show>
       </span>
       <Show when={props.trailing}>

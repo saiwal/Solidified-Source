@@ -383,7 +383,9 @@ input.hz-composer-title {
   letter-spacing: -0.01em;
 }
 @media (min-width: 1024px) {
-  .hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) [style*="max-height: none"] > .hz-post-body {
+  /* Three blocks or more: balanced columns over a one-liner pushed the
+     drop cap alone into an empty second column. */
+  .hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) [style*="max-height: none"] > .hz-post-body:has(> :nth-child(3)) {
     columns: 2 16rem;
     column-gap: 1.75rem;
     column-rule: 1px solid var(--color-rim);
@@ -392,7 +394,9 @@ input.hz-composer-title {
     break-inside: avoid;
   }
 }
-.hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) .hz-post-body::first-letter {
+/* Three blocks or more, like the columns: on a one-liner the letter hung
+   beside a single line. */
+.hz-feed > :first-child .hz-post:not(.hz-post .hz-post):has(.hz-post-title) .hz-post-body:has(> :nth-child(3))::first-letter {
   float: left;
   font-family: var(--gz-display);
   font-weight: 900;
@@ -404,6 +408,129 @@ input.hz-composer-title {
 
 /* Post bodies: text a touch larger than prose-sm, serif needs it. */
 .hz-post-body { font-size: 0.9375rem; line-height: 1.6; }
+
+/* ── Byline ────────────────────────────────────────────────────────
+   A post's header is a byline, not a profile row: a small
+   portrait, the author in small-caps sans and
+   the date set like a dateline. Hooks: hz-post-head/-avatar/-author/-date
+   on PostCard. */
+.hz-post-head { align-items: center; gap: 0.625rem; }
+.hz-post-head img.hz-post-avatar:not([width="24"]),
+.hz-post-head div.hz-post-avatar.w-11 {
+  width: 2rem;
+  height: 2rem;
+}
+:is(.hz-post-head, .hz-comment-head) .hz-post-date {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-post-head .hz-post-author {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ── Column footer ─────────────────────────────────────────────────
+   Reactions are quiet text-weight links between thin rules, no pills;
+   counts in old-style serif figures. The chosen one is accent text. */
+.hz-post-actions { gap: 0; }
+.hz-post-actions > * + * { border-left: 1px solid var(--color-rim); }
+.hz-post-actions :is(.hz-btn, button) {
+  background: transparent !important;
+  box-shadow: none;
+  padding-inline: 0.625rem;
+}
+.hz-post-actions :is(.hz-btn, button):hover { color: var(--color-accent-txt); }
+.hz-post-actions [aria-pressed="true"] { color: var(--color-accent-txt); }
+.hz-post-actions .hz-btn > span + span {
+  font-family: var(--gz-text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-variant-numeric: oldstyle-nums;
+  letter-spacing: 0;
+}
+
+/* ── Read more: a jump line ────────────────────────────────────────
+   "Show more" set as an italic continuation line, not a chip. */
+.hz-post-more {
+  background: transparent !important;
+  border: 0 !important;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 0.875rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-txt);
+}
+.hz-post-more svg { display: none; }
+.hz-post-more::after { content: " \203A"; }
+
+/* ── Comments as letters ───────────────────────────────────────────
+   The author header moves below the text as a signature — "— Name",
+   italic, right-aligned, date beside it — and the portrait goes. The
+   reaction row follows the signature. Flex order only, so focus and
+   reading order in the DOM are unchanged. */
+.hz-comment-inner { display: flex; flex-direction: column; }
+.hz-comment-head { order: 1; margin-top: 0.375rem; }
+.hz-comment-head > :first-child { display: none; }
+.hz-comment-head > div > div { justify-content: flex-end; column-gap: 0.75rem; }
+.hz-comment-head > div > div > :last-child { margin-left: 0; }
+.hz-comment-head .hz-post-author {
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
+.hz-comment-head .hz-post-author::before { content: "\2014\00A0"; }
+.hz-comment-actions { order: 2; margin-top: 0; justify-content: flex-end; }
+.hz-comment-body { color: var(--color-txt); }
+
+/* ── Shared posts as pull quotes ───────────────────────────────────
+   A reshared post (not a card embed, which keeps its deck stack) loses
+   its box: an ink rule on the left, a large opening quote mark, the text
+   in italic serif. html:root outranks the base "Embeds follow the widget
+   shell" rules (:root[data-widget-shell] .bb-share). */
+html:root .hz-post-body .bb-share:not(.bb-share-card) {
+  border: 0;
+  border-left: 3px solid var(--color-txt);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin-block: 1.25rem;
+}
+html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-header {
+  border: 0;
+  background: transparent;
+  padding: 0 0.75rem 0.25rem 2.75rem;
+  font-family: var(--gz-sans);
+}
+html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body {
+  position: relative;
+  background: transparent;
+  padding: 0 0.75rem 0 2.75rem;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--color-txt);
+}
+html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
+  content: "\201C";
+  position: absolute;
+  left: 0.5rem;
+  top: -1.4rem;
+  font-family: var(--gz-display);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--color-accent);
+}
 
 /* ── Mobile nav (MobileMenu / AppDrawer / FloatingActions, below lg) ──
    The bottom bar is the section nav at the foot of the page: a double ink
@@ -476,3 +603,2822 @@ input.hz-composer-title {
 :is(.hz-setting-font-family, .hz-setting-widget-shell, .hz-setting-corner-radius) {
   display: none;
 }
+
+/* ── Letters desk (modules/hq/widgets/HqComposer.tsx) ───────────────
+   The quick composer as a writing desk: an inkwell, an italic serif prompt,
+   quiet composer icons, and the quill lifting out of the well while you
+   write. */
+.hz-gz-prompt {
+  font-family: var(--gz-text);
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+}
+.hz-gz-slug {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.hz-gz-quill {
+  transform-box: view-box;
+  transform-origin: 22px 29px;
+  transition: transform 300ms ease-out;
+}
+.hz-gz-desk[data-expanded] .hz-gz-quill { transform: translate(2px, -5px) rotate(14deg); }
+@media (prefers-reduced-motion: reduce) { .hz-gz-quill { transition: none; } }
+
+/* ── Readers' Poll (shared/stream/components/PollCard.tsx) ──────────
+   Answers in serif, each share a display-serif figure in old-style
+   numerals, the result bar a hatched ink fill on a hairline. A votable
+   answer carries an open ballot square that inks in when chosen. */
+.hz-gz-poll-name { font-family: var(--gz-text); font-size: 1rem; color: var(--color-txt); }
+.hz-gz-poll-pct {
+  font-family: var(--gz-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-txt);
+}
+.hz-gz-poll-bar {
+  display: block;
+  height: 0.5rem;
+  border-bottom: 1px solid var(--color-rim);
+}
+.hz-gz-poll-bar > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    135deg, var(--color-txt) 0 1.5px, transparent 1.5px 4.5px);
+  opacity: 0.55;
+  transition: width 500ms ease-out;
+}
+.hz-gz-poll-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid var(--color-txt);
+  transform: translateY(1px);
+}
+.hz-gz-poll-opt:not(:disabled):hover .hz-gz-poll-name { color: var(--color-accent-txt); }
+.hz-gz-poll-opt.is-chosen .hz-gz-poll-name { font-weight: 600; color: var(--color-accent-txt); }
+.hz-gz-poll-opt.is-chosen .hz-gz-poll-mark { background: var(--color-accent); border-color: var(--color-accent); }
+.hz-gz-poll-opt.is-chosen .hz-gz-poll-bar > span {
+  background: repeating-linear-gradient(
+    135deg, var(--color-accent) 0 1.5px, transparent 1.5px 4.5px);
+  opacity: 1;
+}
+.hz-gz-poll-opt:focus-visible { outline: none; }
+.hz-gz-poll-opt:focus-visible .hz-gz-poll-name { text-decoration: underline; }
+.hz-gz-poll-meta {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+@media (prefers-reduced-motion: reduce) { .hz-gz-poll-bar > span { transition: none; } }
+
+/* ── Engagements (Upcoming events, Birthdays) ───────────────────────
+   A listings column: no coloured date chip; the day in display serif
+   over the month in small caps, ruled off from the entry beside it.
+   A CalDAV calendar's colour stays as the date's ink. */
+.hz-date-badge {
+  background: transparent !important;
+  border-right: 1px solid var(--color-rim);
+  width: 2.75rem !important;
+  padding-right: 0.625rem;
+  box-sizing: content-box;
+}
+.hz-date-badge-d {
+  order: -1;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.375rem !important;
+  line-height: 1 !important;
+  color: var(--color-txt);
+  font-variant-numeric: lining-nums;
+}
+.hz-date-badge-m {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-muted);
+  margin-top: 0.125rem;
+}
+.hz-date-badge[style*="color"] :is(.hz-date-badge-d, .hz-date-badge-m) { color: inherit; }
+.hz-ev-row .hz-ev-title,
+.hz-ev-row p:first-child { font-family: var(--gz-text); font-size: 0.9375rem; }
+.hz-ev-when {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-ev-row + .hz-ev-row { border-top: 1px solid var(--color-rim); }
+
+/* ── Event tickets ─────────────────────────────────────────────────
+   A post's event dates and the Event card widget are a ticket stub: an
+   ink frame with a perforated left edge, the title in display serif. */
+:is(.hz-event-when, .hz-ev-ticket) {
+  border: 1px solid var(--color-txt);
+  border-left: 2px dashed var(--color-txt);
+  padding: 0.75rem 1rem;
+}
+.hz-ev-ticket { margin-inline: var(--ws-px); }
+.hz-ev-ticket .hz-ev-title {
+  font-family: var(--gz-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+/* ── Halftone heatmap ──────────────────────────────────────────────
+   Activity is ink dots, not coloured squares: each level a bigger dot
+   in a fixed cell, the way a halftone screen sets tone. */
+.hz-heat-cell {
+  background: radial-gradient(circle, var(--color-txt) var(--dot), transparent calc(var(--dot) + 0.5px)) !important;
+  border-radius: 0 !important;
+  --dot: 0.6px;
+}
+.hz-heat-cell[data-level="0"] { --dot: 0.6px; opacity: 0.35; }
+.hz-heat-cell[data-level="1"] { --dot: 1.6px; }
+.hz-heat-cell[data-level="2"] { --dot: 2.6px; }
+.hz-heat-cell[data-level="3"] { --dot: 3.6px; }
+.hz-heat-cell[data-level="4"] { --dot: 5px; }
+
+/* ── Empty states ──────────────────────────────────────────────────
+   A printer's ornament between two short rules instead of the generic
+   icon; the line itself in italic serif. */
+.hz-empty > span[aria-hidden] { display: none; }
+.hz-empty::before {
+  content: "\2766";
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-muted);
+  background:
+    linear-gradient(var(--color-rim), var(--color-rim)) left center / 2.5rem 1px no-repeat,
+    linear-gradient(var(--color-rim), var(--color-rim)) right center / 2.5rem 1px no-repeat;
+  padding-inline: 3.25rem;
+}
+.hz-empty > p { font-family: var(--gz-text); font-style: italic; font-size: 0.9375rem; }
+
+/* ── Correspondence (HQ messages, inbox) ───────────────────────────
+   A ledger: sender in small caps, subject in serif, the time set like a
+   folio, each entry ruled off. */
+.hz-msg-row { border-bottom: 1px solid var(--color-rim); }
+.hz-msg-from {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-msg-subject { font-family: var(--gz-text); font-size: 0.875rem !important; }
+.hz-msg-summary { font-family: var(--gz-text); font-style: italic; }
+.hz-msg-time {
+  font-family: var(--gz-sans);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── About the author (channel profile) ────────────────────────────
+   The name as a masthead in display serif over a double rule, the
+   description and bio as an italic standfirst. */
+.hz-profile-name {
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.75rem !important;
+  line-height: 1.1 !important;
+  padding-bottom: 0.25rem;
+  border-bottom: 4px double var(--color-txt);
+  margin-bottom: 0.375rem;
+}
+.hz-profile-pdesc { font-family: var(--gz-text); font-size: 0.875rem !important; }
+.hz-profile-about {
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 1.0625rem !important;
+  line-height: 1.6 !important;
+}
+
+/* ── Widget heads ──────────────────────────────────────────────────
+   A head with no controls ends its rule in a printer's ornament. */
+.hz-gz-ws-head:not(:has(> :nth-child(2)))::after {
+  content: "\2766";
+  margin-left: auto;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+/* ── Skeletons: type being set ─────────────────────────────────────
+   Loading lines read as a row of words being composed rather than a
+   pulsing bar: short ink dashes, revealed left to right. */
+.hz-skeleton-line {
+  height: 0.4375rem !important;
+  border-radius: 0 !important;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--color-txt) 16%, transparent) 0 2.6em,
+    transparent 2.6em 3.1em,
+    color-mix(in srgb, var(--color-txt) 16%, transparent) 3.1em 4.2em,
+    transparent 4.2em 4.7em) !important;
+  animation: hz-gz-set 1.6s steps(12, end) infinite !important;
+}
+@keyframes hz-gz-set {
+  from { clip-path: inset(0 100% 0 0); }
+  70%, to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) { .hz-skeleton-line { animation: none !important; } }
+
+/* ══ Feeds ══════════════════════════════════════════════════════════
+   Every feed layout reads as part of the paper. Each sits on one sheet
+   (bg-surface), so a channel wallpaper never shows behind bare text;
+   inside it the items are set as print, not as cards. Hooks: hz-feed
+   (FeedView), hz-masonry and hz-tile-* (MasonryView), hz-list and hz-list-*
+   (ListView), hz-timeline/hz-tl-* (TimelineView), hz-newspaper
+   (NewspaperView), hz-scrap-* (ScrapbookView). */
+
+/* ── Feed: broadsheet ──────────────────────────────────────────────
+   Posts lose their box and stand as articles on one sheet, each ruled
+   off in ink; the lead story keeps its double rule. */
+.hz-feed {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rim);
+  padding: 0.25rem 1rem 0;
+}
+@media (min-width: 768px) { .hz-feed { padding-inline: 1.75rem; } }
+.hz-feed .hz-post:not(.hz-post .hz-post) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-txt);
+  border-radius: 0;
+  margin: 0;
+  padding-inline: 0;
+  padding-block: 1.25rem 1.5rem;
+}
+.hz-feed > :first-child .hz-post:not(.hz-post .hz-post) { border-top-width: 4px; }
+
+/* ── Grid: column briefs ───────────────────────────────────────────
+   No tiles: the grid is a page of columns divided by hairlines, each
+   brief ruled off below. Each tile draws its left rule and pulls it
+   1px left; the sheet clips the first column's, so only the rules
+   between columns show. */
+.hz-masonry {
+  column-gap: 0 !important;
+  background: var(--color-surface);
+  border-top: 4px double var(--color-txt);
+  overflow: hidden;
+}
+.hz-masonry .hz-post-tile {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--color-rim);
+  border-bottom: 1px solid var(--color-rim);
+  border-radius: 0;
+  box-shadow: none !important;
+  margin: 0 0 0 -1px;
+  padding: 1rem 1.25rem 1.25rem;
+}
+.hz-masonry .hz-post-tile:hover .hz-tile-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.hz-tile-title {
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  font-size: 1.1875rem !important;
+  line-height: 1.2 !important;
+  margin-bottom: 0.375rem !important;
+}
+.hz-tile-head { order: 1; margin: 0.625rem 0 0 !important; gap: 0.375rem !important; }
+.hz-post-tile { display: flex; flex-direction: column; }
+.hz-post-tile > * { order: 0; }
+.hz-tile-head ~ * { order: 0; }
+.hz-tile-actions { order: 2; border-top: 0 !important; padding-top: 0 !important; margin-top: 0.25rem !important; }
+.hz-tile-head :is(img, .rounded-full) { display: none; }
+:is(.hz-tile-author, .hz-tile-date) {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-tile-head > div:has(.hz-tile-author) { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.hz-post-tile .post-body { font-family: var(--gz-text); font-size: 0.9375rem; }
+
+/* ── List: index page ──────────────────────────────────────────────
+   A contents page: the score is a folio number in display serif at the
+   left, its arrows faint until the row is touched; the title runs on a
+   dotted leader to the date at the right. Actions are quiet italics. */
+.hz-list-votes { background: transparent !important; border-right: 0 !important; width: 3rem !important; }
+.hz-list-votes button { opacity: 0.35; transition: opacity 150ms; }
+.hz-list-row:is(:hover, :focus-within) .hz-list-votes button,
+.hz-list-votes button[aria-pressed="true"] { opacity: 1; }
+.hz-list-score {
+  font-family: var(--gz-display);
+  font-size: 1.125rem !important;
+  font-weight: 700 !important;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hz-list-title { font-family: var(--gz-text); font-size: 1rem !important; font-weight: 600 !important; }
+.hz-list-head { gap: 0.5rem !important; align-items: baseline !important; }
+.hz-list-head::after {
+  content: "";
+  order: 2;
+  flex: 1 1 1.5rem;
+  min-width: 1.5rem;
+  border-bottom: 2px dotted color-mix(in srgb, var(--color-txt) 35%, transparent);
+  transform: translateY(-0.3em);
+}
+.hz-list-title ~ * { order: 3; margin-left: 0 !important; }
+.hz-list-folio {
+  display: inline !important;
+  white-space: nowrap;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+.hz-list-meta :is(.hz-list-date, .hz-list-sep) { display: none; }
+.hz-list-meta { font-style: italic; }
+.hz-list-actions .hz-btn {
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent !important;
+}
+
+/* ── Timeline: chronicle ───────────────────────────────────────────
+   On one sheet: a hairline of ink for the rail, diamond markers, each
+   day a small-caps head with a rule running out to the right, and the
+   entries unboxed, ruled off below. */
+.hz-timeline {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rim);
+  padding: 1.5rem 1.25rem 0.5rem 0.5rem;
+}
+.hz-tl-rail { width: 1px !important; border-radius: 0 !important; background: var(--color-txt) !important; }
+.hz-tl-dot {
+  width: 0.5625rem !important;
+  height: 0.5625rem !important;
+  top: 0.5rem !important;
+  border-radius: 0 !important;
+  background: var(--color-txt) !important;
+  transform: translateX(-50%) rotate(45deg) !important;
+  box-shadow: 0 0 0 3px var(--color-surface) !important;
+}
+.hz-tl-day { gap: 0.75rem !important; }
+.hz-tl-day::after { content: ""; flex: 1; border-top: 1px solid var(--color-txt); }
+.hz-tl-day-label {
+  background: var(--color-surface) !important;
+  color: var(--color-txt) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em !important;
+  padding: 0.125rem 0.5rem !important;
+}
+.hz-tl-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-rim) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  padding: 0 0 1.5rem !important;
+}
+.hz-tl-card:hover .hz-tl-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.hz-tl-card img { border-radius: 0 !important; }
+.hz-tl-title { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1.375rem !important; line-height: 1.2 !important; }
+.hz-tl-excerpt { font-family: var(--gz-text); font-size: 0.9375rem !important; }
+.hz-tl-foot { border-top: 0 !important; padding-top: 0 !important; margin-top: 0.75rem !important; }
+.hz-tl-foot img { width: 1.5rem !important; height: 1.5rem !important; }
+:is(.hz-tl-author, .hz-tl-date) {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ── Newspaper (channel layout) ────────────────────────────────────
+   Already a front page; this only puts it in gazette's type: every
+   headline in the display face, the mono kickers in the sans. */
+.hz-newspaper :is(h2, h3, h4) { font-family: var(--gz-display); }
+.hz-newspaper .font-mono { font-family: var(--gz-sans); font-weight: 700; letter-spacing: 0.15em; }
+.hz-newspaper .font-serif:not(h1, h2, h3, h4) { font-family: var(--gz-text); }
+
+/* ── Scrapbook: clippings ──────────────────────────────────────────
+   Notes and photos are cut from newsprint: one fixed paper colour (it's
+   physical paper, so it doesn't follow the scheme, like the base
+   scrapbook's), ink text, a torn bottom edge and tape instead of the
+   red pin. The clip-path
+   reaches past the top and sides so the tape and shadow survive. */
+:is(.hz-scrap-note, .hz-scrap-photo) {
+  background: #f1ebdf !important;
+  color: #2a2420;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.22));
+  padding-bottom: 1.25rem !important;
+  clip-path: polygon(-10% -40px, 110% -40px, 110% calc(100% - 3px),
+    100.0% calc(100% - 3px),
+    96.4% calc(100% - 1.5px),
+    92.9% calc(100% - 4.5px),
+    89.3% calc(100% - 2px),
+    85.7% calc(100% - 0px),
+    82.1% calc(100% - 0px),
+    78.6% calc(100% - 5px),
+    75.0% calc(100% - 6px),
+    71.4% calc(100% - 0px),
+    67.9% calc(100% - 3px),
+    64.3% calc(100% - 6px),
+    60.7% calc(100% - 0px),
+    57.1% calc(100% - 6px),
+    53.6% calc(100% - 1.5px),
+    50.0% calc(100% - 0px),
+    46.4% calc(100% - 0px),
+    42.9% calc(100% - 4.5px),
+    39.3% calc(100% - 4.5px),
+    35.7% calc(100% - 0px),
+    32.1% calc(100% - 1.5px),
+    28.6% calc(100% - 0px),
+    25.0% calc(100% - 6px),
+    21.4% calc(100% - 4.5px),
+    17.9% calc(100% - 0px),
+    14.3% calc(100% - 5px),
+    10.7% calc(100% - 6px),
+    7.1% calc(100% - 0px),
+    3.6% calc(100% - 1.5px),
+    0.0% calc(100% - 2px),
+    -10% calc(100% - 4px));
+}
+.hz-scrap-pin { display: none; }
+.hz-scrap-text { font-family: var(--gz-text) !important; color: #2a2420 !important; }
+.hz-scrap-note .hz-scrap-text { font-size: 1rem !important; line-height: 1.45 !important; }
+.hz-scrap-stamp {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6b625a !important;
+}
+.hz-scrap-stamp .font-semibold { color: #2a2420 !important; }
+.hz-newspaper .font-sans { font-family: var(--gz-sans); }
+
+/* ══ Articles: the features section ═════════════════════════════════
+   Hooks: hz-module-title (Articles/Cards headers), hz-articles and
+   hz-article-* (list, ArticlesContentWidget; page, ArticleView),
+   hz-series and hz-series-* (SeriesView, SeriesIndexView). */
+.hz-module-title {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: 1.75rem !important;
+  line-height: 1.1;
+}
+
+/* ── List: one sheet of features ───────────────────────────────────
+   Each entry: the category as a kicker, a display headline, the summary
+   as an italic standfirst, then a small-caps byline. The newest is the
+   lead and runs larger. The meta row dissolves (display: contents) so
+   its pieces can be reordered around the headline. */
+.hz-articles {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rim);
+  border-top: 4px double var(--color-txt);
+  padding: 0 1.25rem;
+}
+@media (min-width: 768px) { .hz-articles { padding-inline: 2rem; } }
+.hz-articles > * { margin: 0 !important; }
+.hz-article-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.375rem;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 1.5rem 0 !important;
+}
+.hz-article-entry:first-child { border-top: 0 !important; padding-top: 1.75rem !important; }
+.hz-article-meta { display: contents; }
+.hz-article-cat {
+  order: -2;
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.hz-article-title {
+  order: -1;
+  flex-basis: 100%;
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  font-size: 1.625rem !important;
+  line-height: 1.15 !important;
+}
+.hz-article-entry:first-child .hz-article-title {
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.5vw, 2.75rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.01em;
+}
+.hz-article-entry .hz-article-title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.hz-article-standfirst {
+  order: 0;
+  flex-basis: 100%;
+  margin: 0 !important;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 1.0625rem !important;
+  line-height: 1.5 !important;
+}
+.hz-article-entry:first-child .hz-article-standfirst { font-size: 1.25rem !important; }
+:is(.hz-article-author, .hz-article-date, .hz-article-likes, .hz-article-tag) {
+  order: 1;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-article-author { color: var(--color-txt); }
+.hz-article-date { order: 2; }
+.hz-article-date::before { content: "\00B7\00A0\00A0"; }
+:is(.hz-article-likes, .hz-article-tag) { order: 3; }
+.hz-article-share { order: 4; }
+
+/* ── The feature page ──────────────────────────────────────────────
+   Display headline, italic standfirst, the byline between an ink rule
+   and a hairline, serif body at reading size, a drop cap when the text
+   opens on a paragraph, headed sections ruled off, blockquotes as pull
+   quotes, and an end mark (■) after the last line. */
+.hz-article-page { padding: 1.75rem 1.25rem 2.5rem !important; }
+@media (min-width: 768px) { .hz-article-page { padding: 2.25rem 3rem 3rem !important; } }
+.hz-article-headline {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(2.125rem, 5vw, 3.25rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.01em;
+}
+.hz-article-head .hz-article-standfirst {
+  font-style: italic;
+  font-size: 1.25rem !important;
+  line-height: 1.5 !important;
+  color: var(--color-txt) !important;
+  opacity: 0.85;
+}
+.hz-article-byline {
+  border-top: 1px solid var(--color-txt);
+  border-bottom: 1px solid var(--color-rim);
+  padding-block: 0.625rem !important;
+  margin-top: 0.75rem;
+}
+.hz-article-byline img,
+.hz-article-byline span.rounded-full {
+  width: 2rem !important;
+  height: 2rem !important;
+}
+.hz-article-byline .hz-article-author {
+  font-size: 0.75rem;
+  order: 0;
+}
+.hz-article-dateline {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-article-series { font-family: var(--gz-text); font-style: italic; }
+.hz-article-series a { color: var(--color-accent-txt); }
+.hz-article-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
+.hz-article-body > p:first-child::first-letter {
+  float: left;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 3.4em;
+  line-height: 0.85;
+  padding: 0.1em 0.1em 0 0;
+}
+.hz-article-body :is(h2, h3) { font-family: var(--gz-display); font-weight: 700; }
+.hz-article-body h2 {
+  font-size: 1.5rem;
+  border-top: 1px solid var(--color-txt);
+  padding-top: 0.75rem;
+  margin-top: 2.25rem;
+}
+.hz-article-body blockquote {
+  border: 0;
+  border-block: 2px solid var(--color-txt);
+  margin: 2rem 0;
+  padding: 1rem 0.5rem;
+  text-align: center;
+  font-family: var(--gz-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: var(--color-txt);
+}
+.hz-article-body ul > li::marker { color: var(--color-txt); }
+.hz-article-body::after {
+  content: "\25A0";
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-accent);
+}
+:is(.hz-article-comments-title, .hz-card-comments > h2, .hz-card-mentions > h2) {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  border-top: 4px double var(--color-txt);
+  padding-top: 0.5rem;
+}
+
+/* ── Series: "a series in N parts" ─────────────────────────────────
+   The series name as a headline, the count as a kicker, and each part
+   numbered in large display figures, ruled off like a contents page. */
+.hz-series-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: 2rem !important; line-height: 1.1; }
+.hz-series-count {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-accent-txt) !important;
+}
+.hz-series-parts { padding: 0 1.25rem !important; }
+.hz-series-part {
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--color-rim);
+  padding: 0.75rem 0 !important;
+  gap: 1rem !important;
+}
+.hz-series-part:last-child { border-bottom: 0; }
+.hz-series-num {
+  width: 2.25rem !important;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.75rem !important;
+  line-height: 1;
+  color: var(--color-accent-txt) !important;
+  font-variant-numeric: lining-nums;
+}
+.hz-series-link { font-family: var(--gz-text); font-size: 1.0625rem !important; font-weight: 600 !important; }
+.hz-series-index { padding: 0.5rem 1.25rem !important; }
+.hz-series-index-row { border-radius: 0 !important; border-bottom: 1px solid var(--color-rim); padding-inline: 0 !important; }
+.hz-series-index-row:last-child { border-bottom: 0; }
+.hz-series-index-name { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1.125rem !important; }
+.hz-series-index-count {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ══ Cards: the library catalogue ══════════════════════════════════
+   Hooks: hz-catcard* (CardFace: board, kanban, showcase), hz-card-*
+   (CardView), hz-deck* (DeckView), hz-drawers and hz-drawer* (DeckIndexView),
+   hz-tray* (KanbanBoard).
+
+   ── The catalogue card ───────────────────────────────────────────
+   Square, an ink hairline frame, a red rule under the header line (the
+   card's kind, and its deck set right like a call number), a punch
+   hole at the foot. Each template reads as its own kind of entry. */
+.hz-catcard {
+  position: relative;
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.hz-catcard::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.5rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--color-base);
+  border: 1px solid var(--color-rim);
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.25);
+}
+.hz-catcard-inner { padding: 0.75rem 1.125rem 1.875rem !important; gap: 0.5rem !important; }
+.hz-catcard-head {
+  border-bottom: 1.5px solid var(--color-accent);
+  padding-bottom: 0.375rem;
+}
+.hz-catcard-deck {
+  margin-left: auto;
+  background: transparent !important;
+  color: var(--color-muted) !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-catcard-cover {
+  margin: 0.875rem 1.125rem 0;
+  width: calc(100% - 2.25rem) !important;
+  border: 1px solid var(--color-rim);
+}
+.hz-catcard-title { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1.1875rem !important; line-height: 1.2 !important; }
+.hz-catcard-text, .hz-catcard-note, .hz-catcard-def { font-family: var(--gz-text); font-size: 0.9375rem !important; }
+/* A quote: display italics under a big accent quote mark. */
+.hz-catcard-qmark {
+  font-family: var(--gz-display);
+  color: color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
+  top: -0.5rem !important;
+}
+.hz-catcard-quote-text {
+  font-family: var(--gz-display);
+  font-weight: 700;
+  font-size: 1.125rem !important;
+  line-height: 1.4 !important;
+  padding-left: 1.5rem !important;
+}
+.hz-catcard-attr, .hz-catcard-url {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+/* A definition: a dictionary entry — the headword in small caps. */
+.hz-catcard-term {
+  font-family: var(--gz-text);
+  font-weight: 700 !important;
+  font-size: 1.125rem !important;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+/* Terms: italic serif, set inline between middots rather than as pills. */
+.hz-catcard-terms { gap: 0 0.375rem !important; }
+.hz-catcard-terms > * {
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-weight: 400 !important;
+  font-size: 0.8125rem !important;
+  color: var(--color-muted) !important;
+}
+.hz-catcard-terms > * + *::before { content: "\00B7\00A0"; font-style: normal; }
+.hz-catcard-foot { border-top: 0 !important; padding-top: 0.25rem !important; }
+.hz-catcard-read {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ── The card page: one large catalogue card ───────────────────── */
+.hz-card-page {
+  position: relative;
+  border: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  padding: 1.5rem 1.25rem 3rem !important;
+}
+@media (min-width: 768px) { .hz-card-page { padding: 2rem 2.5rem 3.25rem !important; } }
+.hz-card-page::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--color-base);
+  border: 1px solid var(--color-rim);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.hz-card-head { border-bottom: 2px solid var(--color-accent) !important; }
+.hz-card-headline {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 4.5vw, 2.75rem) !important;
+  line-height: 1.05 !important;
+}
+.hz-card-standfirst { font-family: var(--gz-text); }
+:is(.hz-card-byline, .hz-card-deckline) {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-card-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
+.hz-card-mentions {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  font-family: var(--gz-text);
+}
+
+/* ── Decks: catalogue drawers ──────────────────────────────────────
+   The deck index is a cabinet: each deck a drawer front with a framed
+   label and a pull. A deck's own page lists its cards like a drawer's
+   contents, numbered in display figures. */
+.hz-deck-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: 2rem !important; line-height: 1.1; }
+.hz-drawers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+.hz-drawers > * { margin: 0 !important; }
+.hz-drawer {
+  flex-direction: column;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  aspect-ratio: 16 / 10;
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+}
+.hz-drawer:hover { background: var(--color-elevated) !important; }
+.hz-drawer-name {
+  min-width: 65%;
+  text-align: center;
+  padding: 0.25rem 0.75rem;
+  border: 3px double var(--color-muted);
+  background: var(--color-base);
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+}
+.hz-drawer-count {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-drawer::after {
+  content: "";
+  width: 2.25rem;
+  height: 0.4375rem;
+  border: 2px solid var(--color-muted);
+  border-top: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+.hz-deck-list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-txt);
+  padding: 0 1.25rem;
+}
+.hz-deck-list > * { margin: 0 !important; }
+.hz-deck-item {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-rim) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.75rem 0 !important;
+}
+.hz-deck-item:last-child { border-bottom: 0 !important; }
+.hz-deck-num {
+  width: 2.25rem !important;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.375rem !important;
+  line-height: 1;
+  color: var(--color-accent-txt) !important;
+  font-variant-numeric: lining-nums;
+}
+.hz-deck-link { font-family: var(--gz-text); font-size: 1.0625rem !important; font-weight: 600 !important; }
+
+/* ── Kanban: card trays ────────────────────────────────────────────
+   Columns are open trays under a double rule, headed by a kicker; the
+   cards in them are the catalogue cards above. */
+.hz-tray {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 4px double var(--color-txt) !important;
+  border-radius: 0 !important;
+  padding: 0.5rem 0 !important;
+}
+.hz-tray-title {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.hz-tray-count { font-family: var(--gz-display); font-weight: 700; font-size: 0.875rem !important; }
+.hz-tray-add { border-radius: 0 !important; border-color: var(--color-muted) !important; }
+.hz-tray .hz-empty { border-radius: 0 !important; }
+/* The standfirst's reading measure (max-w-prose) let the byline ride up
+   beside it; it takes the full line, the text itself still wraps. */
+.hz-article-entry .hz-article-standfirst { max-width: none !important; }
+/* A body opening on a heading: the byline's hairline already rules it off. */
+.hz-article-body > :is(h2, h3):first-child { border-top: 0; padding-top: 0; margin-top: 0.5rem; }
+/* Kanban's drag handle sits in the card's top-right corner, over the deck
+   label; give the label room. */
+.hz-tray .hz-catcard-deck { margin-right: 1.25rem; }
+
+/* ══ Calendar: the almanac ═════════════════════════════════════════
+   Hooks: hz-cal-period (CalendarContentWidget), hz-month* (MonthView),
+   hz-week*, hz-timegrid, hz-hour, hz-hour-line (WeekView, DayView),
+   hz-nowline, hz-ev-chip/hz-ev-block/hz-ev-span with --ev-c (eventChip:
+   every event in the grids), hz-whatson* (ListView and the day sheet's
+   rows), hz-daysheet* (DayDetailModal), hz-task* (TasksWidget). */
+.hz-cal-period {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(1.125rem, 4vw, 1.5rem) !important;
+  line-height: 1.1;
+}
+
+/* ── Events: no pills — a short italic line behind a tick in the
+   calendar's colour. A spanning event also underlines its run of days;
+   a timed block in the week/day grid is an ink-framed slip. */
+.hz-ev-chip {
+  background: var(--color-surface) !important;
+  color: var(--color-txt) !important;
+  border-radius: 0 !important;
+  border-left: 2px solid var(--ev-c, var(--color-accent)) !important;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-weight: 500 !important;
+  font-size: 0.6875rem !important;
+}
+.hz-ev-span { border-bottom: 1px solid var(--ev-c, var(--color-accent)); }
+.hz-ev-block {
+  border: 1px solid var(--color-txt) !important;
+  border-left: 3px solid var(--ev-c, var(--color-accent)) !important;
+  font-style: normal;
+}
+.hz-ev-block > :first-child { font-family: var(--gz-display); font-weight: 700; font-style: normal; }
+
+/* ── Month: a printed almanac page ─────────────────────────────── */
+.hz-month-head {
+  border-bottom: 4px double var(--color-txt);
+}
+.hz-month-wd, .hz-week-wd {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt) !important;
+}
+.hz-month-week { border-top-color: var(--color-rim) !important; }
+.hz-month-head + .hz-month-week { border-top: 0 !important; }
+.hz-month-cell {
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.hz-month-cell + .hz-month-cell { border-left: 1px solid var(--color-rim); }
+.hz-month-cell:hover { background: var(--color-elevated) !important; }
+.hz-month-num, .hz-week-num {
+  width: auto !important;
+  min-width: 1.75rem;
+  justify-content: flex-start !important;
+  padding-left: 0.25rem;
+  background: transparent !important;
+  color: var(--color-txt) !important;
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  font-size: 1.25rem !important;
+  font-variant-numeric: lining-nums;
+}
+.hz-month-cell[data-out] .hz-month-num { opacity: 0.3; }
+/* Today, circled as if by pen: an uneven accent ring, slightly tilted.
+   The ring is a pseudo-element so the figure itself stays upright. */
+:is(.hz-month-cell, .hz-week-day)[aria-current="date"] :is(.hz-month-num, .hz-week-num) {
+  position: relative;
+  justify-content: center !important;
+  padding: 0;
+  width: 2rem !important;
+  color: var(--color-accent-txt) !important;
+}
+:is(.hz-month-cell, .hz-week-day)[aria-current="date"] :is(.hz-month-num, .hz-week-num)::after {
+  content: "";
+  position: absolute;
+  inset: -0.125rem -0.25rem;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+  transform: rotate(-8deg);
+}
+.hz-month-more { font-family: var(--gz-text); font-style: italic; }
+
+/* ── Week and day: a timetable ─────────────────────────────────── */
+.hz-week-day { border-radius: 0 !important; }
+.hz-week-num { justify-content: center !important; padding-left: 0; }
+.hz-timegrid { border-top: 4px double var(--color-txt) !important; }
+.hz-hour {
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 0.6875rem !important;
+}
+.hz-hour-line { border-top-style: dotted !important; border-color: var(--color-rim) !important; }
+.hz-week-col { border-left-color: var(--color-rim) !important; }
+.hz-nowline > :first-child { border-radius: 0 !important; transform: rotate(45deg) scale(0.8); }
+.hz-nowline > :last-child { height: 1px !important; }
+
+/* ── List: the What's On column ────────────────────────────────────
+   One sheet. Each day is a row: the date in the margin as a large
+   figure over weekday and month, the day's events as listings —
+   "10:00 AM → 12:00 PM  Compost workshop, Community Garden". */
+.hz-whatson {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rim);
+  border-top: 4px double var(--color-txt);
+  padding: 0 1.25rem;
+}
+.hz-whatson > * { margin: 0 !important; }
+.hz-whatson-day {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  column-gap: 1rem;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 1rem 0 !important;
+}
+.hz-whatson-day:first-child { border-top: 0 !important; }
+.hz-whatson-day[data-when="past"] { opacity: 0.6; }
+.hz-whatson-date {
+  align-self: start;
+  top: 0.5rem !important;
+  background: transparent !important;
+  padding: 0 !important;
+  text-align: center;
+}
+.hz-whatson-full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hz-whatson-dnum {
+  display: block !important;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 2.5rem;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+.hz-whatson-mon {
+  display: block !important;
+  margin-top: 0.25rem;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-whatson-day > div { border-left: 1px solid var(--color-rim); padding-left: 1rem; }
+.hz-whatson-day > div > *, .hz-daysheet .hz-whatson-ev { border-radius: 0 !important; }
+.hz-whatson-day > div > * + * { border-top: 1px dotted var(--color-rim); }
+.hz-whatson-ev { padding: 0.5rem 0.25rem !important; border-radius: 0 !important; }
+.hz-whatson-dot { border-radius: 0 !important; width: 0.375rem !important; height: 0.375rem !important; transform: rotate(45deg); }
+.hz-whatson-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.625rem;
+}
+.hz-whatson-title {
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--gz-text);
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+  white-space: normal !important;
+}
+.hz-whatson-time {
+  order: -1;
+  margin: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-txt) !important;
+}
+.hz-whatson-loc {
+  margin: 0 !important;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 0.9375rem !important;
+}
+.hz-whatson-loc > svg { display: none; }
+
+/* ── The day sheet (day modal) ─────────────────────────────────── */
+.hz-daysheet {
+  border-radius: 0 !important;
+  border: 1px solid var(--color-txt);
+  border-top: 4px double var(--color-txt);
+}
+.hz-daysheet-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: 1.5rem !important; }
+.hz-daysheet-count {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-daysheet .hz-whatson-ev ~ * { padding-left: 1.75rem; }
+
+/* ── Tasks: ballot boxes ───────────────────────────────────────── */
+.hz-task + .hz-task { border-top: 1px dotted var(--color-rim); padding-top: 0.25rem; }
+.hz-task-check {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border: 1.5px solid var(--color-txt);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.hz-task-check::before {
+  content: "\2717";
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--color-accent);
+  visibility: hidden;
+}
+.hz-task-check:checked::before { visibility: visible; }
+.hz-task-check:disabled { opacity: 0.4; cursor: default; }
+.hz-task-check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ══ Photos: the picture desk ══════════════════════════════════════
+   Hooks: hz-photo-grid/tile/img (All photos, album grid), hz-album-*
+   (Albums tab), hz-sortbar-label, hz-photo-page/stage/nav/caption/
+   title/desc/credit/actions (single photo).
+
+   ── Prints: each photo on a paper margin under a hairline, with its
+   frame number in the bottom margin like a contact sheet. */
+.hz-photo-grid { gap: 0.75rem !important; counter-reset: gz-frame; }
+.hz-photo-tile {
+  padding: 0.375rem 0.375rem 1.375rem;
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-rim);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  counter-increment: gz-frame;
+}
+.hz-photo-tile > button { position: relative; overflow: hidden; }
+.hz-photo-tile::after {
+  content: counter(gz-frame, decimal-leading-zero);
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.25rem;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hz-sortbar-label { font-family: var(--gz-text); font-style: italic; }
+
+/* ── Albums: photo stories — a small stack of prints, the album name as
+   a headline and the count as a kicker. */
+.hz-album-grid { gap: 1.5rem 1.25rem !important; }
+.hz-album-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+.hz-album-thumb {
+  padding: 0.375rem;
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-rim);
+  box-shadow:
+    4px 4px 0 -1px var(--color-surface),
+    4px 4px 0 0 var(--color-rim),
+    8px 8px 0 -1px var(--color-surface),
+    8px 8px 0 0 var(--color-rim);
+}
+.hz-album-thumb img { transform: none !important; }
+.hz-album-card > :last-child { padding: 0.875rem 0 0 !important; }
+.hz-album-name {
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  font-size: 1.125rem !important;
+  line-height: 1.2;
+}
+.hz-album-count {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-accent-txt) !important;
+}
+
+/* ── A single photo: the print on the page, a caption block under an
+   ink rule — headline in serif, description in italics, the file and
+   date as a small-caps credit line. */
+.hz-photo-page { border-radius: 0 !important; }
+.hz-photo-stage { background: var(--color-surface) !important; padding: 1rem 1rem 0; }
+.hz-photo-nav {
+  border-radius: 0 !important;
+  background: var(--color-surface) !important;
+  color: var(--color-txt) !important;
+  border: 1px solid var(--color-txt);
+}
+.hz-photo-caption { border-top: 0; }
+.hz-photo-caption > :first-child { border-top: 1px solid var(--color-txt); padding-top: 0.625rem; }
+.hz-photo-title { font-family: var(--gz-text); font-weight: 700 !important; font-size: 1.125rem !important; }
+.hz-photo-desc { font-family: var(--gz-text); font-style: italic; font-size: 1rem !important; }
+.hz-photo-credit {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ══ Files: the morgue ═════════════════════════════════════════════
+   The paper's clippings archive. Hooks: hz-file-path/here (breadcrumb),
+   hz-file-toolbar, hz-file-panel, hz-file-heads, hz-file-row (with
+   data-dir), hz-file-icon/name/size/date, hz-file-grid/card/label.
+
+   The path reads as a filing reference: earlier folders in small caps,
+   the open one as the drawer's headline. */
+.hz-file-path {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  row-gap: 0.25rem;
+}
+.hz-file-here {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* The toolbar sits on the page, not in a box (opaque so it still pins
+   over the rows); the panel's double rule below closes it off. */
+.hz-file-toolbar {
+  background: var(--color-base) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-inline: 0 !important;
+}
+.hz-file-panel {
+  border-top: 4px double var(--color-txt) !important;
+  padding: 0.25rem 1rem 0.75rem !important;
+}
+.hz-file-heads {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  color: var(--color-txt) !important;
+  letter-spacing: 0.15em !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  padding-inline: 0.25rem !important;
+}
+/* A ledger: ruled rows, the name in serif, figures in small caps. */
+.hz-file-row {
+  border-radius: 0 !important;
+  border-bottom: 1px dotted var(--color-rim);
+  padding-inline: 0.25rem !important;
+}
+.hz-file-row:last-child { border-bottom: 0; }
+.hz-file-name { font-family: var(--gz-text); font-size: 1rem !important; }
+.hz-file-row[data-dir] .hz-file-name {
+  font-family: var(--gz-display);
+  font-weight: 700 !important;
+  color: var(--color-txt) !important;
+}
+.hz-file-row .hz-file-icon { color: var(--color-muted); }
+/* Folders are manila: a fixed buff colour, whatever the scheme. */
+:is(.hz-file-row, .hz-file-card)[data-dir] .hz-file-icon { color: #c9a45c; }
+:is(.hz-file-size, .hz-file-date) {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hz-file-row > :nth-last-child(3) { font-family: var(--gz-text); font-style: italic; }
+
+/* Grid: filing cards — square, an ink hairline, the name on a ruled
+   label strip; a folder carries a manila tab along its top edge. */
+.hz-file-grid { gap: 1rem !important; }
+.hz-file-card {
+  border-radius: 0 !important;
+  border-color: var(--color-txt) !important;
+  background: var(--color-surface) !important;
+  overflow: visible !important;
+}
+.hz-file-card[data-dir] { margin-top: 0.625rem; }
+.hz-file-card[data-dir]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  bottom: 100%;
+  width: 45%;
+  height: 0.625rem;
+  background: #c9a45c;
+  border: 1px solid var(--color-txt);
+  border-bottom: 0;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+.hz-file-card > div:has(> .hz-file-icon), .hz-file-card > div:has(> img) { background: var(--color-surface) !important; }
+.hz-file-label {
+  background: var(--color-surface) !important;
+  border-top: 1px solid var(--color-txt) !important;
+}
+.hz-file-label .hz-file-name { font-size: 0.875rem !important; }
+.hz-file-card[data-dir] .hz-file-name { font-family: var(--gz-display); font-weight: 700 !important; }
+/* The sortable heads are buttons: make them take the heading's type. */
+.hz-file-heads > * { font: inherit; text-transform: uppercase; letter-spacing: inherit; }
+
+/* ══ Messenger and chat rooms: the wire desk ═══════════════════════
+   Hooks: hz-messenger, hz-msgr-* (MessengerView list, DmPane and
+   ChatRoomPane headers), hz-wire* (the message streams of DmPane and
+   ChatRoomPane: day dividers, rows, slips with data-self, sender, meta),
+   hz-wire-compose (ChatComposer).
+
+   ── The conversation list: a correspondence register ─────────────── */
+.hz-messenger { border-top: 4px double var(--color-txt) !important; border-radius: 0 !important; }
+.hz-msgr-search {
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  padding-inline: 0.125rem !important;
+}
+.hz-msgr-section {
+  font-family: var(--gz-sans);
+  font-weight: 700 !important;
+  letter-spacing: 0.15em !important;
+  color: var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt);
+  margin-inline: 0.75rem;
+  padding-inline: 0 !important;
+}
+.hz-msgr-row {
+  border-bottom: 1px dotted var(--color-rim);
+  background: transparent !important;
+}
+.hz-msgr-row:hover { background: var(--color-elevated) !important; }
+.hz-msgr-row.is-active {
+  background: var(--color-elevated) !important;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.hz-msgr-badge {
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-txt) !important;
+  border: 1px solid var(--color-txt);
+}
+.hz-msgr-name { font-family: var(--gz-text); font-size: 1rem !important; }
+.hz-msgr-time {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-msgr-preview { font-family: var(--gz-text); font-style: italic; font-size: 0.8125rem !important; }
+.hz-msgr-unread { width: 0.4375rem !important; height: 0.4375rem !important; }
+.hz-msgr-empty p { font-family: var(--gz-text); font-style: italic; }
+
+/* ── Conversation heads: the slug line over a double rule ────────── */
+.hz-msgr-head { border-bottom: 4px double var(--color-txt) !important; background: var(--color-surface) !important; }
+.hz-msgr-title { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1.125rem !important; }
+.hz-msgr-thread { border-bottom: 1px dotted var(--color-rim); }
+.hz-msgr-thread p:first-child { font-family: var(--gz-text); font-size: 1rem !important; }
+
+/* ── Messages: wire slips ──────────────────────────────────────────
+   Square paper slips under a hairline, serif text. Theirs carry an ink
+   edge on the left, yours a red edge on the right; the sender is set in
+   small caps and the time as a dateline under the slip. */
+.hz-wire-day > div {
+  height: 3px !important;
+  background: none !important;
+  border-block: 1px solid var(--color-txt);
+}
+.hz-wire-day > span {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt) !important;
+}
+.hz-wire-slip {
+  border-radius: 0 !important;
+  background: var(--color-surface) !important;
+  color: var(--color-txt) !important;
+  border: 1px solid var(--color-rim);
+  border-left: 3px solid var(--color-txt);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  font-family: var(--gz-text);
+  font-size: 0.9375rem !important;
+}
+.hz-wire-slip[data-self] {
+  border-left: 1px solid var(--color-rim);
+  border-right: 3px solid var(--color-accent);
+}
+.hz-wire-slip a { color: var(--color-accent-txt); }
+:is(.hz-wire-from, .hz-wire-author > span) {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-txt) !important;
+}
+.hz-wire-meta {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── The composer: a ruled line to write on ────────────────────── */
+.hz-wire-compose {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-rim) !important;
+}
+.hz-wire-compose .rich-editor > div { background: transparent !important; }
+.hz-wire-compose [role="textbox"] { font-family: var(--gz-text); font-size: 0.9375rem; }
+
+/* ══ Settings: the style manual ════════════════════════════════════
+   Every SubPageLayout page (settings, admin, address book) reads like
+   the paper's printed style guide. Hooks: hz-subnav/hz-subnav-item (with
+   aria-current), hz-subpage (the content side), hz-subpage-title/desc
+   (SubPageContent), hz-setgroup* and hz-setsection-title (settings
+   FormHelpers), hz-field-label/note (Field), hz-toggle-label/hint
+   (Toggle), hz-switch (Switch).
+
+   ── The section nav: a numbered table of contents, the open section
+   marked by a red rule. */
+.hz-subnav { counter-reset: gz-sec; }
+.hz-subnav-item {
+  counter-increment: gz-sec;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gz-text);
+  font-size: 0.9375rem !important;
+}
+.hz-subnav-item::before {
+  content: counter(gz-sec, upper-roman) ".";
+  min-width: 1.75rem;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+.hz-subnav-item:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hz-subnav-item[aria-current="page"] {
+  color: var(--color-txt) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.hz-subnav-item[aria-current="page"]::before { color: var(--color-accent-txt); }
+
+/* ── Section heads: a headline with an italic standfirst ───────────── */
+.hz-subpage-title {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: 1.75rem !important;
+  line-height: 1.1;
+}
+.hz-subpage-desc { font-family: var(--gz-text); font-style: italic; font-size: 1rem !important; }
+
+/* ── Groups: a small-caps head over a double rule, no tinted header
+   or icon tile. */
+.hz-setgroup { border-top: 4px double var(--color-txt) !important; }
+.hz-setgroup-head { background: transparent !important; border-bottom-color: var(--color-rim) !important; }
+.hz-setgroup-icon { display: none !important; }
+.hz-setgroup-title, .hz-setsection-title {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt) !important;
+}
+.hz-setsection-title { border-bottom: 1px solid var(--color-txt); padding-bottom: 0.25rem; }
+.hz-setgroup-desc { font-family: var(--gz-text); font-style: italic; font-size: 0.875rem !important; }
+
+/* ── Fields: serif labels, help text in italics ────────────────── */
+.hz-subpage :is(.hz-field-label, .hz-toggle-label) { font-family: var(--gz-text); font-size: 1rem !important; }
+.hz-subpage .hz-field-label { font-weight: 600 !important; }
+.hz-subpage :is(.hz-field-note, .hz-toggle-hint) { font-family: var(--gz-text); font-style: italic; font-size: 0.8125rem !important; }
+
+/* ── Ballot marks: switches as square ink boxes ticked with a red ✗,
+   radios as ink circles filled with a dot. Still a role="switch"
+   checkbox and native radios: only the drawing changes. */
+.hz-subpage .hz-switch {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  border-radius: 0 !important;
+  border: 1.5px solid var(--color-txt) !important;
+  background: var(--color-surface) !important;
+}
+.hz-subpage .hz-switch::after {
+  content: "\2717" !important;
+  inset: 0;
+  width: auto !important;
+  height: auto !important;
+  display: grid;
+  place-content: center;
+  --tw-translate-x: 0 !important;
+  --tw-translate-y: 0 !important;
+  translate: none !important;
+  transform: none !important;
+  border-radius: 0 !important;
+  background: none !important;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--color-accent);
+  opacity: 0;
+}
+.hz-subpage .hz-switch:checked::after { opacity: 1; }
+.hz-subpage input[type="radio"] {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-txt);
+  background: var(--color-surface);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.hz-subpage input[type="radio"]:checked { box-shadow: inset 0 0 0 3px var(--color-surface); background: var(--color-txt); }
+.hz-subpage input[type="radio"]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ══ Profile: the person feature ═══════════════════════════════════
+   /profile/<nick> (ProfileView full). Hooks: hz-profile-full, -cover,
+   -avatar, -edit, -meta, -facts, -sechead, -fact, -fact-label,
+   -fact-value (plus hz-profile-name/pdesc/about, styled above).
+
+   The portrait is square under an ink line. */
+.hz-profile-full .hz-profile-avatar,
+.hz-profile-full .hz-profile-avatar img { border-radius: 0 !important; }
+.hz-profile-full .hz-profile-avatar {
+  box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 5px var(--color-txt) !important;
+}
+.hz-profile-edit {
+  border-radius: 0 !important;
+  background: var(--color-surface) !important;
+  color: var(--color-txt) !important;
+  border: 1px solid var(--color-txt);
+  backdrop-filter: none !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-profile-full .hz-profile-name { font-size: clamp(2rem, 5vw, 2.75rem) !important; }
+.hz-profile-full .hz-profile-pdesc { font-size: 1.125rem !important; }
+/* The about text runs as a column with a drop cap, upright rather than
+   the sidebar card's italic standfirst. */
+.hz-profile-full .hz-profile-about { font-style: normal; }
+.hz-profile-full .hz-profile-about:not(:has(> *))::first-letter,
+.hz-profile-full .hz-profile-about > p:first-child::first-letter {
+  float: left;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 3.2em;
+  line-height: 0.85;
+  padding: 0.08em 0.1em 0 0;
+}
+.hz-profile-meta {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+/* The fields: a ruled fact box. */
+.hz-profile-facts {
+  border: 1px solid var(--color-txt) !important;
+  border-top: 4px double var(--color-txt) !important;
+  padding: 1rem 1.25rem !important;
+}
+.hz-profile-sechead {
+  font-family: var(--gz-sans);
+  font-weight: 700 !important;
+  letter-spacing: 0.15em !important;
+  color: var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt);
+  padding-bottom: 0.25rem;
+}
+.hz-profile-facts .grid { gap: 0 !important; }
+.hz-profile-fact { border-bottom: 1px dotted var(--color-rim); padding-block: 0.375rem; align-items: baseline; }
+.hz-profile-fact:last-child { border-bottom: 0; }
+.hz-profile-fact-label {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-profile-fact-value { font-family: var(--gz-text); font-size: 0.9375rem !important; }
+
+/* ══ Wiki: the reference volume ════════════════════════════════════
+   Hooks: hz-wiki-vol, -vol-name, -vol-format (WikiContentWidget: the
+   wiki list), hz-wiki-contents, -contents-title, -contents-item (with
+   aria-current), hz-wiki-headword, hz-wiki-entry (WikiPageView).
+
+   ── The wiki list: a shelf of volumes, each row a spine with an ink
+   band at its edge and its format on a small label. */
+.hz-wiki-vol {
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--color-rim);
+  box-shadow: inset 5px 0 0 var(--color-txt);
+  padding-left: 1.25rem !important;
+}
+.hz-wiki-vol-name { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1.25rem !important; }
+.hz-wiki-vol-format {
+  width: auto !important;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--color-txt);
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-txt) !important;
+}
+
+/* ── Contents: the page list as a numbered table of contents ──────── */
+.hz-wiki-contents {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  counter-reset: gz-entry;
+}
+.hz-wiki-contents-title {
+  font-family: var(--gz-display);
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--color-txt) !important;
+  white-space: normal !important;
+  border-bottom: 4px double var(--color-txt);
+  padding-bottom: 0.375rem;
+}
+.hz-wiki-contents-item {
+  counter-increment: gz-entry;
+  display: flex !important;
+  gap: 0.5rem;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border-bottom: 1px dotted var(--color-rim);
+  font-family: var(--gz-text);
+  font-size: 0.9375rem !important;
+}
+.hz-wiki-contents-item::before {
+  content: counter(gz-entry) ".";
+  min-width: 1.25rem;
+  font-family: var(--gz-display);
+  font-weight: 700;
+  color: var(--color-muted);
+  font-variant-numeric: lining-nums;
+}
+.hz-wiki-contents-item[aria-current="page"] {
+  color: var(--color-txt) !important;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.hz-wiki-contents-item[aria-current="page"]::before { color: var(--color-accent-txt); }
+
+/* ── The entry: the page name as a headword over a double rule, section
+   heads in small caps, links to other pages as cross-references. */
+.hz-wiki-headword {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(1.75rem, 4vw, 2.25rem) !important;
+  line-height: 1.1;
+  border-bottom: 4px double var(--color-txt);
+  padding-bottom: 0.25rem;
+}
+.hz-wiki-entry { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
+.hz-wiki-entry h1 { font-family: var(--gz-display); font-weight: 900; }
+.hz-wiki-entry :is(h2, h3, h4) {
+  font-family: var(--gz-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--color-txt);
+  padding-bottom: 0.25rem;
+}
+.hz-wiki-entry a[href*="/wiki/"] {
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+.hz-wiki-entry a[href*="/wiki/"]::before { content: "\2192\00A0"; font-variant: normal; }
+
+/* ══ Webpages: the special supplement ══════════════════════════════
+   Hooks: hz-page, -runhead, -headline, -body, -folio (PageView),
+   hz-imp-sheet/-heads/-row/-title/-folio/-date (pages and blocks lists;
+   layout template names).
+
+   ── A published page: a running head (channel and title) over a rule,
+   a display headline, serif body, and its path as the folio at the foot. */
+.hz-page { padding: 1.25rem 1.25rem 1.5rem !important; }
+@media (min-width: 768px) { .hz-page { padding: 1.5rem 2.5rem 2rem !important; } }
+.hz-page-runhead {
+  display: flex !important;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-txt);
+  padding-bottom: 0.375rem;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-muted);
+}
+.hz-page-runhead > :last-child { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hz-page-headline {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(2rem, 5vw, 3rem) !important;
+  line-height: 1.05;
+}
+.hz-page-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
+.hz-page-body :is(h1, h2, h3) { font-family: var(--gz-display); }
+.hz-page-folio {
+  display: block !important;
+  margin-top: 2rem !important;
+  border-top: 1px solid var(--color-txt);
+  padding-top: 0.5rem;
+  text-align: center;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-muted);
+}
+
+/* ── The manager: an imposition sheet — ruled rows, titles in serif,
+   each page's path set as its folio. */
+.hz-imp-sheet { border-top: 4px double var(--color-txt) !important; padding-inline: 1rem !important; }
+.hz-imp-heads {
+  font-family: var(--gz-sans);
+  color: var(--color-txt) !important;
+  letter-spacing: 0.15em !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  padding-inline: 0 !important;
+}
+.hz-imp-row { border-radius: 0 !important; border-bottom: 1px dotted var(--color-rim); padding-inline: 0 !important; }
+.hz-imp-row:last-child { border-bottom: 0; }
+.hz-imp-title { font-family: var(--gz-text); font-size: 1rem !important; font-weight: 600 !important; }
+.hz-imp-folio, .hz-imp-date {
+  font-family: var(--gz-sans) !important;
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ══ Directory: the classified ads ═════════════════════════════════
+   Hooks: hz-dir-grid, hz-dir-card, -avatar, -name, -addr, -blurb,
+   -actions (DirectoryCard, DirectorySection); hz-hub-card, -initial,
+   -labels (HubsSection, which reuses hz-dir-grid/-card/-name).
+
+   The grid is a page of small ads: narrow columns, ink hairlines shared
+   between neighbours (the -1px margins collapse adjoining borders), no
+   rounding, no lift on hover. */
+.hz-dir-grid { gap: 0 !important; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)) !important; padding: 0 1px 1px 0; }
+.hz-dir-card {
+  border: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  margin: 0 -1px -1px 0;
+  box-shadow: none !important;
+  background: var(--color-surface);
+}
+.hz-dir-card:hover { background: var(--color-elevated); }
+.hz-dir-avatar { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 2px; }
+.hz-dir-name {
+  font-family: var(--gz-sans);
+  font-weight: 800 !important;
+  font-size: 0.8125rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-txt) !important;
+}
+.hz-dir-addr { font-family: var(--gz-text); font-style: italic; }
+.hz-dir-blurb { font-family: var(--gz-text); font-size: 0.8125rem !important; color: var(--color-txt) !important; line-height: 1.45 !important; }
+.hz-dir-actions { border-top: 1px dotted var(--color-txt) !important; padding-block: 0.5rem !important; }
+
+/* ── Hubs: the domain as the ad head, its terms on boxed labels. */
+.hz-hub-initial {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid var(--color-txt);
+  color: var(--color-txt) !important;
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: 1.125rem !important;
+}
+.hz-hub-labels > * {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid currentColor;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ══ Connections: the contributors' page ═══════════════════════════
+   Hooks: hz-conn-list, hz-conn-row, -avatar, -name (ConnectionsSection;
+   ListRow's hz-row-title/-sub/-meta inside), hz-staff-* (the public
+   /viewconnections page: a newspaper's staff box). Portraits are square,
+   framed and in colour. */
+.hz-conn-list { margin-inline: 0 !important; border-top: 4px double var(--color-txt); }
+.hz-conn-row { border-radius: 0 !important; border-bottom: 1px solid var(--color-rim); padding-inline: 0.25rem !important; }
+.hz-conn-avatar, .hz-staff-avatar, .hz-staff-owner {
+  border-radius: 0 !important;
+  outline: 1px solid var(--color-txt);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+.hz-conn-name { font-family: var(--gz-text); font-weight: 700 !important; font-size: 1rem; }
+.hz-conn-row .hz-row-sub {
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.hz-conn-row .hz-row-meta { font-family: var(--gz-text); font-style: italic; font-size: 0.6875rem !important; }
+
+/* ── The staff box: framed portraits in a ruled grid, no cards. */
+.hz-staff-title { font-family: var(--gz-display); font-weight: 900 !important; }
+.hz-staff-kicker { font-family: var(--gz-sans); color: var(--color-txt) !important; border-bottom: 1px solid var(--color-txt); padding-bottom: 0.25rem; }
+.hz-staff-owner { --tw-ring-color: transparent !important; }
+.hz-staff-grid { border-top: 4px double var(--color-txt); padding-top: 1rem; }
+.hz-staff-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.hz-staff-card .hz-staff-avatar ~ span { border-radius: 0 !important; }
+.hz-staff-name { font-family: var(--gz-display); font-weight: 700 !important; font-size: 1rem !important; }
+.hz-staff-name::after { border-radius: 0 !important; }
+.hz-staff-addr { font-family: var(--gz-sans); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.5625rem !important; }
+.hz-dir-card, .hz-dir-card:hover { transform: none !important; translate: none !important; }
+.hz-dir-name { white-space: normal !important; overflow-wrap: anywhere; }
+
+/* ══ Notes: the reporter's notebook ════════════════════════════════
+   Hooks: hz-notes, hz-note, -body, -books, -foot, -date, hz-note-pad
+   (NotepadContentWidget). Each note is a sheet off a spiral pad: punched
+   holes along the top, a red margin rule, faint ruled lines that the
+   body's line height sits on, the date as a slug in the top corner and
+   the notebook names as rubber stamps. */
+.hz-note, .hz-note-pad {
+  position: relative;
+  border-radius: 0 !important;
+  border: 1px solid var(--color-rim) !important;
+  box-shadow: 2px 3px 0 -1px var(--color-rim) !important;
+  padding: 2.25rem 1.25rem 1rem 3.25rem !important;
+  background-color: var(--color-surface) !important;
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--color-base) 0.28rem, var(--color-rim) 0.3rem, transparent 0.34rem),
+    linear-gradient(to right, transparent 2.5rem, color-mix(in srgb, var(--color-accent) 55%, transparent) 2.5rem, color-mix(in srgb, var(--color-accent) 55%, transparent) calc(2.5rem + 1px), transparent calc(2.5rem + 1px)) !important;
+  background-size: 1.5rem 1.25rem, 100% 100% !important;
+  background-repeat: repeat-x, no-repeat !important;
+  background-position: 0.5rem 0.4rem, 0 0 !important;
+}
+.hz-note-body {
+  --gz-rule: 1.75rem;
+  font-family: var(--gz-text);
+  font-size: 0.9375rem !important;
+  line-height: var(--gz-rule) !important;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--gz-rule) - 1px), color-mix(in srgb, var(--color-txt) 12%, transparent) calc(var(--gz-rule) - 1px), color-mix(in srgb, var(--color-txt) 12%, transparent) var(--gz-rule));
+}
+.hz-note-body :is(p, ul, ol, li, h1, h2, h3, h4) { margin-block: 0 !important; line-height: var(--gz-rule) !important; }
+.hz-note-body :is(h1, h2, h3, h4) { font-family: var(--gz-display); font-size: 1.25rem; font-weight: 900; }
+.hz-note-date {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt);
+}
+.hz-note-books > * {
+  border: 1.5px solid var(--color-accent-txt) !important;
+  border-radius: 0 !important;
+  color: var(--color-accent-txt) !important;
+  background: transparent !important;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  letter-spacing: 0.15em;
+  height: auto !important;
+  padding: 0.125rem 0.5rem !important;
+  transform: rotate(-2deg);
+  opacity: 0.85;
+}
+.hz-note-books > :nth-child(even) { transform: rotate(1.5deg); }
+.hz-note-foot { justify-content: flex-end !important; min-height: 1.5rem; }
+
+/* ══ Bookmarks: "further reading" boxes ════════════════════════════
+   Hooks: hz-bm-section, -sectitle, -box, -head, -title, -count, -list,
+   -item, -link, -url, -domain (BookmarksContentWidget). Each folder is a
+   feature's further-reading box: a heavy rule, the folder name as its
+   head, a numbered list showing each link's domain, not its full URL. */
+@media (min-width: 1024px) {
+  .hz-bm-section { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2rem; align-items: start; }
+  .hz-bm-section > * { margin: 0 !important; }
+  .hz-bm-sectitle { grid-column: 1 / -1; }
+}
+.hz-bm-sectitle { font-family: var(--gz-display) !important; font-size: 1.25rem !important; font-weight: 900 !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--color-txt) !important; }
+.hz-bm-box {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 5px solid var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  counter-reset: gz-bm;
+}
+.hz-bm-head { background: transparent !important; padding-inline: 0 !important; border-bottom: 1px solid var(--color-txt) !important; flex-wrap: wrap; }
+.hz-bm-head > svg { display: none; }
+.hz-bm-title {
+  font-family: var(--gz-sans);
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.hz-bm-head > button {
+  height: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  font-family: var(--gz-text) !important;
+  font-size: 0.6875rem !important;
+  font-style: italic;
+  font-weight: 400 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--color-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.hz-bm-list > * { border-color: var(--color-rim) !important; border-style: dotted !important; }
+.hz-bm-item { counter-increment: gz-bm; padding-inline: 0 !important; background: transparent !important; }
+.hz-bm-item > div.flex::before {
+  content: counter(gz-bm);
+  align-self: flex-start;
+  min-width: 1.25rem;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  color: var(--color-accent-txt);
+}
+.hz-bm-link { font-family: var(--gz-text); font-size: 1rem !important; font-weight: 600; white-space: normal !important; }
+.hz-bm-url { display: none !important; }
+.hz-bm-domain {
+  display: block !important;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-muted);
+}
+/* The row's hover actions are invisible until hover from md up but still
+   take width; float them over the row there so titles get the column. */
+@media (min-width: 768px) {
+  .hz-bm-item > div.flex { position: relative; }
+  .hz-bm-item > div.flex > :last-child { position: absolute; right: 0; top: 0; background: var(--color-base); }
+}
+@media (max-width: 767px) {
+  /* A narrower margin on a phone, and the row's always-visible actions
+     drop under the title instead of squeezing it. */
+  .hz-note, .hz-note-pad {
+    padding-left: 2.25rem !important;
+    background-image:
+      radial-gradient(circle at 50% 50%, var(--color-base) 0.28rem, var(--color-rim) 0.3rem, transparent 0.34rem),
+      linear-gradient(to right, transparent 1.6rem, color-mix(in srgb, var(--color-accent) 55%, transparent) 1.6rem, color-mix(in srgb, var(--color-accent) 55%, transparent) calc(1.6rem + 1px), transparent calc(1.6rem + 1px)) !important;
+  }
+  .hz-bm-item > div.flex { flex-wrap: wrap; row-gap: 0.25rem !important; }
+  .hz-bm-item > div.flex > button { flex-basis: calc(100% - 2rem); }
+  .hz-bm-item > div.flex > :last-child { margin-left: auto; }
+}
+
+/* ══ Cart: the mail-order catalogue ════════════════════════════════
+   Hooks: hz-shop, -entry, -photo, -text, -name, -price, hz-qty (Shop
+   catalog); hz-order-lines, -line, -name, -price, -sum, -total (the cart
+   as an order form; Checkout's hz-pay-box shares -sum); hz-receipt,
+   -head, -total (My orders); hz-leader-row (Cart sidebar widget).
+
+   ── Catalogue: ruled columns of entries, each name running to its price
+   along a dotted leader, the order button a small ink box. */
+.hz-shop { column-rule: 1px solid var(--color-txt); column-gap: 2rem !important; }
+.hz-shop-entry {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px dotted var(--color-txt) !important;
+  border-radius: 0 !important;
+  padding: 0 0 1rem !important;
+}
+.hz-shop-photo { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 3px; }
+.hz-shop-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.25rem; }
+.hz-shop-text > :not(.hz-shop-price) { flex-basis: 100%; }
+.hz-shop-name { font-family: var(--gz-text); font-size: 1rem !important; font-weight: 700 !important; }
+/* The price sits on its own line, a dotted leader running up to it. */
+.hz-shop-price {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  column-gap: 0.25rem;
+  margin-top: 0 !important;
+  font-family: var(--gz-display);
+  font-size: 1.375rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: lining-nums;
+  color: var(--color-txt) !important;
+}
+.hz-shop-price::before { content: ""; order: -1; flex: 1 0 1.5rem; margin-right: 0.25rem; border-bottom: 2px dotted var(--color-muted); }
+.hz-shop-price > span { margin-left: 0 !important; font-family: var(--gz-sans); font-size: 0.5625rem !important; text-transform: uppercase; letter-spacing: 0.1em; }
+
+.hz-shop-entry > button {
+  width: auto !important;
+  align-self: flex-end;
+  height: auto !important;
+  padding: 0.25rem 0.75rem !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1.5px solid var(--color-txt) !important;
+  color: var(--color-txt) !important;
+  font-size: 0.625rem !important;
+  box-shadow: 2px 2px 0 var(--color-txt);
+}
+.hz-shop-entry > button:hover { background: var(--color-txt) !important; color: var(--color-base) !important; }
+.hz-qty > button { border-radius: 0 !important; background: transparent !important; border: 1px solid var(--color-txt); }
+.hz-qty > span { font-family: var(--gz-display); font-weight: 900 !important; font-size: 1.125rem !important; }
+
+/* ── Order form: ruled lines, display-figure prices, a double-ruled total. */
+.hz-order-lines, .hz-order-sum, .hz-receipt {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 4px double var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.hz-order-line { padding-inline: 0 !important; }
+.hz-order-line img, .hz-order-line .rounded-xl { border-radius: 0 !important; }
+.hz-order-name { font-family: var(--gz-text); font-weight: 700 !important; font-size: 1rem !important; }
+.hz-order-price { font-family: var(--gz-sans); font-size: 0.6875rem !important; letter-spacing: 0.05em; }
+.hz-order-sum { padding-inline: 0 !important; border-top: 0 !important; border-bottom: 0 !important; }
+.hz-pay-box { border-top: 1px solid var(--color-txt) !important; }
+.hz-order-sum > p:first-child { font-family: var(--gz-sans); color: var(--color-txt) !important; letter-spacing: 0.15em !important; }
+.hz-order-total {
+  border-top: 1px solid var(--color-txt);
+  border-bottom: 4px double var(--color-txt);
+  padding-block: 0.375rem;
+  font-family: var(--gz-sans);
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-order-total > :last-child { font-family: var(--gz-display); font-size: 1.375rem; font-weight: 900; text-transform: none; letter-spacing: 0; }
+
+/* ── Receipts: a torn edge under each order, the total in display figures. */
+.hz-receipt { border-bottom: 0 !important; position: relative; padding-bottom: 0.5rem; }
+.hz-receipt::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0.5rem;
+  background: linear-gradient(135deg, var(--color-base) 0.25rem, transparent 0) 0 0 / 0.5rem 0.5rem repeat-x,
+              linear-gradient(225deg, var(--color-base) 0.25rem, transparent 0) 0 0 / 0.5rem 0.5rem repeat-x,
+              var(--color-rim);
+}
+.hz-receipt-head { padding-inline: 0 !important; border-bottom: 1px dashed var(--color-txt) !important; }
+.hz-receipt > .divide-y > * { padding-inline: 0 !important; }
+.hz-receipt-total { font-family: var(--gz-display); font-size: 1.375rem !important; font-weight: 900 !important; }
+
+/* ── A label running to its value along a dotted leader (sidebar rows). */
+.hz-leader-row { align-items: baseline !important; }
+.hz-leader-row > :first-child { display: flex; align-items: baseline; flex: 1 1 auto; min-width: 0; }
+.hz-leader-row > :first-child::after { content: ""; flex: 1 0 1rem; margin-left: 0.375rem; border-bottom: 1px dotted var(--color-muted); }
+
+/* ══ Sidebar widgets: the index column ═════════════════════════════
+   Hooks: hz-idx-row, -label, -count, -dot, -bar (CategoryWidget,
+   ArchiveWidget years and months, NotificationsAside group heads);
+   hz-rank (PopularPostsWidget), hz-face (ChannelConnectionsWidget),
+   hz-quote, -text, -by (QuoteWidget), hz-readout (clock, pomodoro,
+   weather, perf stats).
+
+   ── Index rows: serif label, a dotted leader running to the count, the
+   count in display figures. The count takes the free width and draws the
+   leader in front of itself, so a truncated label still gets one. */
+.hz-idx-row { align-items: baseline !important; background: transparent !important; }
+.hz-idx-row:hover .hz-idx-label { text-decoration: underline; text-underline-offset: 3px; }
+.hz-idx-label {
+  flex: 0 1 auto !important;
+  font-family: var(--gz-text) !important;
+  font-size: 0.875rem !important;
+  color: var(--color-txt) !important;
+}
+.hz-idx-count {
+  flex: 1 0 auto !important;
+  display: flex !important;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gz-display) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: lining-nums;
+  color: var(--color-txt) !important;
+}
+.hz-idx-count::before { content: ""; flex: 1 0 0.75rem; border-bottom: 1px dotted var(--color-muted); }
+.hz-idx-dot { width: 0.375rem !important; height: 0.375rem !important; border-radius: 0 !important; background: var(--color-txt) !important; align-self: center; }
+.hz-idx-bar { display: none !important; }
+/* Archive years read as back issues: the year in display type. */
+.hz-archive > li > .hz-idx-row .hz-idx-label { font-family: var(--gz-display) !important; font-weight: 900 !important; font-size: 1rem !important; }
+
+/* ── Ranked lists: big display figures instead of numbered discs. */
+.hz-rank {
+  width: 1.5rem !important;
+  height: auto !important;
+  margin-top: -0.125rem !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gz-display);
+  font-size: 1.5rem !important;
+  font-weight: 900 !important;
+  line-height: 1;
+  color: var(--color-muted) !important;
+}
+li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
+
+/* ── Faces: square, framed, in colour. */
+.hz-face { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 2px; --tw-ring-shadow: 0 0 #0000 !important; }
+
+/* ── The quote as a pull quote with a hanging quotation mark. */
+.hz-quote { position: relative; padding-top: 1.75rem !important; }
+.hz-quote::before {
+  content: "\201C";
+  position: absolute;
+  top: -0.5rem;
+  left: var(--ws-px, 1rem);
+  font-family: var(--gz-display);
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-accent-txt);
+}
+.hz-quote-text { font-family: var(--gz-display) !important; font-size: 1.125rem !important; font-style: italic; font-weight: 700; line-height: 1.3 !important; }
+.hz-quote-by { font-family: var(--gz-sans); font-size: 0.5625rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: var(--color-txt) !important; }
+
+/* ── Readouts (clock, timer, weather, stats) in display figures. */
+.hz-readout { font-family: var(--gz-display) !important; font-weight: 900 !important; font-variant-numeric: lining-nums tabular-nums; }
+.hz-rank ~ div > p:first-child { font-family: var(--gz-text) !important; font-weight: 700 !important; font-size: 0.9375rem !important; }
+
+/* ══ Siteinfo: the imprint ═════════════════════════════════════════
+   Hooks: hz-imprint-mast, -logo, -name, -reg (SiteinfoHeaderWidget),
+   hz-imprint-sec, -head, -prose, -chip (siteinfo/widgets/shared.tsx and
+   the about/admin widgets). The hub's page reads like a paper's
+   colophon: a small masthead, editorial columns, a ruled fact box. */
+.hz-imprint-mast {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-bottom: 4px double var(--color-txt) !important;
+  padding-block: 1.25rem !important;
+}
+.hz-imprint-mast > div { flex-direction: column; align-items: center !important; text-align: center; gap: 0.5rem !important; }
+.hz-imprint-logo { margin: 0 !important; height: 3.5rem !important; width: 3.5rem !important; }
+.hz-imprint-name {
+  font-family: var(--gz-display);
+  font-weight: 900 !important;
+  font-size: clamp(1.75rem, 5vw, 2.75rem) !important;
+  line-height: 1.05;
+  white-space: normal !important;
+}
+.hz-imprint-reg { margin-top: 0.25rem !important; }
+.hz-imprint-reg > * {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-txt) !important;
+}
+.hz-imprint-sec {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+  padding-inline: 0 !important;
+}
+.hz-imprint-head {
+  font-family: var(--gz-sans) !important;
+  font-size: 0.6875rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.2em !important;
+  color: var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt);
+  padding-bottom: 0.375rem;
+}
+.hz-imprint-prose { font-family: var(--gz-text); font-size: 1rem !important; line-height: 1.65; }
+@media (min-width: 768px) { .hz-imprint-prose { columns: 2; column-gap: 2rem; column-rule: 1px solid var(--color-rim); } }
+.hz-imprint-prose > p:first-child::first-letter {
+  float: left;
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: 3.25em;
+  line-height: 0.85;
+  padding: 0.1em 0.1em 0 0;
+}
+/* Fact chips run on as a line of text, separated by middle dots. */
+.hz-imprint-chip {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--gz-text);
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  color: var(--color-txt) !important;
+}
+.hz-imprint-sec :is(.flex-wrap) { column-gap: 0 !important; }
+.hz-imprint-chip:not(:last-child)::after { content: "\00B7"; margin-inline: 0.5rem; color: var(--color-muted); }
+
+/* ══ Admin: the back office ════════════════════════════════════════
+   Hooks: hz-stat, -value, -label (@ui Stat: a box score), hz-table,
+   -head, -row, -label (@ui DataTable: a ledger), hz-ledger-row, -name
+   (addon/theme/channel rows), hz-teletype, hz-log-row, -time, -level,
+   -msg (LogsSection: the wire). The frame stays the style manual. */
+.hz-stat {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-top: 3px solid var(--color-txt) !important;
+  padding-inline: 0 !important;
+}
+.hz-stat-value { font-family: var(--gz-display); font-size: 2rem !important; font-weight: 900 !important; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.hz-stat-label { font-family: var(--gz-sans); font-size: 0.5625rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: var(--color-txt) !important; }
+
+.hz-table { border: 0 !important; border-radius: 0 !important; border-top: 4px double var(--color-txt) !important; border-bottom: 1px solid var(--color-txt) !important; }
+.hz-table-head { background: transparent !important; border-bottom: 1px solid var(--color-txt) !important; }
+.hz-table-head [role="columnheader"], .hz-table-head > * { font-family: var(--gz-sans); text-transform: uppercase; letter-spacing: 0.12em; color: var(--color-txt) !important; }
+.hz-table-row { border-bottom-style: dotted !important; border-color: var(--color-muted) !important; }
+.hz-table-row > :first-child { font-family: var(--gz-text); font-weight: 700; }
+.hz-table-label { font-family: var(--gz-sans); font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+
+.hz-ledger-row {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-bottom: 1px dotted var(--color-muted) !important;
+  padding-inline: 0 !important;
+}
+.hz-ledger-name { font-family: var(--gz-text); font-weight: 700 !important; font-size: 1rem !important; }
+
+/* ── The log as teletype: monospace on a strip of paper, stamps for levels. */
+.hz-teletype {
+  border-radius: 0 !important;
+  border-color: var(--color-txt) !important;
+  background: color-mix(in srgb, var(--color-base) 60%, var(--color-surface));
+}
+.hz-log-row { background: transparent !important; border-color: var(--color-rim) !important; border-style: dashed !important; }
+.hz-log-time { color: var(--color-txt) !important; font-weight: 700; }
+.hz-log-level {
+  background: transparent !important;
+  border: 1.5px solid currentColor;
+  border-radius: 0 !important;
+  font-family: var(--gz-sans);
+  letter-spacing: 0.15em !important;
+  transform: rotate(-2deg);
+}
+.hz-log-msg { font-family: ui-monospace, "Courier New", monospace !important; }
+
+/* ══ Help: the reader's guide ══════════════════════════════════════
+   Hooks: hz-section-strip, -tab (HelpChooserWidget, aria-current),
+   hz-help-doc, hz-help-body (HelpContentWidget), hz-toc, -item
+   (shared ArticleToc, also on webpages), hz-helpnav, -item
+   (HelpNavWidget), hz-coupon (HelpToursWidget). */
+.hz-section-strip {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-top: 1px solid var(--color-txt);
+  border-bottom: 1px solid var(--color-txt);
+}
+.hz-section-tab {
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-txt) !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  padding: 0.375rem 0.875rem !important;
+}
+.hz-section-tab + .hz-section-tab { border-left: 1px solid var(--color-txt); }
+.hz-section-tab[aria-current="page"] { background: var(--color-txt) !important; color: var(--color-base) !important; }
+
+.hz-help-doc { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+.hz-help-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
+.hz-help-body h1 {
+  font-family: var(--gz-display);
+  font-weight: 900;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.05;
+  border-bottom: 4px double var(--color-txt);
+  padding-bottom: 0.375rem;
+}
+.hz-help-body :is(h2, h3) {
+  font-family: var(--gz-sans);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  border-bottom: 1px solid var(--color-txt);
+  padding-bottom: 0.25rem;
+}
+.hz-help-body h4 { font-family: var(--gz-display); font-weight: 700; }
+.hz-help-body img { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 4px; }
+.hz-help-body thead th { font-family: var(--gz-sans); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.6875rem; border-bottom: 1px solid var(--color-txt); }
+.hz-help-body table { border-top: 4px double var(--color-txt); }
+.hz-help-body tbody td:first-child { font-weight: 700; }
+
+/* ── "On this page" and the guide's navigation as a contents list. */
+.hz-toc > span:first-child, .hz-toc > :first-child {
+  font-family: var(--gz-sans);
+  color: var(--color-txt) !important;
+  letter-spacing: 0.15em !important;
+}
+.hz-toc > :first-child { display: block; border-bottom: 4px double var(--color-txt); padding-bottom: 0.25rem; }
+.hz-toc-item {
+  border-radius: 0 !important;
+  font-family: var(--gz-text);
+  font-size: 0.8125rem !important;
+  border-bottom: 1px dotted var(--color-rim);
+}
+.hz-toc-item[aria-current="location"] { color: var(--color-txt) !important; font-weight: 700 !important; box-shadow: inset 2px 0 0 var(--color-accent); }
+
+.hz-helpnav { counter-reset: gz-guide; }
+.hz-helpnav > li { counter-increment: gz-guide; border-bottom: 1px dotted var(--color-rim); }
+.hz-helpnav > li > div::before {
+  content: counter(gz-guide, upper-roman) ".";
+  min-width: 1.75rem;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.hz-helpnav > li > div > span:first-child:empty, .hz-helpnav > li > div > button:first-of-type:not(.hz-helpnav-item) { display: none; }
+.hz-helpnav-item {
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gz-text);
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  color: var(--color-txt) !important;
+}
+.hz-helpnav-item:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Guided tours: clip-and-keep coupons. */
+.hz-coupon {
+  border: 1.5px dashed var(--color-txt);
+  border-radius: 0 !important;
+  padding: 0.5rem 0.625rem !important;
+  background: var(--color-base) !important;
+}
+.hz-coupon + .hz-coupon { margin-top: 0.5rem !important; }
+.hz-coupon p:first-child { font-family: var(--gz-display); font-weight: 700 !important; font-size: 0.875rem !important; }
+.hz-coupon > button {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1.5px solid var(--color-txt) !important;
+  color: var(--color-txt) !important;
+  height: auto !important;
+  padding: 0.125rem 0.5rem !important;
+  font-size: 0.5625rem !important;
+}
+
+/* ══ Manage: the publisher's titles ════════════════════════════════
+   Hooks: hz-title-row, -head, -name, -handle (ManageContentWidget; hz-face
+   on the avatar). Each channel is one of the house's mastheads. */
+.hz-title-row {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-bottom: 4px double var(--color-txt) !important;
+  padding-inline: 0.25rem !important;
+}
+.hz-title-row + .hz-title-row, * + .hz-title-row { margin-top: 0.75rem; }
+.hz-title-name { font-family: var(--gz-display); font-weight: 900 !important; font-size: 1.375rem !important; line-height: 1.15; }
+.hz-title-handle { font-family: var(--gz-sans); font-size: 0.5625rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; }
+.hz-title-head > :not(.hz-title-name) {
+  background: transparent !important;
+  border: 1.5px solid currentColor;
+  border-radius: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  transform: rotate(-3deg);
+}
+.hz-title-row .hz-face + span { border-radius: 0 !important; }
+
+/* ══ Inbox: letters to the editor ══════════════════════════════════
+   Hooks: hz-inbox, hz-inbox-compose (InboxView), and in the shared
+   MessageList: hz-msg-row with data-unread, hz-msg-group, -group-label,
+   hz-letter, hz-letter-bar (the reader). Scoped to .hz-inbox so HQ's
+   Messages widget keeps its own look. */
+.hz-inbox { border-radius: 0 !important; border-top: 4px double var(--color-txt) !important; }
+.hz-inbox .hz-msg-row { background: transparent !important; border-bottom: 1px dotted var(--color-muted); padding-left: 1.5rem !important; }
+.hz-inbox .hz-msg-row:hover { background: var(--color-elevated) !important; }
+/* Unread: a red ink square in the margin and a bold subject, no tint. */
+.hz-inbox .hz-msg-row[data-unread]::before {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  top: 1rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: var(--color-accent);
+}
+.hz-inbox .hz-msg-row[data-unread] .hz-msg-subject { font-weight: 700 !important; }
+.hz-inbox .hz-msg-subject { font-size: 1rem !important; }
+.hz-msg-group { background: var(--color-surface) !important; border-bottom: 0 !important; padding-top: 0.75rem !important; }
+.hz-msg-group > .flex-1 { background: var(--color-txt) !important; }
+.hz-msg-group-label { font-family: var(--gz-sans); color: var(--color-txt) !important; font-weight: 800 !important; }
+.hz-inbox-compose { border-radius: 0 !important; background: transparent !important; border: 1.5px solid var(--color-txt) !important; color: var(--color-txt) !important; box-shadow: 2px 2px 0 var(--color-txt); }
+.hz-inbox-compose:hover { background: var(--color-txt) !important; color: var(--color-base) !important; }
+
+/* ── The opened message, set as a printed letter. */
+.hz-letter-bar { border-bottom: 1px solid var(--color-txt) !important; }
+.hz-letter-bar button { border-radius: 0 !important; }
+.hz-letter .hz-post { border-top: 0 !important; padding: 1.5rem 1.5rem 1rem !important; }
+@media (min-width: 768px) { .hz-letter .hz-post { padding-inline: 3rem !important; } }
+.hz-letter .hz-post-head { border-bottom: 1px solid var(--color-txt); padding-bottom: 0.5rem; }
+.hz-letter .hz-post-author {
+  font-family: var(--gz-sans) !important;
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.hz-letter .hz-post-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: clamp(1.5rem, 4vw, 2rem) !important; }
+.hz-letter .hz-post-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.75; max-width: 38rem; }
+.hz-letter .hz-post-body > :first-child:not(:only-child) { font-family: var(--gz-display); font-weight: 700; font-size: 1.375rem; line-height: 1.25; }
+
+/* ══ Notifications: the stop press ═════════════════════════════════
+   Hooks: hz-briefs, -title, -list, hz-brief (data-seen), -body, -who,
+   -text, -when, -new (NotificationsListView, NotifyListView), and
+   hz-notify-item in the sidebar's expanded groups. Each one is a late
+   brief: who in bold small caps, the rest in serif, the time as a
+   dateline on the right, NEW as a red stamp. */
+.hz-briefs-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: 1.75rem !important; }
+.hz-briefs > :first-child { border-bottom: 4px double var(--color-txt); padding-bottom: 0.5rem; position: relative; padding-top: 0.75rem; }
+/* A red kicker bar over the heading: the stop-press slug. */
+.hz-briefs > :first-child::before { content: ""; position: absolute; top: 0; left: 0; width: 4rem; height: 0.3125rem; background: var(--color-accent); }
+.hz-briefs-list { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.hz-briefs-list > * { border-color: var(--color-muted) !important; border-style: dotted !important; }
+.hz-brief {
+  display: grid !important;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  padding-inline: 0 !important;
+  background: transparent !important;
+}
+.hz-brief > .hz-face { align-self: start; }
+.hz-brief-body { display: contents; }
+.hz-brief-text { font-family: var(--gz-text); font-size: 0.9375rem !important; grid-column: 2; }
+.hz-brief:not(:has(> .hz-face)) .hz-brief-text { grid-column: 1 / 3; }
+.hz-brief-who, .hz-notify-item p:first-child > .font-semibold {
+  font-family: var(--gz-sans);
+  font-size: 0.75em;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.hz-brief-when {
+  grid-column: 3;
+  grid-row: 1;
+  margin-top: 0 !important;
+  flex-direction: row-reverse;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.hz-brief-when p { font-size: inherit !important; color: var(--color-txt) !important; }
+.hz-brief-new {
+  border: 1.5px solid var(--color-accent-txt);
+  padding: 0 0.25rem;
+  color: var(--color-accent-txt) !important;
+  transform: rotate(-4deg);
+}
+.hz-brief[data-seen] { opacity: 1 !important; color: var(--color-muted); }
+.hz-brief[data-seen] .hz-brief-text { color: var(--color-muted) !important; }
+.hz-notify-item { border-radius: 0 !important; border-bottom: 1px dotted var(--color-rim); }
+.hz-notify-item p:first-child { font-family: var(--gz-text); font-size: 0.8125rem !important; }
+.hz-letter .hz-post-avatar, .hz-letter .hz-post-avatar * { border-radius: 0 !important; }
+.hz-letter .hz-post-avatar { outline: 1px solid var(--color-txt); outline-offset: 2px; }
+.hz-briefs-title { font-size: clamp(1.25rem, 5vw, 1.75rem) !important; }
+
+/* ══ Channel: the paper's nameplate ════════════════════════════════
+   Hooks: hz-nameplate (ProfileView's compact card on /channel), with the
+   shared hz-profile-cover, -avatar, -namerow, -name, -addr, -pdesc,
+   -actions, -more. The cover stays a framed colour picture band; the
+   name is set centred between a thin and a double rule like a paper's
+   title, the handle as a small-caps line, the buttons as ink boxes. */
+.hz-nameplate { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
+.hz-nameplate .hz-profile-cover { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 3px; }
+.hz-nameplate .hz-profile-cover > div:has(> .hz-profile-avatar) { left: 50% !important; transform: translateX(-50%); }
+.hz-nameplate .hz-profile-avatar, .hz-nameplate .hz-profile-avatar img { border-radius: 0 !important; }
+.hz-nameplate .hz-profile-avatar { outline: 1px solid var(--color-txt); outline-offset: 0; --tw-ring-color: var(--color-base) !important; }
+.hz-nameplate .hz-profile-namerow {
+  flex-direction: column;
+  align-items: center !important;
+  text-align: center;
+  padding-inline: 0 !important;
+  gap: 0.75rem !important;
+}
+.hz-nameplate .hz-profile-namerow > div:first-child {
+  width: 100%;
+  border-top: 1px solid var(--color-txt);
+  border-bottom: 4px double var(--color-txt);
+  padding: 0.5rem 0 0.375rem;
+}
+.hz-nameplate .hz-profile-name {
+  font-size: clamp(2rem, 6vw, 3.25rem) !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  border-bottom: 0 !important;
+  margin-bottom: 0.25rem !important;
+  display: block;
+}
+.hz-nameplate .hz-profile-addr {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--color-txt) !important;
+}
+.hz-nameplate .hz-profile-pdesc { display: block; font-style: italic; }
+.hz-nameplate .hz-profile-actions :is(button, a) { border-radius: 0 !important; }
+.hz-nameplate .hz-profile-actions :is(button, a):not([aria-label]) {
+  background: transparent !important;
+  border: 1.5px solid var(--color-txt) !important;
+  color: var(--color-txt) !important;
+  box-shadow: 2px 2px 0 var(--color-txt);
+}
+.hz-nameplate > div:last-child { padding-inline: 0 !important; }
+.hz-profile-more {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-txt) !important;
+}
+
+/* ══ Stream controls: section strip and ballot ═════════════════════
+   Hooks: hz-seg (SortSelect's tablist and ViewSwitcher's group),
+   hz-filters, -head (StreamFiltersWidget; its Chips are hz-chip with
+   aria-pressed). */
+.hz-seg {
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-top: 1px solid var(--color-txt) !important;
+  border-bottom: 1px solid var(--color-txt) !important;
+}
+.hz-seg > * + *, .hz-seg > * { border-color: var(--color-txt) !important; }
+.hz-seg :is([role="tab"], button) {
+  background: transparent !important;
+  border-radius: 0 !important;
+  color: var(--color-txt) !important;
+  box-shadow: none !important;
+  font-family: var(--gz-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.hz-seg :is([role="tab"], button) span { font-size: 0.625rem !important; font-weight: 800 !important; }
+.hz-seg :is([aria-selected="true"], [aria-pressed="true"]) { background: var(--color-txt) !important; color: var(--color-base) !important; }
+
+.hz-filters-head { font-family: var(--gz-sans); font-size: 0.625rem !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: 0.15em; }
+/* Filter toggles as ballot boxes: a square that takes a red ✗ when on. */
+.hz-filters .hz-chip {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-txt) !important;
+  font-family: var(--gz-text);
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  padding-inline: 0 0.5rem !important;
+  gap: 0.375rem !important;
+}
+.hz-filters .hz-chip > span[aria-hidden="true"]:first-child { display: none; }
+.hz-filters .hz-chip::before {
+  content: "";
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-txt);
+  background: var(--color-surface);
+  display: grid;
+  place-content: center;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--color-accent);
+}
+.hz-filters .hz-chip[aria-pressed="true"]::before { content: "\2717"; }
+.hz-filters .hz-chip[aria-pressed="true"] { font-weight: 700 !important; }
+.hz-filters section button:not(.hz-chip) { font-family: var(--gz-text); }
+
+/* ══ HQ: the editor's desk ═════════════════════════════════════════
+   Column rules: a packed slot grid (any widget with a span, HQ's by
+   default) gets a hairline down the gutter left of every item. The
+   first column's line falls outside the grid and overflow-x: clip cuts
+   it, so no item needs to know which column it is in. Vertical overflow
+   stays visible (popovers are portaled anyway). */
+@media (min-width: 768px) {
+.slot-grid-packed { column-gap: 2rem !important; overflow-x: clip; }
+.slot-grid-packed > * { position: relative; }
+.slot-grid-packed > *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1rem;
+  border-left: 1px solid var(--color-txt);
+  opacity: 0.35;
+  pointer-events: none;
+}
+}
+
+/* Vertical tab rails (WidgetShell tabs: HQ Messages, Channel activity):
+   small caps in sans, the chosen one marked by an ink bar on the panel
+   side. */
+[role="tablist"][aria-orientation="vertical"] [role="tab"] {
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+[role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"] {
+  color: var(--color-txt) !important;
+  box-shadow: inset -3px 0 0 var(--color-txt);
+}
+
+/* Drafts (DraftsWidgetBase, every drafts widget): proof slips. The type
+   pill becomes a tilted ink stamp; the untitled line stays italic. */
+.hz-draft { border-bottom: 1px dotted var(--color-muted); }
+.hz-draft-badge {
+  background: transparent !important;
+  border: 1.5px solid var(--color-accent-txt) !important;
+  color: var(--color-accent-txt) !important;
+  border-radius: 0 !important;
+  font-family: var(--gz-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 800 !important;
+  transform: rotate(-3deg);
+}
+
+/* Server performance (PerfStatsWidget): a market-report table, one row
+   per gauge, label and figure joined by a dotted leader, sparkline on
+   the right. */
+.hz-ticker { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)) !important; column-gap: 2rem !important; row-gap: 0 !important; }
+.hz-perf {
+  display: grid;
+  grid-template-columns: auto 1fr auto 4rem;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-rim) !important;
+  border-radius: 0 !important;
+  padding: 0.25rem 0 !important;
+}
+.hz-perf::after { content: ""; grid-column: 2; grid-row: 1; border-bottom: 1px dotted var(--color-muted); align-self: end; margin-bottom: 0.3em; }
+.hz-perf-label {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0 !important;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-txt) !important;
+}
+.hz-perf .hz-readout { grid-column: 3; grid-row: 1; font-size: 1rem !important; }
+.hz-perf > div { grid-column: 4; grid-row: 1; margin: 0 !important; height: 1.25rem !important; align-self: center; }
+.hz-perf > div p { line-height: 1.25rem !important; font-style: italic; }
+
+/* ══ Public stream: the wire ═══════════════════════════════════════
+   Hooks: hz-wire-bar, -kicker (hidden in other themes), -title,
+   -live (the firehose badge). Bylines in the feed read as wire
+   datelines: NAME, a dash, the time, a dash. */
+.hz-wire-kicker {
+  display: block !important;
+  flex-basis: 100%;
+  font-family: var(--gz-sans);
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-accent-txt);
+  border-top: 1px solid var(--color-txt);
+  padding-top: 0.25rem;
+}
+.hz-wire-live {
+  border: 1.5px solid var(--color-accent-txt) !important;
+  border-radius: 0 !important;
+  color: var(--color-accent-txt) !important;
+  font-family: var(--gz-sans);
+  font-size: 0.5625rem !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  transform: rotate(-3deg);
+}
+.hz-wire .hz-tile-author::after,
+.hz-wire .hz-post-author::after { content: " \2014"; font-weight: 400; }
+.hz-wire .hz-tile-date::after { content: " \2014"; }
+.hz-wire .hz-tile-date, .hz-wire .hz-post-date { color: var(--color-txt) !important; }

@@ -105,6 +105,7 @@ export const post: RawDictionary["post"] = {
   view_in_context:       "संदर्भ में देखें",
   // poll card
   poll_vote:            "वोट करें",
+  gazette_poll_kicker:  "पाठकों का सर्वेक्षण",
   poll_voting:          "वोट हो रहा है…",
   poll_votes_one:       "1 वोट",
   poll_votes:           "{{count}} वोट",

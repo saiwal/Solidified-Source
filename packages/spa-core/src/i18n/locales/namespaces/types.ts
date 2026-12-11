@@ -1019,6 +1019,7 @@ export type RawDictionary = {
     scheduled_badge: string; scheduled_title: string;
     dm_badge: string; dm_title: string; dm_to: string;
     reply_badge: string; reply_indicator: string; view_in_context: string;
+    gazette_poll_kicker: string;
     poll_vote: string; poll_voting: string; poll_votes_one: string; poll_votes: string;
     poll_ended: string; poll_ends: string; poll_vote_submitted: string; poll_vote_failed: string; comments_closed: string;
   };
@@ -2297,6 +2298,8 @@ export type RawDictionary = {
     messages:             string;
     performance:          string;
     post_composer:        string;
+    gazette_placeholder:  string;
+    gazette_send:         string;
     stats:                string;
     upcoming_events:      string;
     scheduled:            string;
@@ -3539,6 +3542,8 @@ export type RawDictionary = {
     unavailable:      string;
     unavailable_desc: string;
     firehose:         string;
+    /** Kicker over the title in themes that show one (gazette). */
+    wire_kicker:      string;
     filter_by_tag:    string;
     clear:            string;
     filter:           string;

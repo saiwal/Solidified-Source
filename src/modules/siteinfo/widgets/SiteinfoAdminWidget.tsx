@@ -14,7 +14,7 @@ export default function SiteinfoAdminWidget() {
         <Centered>
           <Section title={t("ui.siteinfo_admin")}>
             <div
-              class="prose prose-sm dark:prose-invert max-w-none text-txt
+              class="hz-imprint-prose prose prose-sm dark:prose-invert max-w-none text-txt
                        prose-a:text-accent prose-a:no-underline prose-a:hover:underline"
               innerHTML={DOMPurify.sanitize(bbcodeDisplay(about()))}
             />

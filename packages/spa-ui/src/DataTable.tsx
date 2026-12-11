@@ -38,7 +38,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     <div ref={el} role="table" class={`hz-table text-sm ${props.class ?? ""}`}>
       <Show when={!folded()}>
         <div role="rowgroup">
-          <div role="row" class="flex border-b border-rim bg-elevated">
+          <div role="row" class="hz-table-head flex border-b border-rim bg-elevated">
             <For each={props.columns}>
               {(col) => (
                 <div
@@ -85,7 +85,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               <div
                 role="row"
                 data-row-key={props.rowKey(row)}
-                class={`flex border-b border-rim last:border-0 ${
+                class={`hz-table-row flex border-b border-rim last:border-0 ${
                   folded() ? "flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5" : "items-center"
                 } ${props.onRowClick ? "cursor-pointer hover:bg-elevated" : ""}`}
                 tabindex={props.onRowClick ? 0 : undefined}
@@ -116,7 +116,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                         }
                       >
                         <div role="cell" class="order-3 flex min-w-0 max-w-full items-baseline gap-1.5 text-xs">
-                          <span class="shrink-0 text-muted">{col.header}</span>
+                          <span class="hz-table-label shrink-0 text-muted">{col.header}</span>
                           <div class={`min-w-0 ${col.class ?? ""}`}>{col.cell(row)}</div>
                         </div>
                       </Show>

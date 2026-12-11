@@ -23,7 +23,7 @@ const PlaceMap = lazy(() => import("@/shared/views/PlaceMap"));
 // the status colour; access is plain information.
 const REGISTER_TONE: Record<string, BadgeTone> = { open: "success", approve: "warning", closed: "neutral" };
 
-const GRID = "grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]";
+const GRID = "hz-dir-grid grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]";
 
 function SkeletonCard() {
   return (
@@ -52,15 +52,15 @@ function HubCard(props: { site: PubSite; onOpen: () => void }) {
     <button
       type="button"
       onClick={props.onOpen}
-      class={`${cardClass()} group block w-full text-left p-4 space-y-3 hover:border-rim-strong transition-colors`}
+      class={`hz-dir-card hz-hub-card ${cardClass()} group block w-full text-left p-4 space-y-3 hover:border-rim-strong transition-colors`}
     >
       <div class="flex items-start gap-3">
-        <div class="w-9 h-9 rounded-lg bg-accent-muted text-accent-txt
+        <div class="hz-hub-initial w-9 h-9 rounded-lg bg-accent-muted text-accent-txt
                     flex items-center justify-center text-sm font-semibold shrink-0">
           {initial()}
         </div>
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-txt truncate group-hover:text-accent-txt transition-colors">
+          <p class="hz-dir-name text-sm font-semibold text-txt truncate group-hover:text-accent-txt transition-colors">
             {props.site.urltext}
           </p>
           <Show when={props.site.location}>
@@ -69,7 +69,7 @@ function HubCard(props: { site: PubSite; onOpen: () => void }) {
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-1.5">
+      <div class="hz-hub-labels flex flex-wrap gap-1.5">
         <Badge size="sm" tone={REGISTER_TONE[props.site.register] ?? "neutral"}>
           {label("reg", props.site.register)}
         </Badge>

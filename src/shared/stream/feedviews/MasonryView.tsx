@@ -137,7 +137,7 @@ function MasonryCard(props: {
           <UnseenBadge post={p} size={14} />
         </div>{" "}
         {/* Author */}
-        <div class="flex items-center gap-2 mb-3">
+        <div class="hz-tile-head flex items-center gap-2 mb-3">
           <Show
             when={p.authorAvatar}
             fallback={
@@ -154,7 +154,7 @@ function MasonryCard(props: {
           </Show>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <p class="text-xs font-semibold text-txt truncate">
+              <p class="hz-tile-author text-xs font-semibold text-txt truncate">
                 {p.authorName}
               </p>
               <Show when={p.via}>
@@ -171,7 +171,7 @@ function MasonryCard(props: {
               </Show>
             </div>
             <p
-              class="text-xs text-muted"
+              class="hz-tile-date text-xs text-muted"
               title={new Date(p.created + "Z").toLocaleString(locale())}
             >
               {formatPostDate(p.created, locale())}
@@ -218,7 +218,7 @@ function MasonryCard(props: {
         </div>
         <Show when={p.title}>
           <p
-            class="text-sm font-semibold text-txt mb-2 leading-snug"
+            class="hz-tile-title text-sm font-semibold text-txt mb-2 leading-snug"
             innerHTML={DOMPurify.sanitize(p.title!)}
           />
         </Show>
@@ -278,7 +278,7 @@ function MasonryCard(props: {
         {/* end !eventData */}
         {/* Actions */}
         <div
-          class="flex items-center gap-1 mt-3 pt-3 border-t border-rim"
+          class="hz-tile-actions flex items-center gap-1 mt-3 pt-3 border-t border-rim"
           onClick={(e) => e.stopPropagation()}
         >
           <Show when={canInteract()}>
@@ -399,7 +399,8 @@ export default function MasonryView(props: {
       fallback={<EmptyState>Nothing here yet.</EmptyState>}
     >
       <div
-        class="grid auto-rows-[1px] grid-flow-row-dense gap-x-3 items-start"
+        // hz-masonry / hz-tile-*: hooks for overlay themes (gazette's column briefs).
+        class="hz-masonry grid auto-rows-[1px] grid-flow-row-dense gap-x-3 items-start"
         style={{ "grid-template-columns": `repeat(${colCount()}, minmax(0, 1fr))` }}
         ref={setGridEl}
       >

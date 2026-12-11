@@ -197,10 +197,10 @@ export default function TasksWidget() {
           <ul class="space-y-1">
             <For each={sorted()}>
               {(task) => (
-                <li class="group flex items-start gap-2 text-sm">
+                <li class="hz-task group flex items-start gap-2 text-sm">
                   <input
                     type="checkbox"
-                    class="mt-1 accent-[var(--color-accent)] shrink-0"
+                    class="hz-task-check mt-1 accent-[var(--color-accent)] shrink-0"
                     checked={task.done}
                     disabled={!task.editable}
                     aria-label={task.summary}

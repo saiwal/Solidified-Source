@@ -22,7 +22,7 @@ export default function SeriesIndexView() {
   const data = () => q.data;
 
   return (
-      <div class={"max-w-3xl mx-auto " +cardClass()}>
+      <div class={"hz-series-index max-w-3xl mx-auto " +cardClass()}>
         <AsyncBoundary fallback={<SkeletonRows count={4} />}>
           <Show
             when={data().length > 0}
@@ -33,11 +33,11 @@ export default function SeriesIndexView() {
                 {(series) => (
                   <a
                     href={`/articles/${nick()}/series/${encodeURIComponent(series.name)}`}
-                    class="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5
+                    class="hz-series-index-row group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5
                            hover:bg-elevated/40 transition-colors focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <span class="text-sm font-medium text-txt group-hover:text-accent-txt transition-colors truncate">{series.name}</span>
-                    <span class="text-xs text-muted shrink-0 tabular-nums">{t("articles.series_articles_count", { count: series.count })}</span>
+                    <span class="hz-series-index-name text-sm font-medium text-txt group-hover:text-accent-txt transition-colors truncate">{series.name}</span>
+                    <span class="hz-series-index-count text-xs text-muted shrink-0 tabular-nums">{t("articles.series_articles_count", { count: series.count })}</span>
                   </a>
                 )}
               </For>

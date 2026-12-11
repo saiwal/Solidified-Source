@@ -5,13 +5,14 @@ import { MdFillSearch, MdFillClose } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Input } from "@ui/Field";
 import { IconButton } from "@ui/Button";
+import { helpPath } from "../api";
 
 export default function HelpChooserWidget() {
   const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const section = () => location.pathname.split("/").filter(Boolean)[1] || "user";
+  const section = () => helpPath(location.pathname).section;
 
   const currentQuery = () => {
     const v = searchParams.q;
@@ -40,11 +41,12 @@ export default function HelpChooserWidget() {
     <div class="max-w-5xl mx-auto flex items-center gap-3 flex-wrap">
       <h1 class="text-lg font-semibold text-txt">{t("nav.help")}</h1>
 
-      <div class="flex gap-1 p-1 bg-elevated rounded-lg w-fit mx-auto">
+      <div class="hz-section-strip flex gap-1 p-1 bg-elevated rounded-lg w-fit mx-auto">
         {sections.map((s) => (
           <a
             href={`/help/${s.id}`}
-            class={`px-3 text-center text-xs py-1 rounded-md transition-colors font-medium
+            aria-current={section() === s.id ? "page" : undefined}
+            class={`hz-section-tab px-3 text-center text-xs py-1 rounded-md transition-colors font-medium
               ${
                 section() === s.id
                   ? "bg-accent text-accent-fg font-semibold"

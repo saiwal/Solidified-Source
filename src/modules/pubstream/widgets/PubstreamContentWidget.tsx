@@ -130,15 +130,16 @@ export default function PubstreamContentWidget() {
         </div>
       }
     >
-      <div>
+      <div class="hz-wire">
         {/* Single toolbar row */}
-        <div class="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-1 mb-4 max-w-5xl mx-auto">
+        <div class="hz-wire-bar grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-1 mb-4 max-w-5xl mx-auto">
 
           {/* Left: title + firehose badge */}
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold shrink-0">{t("pubstream.title")}</h1>
+          <div class="flex items-center gap-2 flex-wrap">
+            <p class="hz-wire-kicker hidden" aria-hidden="true">{t("pubstream.wire_kicker")}</p>
+            <h1 class="hz-module-title hz-wire-title text-xl font-bold shrink-0">{t("pubstream.title")}</h1>
             <Show when={meta()?.firehose}>
-              <span class="text-xs text-muted border border-rim rounded-full px-2 py-0.5">
+              <span class="hz-wire-live text-xs text-muted border border-rim rounded-full px-2 py-0.5">
                 {t("pubstream.firehose")}
               </span>
             </Show>

@@ -69,6 +69,8 @@ export const hq: RawDictionary["hq"] = {
   messages:             "Messages",
   performance:          "Performance",
   post_composer:        "Post Composer",
+  gazette_placeholder:  "Dip the quill — what’s the news?",
+  gazette_send:         "Send to press",
   stats:                "Stats",
   upcoming_events:      "Upcoming Events",
   scheduled:            "Scheduled",

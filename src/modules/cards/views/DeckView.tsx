@@ -62,7 +62,7 @@ export default function DeckView() {
   }
 
   return (
-    <div class="space-y-6 max-w-3xl mx-auto">
+    <div class="hz-deck space-y-6 max-w-3xl mx-auto">
       <a
         href={`/cards/${nick()}/deck`}
         class="inline-flex items-center gap-1 text-sm text-muted hover:text-txt transition-colors"
@@ -71,7 +71,7 @@ export default function DeckView() {
       </a>
 
       <div class="flex items-center justify-between gap-3">
-        <h1 class="text-xl font-bold text-txt">{name()}</h1>
+        <h1 class="hz-deck-title text-xl font-bold text-txt">{name()}</h1>
         <PageActions label={name()} actions={[
           { label: t("cards.deck_rename"), icon: BiRegularEdit, onClick: doRename, show: isOwner() },
         ]} />
@@ -86,14 +86,14 @@ export default function DeckView() {
           when={order().length > 0}
           fallback={<EmptyState>{t("cards.deck_no_decks")}</EmptyState>}
         >
-          <ol class="space-y-2">
+          <ol class="hz-deck-list space-y-2">
             <For each={order()}>
               {(card, i) => (
-                <li class={`${cardClass()} flex items-center gap-3 px-4 py-3`}>
-                  <span class="text-sm text-muted w-6 shrink-0">{i() + 1}.</span>
+                <li class={`hz-deck-item ${cardClass()} flex items-center gap-3 px-4 py-3`}>
+                  <span class="hz-deck-num text-sm text-muted w-6 shrink-0">{i() + 1}.</span>
                   <a
                     href={cardPath(nick(), card)}
-                    class="flex-1 min-w-0 truncate text-sm font-medium text-txt hover:text-accent transition-colors"
+                    class="hz-deck-link flex-1 min-w-0 truncate text-sm font-medium text-txt hover:text-accent transition-colors"
                   >
                     {card.title || t("cards.untitled")}
                   </a>

@@ -113,6 +113,7 @@ export const post: RawDictionary["post"] = {
   view_in_context:       "Im Kontext anzeigen",
   // poll card
   poll_vote:            "Abstimmen",
+  gazette_poll_kicker:  "Leserumfrage",
   poll_voting:          "Wird gesendet…",
   poll_votes_one:       "1 Stimme",
   poll_votes:           "{{count}} Stimmen",

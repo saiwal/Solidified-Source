@@ -90,7 +90,7 @@ export default function CardsHeaderWidget() {
           whichever board is showing. */}
       <div class="space-y-4 max-w-5xl mx-auto">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h1 class="text-xl font-bold text-txt">{owner() === null ? t("cards.title_mine") : t("cards.title_of", { name: owner()! })}</h1>
+          <h1 class="hz-module-title text-xl font-bold text-txt">{owner() === null ? t("cards.title_mine") : t("cards.title_of", { name: owner()! })}</h1>
 
           <Show when={kanban()?.enabled}>
             <Tabs

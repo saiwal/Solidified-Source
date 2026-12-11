@@ -256,14 +256,15 @@ export default function KanbanBoard(props: { nick: string }) {
             // it reads as a broken placeholder, so it appears only once it
             // actually holds cards.
             <Show when={col.key !== UNFILED || col.items.length > 0}>
-              <div class="w-64 shrink-0 rounded-2xl bg-elevated/40 border border-rim p-2 flex flex-col gap-2">
-                <div class="flex items-center gap-1 px-1">
+              {/* hz-tray*: hooks for overlay themes (gazette's card trays). */}
+              <div class="hz-tray w-64 shrink-0 rounded-2xl bg-elevated/40 border border-rim p-2 flex flex-col gap-2">
+                <div class="hz-tray-head flex items-center gap-1 px-1">
                   <h3
-                    class={["text-sm font-semibold truncate", { "text-txt": !!col.key, "text-muted italic": !col.key }]}
+                    class={["hz-tray-title text-sm font-semibold truncate", { "text-txt": !!col.key, "text-muted italic": !col.key }]}
                   >
                     {label(col.key)}
                   </h3>
-                  <span class="text-xs text-muted">{col.items.length}</span>
+                  <span class="hz-tray-count text-xs text-muted">{col.items.length}</span>
                   <Show when={isOwner()}>
                     <div class="ml-auto flex items-center gap-0.5">
                       <IconButton
@@ -336,7 +337,7 @@ export default function KanbanBoard(props: { nick: string }) {
           <button
             type="button"
             onClick={addColumn}
-            class="w-64 shrink-0 flex items-center justify-center gap-1.5 py-3 text-sm
+            class="hz-tray-add w-64 shrink-0 flex items-center justify-center gap-1.5 py-3 text-sm
                    rounded-2xl border border-dashed border-rim text-muted
                    hover:text-txt hover:bg-elevated transition-colors"
           >

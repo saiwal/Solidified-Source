@@ -16,7 +16,7 @@ export default function NowLine() {
   onCleanup(() => clearInterval(timer));
   return (
     <div
-      class="absolute left-0 right-0 z-10 pointer-events-none transition-[top] duration-1000 ease-linear motion-reduce:transition-none"
+      class="hz-nowline absolute left-0 right-0 z-10 pointer-events-none transition-[top] duration-1000 ease-linear motion-reduce:transition-none"
       style={{ top: `${y()}px` }}
       aria-hidden="true"
     >

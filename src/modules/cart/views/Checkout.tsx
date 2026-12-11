@@ -22,7 +22,7 @@ export function PaymentOptions() {
   const hasAnyGateway = () => has('paypal') || has('razorpay') || has('cashfree') || has('upi');
 
   return (
-    <div class="bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-4">
+    <div class="hz-order-sum hz-pay-box bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-4">
       <p class="text-xs font-semibold text-muted uppercase tracking-wide">
         {t('cart.payment_options')}
       </p>

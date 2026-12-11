@@ -52,8 +52,9 @@ const MatrixList = lazy(() => matrixParts().then((m) => ({ default: m.MatrixList
 const MatrixPane = lazy(() => matrixParts().then((m) => ({ default: m.MatrixPane })));
 
 /** A row holding a link plus a pin button beside it. */
+// hz-msgr-*: hooks for overlay themes (gazette's correspondence register).
 const pinRowClass = (active: boolean) =>
-  `group flex items-center gap-1 pl-3 pr-1 transition-colors ${active ? "bg-elevated" : "hover:bg-elevated/60"}`;
+  `hz-msgr-row ${active ? "is-active " : ""}group flex items-center gap-1 pl-3 pr-1 transition-colors ${active ? "bg-elevated" : "hover:bg-elevated/60"}`;
 
 /** One room row — the same for your rooms and your pinned (bookmarked) ones. */
 function RoomRow(props: {
@@ -78,18 +79,18 @@ function RoomRow(props: {
         aria-current={props.active ? "true" : undefined}
         class="hz-item flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left"
       >
-        <div class="w-10 h-10 rounded-full bg-accent-muted text-accent flex items-center justify-center shrink-0">
+        <div class="hz-msgr-badge w-10 h-10 rounded-full bg-accent-muted text-accent flex items-center justify-center shrink-0">
           <MdFillChat size={18} />
         </div>
-        <span class={["flex-1 min-w-0 text-sm text-txt truncate", { "font-semibold": props.unread }]}>{props.name}</span>
+        <span class={["hz-msgr-name flex-1 min-w-0 text-sm text-txt truncate", { "font-semibold": props.unread }]}>{props.name}</span>
         <Show when={props.unread}>
-          <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
+          <span class="hz-msgr-unread w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
         </Show>
         <Show
           when={!props.remote}
           fallback={<MdOutlineOpen_in_new size={14} class="text-muted shrink-0" />}
         >
-          <span class="flex items-center gap-1 text-xs text-muted tabular-nums shrink-0">
+          <span class="hz-msgr-time flex items-center gap-1 text-xs text-muted tabular-nums shrink-0">
             <MdFillPeople size={14} />
             {props.count ?? "–"}
           </span>
@@ -260,7 +261,7 @@ export default function MessengerView() {
   const roomActive = (n: string, id: number) => path()[0] === "chat" && n === nick() && segs()[1] === String(id);
   const empty = (text: string) => <EmptyState class="px-4">{text}</EmptyState>;
   const section = (text: string) => (
-    <p class="px-3 pt-2 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted">{text}</p>
+    <p class="hz-msgr-section px-3 pt-2 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted">{text}</p>
   );
   const canPin = () => !!auth()?.isLocal;
 
@@ -272,17 +273,17 @@ export default function MessengerView() {
         aria-current={segs()[0] === "dm" && segs()[1] === key ? "page" : undefined}
         class="hz-item flex-1 min-w-0 flex items-center gap-3 py-2.5"
       >
-        <Avatar src={g?.people[0]?.photo} name={g ? groupName(g) : title} size={10} />
+        <Avatar class="hz-msgr-avatar" src={g?.people[0]?.photo} name={g ? groupName(g) : title} size={10} />
         <div class="flex-1 min-w-0">
           <div class="flex items-baseline gap-2">
-            <span class={["flex-1 text-sm text-txt truncate", { "font-semibold": (g?.unread ?? 0) > 0 }]}>{g ? groupName(g) : title}</span>
+            <span class={["hz-msgr-name flex-1 text-sm text-txt truncate", { "font-semibold": (g?.unread ?? 0) > 0 }]}>{g ? groupName(g) : title}</span>
             <Show when={g}>
-              <span class="text-[0.6875rem] text-muted shrink-0 tabular-nums">{shortTime(g!.threads[0].created, locale())}</span>
+              <span class="hz-msgr-time text-[0.6875rem] text-muted shrink-0 tabular-nums">{shortTime(g!.threads[0].created, locale())}</span>
             </Show>
           </div>
           <Show when={g}>
             <div class="flex items-center gap-2">
-              <span class="flex-1 text-xs text-muted truncate">
+              <span class="hz-msgr-preview flex-1 text-xs text-muted truncate">
                 {g!.threads[0].title || decodeHtmlEntities(g!.threads[0].summary)}
               </span>
               <Show when={g!.threads.length > 1}>
@@ -302,13 +303,13 @@ export default function MessengerView() {
   );
 
   return (
-    <Card class="flex h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem] overflow-hidden">
+    <Card class="hz-messenger flex h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem] overflow-hidden">
       {/* ── List ── */}
       <aside
-        class={["flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-rim min-h-0", { "hidden md:flex": selected(), flex: !selected() }]}
+        class={["hz-msgr-list flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-rim min-h-0", { "hidden md:flex": selected(), flex: !selected() }]}
       >
         <div class="p-3 space-y-3 shrink-0">
-          <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-rim focus-within:border-accent">
+          <label class="hz-msgr-search flex items-center gap-2 px-3 py-1.5 rounded-xl border border-rim focus-within:border-accent">
             <MdOutlineSearch size={18} class="text-muted shrink-0" />
             <input
               type="search"
@@ -442,7 +443,7 @@ export default function MessengerView() {
       {/* ── Conversation ── */}
       <main class={["hz-messenger-pane flex-1 min-w-0 flex-col min-h-0", { "hidden md:flex": !selected(), flex: selected() }]}>
         <Switch fallback={
-          <div class="flex-1 flex flex-col items-center justify-center gap-2 text-muted">
+          <div class="hz-msgr-empty flex-1 flex flex-col items-center justify-center gap-2 text-muted">
             <MdFillChat size={40} class="opacity-40" />
             <p class="text-sm">{t("messenger.select")}</p>
           </div>

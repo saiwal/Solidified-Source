@@ -91,7 +91,8 @@ function FloatingPageList(props: { nick: string; wikiName: string; pageName: str
                 <a
                   href={`/wiki/${props.nick}/${props.wikiName}/${p.url_name}`}
                   onClick={() => setOpen(false)}
-                  class={["block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
+                  aria-current={p.url_name === props.pageName ? "page" : undefined}
+                  class={["hz-wiki-contents-item block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
                     "bg-elevated text-txt": p.url_name === props.pageName,
                     "text-muted hover:bg-elevated hover:text-txt":
                       p.url_name !== props.pageName,
@@ -346,9 +347,10 @@ export default function WikiPageView() {
 
       {/* ── Sidebar: page list ──────────────────────────────────────────── */}
       <aside class={`${cardClass()} hidden md:flex flex-col w-52 shrink-0 gap-2 p-3 self-start`}>
-        <Card class="p-3 space-y-1 sticky top-20">
+        {/* hz-wiki-*: hooks for overlay themes (gazette's reference volume). */}
+        <Card class="hz-wiki-contents p-3 space-y-1 sticky top-20">
           <Show when={currentWiki()}>
-            <div class="text-xs font-semibold uppercase tracking-wide text-muted mb-2 truncate">
+            <div class="hz-wiki-contents-title text-xs font-semibold uppercase tracking-wide text-muted mb-2 truncate">
               {currentWiki()!.name}
             </div>
           </Show>
@@ -364,7 +366,8 @@ export default function WikiPageView() {
               {(p) => (
                 <a
                   href={`/wiki/${params.nick}/${params.wikiName}/${p.url_name}`}
-                  class={["block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
+                  aria-current={p.url_name === params.pageName ? "page" : undefined}
+                  class={["hz-wiki-contents-item block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
                     "bg-elevated text-txt": p.url_name === params.pageName,
                     "text-muted hover:bg-elevated hover:text-txt":
                       p.url_name !== params.pageName,
@@ -474,7 +477,7 @@ export default function WikiPageView() {
           {/* Toolbar */}
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-2">
-              <h1 class="text-xl font-semibold text-txt">
+              <h1 class="hz-wiki-headword text-xl font-semibold text-txt">
                 {pageData()!.page.name}
               </h1>
             </div>
@@ -589,7 +592,7 @@ export default function WikiPageView() {
             <article
               ref={[lightboxRef(), hydrateRef(safeHtml)]}
               // Same reading panel as a webpage (PageView) — readable over a wallpaper.
-              class={`${cardClass()} p-6 prose prose-neutral dark:prose-invert max-w-none
+              class={`hz-wiki-entry ${cardClass()} p-6 prose prose-neutral dark:prose-invert max-w-none
                      [&_a]:text-accent [&_a]:no-underline [&_a:hover]:underline
                      [&_pre]:bg-elevated [&_pre]:border [&_pre]:border-rim [&_pre]:rounded-xl
                      [&_blockquote]:border-l-2 [&_blockquote]:border-rim [&_blockquote]:text-muted`}

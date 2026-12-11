@@ -2,7 +2,7 @@ import type { RawDictionary } from "../namespaces/types";
 
 export const manage: RawDictionary["manage"] = {
   channels:         "चैनल",
-  new_channel:      "+ नया चैनल",
+  new_channel:      "नया चैनल",
   current_badge:    "वर्तमान",
   default_badge:    "डिफ़ॉल्ट",
   new_badge:        "नया",

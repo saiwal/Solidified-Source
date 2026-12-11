@@ -72,13 +72,13 @@ export default function DayDetailModal(props: Props) {
       class="fixed inset-0 w-full h-full z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-black/40 backdrop-blur-sm"
     >
       <Motion.div {...pop}
-        class="bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+        class="hz-daysheet bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div class="flex items-start justify-between gap-3 px-6 pt-6 pb-3 shrink-0">
           <div class="min-w-0">
-            <h2 id={titleId} class="text-lg font-semibold text-txt leading-snug">{dateLabel()}</h2>
+            <h2 id={titleId} class="hz-daysheet-title text-lg font-semibold text-txt leading-snug">{dateLabel()}</h2>
             <Show when={evCount() > 0}>
-              <p class="text-xs text-muted mt-0.5 tabular-nums">
+              <p class="hz-daysheet-count text-xs text-muted mt-0.5 tabular-nums">
                 {t("calendar.events_count", { count: String(evCount()) })}
               </p>
             </Show>
@@ -103,22 +103,22 @@ export default function DayDetailModal(props: Props) {
                       type="button"
                       aria-expanded={(open()) ? "true" : "false"}
                       onClick={() => setActiveEventId((prev) => (prev === ev.id ? null : ev.id))}
-                      class="w-full text-left px-3 py-2 flex items-start gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
+                      class="hz-whatson-ev w-full text-left px-3 py-2 flex items-start gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <span
-                        class="mt-1.5 w-2 h-2 rounded-full shrink-0 bg-accent"
+                        class="hz-whatson-dot mt-1.5 w-2 h-2 rounded-full shrink-0 bg-accent"
                         style={ev.calendarColor ? { background: ev.calendarColor } : undefined}
                       />
-                      <span class="min-w-0 flex-1">
-                        <span class={`block text-sm font-medium leading-snug ${open() ? "text-accent-txt" : "text-txt"}`}>
+                      <span class="hz-whatson-text min-w-0 flex-1">
+                        <span class={`hz-whatson-title block text-sm font-medium leading-snug ${open() ? "text-accent-txt" : "text-txt"}`}>
                           {evTitle(ev, t("calendar.no_title"))}
                         </span>
-                        <span class="block text-xs text-muted mt-0.5 tabular-nums">
+                        <span class="hz-whatson-time block text-xs text-muted mt-0.5 tabular-nums">
                           {fmtEventRange(ev, locale(), t("calendar.all_day"))}
                           {!ev.allDay && ev.timezone !== "UTC" ? ` (${ev.timezone})` : ""}
                         </span>
                         <Show when={ev.location}>
-                          <span class="flex items-center gap-1 text-xs text-muted mt-0.5">
+                          <span class="hz-whatson-loc flex items-center gap-1 text-xs text-muted mt-0.5">
                             <MdFillLocation_on size={12} class="shrink-0" />
                             <span class="truncate">{ev.location}</span>
                           </span>

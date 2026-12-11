@@ -14,19 +14,19 @@ export default function SiteinfoHeaderWidget() {
       <Show when={!info.loading} fallback={<HeaderSkeleton />}>
         <Show when={info()} fallback={<p class="text-sm text-accent">{t("ui.siteinfo_load_failed")}</p>}>
           {(data) => (
-            <Card class="p-6">
+            <Card class="hz-imprint-mast p-6">
               <div class="flex items-start gap-4">
                 <img
                   src={navData()?.sitelogo || import.meta.env.BASE_URL + "hubzilla.svg"}
                   alt=""
                   aria-hidden="true"
-                  class="h-20 w-20 shrink-0 rounded object-contain me-4"
+                  class="hz-imprint-logo h-20 w-20 shrink-0 rounded object-contain me-4"
                 />
                 <div class="min-w-0">
-                  <h1 class="text-xl font-bold text-txt truncate">
+                  <h1 class="hz-imprint-name text-xl font-bold text-txt truncate">
                     {data().site_name}
                   </h1>
-                  <div class="mt-2">
+                  <div class="hz-imprint-reg mt-2">
                     <RegistrationBadge policy={data().registration} />
                   </div>
                 </div>

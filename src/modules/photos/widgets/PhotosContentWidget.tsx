@@ -156,7 +156,7 @@ function SortToolbar(props: {
   const sortLabel = (k: SortKey) => t(`photos.sort_${k}`);
   return (
     <div class="flex items-center gap-2 flex-wrap">
-      <span class="text-xs text-muted">{t("photos.sort_by")}:</span>
+      <span class="hz-sortbar-label text-xs text-muted">{t("photos.sort_by")}:</span>
       <For each={(['date', 'name', 'size'] as SortKey[])}>
         {(s) => (
           <Button variant="ghost" size="sm" pressed={props.sort === s} onClick={() => props.onSort(s)}>
@@ -433,7 +433,8 @@ function SquarePhotoTile(props: { photo: Photo; sel: PhotoSelection }) {
   const btn = "flex items-center gap-1 p-1.5 rounded-lg text-white text-sm font-semibold hover:bg-white/20 transition-colors";
 
   return (
-    <div class="group relative aspect-square overflow-hidden bg-surface">
+    // hz-photo-*: hooks for overlay themes (gazette's picture desk).
+    <div class="hz-photo-tile group relative aspect-square overflow-hidden bg-surface">
       <button
         data-open
         onClick={() => sel.selectMode() ? sel.toggleOne(p().resource_id) : open()}
@@ -443,7 +444,7 @@ function SquarePhotoTile(props: { photo: Photo; sel: PhotoSelection }) {
           src={p().src}
           alt={p().title || p().filename}
           loading="lazy"
-          class={`w-full h-full object-cover ${p().is_nsfw ? 'blur-xl scale-110' : ''}`}
+          class={`hz-photo-img w-full h-full object-cover ${p().is_nsfw ? 'blur-xl scale-110' : ''}`}
         />
       </button>
 
@@ -625,7 +626,7 @@ function AllPhotosView() {
       </Show>
 
       <Show when={!loading() && viewMode() === 'grid'}>
-        <div class="grid grid-cols-3 gap-1">
+        <div class="hz-photo-grid grid grid-cols-3 gap-1">
           <For each={photos()}>{(photo) => <CardShell uuid={photo.resource_id} class="grid" waitForImage><SquarePhotoTile photo={photo} sel={sel} /></CardShell>}</For>
         </div>
       </Show>
@@ -833,15 +834,15 @@ function AlbumsView(props: { auto: boolean }) {
 
       {/* Grid mode */}
       <Show when={!albumsLoading() && viewMode() === 'grid'}>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div class="hz-album-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           <For each={sortedAlbums()}>
             {(album) => (<CardShell uuid={`album:${album.folder}`} class="grid" waitForImage>
               <a
                 href={`/photos/${nick()}/album/${album.folder}`}
-                class="group block rounded-xl overflow-hidden bg-surface
+                class="hz-album-card group block rounded-xl overflow-hidden bg-surface
                        hover:bg-elevated transition-colors border border-rim"
               >
-                <div class="aspect-square overflow-hidden bg-overlay">
+                <div class="hz-album-thumb aspect-square overflow-hidden bg-overlay">
                   <Show
                     when={album.thumb}
                     fallback={
@@ -860,8 +861,8 @@ function AlbumsView(props: { auto: boolean }) {
                   </Show>
                 </div>
                 <div class="p-2.5">
-                  <p class="text-sm font-medium text-txt truncate">{album.album}</p>
-                  <p class="text-xs text-muted">{album.total} {t("photos.photos_count")}</p>
+                  <p class="hz-album-name text-sm font-medium text-txt truncate">{album.album}</p>
+                  <p class="hz-album-count text-xs text-muted">{album.total} {t("photos.photos_count")}</p>
                 </div>
               </a></CardShell>
             )}
@@ -1050,7 +1051,7 @@ function AlbumGrid() {
 
       {/* Toolbar */}
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-xs text-muted">{t("photos.sort_by")}:</span>
+        <span class="hz-sortbar-label text-xs text-muted">{t("photos.sort_by")}:</span>
         <For each={(['date', 'name'] as const)}>
           {(s) => (
             <Button variant="ghost" size="sm" pressed={sortBy() === s} onClick={() => setSortBy(s)}>
@@ -1159,7 +1160,7 @@ function AlbumGrid() {
       {/* Share composer — Show forces remount so initialBody is captured correctly */}
 
       {/* Photo grid */}
-      <div class="grid grid-cols-3 gap-1">
+      <div class="hz-photo-grid grid grid-cols-3 gap-1">
         <For each={sortedPhotos()}>{(photo) => <CardShell uuid={photo.resource_id} class="grid" waitForImage><SquarePhotoTile photo={photo} sel={sel} /></CardShell>}</For>
       </div>
     </div>
@@ -1620,10 +1621,10 @@ function ImageView() {
       </div>
 
       {/* Card */}
-      <Card raised class="overflow-hidden mb-4">
+      <Card raised class="hz-photo-page overflow-hidden mb-4">
 
         {/* Image */}
-        <div class="relative bg-overlay flex items-center justify-center min-h-48 overflow-hidden">
+        <div class="hz-photo-stage relative bg-overlay flex items-center justify-center min-h-48 overflow-hidden">
           <img
             src={d() ? variantSrc(d()!.src, 1) : undefined}
             alt={d()?.filename}
@@ -1650,7 +1651,7 @@ function ImageView() {
           <Show when={prevPath()}>
             <a
               href={prevPath()!}
-              class="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full
+              class="hz-photo-nav absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full
                      bg-black/40 hover:bg-black/60 text-white transition-colors"
             >
               <MdFillChevron_left size={22} />
@@ -1659,7 +1660,7 @@ function ImageView() {
           <Show when={nextPath()}>
             <a
               href={nextPath()!}
-              class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full
+              class="hz-photo-nav absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full
                      bg-black/40 hover:bg-black/60 text-white transition-colors"
             >
               <MdFillChevron_right size={22} />
@@ -1668,7 +1669,7 @@ function ImageView() {
         </div>
 
         {/* Content */}
-        <div class="p-3 md:p-5">
+        <div class="hz-photo-caption p-3 md:p-5">
           {/* NSFW badge */}
           <Show when={d()?.is_nsfw}>
             <Badge tone="danger" class="mb-2 tracking-wide">
@@ -1679,7 +1680,7 @@ function ImageView() {
           {/* Title — editable with write access */}
           <Show when={canWrite()} fallback={
             <Show when={d()?.title}>
-              <p class="text-txt font-medium mb-1">{d()?.title}</p>
+              <p class="hz-photo-title text-txt font-medium mb-1">{d()?.title}</p>
             </Show>
           }>
             <Show when={titleEditing()} fallback={
@@ -1688,7 +1689,7 @@ function ImageView() {
                 onClick={() => { setTitleInput(d()?.title ?? ''); setTitleEditing(true); }}
                 title={t("photos.edit_title")}
               >
-                <p class={`flex-1 text-sm font-medium ${d()?.title ? 'text-txt' : 'text-muted italic'}`}>
+                <p class={`hz-photo-title flex-1 text-sm font-medium ${d()?.title ? 'text-txt' : 'text-muted italic'}`}>
                   {d()?.title || t("photos.title_ph")}
                 </p>
                 <MdOutlineEdit size={13} class="flex-shrink-0 text-muted opacity-100 md:opacity-0 md:group-hover/title:opacity-100 transition-opacity" />
@@ -1722,7 +1723,7 @@ function ImageView() {
           {/* Description — editable with write access */}
           <Show when={canWrite()} fallback={
             <Show when={d()?.description}>
-              <p class="text-sm text-muted mb-2 whitespace-pre-wrap">{d()?.description}</p>
+              <p class="hz-photo-desc text-sm text-muted mb-2 whitespace-pre-wrap">{d()?.description}</p>
             </Show>
           }>
             <Show when={descEditing()} fallback={
@@ -1731,7 +1732,7 @@ function ImageView() {
                 onClick={() => { setDescInput(d()?.description ?? ''); setDescEditing(true); }}
                 title={t("photos.edit_description")}
               >
-                <p class={`flex-1 text-sm ${d()?.description ? 'text-muted' : 'text-muted/50 italic'}`}>
+                <p class={`hz-photo-desc flex-1 text-sm ${d()?.description ? 'text-muted' : 'text-muted/50 italic'}`}>
                   {d()?.description || t("photos.description_ph")}
                 </p>
                 <MdOutlineEdit size={13} class="flex-shrink-0 mt-0.5 text-muted opacity-100 md:opacity-0 md:group-hover/desc:opacity-100 transition-opacity" />
@@ -1759,7 +1760,7 @@ function ImageView() {
             </Show>
           </Show>
 
-          <p class="text-xs text-muted">
+          <p class="hz-photo-credit text-xs text-muted">
             {d()?.filename}
             <Show when={d()?.created}>
               {' · '}{new Date(d()!.created).toLocaleString()}
@@ -1768,7 +1769,7 @@ function ImageView() {
           <PhotoLocation nick={nick() ?? ''} resourceId={d()!.resource_id} coord={d()?.coord} canWrite={canWrite()} />
 
           {/* Action bar */}
-          <div class="mt-4 pt-3 border-t border-rim flex items-center gap-1">
+          <div class="hz-photo-actions mt-4 pt-3 border-t border-rim flex items-center gap-1">
             {/* Like / Dislike */}
             <Show when={auth()?.isLoggedIn}>
               <Button
@@ -1999,7 +2000,7 @@ function ImageView() {
 
 function PhotoGridSkeleton() {
   return (
-    <div class="grid grid-cols-3 gap-1">
+    <div class="hz-photo-grid grid grid-cols-3 gap-1">
       <For each={Array(9).fill(0)}>
         {() => (
           <div class="aspect-square bg-surface animate-pulse" />

@@ -26,23 +26,24 @@ export default function DeckIndexView() {
         {t("cards.all_cards")}
       </a>
 
-      <h1 class="text-xl font-bold text-txt">{t("cards.deck_index_title")}</h1>
+      <h1 class="hz-deck-title text-xl font-bold text-txt">{t("cards.deck_index_title")}</h1>
 
       <AsyncBoundary>
         <Show
           when={data().length > 0}
           fallback={<EmptyState>{t("cards.deck_no_decks")}</EmptyState>}
         >
-          <div class="space-y-2">
+          {/* hz-drawers / hz-drawer*: hooks for overlay themes (gazette's catalogue drawers). */}
+          <div class="hz-drawers space-y-2">
             <For each={data()}>
               {(deck) => (
                 <a
                   href={`/cards/${nick()}/deck/${encodeURIComponent(deck.name)}`}
-                  class="flex items-center justify-between gap-3 bg-surface border border-rim rounded-xl
+                  class="hz-drawer flex items-center justify-between gap-3 bg-surface border border-rim rounded-xl
                          px-4 py-3 hover:border-rim-strong hover:bg-elevated transition-colors"
                 >
-                  <span class="text-sm font-medium text-txt">{deck.name}</span>
-                  <span class="text-xs text-muted">{t("cards.deck_cards_count", { count: deck.count })}</span>
+                  <span class="hz-drawer-name text-sm font-medium text-txt">{deck.name}</span>
+                  <span class="hz-drawer-count text-xs text-muted">{t("cards.deck_cards_count", { count: deck.count })}</span>
                 </a>
               )}
             </For>

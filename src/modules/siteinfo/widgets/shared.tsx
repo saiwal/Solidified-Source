@@ -20,8 +20,9 @@ export function Centered(props: { children: any }) {
 
 export function Section(props: { title: string; children: any; compact?: boolean }) {
   return (
-    <section class={`rounded-xl border border-rim bg-surface ${props.compact ? "p-4" : "p-6"}`}>
-      <h2 class="text-sm font-semibold text-muted uppercase tracking-wider mb-3">
+    // hz-imprint-*: hooks for overlay themes (gazette's imprint page).
+    <section class={`hz-imprint-sec rounded-xl border border-rim bg-surface ${props.compact ? "p-4" : "p-6"}`}>
+      <h2 class="hz-imprint-head text-sm font-semibold text-muted uppercase tracking-wider mb-3">
         {props.title}
       </h2>
       {props.children}
@@ -34,7 +35,7 @@ export function Chip(props: { label: string; variant?: "info" | "default" }) {
     ? "bg-accent-muted text-accent"
     : "bg-overlay text-muted";
   return (
-    <span class={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${cls()}`}>
+    <span class={`hz-imprint-chip inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${cls()}`}>
       {props.label}
     </span>
   );

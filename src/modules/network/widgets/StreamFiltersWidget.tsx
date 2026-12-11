@@ -113,7 +113,7 @@ function FilterGroup(props: { label: string; hint: string; children: JSX.Element
   return (
     <section role="group" aria-label={props.label} class="py-2">
       <div class="flex items-baseline justify-between gap-2 px-2.5 pb-1.5">
-        <h3 class="text-xs font-semibold text-txt">{props.label}</h3>
+        <h3 class="hz-filters-head text-xs font-semibold text-txt">{props.label}</h3>
         <span class="text-[0.6875rem] text-muted">{props.hint}</span>
       </div>
       {props.children}
@@ -540,7 +540,7 @@ export default function StreamFiltersWidget(props: WidgetProps & { host?: Filter
       <PageActions mobileOnly actions={[
         { label: t("network.clear_filters"), icon: MdFillFilter_alt_off, onClick: clearAll, show: hasAnyFilter() },
       ]} />
-      <div class="px-3 py-1 divide-y divide-rim">
+      <div class="hz-filters px-3 py-1 divide-y divide-rim">
         {/* Search — plain text, or paste a post URL and press Enter to import */}
         <div class="px-0.5 pt-1 pb-2">
           <Show

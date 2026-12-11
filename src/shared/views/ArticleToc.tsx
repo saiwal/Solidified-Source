@@ -33,7 +33,8 @@ function TocLinks(props: {
             document.getElementById(entry.id)?.scrollIntoView({ behavior: "smooth" });
             props.onNavigate?.();
           }}
-          class={`block text-xs py-0.5 px-1 rounded transition-colors truncate
+          aria-current={props.activeId === entry.id ? "location" : undefined}
+          class={`hz-toc-item block text-xs py-0.5 px-1 rounded transition-colors truncate
             ${indentClass(entry.level, minLevel())}
             ${props.activeId === entry.id
               ? "text-accent font-medium"
@@ -52,7 +53,7 @@ function TocLinks(props: {
 function FixedToc(props: { entries: TocEntry[]; activeId: string; label: string }) {
   return (
     <nav
-      class="xl:sticky xl:top-6 xl:w-52"
+      class="hz-toc xl:sticky xl:top-6 xl:w-52"
       aria-label={props.label}
     >
       <span class="text-xs font-semibold uppercase tracking-wide text-muted">

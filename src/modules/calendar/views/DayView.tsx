@@ -80,14 +80,14 @@ export default function DayView(props: Props) {
       </Show>
 
       {/* Time grid */}
-      <div class="flex-1 min-h-0 overflow-y-auto border-t border-rim/40" ref={scrollRef!}>
+      <div class="hz-timegrid flex-1 min-h-0 overflow-y-auto border-t border-rim/40" ref={scrollRef!}>
         <div class="relative grid" style={{ "grid-template-columns": `${TIME_W}px 1fr`, height: `${24 * HOUR_H}px` }}>
           {/* Time labels */}
           <div class="relative">
             <For each={HOURS}>
               {(h) => (
                 <div
-                  class="absolute right-2 text-[0.625rem] text-muted leading-none tabular-nums"
+                  class="hz-hour absolute right-2 text-[0.625rem] text-muted leading-none tabular-nums"
                   style={{ top: `${h * HOUR_H - 5}px` }}
                 >
                   {h > 0 ? `${h}:00` : ""}
@@ -107,7 +107,7 @@ export default function DayView(props: Props) {
             {/* Hour lines */}
             <For each={HOURS}>
               {(h) => (
-                <div class="absolute left-0 right-0 border-t border-rim/30" style={{ top: `${h * HOUR_H}px` }} />
+                <div class="hz-hour-line absolute left-0 right-0 border-t border-rim/30" style={{ top: `${h * HOUR_H}px` }} />
               )}
             </For>
 

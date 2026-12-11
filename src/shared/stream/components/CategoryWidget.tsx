@@ -131,11 +131,11 @@ const CategoryWidget: Component<CategoryWidgetProps> = (props) => {
                   <li>
                     <button
                       onClick={() => props.onCategoryClick?.(cat.slug)}
-                      class={["w-full px-(--ws-px) py-2.5 flex items-center gap-2 text-left\n                             hover:bg-elevated transition-colors group", { "bg-accent-muted": isActive() }]}
+                      class={["hz-idx-row w-full px-(--ws-px) py-2.5 flex items-center gap-2 text-left\n                             hover:bg-elevated transition-colors group", { "bg-accent-muted": isActive() }]}
                     >
                       {/* Colour dot */}
                       <span
-                        class={["w-2 h-2 rounded-full shrink-0 bg-accent transition-opacity", {
+                        class={["hz-idx-dot w-2 h-2 rounded-full shrink-0 bg-accent transition-opacity", {
                           "opacity-100": isActive(),
                           "opacity-50": !isActive(),
                         }]}
@@ -143,7 +143,7 @@ const CategoryWidget: Component<CategoryWidgetProps> = (props) => {
 
                       {/* Label */}
                       <span
-                        class={["flex-1 text-sm truncate transition-colors", {
+                        class={["hz-idx-label flex-1 text-sm truncate transition-colors", {
                           "text-accent font-medium": isActive(),
                           "rainbow-text": !isActive() && !!props.rainbow,
                           "text-txt group-hover:text-accent": !isActive() && !props.rainbow,
@@ -154,10 +154,10 @@ const CategoryWidget: Component<CategoryWidgetProps> = (props) => {
                       </span>
 
                       {/* Count */}
-                      <span class="text-xs text-muted shrink-0">{cat.count}</span>
+                      <span class="hz-idx-count text-xs text-muted shrink-0">{cat.count}</span>
 
                       {/* Mini bar */}
-                      <div class="w-12 h-1 rounded-full bg-elevated shrink-0 overflow-hidden">
+                      <div class="hz-idx-bar w-12 h-1 rounded-full bg-elevated shrink-0 overflow-hidden">
                         <div
                           class="h-full bg-accent rounded-full transition-all duration-300"
                           style={{ width: `${pct()}%` }}

@@ -63,3 +63,18 @@ export async function fetchHelpSearch(section: string, lang: string, q: string):
   const json = await res.json();
   return (json.data ?? json) as HelpSearchResponse;
 }
+
+const SECTIONS = ["user", "admin", "dev"];
+
+/**
+ * "/help/<section>/<...topic>" → its section and topic. A section that isn't
+ * one of ours falls back to the user guide with no topic: core's Help module
+ * sends a hard load of a bare /help to /help/about (and old links point at
+ * /help/about/about), which used to ask the API for a section "about".
+ */
+export function helpPath(pathname: string): { section: string; topic: string } {
+  const parts = pathname.replace(/^\/help\/?/, "").split("/").filter(Boolean);
+  return SECTIONS.includes(parts[0])
+    ? { section: parts[0], topic: parts.slice(1).join("/") }
+    : { section: "user", topic: "" };
+}

@@ -56,11 +56,11 @@ export default function NotifyListView() {
   }
 
   return (
-    <div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <div class="hz-briefs max-w-3xl mx-auto px-4 py-6 space-y-6">
       {/* Page header */}
       <div class="flex items-center gap-3">
         <MdOutlineNotifications_none class="w-5 h-5 text-accent shrink-0" />
-        <h1 class="text-lg font-semibold text-txt">{t("notify.title")}</h1>
+        <h1 class="hz-briefs-title text-lg font-semibold text-txt">{t("notify.title")}</h1>
         <Show when={!entries.loading && (entries() ?? []).length > 0}>
           <span class="text-xs text-muted tabular-nums ml-auto">
             {(entries() ?? []).length}
@@ -108,27 +108,27 @@ export default function NotifyListView() {
 
       {/* Alerts list */}
       <Show when={!entries.loading && (entries() ?? []).length > 0}>
-        <Card raised class="overflow-hidden divide-y divide-rim">
+        <Card raised class="hz-briefs-list overflow-hidden divide-y divide-rim">
           <For each={entries()}>
             {(entry) => (
               <button
                 type="button"
                 onClick={() => open(entry)}
-                class="hz-item w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors"
+                class="hz-item hz-brief w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors"
               >
                 <Show when={entry.photo}>
-                  <Avatar src={entry.photo} name={entry.name ?? ""} size={8} />
+                  <Avatar src={entry.photo} name={entry.name ?? ""} size={8} class="hz-face" />
                 </Show>
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm text-txt leading-snug">
+                <div class="hz-brief-body min-w-0 flex-1">
+                  <p class="hz-brief-text text-sm text-txt leading-snug">
                     <Show when={entry.name}>
-                      <span class="font-semibold">{entry.name} </span>
+                      <span class="hz-brief-who font-semibold">{entry.name} </span>
                     </Show>
                     <span
                       innerHTML={DOMPurify.sanitize(entry.message ?? "")}
                     />
                   </p>
-                  <p class="text-xs text-muted mt-0.5">
+                  <p class="hz-brief-when text-xs text-muted mt-0.5">
                     {relativeTime(entry.when, t)}
                   </p>
                 </div>

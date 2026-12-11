@@ -32,11 +32,12 @@ export default function MonthView(props: Props) {
     new Date(date + "T00:00:00").toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div class="flex flex-col">
+    // hz-month*: hooks for overlay themes (gazette's almanac page).
+    <div class="hz-month flex flex-col">
       {/* Weekday header */}
-      <div class="grid grid-cols-7 sticky top-0 bg-surface z-10">
+      <div class="hz-month-head grid grid-cols-7 sticky top-0 bg-surface z-10">
         <For each={headerLabels()}>
-          {(wd) => <div class="text-center text-xs text-muted py-2">{wd}</div>}
+          {(wd) => <div class="hz-month-wd text-center text-xs text-muted py-2">{wd}</div>}
         </For>
       </div>
 
@@ -45,7 +46,7 @@ export default function MonthView(props: Props) {
           const layout = createMemo(() => weekLayout(weekDates, props.events));
 
           return (
-            <div class="relative border-t border-rim/40">
+            <div class="hz-month-week relative border-t border-rim/40">
               {/* Day cells — day number + spacer + single-day pills */}
               <div class="grid grid-cols-7">
                 <For each={weekDates}>
@@ -62,13 +63,14 @@ export default function MonthView(props: Props) {
                         type="button"
                         aria-label={fullDate(date)}
                         aria-current={isToday ? "date" : undefined}
-                        class={`block text-left p-1 min-h-[88px] rounded-xl transition-colors
+                        data-out={inMonth() ? undefined : ""}
+                        class={`hz-month-cell block text-left p-1 min-h-[88px] rounded-xl transition-colors
                           hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-accent
                           ${isToday ? "bg-accent-muted/30" : ""}`}
                         onClick={() => props.onDayClick(date)}
                       >
                         <span
-                          class={`text-xs w-7 h-7 flex items-center justify-center rounded-full tabular-nums
+                          class={`hz-month-num text-xs w-7 h-7 flex items-center justify-center rounded-full tabular-nums
                             ${isToday ? "bg-accent text-accent-fg font-semibold"
                               : inMonth() ? "text-txt" : "text-muted/50"}`}
                         >
@@ -92,7 +94,7 @@ export default function MonthView(props: Props) {
                           }}
                         </For>
                         <Show when={dayEvs().length > 2}>
-                          <span class="block text-[0.625rem] text-muted pl-1.5">
+                          <span class="hz-month-more block text-[0.625rem] text-muted pl-1.5">
                             {t("calendar.more_events", { count: String(dayEvs().length - 2) })}
                           </span>
                         </Show>
@@ -117,7 +119,7 @@ export default function MonthView(props: Props) {
                             const chip = eventChip(span.event);
                             return (
                               <div
-                                class={`absolute top-0.5 bottom-0.5 text-[0.625rem] leading-[18px] font-medium px-1.5
+                                class={`hz-ev-span absolute top-0.5 bottom-0.5 text-[0.625rem] leading-[18px] font-medium px-1.5
                                   truncate pointer-events-auto cursor-pointer ${chip.class}
                                   ${span.startsBefore ? "" : "rounded-l-md"} ${span.endsAfter ? "" : "rounded-r-md"}`}
                                 style={{

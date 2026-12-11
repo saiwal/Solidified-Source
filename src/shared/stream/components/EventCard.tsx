@@ -79,8 +79,8 @@ export default function EventCard(props: {
         />
       </Show>
 
-      {/* Dates */}
-      <div class="space-y-1 text-sm">
+      {/* Dates. hz-event-when: hook for overlay themes (gazette's ticket stub). */}
+      <div class="hz-event-when space-y-1 text-sm">
         <div class="flex items-center gap-2 text-muted">
           <svg class="w-4 h-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>

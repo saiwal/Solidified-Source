@@ -189,7 +189,7 @@ function Skeleton() {
     <div class="space-y-2 animate-pulse">
       <div class="h-8 rounded-lg border border-rim bg-elevated/30" />
       {Array.from({ length: 6 }, () => (
-        <Card class="px-3 py-2.5 flex items-center gap-3">
+        <Card class="hz-ledger-row px-3 py-2.5 flex items-center gap-3">
           <div class="w-8 h-8 rounded-full bg-elevated shrink-0" />
           <div class="w-40 shrink-0 space-y-1.5">
             <div class="h-3.5 w-28 rounded bg-elevated" />

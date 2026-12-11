@@ -137,7 +137,7 @@ export default function ProfileView(props: { full?: boolean; nick?: string; prev
 function AddressRow(props: { address: string }) {
   const { t } = useI18n();
   return (
-    <span class="inline-flex items-center gap-1 text-sm text-muted">
+    <span class="hz-profile-addr inline-flex items-center gap-1 text-sm text-muted">
       <span>@{props.address}</span>
       <CopyButton
         value={props.address}
@@ -162,17 +162,17 @@ function ProfileHeader(props: {
   return (
     <>
       {/* Cover */}
-      <div class="relative bg-gradient-to-br from-accent to-accent-txt" style="aspect-ratio: 3 / 1;">
+      <div class="hz-profile-cover relative bg-gradient-to-br from-accent to-accent-txt" style="aspect-ratio: 3 / 1;">
         <Show when={p.channel_cover}>
           <img src={p.channel_cover} alt="" class="absolute inset-0 w-full h-full object-cover" />
         </Show>
         <div class="absolute -bottom-10 left-5">
-          <Avatar src={p.channel_photo_l} name={p.channel_name} size={20} class="ring-4 ring-surface" />
+          <Avatar src={p.channel_photo_l} name={p.channel_name} size={20} class="hz-profile-avatar ring-4 ring-surface" />
         </div>
         <Show when={props.isOwner}>
           <a
             href="/settings/profile"
-            class="absolute top-3 right-3 px-3 py-1.5 text-xs font-medium rounded-lg bg-black/40 hover:bg-black/60 text-white backdrop-blur-sm transition-colors"
+            class="hz-profile-edit absolute top-3 right-3 px-3 py-1.5 text-xs font-medium rounded-lg bg-black/40 hover:bg-black/60 text-white backdrop-blur-sm transition-colors"
           >
             {t("channel.edit_profile")}
           </a>
@@ -180,15 +180,15 @@ function ProfileHeader(props: {
       </div>
 
       {/* Name row */}
-      <div class="pt-12 px-5 flex items-start justify-between gap-3">
+      <div class="hz-profile-namerow pt-12 px-5 flex items-start justify-between gap-3">
         <div>
-          <h1 class="text-lg font-bold leading-tight text-txt">{p.channel_name}</h1>
+          <h1 class="hz-profile-name text-lg font-bold leading-tight text-txt">{p.channel_name}</h1>
           <AddressRow address={p.xchan_addr || p.channel_address} />
           <Show when={p.pdesc}>
-            <p class="text-xs text-muted mt-0.5 italic">{p.pdesc}</p>
+            <p class="hz-profile-pdesc text-xs text-muted mt-0.5 italic">{p.pdesc}</p>
           </Show>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="hz-profile-actions flex items-center gap-2 shrink-0">
           {/* Local channels: open the filterable subscribe modal. Remote
               actors have no local /spa/feed to filter — link straight to
               their home hub's own feed instead, same as before. */}
@@ -233,7 +233,7 @@ function CompactCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: bo
   const { t } = useI18n();
 
   return (
-    <Card raised class="overflow-hidden">
+    <Card raised class="hz-nameplate overflow-hidden">
       <ProfileHeader p={p} isOwner={props.isOwner} isVisitor={props.isVisitor} />
 
       <div class="px-5 pb-5">
@@ -337,7 +337,7 @@ function CompactCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: bo
           <div class="mt-3 flex justify-end">
             <a
               href={`/profile/${p.channel_address}`}
-              class="text-xs text-muted hover:text-accent transition-colors"
+              class="hz-profile-more text-xs text-muted hover:text-accent transition-colors"
             >
               {t("channel.more_details")} →
             </a>
@@ -355,7 +355,8 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
   const { t, locale } = useI18n();
 
   return (
-    <Card raised class="overflow-hidden">
+    // hz-profile-*: hooks for overlay themes (gazette's profile feature).
+    <Card raised class="hz-profile-full overflow-hidden">
       <ProfileHeader p={p} isOwner={props.isOwner} isVisitor={props.isVisitor} />
 
       <div class="px-5 pb-6 space-y-5 mt-4">
@@ -365,10 +366,10 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
         <Show when={p.about}>
           <Show
             when={!p.is_remote}
-            fallback={<p class="text-sm text-txt leading-relaxed whitespace-pre-line">{p.about}</p>}
+            fallback={<p class="hz-profile-about text-sm text-txt leading-relaxed whitespace-pre-line">{p.about}</p>}
           >
             <div
-              class="text-sm text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none
+              class="hz-profile-about text-sm text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none
                      prose-a:text-accent prose-a:no-underline prose-a:hover:underline"
               innerHTML={renderBbcode(p.about)}
             />
@@ -376,7 +377,7 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
         </Show>
 
         {/* Meta bar */}
-        <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
+        <div class="hz-profile-meta flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
           <Show when={p.location}>
             <span class="flex items-center gap-1">
               <MdFillLocation_on size={14} /> {p.location}
@@ -411,7 +412,7 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
           p.politic || p.religion || p.interest || p.romance || p.likes || p.dislikes ||
           p.music || p.book || p.tv || p.film || p.work || p.education || p.contact || p.channels
         }>
-          <div class="border-t border-rim pt-5 space-y-5">
+          <div class="hz-profile-facts border-t border-rim pt-5 space-y-5">
             <Show when={p.gender || p.marital || p.partner || p.sexual || (p.dob && p.dob !== "0000-00-00") || p.hometown}>
               <FieldSection label={t("channel.group_personal")}>
                 <Field label={t("channel.field_gender")}       value={p.gender} />
@@ -467,7 +468,7 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
 
         {/* AP actor fields (remote channels) / admin-defined fields (local) */}
         <Show when={(p.is_remote && (p.actor_fields?.length ?? 0) > 0) || p.custom_fields?.some(customFieldShown)}>
-          <div class="border-t border-rim pt-5">
+          <div class="hz-profile-facts border-t border-rim pt-5">
             <FieldSection label={t("channel.group_profile_fields")}>
               <For each={p.is_remote ? p.actor_fields : []}>
                 {(f) => <Field label={f.name} value={f.value} />}
@@ -496,6 +497,8 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
 // dob's year is "0000" when the profile owner chose not to disclose their
 // year of birth (Hubzilla's "no year" birthday convention) — show month/day only.
 function formatDob(dob: string, locale: string): string {
+  // 0001-01-01 is core's NULL_DATE: "never set" (an unset howlong), not a date.
+  if (dob.startsWith("0001-01-01")) return "";
   const match = dob.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return "";
   const [, year, month, day] = match;
@@ -513,7 +516,7 @@ function formatDob(dob: string, locale: string): string {
 function FieldSection(props: { label: string; children: any }) {
   return (
     <div>
-      <p class="text-xs font-semibold text-muted uppercase tracking-wide mb-2.5">
+      <p class="hz-profile-sechead text-xs font-semibold text-muted uppercase tracking-wide mb-2.5">
         {props.label}
       </p>
       <div class="grid grid-cols-1 gap-2">
@@ -538,17 +541,17 @@ function splitTags(value: string): string[] {
 function Field(props: { label: string; value: string; bbcode?: boolean; tags?: boolean }) {
   return (
     <Show when={props.value}>
-      <div class="flex gap-3">
-        <span class="text-xs font-medium text-muted w-28 shrink-0 pt-px">{props.label}</span>
+      <div class="hz-profile-fact flex gap-3">
+        <span class="hz-profile-fact-label text-xs font-medium text-muted w-28 shrink-0 pt-px">{props.label}</span>
         <Show
           when={props.tags}
           fallback={
             <Show
               when={props.bbcode}
-              fallback={<span class="text-xs text-txt leading-relaxed">{props.value}</span>}
+              fallback={<span class="hz-profile-fact-value text-xs text-txt leading-relaxed">{props.value}</span>}
             >
               <div
-                class="text-xs text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none prose-p:my-0
+                class="hz-profile-fact-value text-xs text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none prose-p:my-0
                        prose-a:text-accent prose-a:no-underline prose-a:hover:underline"
                 innerHTML={renderBbcode(props.value)}
               />

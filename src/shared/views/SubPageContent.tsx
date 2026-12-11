@@ -38,9 +38,9 @@ export default function SubPageContent(props: Props) {
       {/* Page header */}
       <div class="flex items-start justify-between gap-4">
         <div class="space-y-0.5">
-          <h2 class="text-base font-semibold text-txt">{props.title}</h2>
+          <h2 class="hz-subpage-title text-base font-semibold text-txt">{props.title}</h2>
           <Show when={props.description}>
-            <p class="text-sm text-muted">{props.description}</p>
+            <p class="hz-subpage-desc text-sm text-muted">{props.description}</p>
           </Show>
         </div>
         <Show when={action()}>

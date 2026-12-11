@@ -333,7 +333,7 @@ export default function LogsSection() {
                 <div
                   ref={listEl}
                   onScroll={(e) => { if (e.currentTarget.scrollTop <= 8) setUnseen(0); }}
-                  class="max-h-[70vh] overflow-y-auto [overflow-anchor:none] rounded-lg border border-rim divide-y divide-rim"
+                  class="hz-teletype max-h-[70vh] overflow-y-auto [overflow-anchor:none] rounded-lg border border-rim divide-y divide-rim"
                 >
                   <Show
                     when={filtered().length > 0}
@@ -472,10 +472,10 @@ function LogRow(props: {
   const META_BTN = "font-mono text-muted hover:text-accent hover:underline truncate max-w-full";
 
   return (
-    <div class={`group px-3 py-2 text-xs bg-surface hover:bg-elevated/50 transition-colors ${SEVERITY_ROW[meta().severity]}`}>
+    <div class={`hz-log-row group px-3 py-2 text-xs bg-surface hover:bg-elevated/50 transition-colors ${SEVERITY_ROW[meta().severity]}`}>
       <div class="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0 text-[0.6875rem]">
-        <span class="font-mono text-muted tabular-nums whitespace-nowrap" title={ts().full}>{ts().short}</span>
-        <span class={`px-1.5 py-px text-[0.625rem] font-semibold rounded uppercase tracking-wide ${SEVERITY_CLASSES[meta().severity]}`}>
+        <span class="hz-log-time font-mono text-muted tabular-nums whitespace-nowrap" title={ts().full}>{ts().short}</span>
+        <span class={`hz-log-level px-1.5 py-px text-[0.625rem] font-semibold rounded uppercase tracking-wide ${SEVERITY_CLASSES[meta().severity]}`}>
           {meta().short}
         </span>
         <Show when={props.entry.file}>
@@ -507,7 +507,7 @@ function LogRow(props: {
       </div>
 
       <pre
-        class={`mt-1 font-mono text-xs leading-5 text-txt whitespace-pre-wrap break-words ${!props.expanded && isLong() ? "line-clamp-3" : ""}`}
+        class={`hz-log-msg mt-1 font-mono text-xs leading-5 text-txt whitespace-pre-wrap break-words ${!props.expanded && isLong() ? "line-clamp-3" : ""}`}
       >
         {highlight(props.entry.message, props.query)}
       </pre>

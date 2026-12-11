@@ -7,7 +7,7 @@ import DOMPurify from "dompurify";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useToc } from "@utsukta/spa-core/lib/useToc";
 import ArticleToc from "@/shared/views/ArticleToc";
-import { fetchTopic, fetchHelpSearch } from "../api";
+import { fetchTopic, fetchHelpSearch, helpPath } from "../api";
 import { Card, cardClass } from "@ui/Card";
 import { lightboxRef } from "@utsukta/spa-core/lib/useLightbox";
 
@@ -42,9 +42,8 @@ export default function HelpContentWidget() {
   const { locale } = useI18n();
   const [searchParams] = useSearchParams();
 
-  const parts = () => location.pathname.replace(/^\/help\/?/, "").split("/").filter(Boolean);
-  const section = () => parts()[0] || "user";
-  const topic = () => parts().slice(1).join("/");
+  const section = () => helpPath(location.pathname).section;
+  const topic = () => helpPath(location.pathname).topic;
   // Use app locale as doc lang; PHP falls back to any available lang if not found
   const lang = () => locale().split("-")[0]; // "en-US" → "en"
 
@@ -88,7 +87,7 @@ export default function HelpContentWidget() {
         </Show>
 
         {/* ── Content ── */}
-        <article ref={lightboxRef()} class={`${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-5`}>
+        <article ref={lightboxRef()} class={`hz-help-doc ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-5`}>
           <Show
             when={!query()}
             fallback={
@@ -140,7 +139,7 @@ export default function HelpContentWidget() {
                 {/* Body */}
                 <div
                   ref={bodyRef}
-                  class="prose dark:prose-invert max-w-none
+                  class="hz-help-body prose dark:prose-invert max-w-none
                          prose-a:text-accent prose-a:no-underline prose-a:hover:underline
                          prose-blockquote:not-italic prose-blockquote:border-accent
                          prose-code:bg-overlay prose-code:px-1 prose-code:rounded prose-code:text-sm

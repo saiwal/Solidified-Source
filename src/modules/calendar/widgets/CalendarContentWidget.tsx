@@ -134,7 +134,7 @@ export default function CalendarContentWidget() {
     <div class="flex flex-col gap-4 max-w-5xl mx-auto">
       {/* Period + navigation */}
       <div class="flex items-center gap-1 flex-wrap">
-        <h2 class="text-base font-semibold text-txt mr-auto tabular-nums">{periodLabel()}</h2>
+        <h2 class="hz-cal-period text-base font-semibold text-txt mr-auto tabular-nums">{periodLabel()}</h2>
         <Show when={viewType() !== "list"}>
           <IconButton label={t("calendar.previous")} onClick={() => navigate(-1)}>
             <MdFillChevron_left size={20} />

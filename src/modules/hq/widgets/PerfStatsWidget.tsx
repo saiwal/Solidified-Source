@@ -194,11 +194,11 @@ function PerfStatsPanelInner(props: { style: PlotStyle }) {
           ];
 
           return (
-            <div class="grid gap-2" style={{ "grid-template-columns": "repeat(auto-fit, minmax(120px, 1fr))" }}>
+            <div class="hz-ticker grid gap-2" style={{ "grid-template-columns": "repeat(auto-fit, minmax(120px, 1fr))" }}>
               <For each={graphs}>
                 {(g) => (
                   <div class="hz-perf bg-elevated rounded-lg px-2.5 pt-2 pb-1.5 min-w-0 border border-rim">
-                    <p class="text-[0.6875rem] text-muted truncate mb-0.5">{g.label}</p>
+                    <p class="hz-perf-label text-[0.6875rem] text-muted truncate mb-0.5">{g.label}</p>
                     <p class="hz-readout text-lg font-medium text-txt tabular-nums leading-tight">{g.value}</p>
                     <div class="mt-1 h-7">
                       <Show

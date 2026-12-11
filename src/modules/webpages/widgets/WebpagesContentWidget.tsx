@@ -43,7 +43,7 @@ function PageRow(props: {
   const { t } = useI18n();
 
   return (
-    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
+    <div class="hz-imp-row flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
       <MdOutlineDescription class="w-5 h-5 shrink-0 text-muted select-none" />
 
       {/* Title + slug */}
@@ -52,11 +52,11 @@ function PageRow(props: {
           href={props.page.view_url}
           target="_blank"
           rel="noopener noreferrer"
-          class="text-sm font-medium text-txt truncate block hover:text-accent transition-colors"
+          class="hz-imp-title text-sm font-medium text-txt truncate block hover:text-accent transition-colors"
         >
           {props.page.title || t('webpages.untitled')}
         </a>
-        <span class="text-[0.6875rem] text-muted font-mono truncate block">
+        <span class="hz-imp-folio text-[0.6875rem] text-muted font-mono truncate block">
           /{props.page.pagelink}
         </span>
       </div>
@@ -72,7 +72,7 @@ function PageRow(props: {
       </span>
 
       {/* Date */}
-      <span class="hidden md:block text-xs text-muted w-28 text-right shrink-0">
+      <span class="hz-imp-date hidden md:block text-xs text-muted w-28 text-right shrink-0">
         {formatDate(props.page.edited || props.page.created)}
       </span>
 
@@ -174,9 +174,10 @@ export default function WebpagesContentWidget() {
     <Show when={isList()}>
       <div class="max-w-3xl mx-auto px-4 md:px-6 pb-6 space-y-4">
         {/* Labels + list share one reading panel, like a webpage. */}
-        <div class={`${cardClass()} p-1.5`}>
+        {/* hz-imp-*: hooks for overlay themes (gazette's imposition sheet). */}
+        <div class={`hz-imp-sheet ${cardClass()} p-1.5`}>
         {/* Column labels */}
-        <div class="flex items-center gap-3 px-3 pt-1.5 pb-2 mb-1 border-b border-rim text-[0.625rem] font-semibold uppercase tracking-wide text-muted select-none">
+        <div class="hz-imp-heads flex items-center gap-3 px-3 pt-1.5 pb-2 mb-1 border-b border-rim text-[0.625rem] font-semibold uppercase tracking-wide text-muted select-none">
           <span class="w-5 shrink-0" />
           <span class="flex-1">{t('webpages.col_title')}</span>
           <span class="hidden sm:block w-20 shrink-0 text-right">{t('webpages.col_visibility')}</span>

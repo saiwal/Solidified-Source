@@ -57,7 +57,7 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
   return (
     <div
       onClick={props.onOpen}
-      class={["relative bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-lg\n             hover:-translate-y-0.5 transition-all cursor-pointer", { "border-l-4 border-l-accent/50": !isRootPost(p) }]}
+      class={["hz-tl-card relative bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-lg\n             hover:-translate-y-0.5 transition-all cursor-pointer", { "border-l-4 border-l-accent/50": !isRootPost(p) }]}
       // Flat (unthreaded) reply: same card, with an accent rail down its left edge.
     >
       <Show when={p.pinned}>
@@ -74,14 +74,14 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
       </Show>
 
       <Show when={p.title}>
-        <p class={["text-base font-semibold text-txt leading-snug line-clamp-2", { "mt-3": !!image() }]}>
+        <p class={["hz-tl-title text-base font-semibold text-txt leading-snug line-clamp-2", { "mt-3": !!image() }]}>
           {p.title}
         </p>
       </Show>
 
-      <p class="text-sm text-muted leading-relaxed line-clamp-4 mt-2">{excerptOf(p, 280)}</p>
+      <p class="hz-tl-excerpt text-sm text-muted leading-relaxed line-clamp-4 mt-2">{excerptOf(p, 280)}</p>
 
-      <div class="flex items-end justify-between gap-3 mt-4 pt-3 border-t border-rim">
+      <div class="hz-tl-foot flex items-end justify-between gap-3 mt-4 pt-3 border-t border-rim">
         <div class="flex items-center gap-2.5 min-w-0" onClick={(e) => e.stopPropagation()}>
           <Show
             when={p.authorAvatar}
@@ -95,11 +95,11 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
           </Show>
           <div class="min-w-0 leading-tight">
             <p class="flex items-center gap-1 text-sm font-semibold text-txt min-w-0">
-              <span class="truncate">{p.authorName}</span>
+              <span class="hz-tl-author truncate">{p.authorName}</span>
               <UnseenBadge post={p} size={14} />
             </p>
             <p
-              class="text-[0.6875rem] text-muted"
+              class="hz-tl-date text-[0.6875rem] text-muted"
               title={new Date(p.created + "Z").toLocaleString(locale())}
             >
               {formatPostDate(p.created, locale())}
@@ -186,26 +186,27 @@ export default function TimelineView(props: { posts: ThreadNode[]; handlers: Str
   const entries = createMemo(() => buildEntries(props.posts, locale()));
 
   return (
-    <div class="max-w-3xl mx-auto">
+    // hz-timeline / hz-tl-*: hooks for overlay themes (gazette's chronicle).
+    <div class="hz-timeline max-w-3xl mx-auto">
       <Show when={entries().length > 0} fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}>
         <div class="relative">
           {/* the continuous rail — a single line behind every day marker and card */}
           <div
-            class="absolute left-4 sm:left-6 top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-rim"
+            class="hz-tl-rail absolute left-4 sm:left-6 top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-rim"
             aria-hidden="true"
           />
           <div class="space-y-8">
             <For each={entries()}>
               {(entry) =>
                 entry.kind === "day" ? (
-                  <div class="relative flex items-center gap-3 pl-0">
-                    <span class="relative z-10 ml-1 sm:ml-3 px-3 py-1 rounded-full bg-accent text-accent-fg text-xs font-bold tracking-wide shadow-sm">
+                  <div class="hz-tl-day relative flex items-center gap-3 pl-0">
+                    <span class="hz-tl-day-label relative z-10 ml-1 sm:ml-3 px-3 py-1 rounded-full bg-accent text-accent-fg text-xs font-bold tracking-wide shadow-sm">
                       {entry.label}
                     </span>
                   </div>
                 ) : (
                   <CardShell uuid={entry.post.uuid} class="relative">
-                    <div class="absolute left-4 sm:left-6 top-7 w-3 h-3 -translate-x-1/2 rounded-full bg-accent ring-4 ring-base z-10" />
+                    <div class="hz-tl-dot absolute left-4 sm:left-6 top-7 w-3 h-3 -translate-x-1/2 rounded-full bg-accent ring-4 ring-base z-10" />
                     <div class="ml-9 sm:ml-14">
                       <TimelineCard post={entry.post} handlers={props.handlers} onOpen={() => openPost(entry.post.uuid)} />
                     </div>

@@ -50,7 +50,7 @@ export default function CalendarHeaderWidget() {
   return (
     <div class="max-w-5xl mx-auto">
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h1 class="text-xl font-bold text-txt">
+        <h1 class="hz-module-title text-xl font-bold text-txt">
           {owner() === null ? t("calendar.title_mine") : t("calendar.title_of", { name: owner()! })}
         </h1>
 

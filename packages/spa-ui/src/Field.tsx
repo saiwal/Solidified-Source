@@ -88,12 +88,12 @@ export function Field(props: FieldProps) {
   return (
     <FieldContext value={ctx}>
       <div class={`hz-field ${sm() ? "space-y-1" : "space-y-1.5"} ${props.class ?? ""}`}>
-        <label for={id} class={sm() ? "block text-xs font-medium text-muted" : "block text-sm font-medium text-txt"}>
+        <label for={id} class={sm() ? "hz-field-label block text-xs font-medium text-muted" : "hz-field-label block text-sm font-medium text-txt"}>
           {props.label}
         </label>
         {props.children}
         <Show when={props.error || props.hint}>
-          <p id={noteId} class={props.error ? "text-xs text-danger-txt" : "text-xs text-muted"}>
+          <p id={noteId} class={props.error ? "hz-field-note text-xs text-danger-txt" : "hz-field-note text-xs text-muted"}>
             {props.error || props.hint}
           </p>
         </Show>

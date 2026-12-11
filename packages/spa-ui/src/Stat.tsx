@@ -11,11 +11,11 @@ export function Stat(props: StatProps) {
         <Show when={props.icon}>
           <span class="shrink-0" aria-hidden="true">{props.icon}</span>
         </Show>
-        <p class={`text-lg font-semibold tabular-nums ${props.accent ? "text-accent-txt" : "text-txt"}`}>
+        <p class={`hz-stat-value text-lg font-semibold tabular-nums ${props.accent ? "text-accent-txt" : "text-txt"}`}>
           {typeof props.value === "number" ? props.value.toLocaleString() : props.value}
         </p>
       </div>
-      <p class="text-xs text-muted">{props.label}</p>
+      <p class="hz-stat-label text-xs text-muted">{props.label}</p>
       <Show when={props.hint}>
         <p class="text-[0.625rem] text-muted">{props.hint}</p>
       </Show>

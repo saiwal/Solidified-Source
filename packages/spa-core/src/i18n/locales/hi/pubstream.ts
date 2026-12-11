@@ -4,6 +4,7 @@ export const pubstream: RawDictionary["pubstream"] = {
   title:            "पब्लिक स्ट्रीम",
   unavailable:      "पब्लिक स्ट्रीम अनुपलब्ध",
   unavailable_desc: "इस साइट पर पब्लिक स्ट्रीम सक्षम नहीं है।",
+  wire_kicker:      "तार सेवा से",
   firehose:         "साइट फ़ायरहोज़",
   filter_by_tag:    "टैग से फ़िल्टर करें…",
   clear:            "साफ़ करें",

@@ -217,15 +217,16 @@ export default function WikiContentWidget() {
           <div class="space-y-0.5">
             <For each={sortedWikis()}>
               {(wiki) => (<CardShell uuid={`wiki:${wiki.url_name}`}>
-                <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
+                {/* hz-wiki-vol*: hooks for overlay themes (gazette's shelf of volumes). */}
+                <div class="hz-wiki-vol flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">
                   <a
                     href={`/wiki/${nick()}/${wiki.url_name}`}
-                    class="flex-1 min-w-0 text-sm font-medium text-txt hover:text-accent transition-colors truncate"
+                    class="hz-wiki-vol-name flex-1 min-w-0 text-sm font-medium text-txt hover:text-accent transition-colors truncate"
                   >
                     {wiki.name}
                   </a>
 
-                  <span class="hidden sm:block w-24 shrink-0 text-xs text-muted">
+                  <span class="hz-wiki-vol-format hidden sm:block w-24 shrink-0 text-xs text-muted">
                     {mimeLabel(wiki.mime_type, t as (k: string) => string)}
                   </span>
 

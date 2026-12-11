@@ -129,7 +129,7 @@ export default function SubPageLayout(props: Props) {
         class={[
           // Surface like the app's left nav (and frosted with it under
           // "Surfaces" — .hz-nav-sidebar), not bare page background.
-          "hz-nav-sidebar bg-surface shrink-0 flex flex-col border-rim",
+          "hz-nav-sidebar hz-subnav-aside bg-surface shrink-0 flex flex-col border-rim",
           "w-full md:w-[224px] lg:w-[240px]",
           "border-b md:border-b-0",
           "md:sticky md:top-0 md:self-start md:overflow-y-auto overscroll-contain",
@@ -189,7 +189,7 @@ export default function SubPageLayout(props: Props) {
             instance's onCleanup — the survivor then renders blank forever.
             Mobile hides <main> at the base path anyway. */}
         <Show when={!atBase()}>
-          <div class={props.contentClass ?? "flex-1 min-w-0"} ref={helpable(() => props.help?.(props.activeKey))}>
+          <div class={`hz-subpage ${props.contentClass ?? "flex-1 min-w-0"}`} ref={helpable(() => props.help?.(props.activeKey))}>
             {props.children}
           </div>
         </Show>
@@ -208,7 +208,8 @@ function SubPageNav(props: {
 }) {
   const { t } = useI18n();
   return (
-    <nav class="py-2 flex-1" aria-label={t("layout.section_navigation")}>
+    // hz-subnav and hz-subpage hooks: for overlay themes (gazette's style manual).
+    <nav class="hz-subnav py-2 flex-1" aria-label={t("layout.section_navigation")}>
       {props.items.map((item) => {
         const active = () => item.path === props.activeKey;
         return (
@@ -216,8 +217,9 @@ function SubPageNav(props: {
             <a
               ref={[item.ref, helpable(() => props.help?.(item.path))]}
               href={`${props.base}/${item.path}`}
+              aria-current={active() ? "page" : undefined}
               class={[
-                "flex items-center gap-3 mx-2 px-3 py-2 rounded-xl text-sm",
+                "hz-subnav-item flex items-center gap-3 mx-2 px-3 py-2 rounded-xl text-sm",
                 "transition-colors select-none",
                 active()
                   ? "bg-elevated text-txt font-medium"

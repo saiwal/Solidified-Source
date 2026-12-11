@@ -32,13 +32,13 @@ export default function RoomPane(props: { back: string; nick: string; roomId: nu
         { label: t("chat.leave"), icon: MdOutlineLogout, onClick: () => navigate(props.back) },
         { label: t("chat.delete_room"), icon: MdOutlineDelete, onClick: () => void drop(), show: room.isOwner() },
       ]} />
-      <div class="flex items-center gap-3 px-3 py-2.5 border-b border-rim shrink-0">
+      <div class="hz-msgr-head flex items-center gap-3 px-3 py-2.5 border-b border-rim shrink-0">
         <BackButton href={props.back} />
-        <div class="w-9 h-9 rounded-full bg-accent-muted text-accent flex items-center justify-center shrink-0">
+        <div class="hz-msgr-badge w-9 h-9 rounded-full bg-accent-muted text-accent flex items-center justify-center shrink-0">
           <MdFillChat size={18} />
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-txt truncate">{room.name() || t("chat.chatroom")}</p>
+          <p class="hz-msgr-title text-sm font-medium text-txt truncate">{room.name() || t("chat.chatroom")}</p>
           <Show when={!room.loading()}>
             <p class="text-xs text-muted">{room.presence().length} {t("chat.online_count")}</p>
           </Show>

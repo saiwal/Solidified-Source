@@ -103,10 +103,16 @@ export default function PageView() {
           {/* ── TOC — sticky sidebar on xl+, sticky collapsed launcher below xl ── */}
           <ArticleToc entries={toc()} activeId={activeId()} label={t("webpages.on_this_page")} />
 
-          <article class={`${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-4`}>
+          {/* hz-page-*: hooks for overlay themes (gazette's supplement page). The
+                running head and folio are hidden here and shown by gazette. */}
+            <article class={`hz-page ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-4`}>
+              <p class="hz-page-runhead hidden" aria-hidden="true">
+                <span>{nick()}</span>
+                <span>{detail()!.title}</span>
+              </p>
             <div class="flex items-start gap-3">
               <Show when={detail()!.title}>
-                <h1 class="flex-1 text-2xl font-bold text-txt">{detail()!.title}</h1>
+                <h1 class="hz-page-headline flex-1 text-2xl font-bold text-txt">{detail()!.title}</h1>
               </Show>
               <Show when={isPageOwner()}>
                 <a
@@ -138,12 +144,13 @@ export default function PageView() {
             >
               <div
                 ref={bodyRef}
-                class="prose dark:prose-invert max-w-none"
+                class="hz-page-body prose dark:prose-invert max-w-none"
                 onClick={onBodyClick}
                 // eslint-disable-next-line solid/no-innerhtml
                 innerHTML={rendered()}
               />
             </Show>
+            <p class="hz-page-folio hidden" aria-hidden="true">/{pagelink()}</p>
           </article>
         </div>
       </Show>

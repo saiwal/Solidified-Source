@@ -49,23 +49,24 @@ const DirectoryCard: Component<Props> = (props) => {
       setCensoring(false);
     }
   }
+  // hz-dir-*: hooks for overlay themes (gazette's classified ads).
   return (
-    <Card class="flex flex-col overflow-hidden hover:border-rim-strong transition-colors cursor-pointer group"
+    <Card class="hz-dir-card flex flex-col overflow-hidden hover:border-rim-strong transition-colors cursor-pointer group"
       onClick={() => props.onSelect(e())}>
       {/* ── Avatar + identity ── */}
       <div class="flex items-center gap-3 p-4 pb-3">
-        <Avatar src={e().photo} name={e().name} size={11} />
+        <Avatar src={e().photo} name={e().name} size={11} class="hz-dir-avatar" />
         <div class="min-w-0 flex-1">
           {/* The button is the keyboard path to the detail; the card click
               is the pointer shortcut for the same thing. */}
           <button
             type="button"
-            class="block max-w-full font-semibold text-sm text-txt truncate text-left group-hover:text-accent-txt transition-colors"
+            class="hz-dir-name block max-w-full font-semibold text-sm text-txt truncate text-left group-hover:text-accent-txt transition-colors"
             onClick={(ev) => { ev.stopPropagation(); props.onSelect(e()); }}
           >
             {e().name}
           </button>
-          <p class="text-xs text-muted truncate mt-0.5">{e().address}</p>
+          <p class="hz-dir-addr text-xs text-muted truncate mt-0.5">{e().address}</p>
         </div>
       </div>
 
@@ -84,7 +85,7 @@ const DirectoryCard: Component<Props> = (props) => {
           </div>
         </Show>
         <Show when={blurb()}>
-          <p class="text-xs text-muted line-clamp-2 leading-relaxed">{blurb()}</p>
+          <p class="hz-dir-blurb text-xs text-muted line-clamp-2 leading-relaxed">{blurb()}</p>
         </Show>
         <Show when={e().location}>
           <p class="text-xs text-muted truncate flex items-center gap-1">
@@ -103,7 +104,7 @@ const DirectoryCard: Component<Props> = (props) => {
 
       {/* ── Actions — stopPropagation so they don't open the detail. ── */}
       <div
-        class="flex items-center gap-2 px-4 py-3 border-t border-rim mt-auto"
+        class="hz-dir-actions flex items-center gap-2 px-4 py-3 border-t border-rim mt-auto"
         onClick={(ev) => ev.stopPropagation()}
       >
         <Show

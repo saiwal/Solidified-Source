@@ -71,7 +71,7 @@ function VoteGutter(props: { post: ThreadNode; handlers: StreamHandlers }) {
 
   return (
     <div
-      class="flex flex-col items-center justify-center gap-0.5 w-10 shrink-0
+      class="hz-list-votes flex flex-col items-center justify-center gap-0.5 w-10 shrink-0
              bg-surface/60 border-r border-rim px-1 py-2 self-stretch"
       onClick={(e) => e.stopPropagation()}
     >
@@ -97,7 +97,7 @@ function VoteGutter(props: { post: ThreadNode; handlers: StreamHandlers }) {
       </Show>
 
       <span
-        class={["text-[0.6875rem] font-bold tabular-nums leading-none", {
+        class={["hz-list-score text-[0.6875rem] font-bold tabular-nums leading-none", {
           "text-accent": score() > 0,
           "text-muted": score() === 0,
           "text-subtle": score() < 0,
@@ -142,7 +142,7 @@ function RowDetails(props: {
 
   return (
     <div
-      class="flex items-center gap-0.5 px-2 pb-1.5 flex-wrap"
+      class="hz-list-actions flex items-center gap-0.5 px-2 pb-1.5 flex-wrap"
       onClick={(e) => e.stopPropagation()}
     >
       <Show when={!p.flags?.includes("private") && canInteract()}>
@@ -251,7 +251,7 @@ function ListRow(props: {
   return (
     <div
       ref={rowRef}
-      class={["group flex items-stretch border-b border-rim last:border-0 hover:bg-overlay transition-colors", { "border-l-2 border-l-accent/40": isFlatReply() }]}
+      class={["hz-list-row group flex items-stretch border-b border-rim last:border-0 hover:bg-overlay transition-colors", { "border-l-2 border-l-accent/40": isFlatReply() }]}
     >
       <VoteGutter post={p} handlers={props.handlers} />
 
@@ -260,7 +260,7 @@ function ListRow(props: {
           onClick={() => props.onOpenModal()}
           class="flex-1 min-w-0 px-3 pt-2.5 pb-1.5 cursor-pointer space-y-0.5"
         >
-          <div class="flex items-center gap-1.5 min-w-0">
+          <div class="hz-list-head flex items-center gap-1.5 min-w-0">
             <Show when={p.flags.includes("unseen") && !wasOpened(p.uuid)}>
               <span class="shrink-0 inline-flex px-1.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-accent text-accent-fg leading-none">
                 New
@@ -269,13 +269,13 @@ function ListRow(props: {
             <Show
               when={p.title}
               fallback={
-                <p class="text-sm font-semibold text-txt leading-snug line-clamp-1 min-w-0">
+                <p class="hz-list-title text-sm font-semibold text-txt leading-snug line-clamp-1 min-w-0">
                   {preview()}
                 </p>
               }
             >
               <p
-                class="text-sm font-semibold text-txt leading-snug line-clamp-1 min-w-0"
+                class="hz-list-title text-sm font-semibold text-txt leading-snug line-clamp-1 min-w-0"
                 innerHTML={DOMPurify.sanitize(p.title!)}
                 onClick={handleNsfwToggleClick}
               />
@@ -331,6 +331,9 @@ function ListRow(props: {
                 <DmBadge size="md" />
               </Show>
             </div>
+            {/* hz-list-folio: the date again at the row's end, hidden here;
+                an overlay theme shows it (gazette's index page). */}
+            <span class="hz-list-folio hidden" aria-hidden="true">{formatPostDate(p.created, locale())}</span>
           </div>
 
           <Show when={p.title && preview()}>
@@ -339,7 +342,7 @@ function ListRow(props: {
             </p>
           </Show>
 
-          <div class="flex items-center gap-1.5 pt-0.5">
+          <div class="hz-list-meta flex items-center gap-1.5 pt-0.5">
             <Show
               when={p.authorAvatar}
               fallback={
@@ -353,9 +356,9 @@ function ListRow(props: {
             <span class="text-[0.6875rem] text-muted font-medium truncate">
               {p.authorName}
             </span>
-            <span class="text-[0.6875rem] text-muted/50">·</span>
+            <span class="hz-list-sep text-[0.6875rem] text-muted/50">·</span>
             <span
-              class="text-[0.6875rem] text-muted whitespace-nowrap"
+              class="hz-list-date text-[0.6875rem] text-muted whitespace-nowrap"
               title={new Date(p.created + "Z").toLocaleString(locale())}
             >
               {formatPostDate(p.created, locale())}
@@ -654,7 +657,7 @@ function InboxRow(props: {
   return (
     <div
       ref={rowRef}
-      class={["group border-b border-rim last:border-0 flex items-stretch hover:bg-overlay transition-colors", {
+      class={["hz-list-row group border-b border-rim last:border-0 flex items-stretch hover:bg-overlay transition-colors", {
         "bg-accent-muted/10": expanded(),
         "border-l-2 border-l-violet-500/60 bg-violet-500/[0.04]": isDirectMessage(),
         "border-l-2 border-l-accent/40": !isDirectMessage() && isFlatReply(),
@@ -670,18 +673,18 @@ function InboxRow(props: {
           tabindex={0}
           onKeyDown={(e) => e.key === "Enter" && toggleExpand()}
         >
-          <div class="flex items-center gap-1.5">
+          <div class="hz-list-head flex items-center gap-1.5">
             <UnseenBadge post={p} size={14} />
             <Show
               when={p.title}
               fallback={
-                <p class="text-sm font-semibold text-txt leading-snug line-clamp-1">
+                <p class="hz-list-title text-sm font-semibold text-txt leading-snug line-clamp-1">
                   {preview()}
                 </p>
               }
             >
               <p
-                class={["text-sm font-semibold leading-snug line-clamp-1", {
+                class={["hz-list-title text-sm font-semibold leading-snug line-clamp-1", {
                   "text-accent": isUnread(),
                   "text-txt": !isUnread(),
                 }]}
@@ -711,6 +714,9 @@ function InboxRow(props: {
                 <span>{t("post.reply_badge")}</span>
               </span>
             </Show>
+            {/* hz-list-folio: the date again at the row's end, hidden here;
+                an overlay theme shows it (gazette's index page). */}
+            <span class="hz-list-folio hidden" aria-hidden="true">{formatPostDate(p.created, locale())}</span>
           </div>
 
           <Show when={p.title && preview()}>
@@ -719,7 +725,7 @@ function InboxRow(props: {
             </p>
           </Show>
 
-          <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
+          <div class="hz-list-meta flex items-center gap-1.5 pt-0.5 flex-wrap">
             <div class="flex -space-x-1 shrink-0">
               <For each={participants().slice(0, 3)}>
                 {(name) => {
@@ -751,10 +757,10 @@ function InboxRow(props: {
               </span>
             </Show>
 
-            <span class="text-[0.6875rem] text-muted/50">·</span>
+            <span class="hz-list-sep text-[0.6875rem] text-muted/50">·</span>
 
             <span
-              class="text-[0.6875rem] text-muted whitespace-nowrap"
+              class="hz-list-date text-[0.6875rem] text-muted whitespace-nowrap"
               title={new Date(p.created + "Z").toLocaleString(locale())}
             >
               {formatPostDate(p.created, locale())}
@@ -851,7 +857,7 @@ export default function ListView(props: {
 
   return (
     <>
-      <Card raised class="overflow-clip max-w-5xl mx-auto">
+      <Card raised class="hz-list overflow-clip max-w-5xl mx-auto">
         <For
           each={props.posts}
           fallback={

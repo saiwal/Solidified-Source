@@ -334,7 +334,8 @@ export default function CardView() {
         {(d) => (
           <div class={["xl:flex xl:gap-8 transition-opacity", { "opacity-60": isPending(() => data()) }]}>
             {/* ── Card ── */}
-            <article class={`${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-6`}>
+            {/* hz-card-*: hooks for overlay themes (gazette sets the page as a catalogue card). */}
+            <article class={`hz-card-page ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6 space-y-6`}>
               {/* Back link */}
               <a
                 href={`/cards/${nick()}`}
@@ -353,19 +354,19 @@ export default function CardView() {
               </Show>
 
                 {/* Header */}
-                <header class="space-y-2 border-b border-rim pb-4">
+                <header class="hz-card-head space-y-2 border-b border-rim pb-4">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h1 class="text-3xl font-bold leading-tight text-txt">
+                    <h1 class="hz-card-headline text-3xl font-bold leading-tight text-txt">
                       {d().card.title || t("cards.untitled")}
                     </h1>
                   </div>
 
                   <Show when={d().card.summary}>
-                    <p class="text-lg text-muted italic leading-snug">
+                    <p class="hz-card-standfirst text-lg text-muted italic leading-snug">
                       {d().card.summary}
                     </p>
                   </Show>
-                  <p class="text-sm text-muted">
+                  <p class="hz-card-byline text-sm text-muted">
                     {new Date(
                       d().card.created.replace(" ", "T") + "Z",
                     ).toLocaleDateString(locale(), {
@@ -379,7 +380,7 @@ export default function CardView() {
 
                   {/* Deck membership */}
                   <Show when={d().card.deck}>
-                    <p class="text-sm text-muted">
+                    <p class="hz-card-deckline text-sm text-muted">
                       {t("cards.part_of_deck", {
                         order: String(d().card.deck!.order ?? "?"),
                         name: d().card.deck!.name,
@@ -399,7 +400,7 @@ export default function CardView() {
                 {/* Body */}
                 <div
                   ref={bodyRef}
-                  class="prose dark:prose-invert max-w-none"
+                  class="hz-card-body prose dark:prose-invert max-w-none"
                   // eslint-disable-next-line solid/no-innerhtml
                   innerHTML={rendered()}
                 />
@@ -410,7 +411,7 @@ export default function CardView() {
                 </Show>
 
                 {/* Reactions / action bar */}
-                <div class="flex items-center gap-1 pt-4 border-t border-rim flex-wrap">
+                <div class="hz-card-actions flex items-center gap-1 pt-4 border-t border-rim flex-wrap">
                   <Show when={auth()?.isLoggedIn}>
                     <Button
                       variant="ghost"
@@ -498,7 +499,7 @@ export default function CardView() {
 
                 {/* Mentioned in — items on this channel that embed this card */}
                 <Show when={(d().card.mentionedIn?.length ?? 0) > 0}>
-                  <section class={`${cardClass()} p-4 space-y-2`}>
+                  <section class={`hz-card-mentions ${cardClass()} p-4 space-y-2`}>
                     <h2 class="text-sm font-semibold text-txt">{t("cards.mentioned_in")}</h2>
                     <ul class="space-y-1">
                       <For each={d().card.mentionedIn}>
@@ -529,7 +530,7 @@ export default function CardView() {
                 </Show>
 
                 {/* Comments */}
-                <section class="space-y-4">
+                <section class="hz-card-comments space-y-4">
                   <h2 class="text-base font-semibold text-txt">
                     {t("cards.comments")} ({countAllComments(commentTree())})
                   </h2>

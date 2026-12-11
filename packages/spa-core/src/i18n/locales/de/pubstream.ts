@@ -4,6 +4,7 @@ export const pubstream: RawDictionary["pubstream"] = {
   title:            "Öffentlicher Stream",
   unavailable:      "Öffentlicher Stream nicht verfügbar",
   unavailable_desc: "Der öffentliche Stream ist auf dieser Seite nicht aktiviert.",
+  wire_kicker:      "Aus den Agenturen",
   firehose:         "Firehose der Seite",
   filter_by_tag:    "nach Tag filtern…",
   clear:            "Löschen",

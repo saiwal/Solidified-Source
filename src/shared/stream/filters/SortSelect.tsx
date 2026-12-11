@@ -187,7 +187,7 @@ export default function SortSelect(props: {
             keeps its height whatever the caller's `available` list is. */}
         <div class="flex items-center gap-1.5 min-w-0 overflow-x-auto">
           <div
-            class="flex rounded-lg border border-rim overflow-hidden shrink-0 divide-x divide-rim"
+            class="hz-seg flex rounded-lg border border-rim overflow-hidden shrink-0 divide-x divide-rim"
             role="tablist"
             aria-label={t("network.sort_by")}
           >

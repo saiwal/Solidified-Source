@@ -190,7 +190,7 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
                       type="button"
                       onClick={() => toggleYear(yr.year)}
                       aria-expanded={isOpen() ? "true" : "false"}
-                      class="w-full px-(--ws-px) py-2.5 flex items-center gap-2 text-left
+                      class="hz-idx-row w-full px-(--ws-px) py-2.5 flex items-center gap-2 text-left
                              hover:bg-elevated transition-colors group"
                     >
                       <span
@@ -200,8 +200,8 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
                       >
                         ▶
                       </span>
-                      <span class="flex-1 text-sm font-medium text-txt">{yr.year}</span>
-                      <span class="text-xs text-muted shrink-0">{yr.count}</span>
+                      <span class="hz-idx-label flex-1 text-sm font-medium text-txt">{yr.year}</span>
+                      <span class="hz-idx-count text-xs text-muted shrink-0">{yr.count}</span>
                     </button>
 
                     {/* Month list */}
@@ -215,17 +215,17 @@ const ArchiveWidget: Component<ArchiveWidgetProps> = (props) => {
                                 <button
                                   type="button"
                                   onClick={() => props.onMonthClick?.(yr.year, mo.month)}
-                                  class={["w-full pl-9 pr-(--ws-px) py-2 flex items-center gap-2 text-left\n                                         hover:bg-elevated transition-colors", { "bg-accent-muted": active() }]}
+                                  class={["hz-idx-row w-full pl-9 pr-(--ws-px) py-2 flex items-center gap-2 text-left\n                                         hover:bg-elevated transition-colors", { "bg-accent-muted": active() }]}
                                 >
                                   <span
-                                    class={["flex-1 text-sm transition-colors", {
+                                    class={["hz-idx-label flex-1 text-sm transition-colors", {
                                       "text-accent font-medium": active(),
                                       "text-txt": !active(),
                                     }]}
                                   >
                                     {monthName(mo.month, locale())}
                                   </span>
-                                  <span class="text-xs text-muted shrink-0">{mo.count}</span>
+                                  <span class="hz-idx-count text-xs text-muted shrink-0">{mo.count}</span>
                                 </button>
                               </li>
                             );

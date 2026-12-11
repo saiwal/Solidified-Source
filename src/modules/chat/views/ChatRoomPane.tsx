@@ -316,7 +316,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 	return (
 		<div class="flex flex-col flex-1 min-h-0">
 			{/* Toolbar — the room name and window controls live in the caller's header */}
-			<div class="flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap">
+			<div class="hz-msgr-tools flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap">
 				<div class="flex items-center gap-2 flex-1 min-w-0">
 					<Show when={isRestricted() !== null}>
 						{/* The owner edits the audience from the badge; anyone else only
@@ -573,7 +573,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						<div
 							ref={messagesEl}
 							onScroll={onScroll}
-							class="flex-1 overflow-y-auto px-4 py-3 space-y-0.5 scroll-smooth"
+							class="hz-wire flex-1 overflow-y-auto px-4 py-3 space-y-0.5 scroll-smooth"
 						>
 							<For each={groupedMessages()}>
 								{(msg) => {
@@ -584,14 +584,14 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 									return (
 										<>
 										<Show when={msg.dayLabel}>
-											<div class="flex items-center gap-3 pt-4 pb-1" role="separator">
+											<div class="hz-wire-day flex items-center gap-3 pt-4 pb-1" role="separator">
 												<div class="flex-1 h-px bg-rim" />
 												<span class="text-[0.6875rem] font-medium text-muted">{msg.dayLabel}</span>
 												<div class="flex-1 h-px bg-rim" />
 											</div>
 										</Show>
 										<div
-											class={["flex gap-2 py-px", {
+											class={["hz-wire-row flex gap-2 py-px", {
 												"justify-end": isSelf(),
 												"mt-2.5": msg.isFirst,
 											}]}
@@ -621,12 +621,13 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 												class={["max-w-[80%] min-w-0 space-y-0.5", { "items-end flex flex-col": isSelf() }]}
 											>
 												<Show when={!isSelf() && msg.isFirst}>
-													<p class="text-[0.6875rem] font-medium text-muted px-1">
+													<p class="hz-wire-from text-[0.6875rem] font-medium text-muted px-1">
 														{msg.author_name}
 													</p>
 												</Show>
 												<div
-													class={["px-3 py-1.5 text-sm leading-relaxed rounded-2xl break-words max-w-full", {
+													data-self={isSelf() ? "" : undefined}
+													class={["hz-wire-slip px-3 py-1.5 text-sm leading-relaxed rounded-2xl break-words max-w-full", {
 														"bg-accent text-accent-fg rounded-tr-sm": isSelf(),
 														"bg-elevated text-txt rounded-tl-sm": !isSelf(),
 														"rounded-tr-2xl": isSelf() && !msg.isFirst,
@@ -639,7 +640,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 													<div class="post-body" innerHTML={sanitizeHtml(bbcodeDisplay(msg.body))} />
 												</div>
 												<Show when={msg.isLast}>
-													<p class="text-[0.625rem] text-muted px-1 tabular-nums">
+													<p class="hz-wire-meta text-[0.625rem] text-muted px-1 tabular-nums">
 														{chatDate(msg.created).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" })}
 													</p>
 												</Show>

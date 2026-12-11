@@ -109,14 +109,14 @@ export default function SeriesView() {
 
   return (
 		<>
-      <div class="max-w-3xl space-y-6 mx-auto">
+      <div class="hz-series max-w-3xl space-y-6 mx-auto">
         <BackLink fallback={`/articles/${nick()}/series`} label={t("articles.back")} />
 
-        <div class={"flex items-start justify-between gap-3 p-6  " + cardClass()} >
+        <div class={"hz-series-head flex items-start justify-between gap-3 p-6  " + cardClass()} >
           <div class="min-w-0">
-            <h1 class="text-2xl font-bold text-txt">{name()}</h1>
+            <h1 class="hz-series-title text-2xl font-bold text-txt">{name()}</h1>
             <AsyncBoundary>
-              <p class="text-sm text-muted mt-1 tabular-nums">{t("articles.series_articles_count", { count: order().length })}</p>
+              <p class="hz-series-count text-sm text-muted mt-1 tabular-nums">{t("articles.series_articles_count", { count: order().length })}</p>
             </AsyncBoundary>
           </div>
           <PageActions label={name()} actions={[
@@ -129,14 +129,14 @@ export default function SeriesView() {
             when={order().length > 0}
             fallback={<EmptyState>{t("articles.series_no_series")}</EmptyState>}
           >
-            <ol class={"space-y-0.5 "+cardClass()}>
+            <ol class={"hz-series-parts space-y-0.5 "+cardClass()}>
               <For each={order()}>
                 {(article, i) => (
-                  <li class="group flex items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-elevated/40 transition-colors">
-                    <span class="text-sm text-muted w-6 shrink-0 tabular-nums">{i() + 1}</span>
+                  <li class="hz-series-part group flex items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-elevated/40 transition-colors">
+                    <span class="hz-series-num text-sm text-muted w-6 shrink-0 tabular-nums">{i() + 1}</span>
                     <a
                       href={articlePath(nick(), article)}
-                      class="flex-1 min-w-0 truncate py-1 text-sm font-medium text-txt hover:text-accent-txt transition-colors"
+                      class="hz-series-link flex-1 min-w-0 truncate py-1 text-sm font-medium text-txt hover:text-accent-txt transition-colors"
                     >
                       {article.title || t("articles.untitled")}
                     </a>

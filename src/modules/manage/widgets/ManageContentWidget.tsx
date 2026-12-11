@@ -29,11 +29,11 @@ const ChannelCard: Component<{
 
   return (
     <div
-      class={`hz-item hz-card flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
+      class={`hz-item hz-card hz-title-row flex items-center gap-3 p-3 rounded-lg border bg-surface ${borderClass()}`}
     >
       {/* Avatar */}
       <div class="relative shrink-0">
-        <Avatar src={props.channel.photo} name={props.channel.channel_name} size={10} />
+        <Avatar src={props.channel.photo} name={props.channel.channel_name} size={10} class="hz-face" />
         <Show when={props.channel.is_current}>
           <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent border-2 border-surface" />
         </Show>
@@ -41,8 +41,8 @@ const ChannelCard: Component<{
 
       {/* Info */}
       <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-medium text-sm truncate">
+        <div class="hz-title-head flex items-center gap-2 flex-wrap">
+          <span class="hz-title-name font-medium text-sm truncate">
             {props.channel.channel_name}
           </span>
           <Show when={props.channel.is_current}>
@@ -61,7 +61,7 @@ const ChannelCard: Component<{
             </Badge>
           </Show>
         </div>
-        <p class="text-xs text-muted truncate">
+        <p class="hz-title-handle text-xs text-muted truncate">
           @{props.channel.channel_address}
         </p>
       </div>

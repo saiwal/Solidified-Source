@@ -152,7 +152,7 @@ export default function DirectorySection() {
           <Show when={showMap()}>
             <PlaceMap items={entries().map((e) => ({ place: e.location ?? "", name: e.name, open: () => setSelected(e) }))} />
           </Show>
-          <div class={["grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]", { hidden: showMap() }]}>
+          <div class={["hz-dir-grid grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]", { hidden: showMap() }]}>
             <For each={entries()}>
               {(entry) => <CardShell uuid={entry.hash} class="grid"><DirectoryCard entry={entry} onSelect={setSelected} /></CardShell>}
             </For>

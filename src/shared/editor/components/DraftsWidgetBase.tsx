@@ -152,7 +152,7 @@ export default function DraftsWidgetBase(props: DraftsWidgetBaseProps) {
               const canLoad = () => loadable(entry.scope);
 
               return (
-                <div class="px-(--ws-px) py-3 hover:bg-elevated group transition-colors">
+                <div class="hz-draft px-(--ws-px) py-3 hover:bg-elevated group transition-colors">
 
                   {/* Line 1 + 2 — title & summary */}
                   <div
@@ -173,7 +173,7 @@ export default function DraftsWidgetBase(props: DraftsWidgetBaseProps) {
 
                   {/* Line 3 — badge · delete · date (right-aligned) */}
                   <div class="flex items-center justify-between mt-1.5">
-                    <span class={`shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded
+                    <span class={`hz-draft-badge shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded
                                   border leading-none select-none ${
                                     typeof props.badgeClassName === "function"
                                       ? props.badgeClassName(entry.scope)

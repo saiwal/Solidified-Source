@@ -63,10 +63,10 @@ export default function EventCardWidget(props: WidgetProps) {
         <Show when={event()} fallback={<EditHint text={t("widgets.item_unavailable")} />}>
           {(ev) => (
             <WidgetShell>
-              <div class="px-(--ws-px) py-3 flex items-start gap-2">
+              <div class="hz-ev-ticket px-(--ws-px) py-3 flex items-start gap-2">
                 <MdFillEvent size={18} class="text-accent-txt shrink-0 mt-0.5" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm font-medium text-txt">{evTitle(ev(), "")}</p>
+                  <p class="hz-ev-title text-sm font-medium text-txt">{evTitle(ev(), "")}</p>
                   <p class="text-xs text-muted mt-0.5">{eventDate(ev(), locale())}</p>
                   <Show when={ev().location}>
                     <p class="text-xs text-muted mt-0.5 truncate">{ev().location}</p>

@@ -18,7 +18,7 @@ export default function WebpagesHeaderWidget() {
     <Show when={isList()}>
       <div class="max-w-5xl mx-auto px-4 md:px-6 pt-6">
         <div class="flex items-center justify-between gap-4">
-          <h1 class="text-lg font-semibold text-txt">{owner() === null ? t("webpages.title_mine") : t("webpages.title_of", { name: owner()! })}</h1>
+          <h1 class="hz-module-title text-lg font-semibold text-txt">{owner() === null ? t("webpages.title_mine") : t("webpages.title_of", { name: owner()! })}</h1>
           <PageActions actions={[
             { label: t('webpages.new_page'), icon: MdOutlineAdd, href: `/webpages/${nick()}/new`, primary: true, show: isOwner() },
             { label: t('webpages.manage_menus'), icon: MdOutlineMenu, href: `/webpages/${nick()}/menus`, overflow: true, show: isOwner() },

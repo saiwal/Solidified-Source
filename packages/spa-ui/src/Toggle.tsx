@@ -43,9 +43,9 @@ export function Toggle(props: ToggleProps) {
   return (
     <label class={`hz-toggle flex items-center justify-between gap-4 py-2.5 cursor-pointer select-none ${own.class ?? ""}`}>
       <span class="min-w-0">
-        <span class="block text-sm text-txt">{own.label}</span>
+        <span class="hz-toggle-label block text-sm text-txt">{own.label}</span>
         <Show when={own.hint}>
-          <span id={hintId} class="block text-xs text-muted">{own.hint}</span>
+          <span id={hintId} class="hz-toggle-hint block text-xs text-muted">{own.hint}</span>
         </Show>
       </span>
       <Switch aria-describedby={own.hint ? hintId : undefined} {...rest} />

@@ -55,9 +55,9 @@ function ArticleEntry(props: { post: Post; nick: string; onOpen: () => void }) {
   return (
     <article
       onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) props.onOpen(); }}
-      class={"hz-item group cursor-pointer p-6 " + cardClass()}
+      class={"hz-item hz-article-entry group cursor-pointer p-6 " + cardClass()}
     >
-      <h2 class="text-lg font-semibold leading-snug">
+      <h2 class="hz-article-title text-lg font-semibold leading-snug">
         <a
           href={articlePath(props.nick, props.post)}
           class="text-txt group-hover:text-accent-txt transition-colors focus-visible:outline-2 focus-visible:outline-accent rounded"
@@ -68,28 +68,28 @@ function ArticleEntry(props: { post: Post; nick: string; onOpen: () => void }) {
 
       <Show when={ex().text}>
         <p
-          class={`mt-1.5 text-sm leading-relaxed max-w-prose ${ex().fromSummary ? "text-txt" : "text-muted"}`}
+          class={`hz-article-standfirst mt-1.5 text-sm leading-relaxed max-w-prose ${ex().fromSummary ? "text-txt" : "text-muted"}`}
           ref={hydrateRef(ex)}
         >
           {ex().text}
         </p>
       </Show>
 
-      <div class="mt-2 flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted">
-        <span class="tabular-nums">{formatDate(props.post.created, locale())}</span>
-        <span>{props.post.authorName}</span>
+      <div class="hz-article-meta mt-2 flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted">
+        <span class="hz-article-date tabular-nums">{formatDate(props.post.created, locale())}</span>
+        <span class="hz-article-author">{props.post.authorName}</span>
         <Show when={props.post.likeCount > 0}>
-          <span class="tabular-nums">♥ {props.post.likeCount}</span>
+          <span class="hz-article-likes tabular-nums">♥ {props.post.likeCount}</span>
         </Show>
         <For keyed={false} each={props.post.categories}>
-          {(cat) => <span class="text-accent-txt">{cat()}</span>}
+          {(cat) => <span class="hz-article-cat text-accent-txt">{cat()}</span>}
         </For>
         <For keyed={false} each={props.post.tags}>
-          {(tag) => <span>#{tag()}</span>}
+          {(tag) => <span class="hz-article-tag">#{tag()}</span>}
         </For>
         <IconButton
           label={t("share.action")}
-          class="ml-auto -my-2 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+          class="hz-article-share ml-auto -my-2 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
           onClick={() => openShare(shareTargetForArticle(props.nick, props.post))}
         >
           <MdOutlineShare size={16} />
@@ -164,7 +164,8 @@ export default function ArticlesContentWidget() {
                 </div>
               }
             >
-              <div class="space-y-3">
+              {/* hz-articles / hz-article-*: hooks for overlay themes (gazette's features section). */}
+              <div class="hz-articles space-y-3">
                 <For each={posts()}>
                   {(post) => (
                     <ArticleEntry

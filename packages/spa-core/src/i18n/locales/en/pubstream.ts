@@ -4,6 +4,7 @@ export const pubstream: RawDictionary["pubstream"] = {
   title:            "Public Stream",
   unavailable:      "Public Stream Unavailable",
   unavailable_desc: "The public stream is not enabled on this site.",
+  wire_kicker:      "From the wires",
   firehose:         "site firehose",
   filter_by_tag:    "filter by tag…",
   clear:            "Clear",

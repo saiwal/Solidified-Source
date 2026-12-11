@@ -105,7 +105,7 @@ export default function LayoutTemplatesView() {
       {/* Header */}
       <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-txt">{t("webpages.layout_templates_title")}</h1>
+          <h1 class="hz-module-title text-lg font-semibold text-txt">{t("webpages.layout_templates_title")}</h1>
           <a href={`/webpages/${nick()}`} class="text-xs text-muted hover:text-accent transition-colors">
             {t("webpages.back")}
           </a>
@@ -175,7 +175,7 @@ export default function LayoutTemplatesView() {
                 >
                   <div class="flex items-center justify-between gap-2 p-3">
                     <div class="min-w-0 flex-1 flex items-center gap-2">
-                      <span class="font-medium text-sm text-txt truncate">{tpl(id)?.name}</span>
+                      <span class="hz-imp-title font-medium text-sm text-txt truncate">{tpl(id)?.name}</span>
                       <span class="text-xs text-muted shrink-0">
                         {templateWidgetCount(tpl(id))} {t("webpages.widgets_label")}
                       </span>

@@ -376,26 +376,27 @@ export default function ArticleView() {
             <ArticleToc entries={toc()} activeId={activeId()} label={t("articles.on_this_page")} />
 
             {/* ── Article ── */}
-            <article class={`${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6`}>
+            {/* hz-article-*: hooks for overlay themes (gazette's feature page). */}
+            <article class={`hz-article-page ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-6`}>
               <div class="space-y-8">
                 <div class="flex items-center justify-between gap-2">
                   <BackLink fallback={`/articles/${nick()}`} label={t("articles.back")} />
                 </div>
 
                 {/* Header — title, summary, byline row */}
-                <header class="space-y-3">
-                  <h1 class="text-2xl font-bold leading-tight text-txt">
+                <header class="hz-article-head space-y-3">
+                  <h1 class="hz-article-headline text-2xl font-bold leading-tight text-txt">
                     {d().article.title || t("articles.untitled")}
                   </h1>
 
                   <Show when={d().article.summary}>
-                    <p class="text-base text-muted leading-relaxed max-w-prose">
+                    <p class="hz-article-standfirst text-base text-muted leading-relaxed max-w-prose">
                       {d().article.summary}
                     </p>
                   </Show>
 
                   {/* Byline row: who + when on the left, actions on the right */}
-                  <div class="flex items-center gap-x-3 gap-y-3 flex-wrap pt-1">
+                  <div class="hz-article-byline flex items-center gap-x-3 gap-y-3 flex-wrap pt-1">
                     <a href={d().article.authorUrl} class="shrink-0" tabindex="-1" aria-hidden="true">
                       <Show when={d().article.authorAvatar}
                         fallback={<span class="block w-10 h-10 rounded-full bg-elevated" />}>
@@ -406,10 +407,10 @@ export default function ArticleView() {
                     </a>
                     <div class="min-w-0 mr-auto">
                       <a href={d().article.authorUrl}
-                        class="block text-sm font-medium text-txt hover:text-accent-txt transition-colors truncate">
+                        class="hz-article-author block text-sm font-medium text-txt hover:text-accent-txt transition-colors truncate">
                         {d().article.authorName}
                       </a>
-                      <p class="flex flex-wrap gap-x-3 text-xs text-muted">
+                      <p class="hz-article-dateline flex flex-wrap gap-x-3 text-xs text-muted">
                         <span class="tabular-nums">{fmtDate(d().article.created)}</span>
                         <Show when={d().article.lang}>
                           <span>{languageLabel(d().article.lang!)}</span>
@@ -458,7 +459,7 @@ export default function ArticleView() {
                   </div>
 
                   <Show when={d().article.series || (d().article.translations ?? []).length > 0}>
-                    <div class="space-y-0.5 text-sm text-muted">
+                    <div class="hz-article-series space-y-0.5 text-sm text-muted">
                       <Show when={d().article.series}>
                         <p>
                           <a
@@ -489,7 +490,7 @@ export default function ArticleView() {
                 {/* Body */}
                 <div
                   ref={bodyRef}
-                  class="prose dark:prose-invert max-w-none"
+                  class="hz-article-body prose dark:prose-invert max-w-none"
                   // eslint-disable-next-line solid/no-innerhtml
                   innerHTML={rendered()}
                 />
@@ -500,9 +501,9 @@ export default function ArticleView() {
                 </Show>
 
                 {/* Comments */}
-                <section class="space-y-4 pt-4">
+                <section class="hz-article-comments space-y-4 pt-4">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 class="text-sm font-semibold text-txt tabular-nums">
+                    <h2 class="hz-article-comments-title text-sm font-semibold text-txt tabular-nums">
                       {t("articles.comments")} ({countAllComments(commentTree())})
                     </h2>
                     <div class="flex items-center gap-0.5 -mr-2">

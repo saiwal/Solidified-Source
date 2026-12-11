@@ -167,7 +167,7 @@ export default function ChatComposer(props: Props) {
           emoji, Aa, session encryption, source). */}
       <div
         ref={wiring.wrapperRef}
-        class="rounded-2xl border border-rim bg-elevated focus-within:border-rim-strong transition-colors"
+        class="hz-wire-compose rounded-2xl border border-rim bg-elevated focus-within:border-rim-strong transition-colors"
       >
         <RichEditor
           attach={props.upload ? attach : undefined}

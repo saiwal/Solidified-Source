@@ -45,7 +45,7 @@ import { ProgressBar } from "@ui/ProgressBar";
 import { cardClass } from "@ui/Card";
 const FOLDER_PREFIX = "folder/";
 
-const COMPOSE_BTN = `${buttonClass("primary")} flex-1`;
+const COMPOSE_BTN = `hz-inbox-compose ${buttonClass("primary")} flex-1`;
 
 const TRASH_ICON =
   "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16";
@@ -258,7 +258,7 @@ export default function InboxView() {
           Kept as tall as the chrome allows — the reader fills this same box. */}
       <div
         // Reading panel, like a webpage — readable over a wallpaper.
-        class={[`${cardClass()} flex flex-col overflow-hidden`, { "h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem]": !reading() }]}
+        class={[`hz-inbox ${cardClass()} flex flex-col overflow-hidden`, { "h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem]": !reading() }]}
       >
         <div class="px-4 py-1.5 shrink-0 flex items-center justify-end gap-2 border-b border-rim">
           <Show when={!online()}>

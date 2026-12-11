@@ -156,18 +156,19 @@ export default function BookmarksContentWidget() {
       ]}>
         {(section) => (
           <Show when={section.menus.length > 0}>
-            <section class="space-y-4">
+            {/* hz-bm-*: hooks for overlay themes (gazette's "further reading" boxes). */}
+            <section class="hz-bm-section space-y-4">
               {/* Only worth a heading once there is more than one section in play. */}
               <Show when={own().length > 0 && connections().length > 0}>
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-muted px-1">
+                <h2 class="hz-bm-sectitle text-xs font-semibold uppercase tracking-wide text-muted px-1">
                   {section.label}
                 </h2>
               </Show>
 
               <For each={section.menus}>
                 {(menu) => (
-                  <Card raised class="overflow-hidden">
-                    <CardHeader class="flex items-center gap-2">
+                  <Card raised class="hz-bm-box overflow-hidden">
+                    <CardHeader class="hz-bm-head flex items-center gap-2">
                       <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
@@ -176,7 +177,7 @@ export default function BookmarksContentWidget() {
                       <Show
                         when={renaming() === menu.id}
                         fallback={
-                          <span class="text-xs font-semibold text-txt truncate">
+                          <span class="hz-bm-title text-xs font-semibold text-txt truncate">
                             {menu.label || t("bookmarks.untitled_folder")}
                           </span>
                         }
@@ -190,7 +191,7 @@ export default function BookmarksContentWidget() {
                         </Button>
                       </Show>
 
-                      <span class="ml-auto text-xs text-muted tabular-nums">{menu.items.length}</span>
+                      <span class="hz-bm-count ml-auto text-xs text-muted tabular-nums">{menu.items.length}</span>
 
                       <Button
                         variant="ghost"
@@ -219,10 +220,10 @@ export default function BookmarksContentWidget() {
                       </Button>
                     </CardHeader>
 
-                    <div class="divide-y divide-rim">
+                    <div class="hz-bm-list divide-y divide-rim">
                       <For each={menu.items}>
                         {(item, index) => (
-                          <div class="hz-item px-4 py-3 hover:bg-elevated group transition-colors">
+                          <div class="hz-item hz-bm-item px-4 py-3 hover:bg-elevated group transition-colors">
                             <Show
                               when={editing() === item.id}
                               fallback={
@@ -242,8 +243,9 @@ export default function BookmarksContentWidget() {
                                     class="flex-1 min-w-0 text-left hover:text-accent transition-colors"
                                     onClick={() => visit(item)}
                                   >
-                                    <span class="block text-sm text-txt truncate">{item.title}</span>
-                                    <span class="block text-[0.6875rem] text-subtle truncate">{item.url}</span>
+                                    <span class="hz-bm-link block text-sm text-txt truncate">{item.title}</span>
+                                    <span class="hz-bm-url block text-[0.6875rem] text-subtle truncate">{item.url}</span>
+                                    <span class="hz-bm-domain hidden">{hostOf(item.url)}</span>
                                   </button>
 
                                   <div class="flex items-center gap-1 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
@@ -332,4 +334,9 @@ export default function BookmarksContentWidget() {
       </For>
     </div>
   );
+}
+
+/** The bare host of a bookmark URL (an overlay theme shows it instead of the URL). */
+function hostOf(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 }

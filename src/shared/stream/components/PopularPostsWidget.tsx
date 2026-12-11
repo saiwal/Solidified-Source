@@ -125,7 +125,7 @@ function PopularPostRow(props: {
         >
           {/* Rank badge */}
           <span
-            class={["shrink-0 w-5 h-5 rounded-full flex items-center justify-center\n                   text-[0.625rem] font-bold mt-0.5 transition-colors", {
+            class={["hz-rank shrink-0 w-5 h-5 rounded-full flex items-center justify-center\n                   text-[0.625rem] font-bold mt-0.5 transition-colors", {
               "bg-accent text-accent-fg": props.rank === 1,
               "bg-elevated text-muted": props.rank !== 1,
             }]}

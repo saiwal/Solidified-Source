@@ -39,7 +39,7 @@ export default function CartWidget() {
             >
               <For each={cartItems().slice(0, 3)}>
                 {(item) => (
-                  <div class="flex items-center justify-between text-xs gap-2">
+                  <div class="hz-leader-row flex items-center justify-between text-xs gap-2">
                     <span class="truncate text-muted">{item.desc}</span>
                     <span class="shrink-0 text-muted">×{item.qty}</span>
                   </div>
@@ -67,7 +67,7 @@ export default function CartWidget() {
         >
           <div class="px-(--ws-px) py-3 flex flex-col gap-1">
             <Show when={unpaidCount() > 0}>
-              <div class="flex items-center justify-between text-xs">
+              <div class="hz-leader-row flex items-center justify-between text-xs">
                 <span class="text-muted flex items-center gap-1">
                   <MdFillReceipt_long size={12} /> {t('cart.order_unpaid')}
                 </span>
@@ -75,7 +75,7 @@ export default function CartWidget() {
               </div>
             </Show>
             <Show when={unfulfilledCount() > 0}>
-              <div class="flex items-center justify-between text-xs">
+              <div class="hz-leader-row flex items-center justify-between text-xs">
                 <span class="text-muted">{t('cart.order_pending')}</span>
                 <span class="font-semibold text-txt">{unfulfilledCount()}</span>
               </div>

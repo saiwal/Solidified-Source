@@ -4,7 +4,7 @@ import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { useLocation } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import { fetchNav, type NavNode } from "../api";
+import { fetchNav, helpPath, type NavNode } from "../api";
 import { MdOutlineChevron_right } from "solid-icons/md";
 import { WidgetShell } from "@ui/WidgetShell";
 
@@ -49,7 +49,7 @@ function NavItem(props: {
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              class={`flex-1 text-left text-xs py-1 px-1.5 rounded transition-colors
+              class={`hz-helpnav-item flex-1 text-left text-xs py-1 px-1.5 rounded transition-colors
                 ${isActive() ? "text-accent font-semibold" : "text-muted hover:text-txt font-medium"}`}
             >
               {props.node.label}
@@ -58,7 +58,7 @@ function NavItem(props: {
         >
           <a
             href={href()}
-            class={`flex-1 text-xs py-1 px-1.5 rounded transition-colors truncate
+            class={`hz-helpnav-item flex-1 text-xs py-1 px-1.5 rounded transition-colors truncate
               ${
                 isActive()
                   ? "text-accent font-semibold bg-accent-muted"
@@ -110,10 +110,8 @@ export default function HelpNavWidget() {
   const { t, locale } = useI18n();
   const location = useLocation();
 
-  // pathname: "/help/<section>/<...topic>" — drop the leading "/help" segment
-  const parts = () => location.pathname.split("/").filter(Boolean).slice(1);
-  const section = () => parts()[0] || "user";
-  const topic = () => parts().slice(1).join("/");
+  const section = () => helpPath(location.pathname).section;
+  const topic = () => helpPath(location.pathname).topic;
   const lang = () => locale().split("-")[0]; // "en-US" → "en"
 
   const [navData] = createAsyncResource(
@@ -138,7 +136,7 @@ export default function HelpNavWidget() {
       <AsyncBoundary fallback={<NavSkeleton />}>
         <Show when={navData()} keyed>
           {(d) => (
-            <ul class="px-3 pb-3.5 space-y-0.5 max-h-[60vh] overflow-y-auto">
+            <ul class="hz-helpnav px-3 pb-3.5 space-y-0.5 max-h-[60vh] overflow-y-auto">
               <For each={d.tree}>
                 {(node) => (
                   <NavItem

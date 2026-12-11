@@ -116,11 +116,11 @@ export default function DmPane(props: { base: string; channel?: string; groupKey
   };
 
   const header = (subtitle?: string) => (
-    <div class="flex items-center gap-3 px-3 py-2.5 border-b border-rim shrink-0">
+    <div class="hz-msgr-head flex items-center gap-3 px-3 py-2.5 border-b border-rim shrink-0">
       <BackButton href={props.uuid && (group()?.threads.length ?? 0) > 1 ? base() : `${props.base}/dm`} />
-      <Avatar src={group()?.people[0]?.photo} name={group() ? groupName(group()!) : ""} size={9} />
+      <Avatar class="hz-msgr-avatar" src={group()?.people[0]?.photo} name={group() ? groupName(group()!) : ""} size={9} />
       <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-txt truncate">{group() ? groupName(group()!) : "…"}</p>
+        <p class="hz-msgr-title text-sm font-medium text-txt truncate">{group() ? groupName(group()!) : "…"}</p>
         <Show when={subtitle}>
           <p class="text-xs text-muted truncate">{subtitle}</p>
         </Show>
@@ -164,7 +164,7 @@ export default function DmPane(props: { base: string; channel?: string; groupKey
           <div class="flex-1 overflow-y-auto divide-y divide-rim">
             <For each={group()?.threads}>
               {(th) => (
-                <a href={`${base()}/${th.b64mid}`} class="flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors">
+                <a href={`${base()}/${th.b64mid}`} class="hz-msgr-thread flex items-start gap-3 px-4 py-3 hover:bg-elevated transition-colors">
                   <div class="flex-1 min-w-0">
                     <p class={["text-sm text-txt truncate", { "font-semibold": !!th.unseen || !!th.unseen_count }]}>
                       {th.title || t("messenger.no_subject")}
@@ -336,7 +336,8 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
 
   return (
     <>
-      <div ref={scroller} onScroll={onScroll} class="flex-1 overflow-y-auto px-4 py-3 space-y-0.5">
+      {/* hz-wire-*: hooks for overlay themes (gazette's wire slips). */}
+      <div ref={scroller} onScroll={onScroll} class="hz-wire flex-1 overflow-y-auto px-4 py-3 space-y-0.5">
         <Show when={thread.isLoading}>
           <div class="space-y-3 animate-pulse">
             <For each={[0, 1, 2]}>{() => <div class="h-8 bg-elevated rounded-xl w-2/3" />}</For>
@@ -349,19 +350,19 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
           {({ m, quoted, self, day, first }, i) => (
             <>
               <Show when={day}>
-                <div class="flex items-center gap-3 pt-4 pb-1" role="separator">
+                <div class="hz-wire-day flex items-center gap-3 pt-4 pb-1" role="separator">
                   <div class="flex-1 h-px bg-rim" />
                   <span class="text-[0.6875rem] font-medium text-muted uppercase">{day}</span>
                   <div class="flex-1 h-px bg-rim" />
                 </div>
               </Show>
-              <div class={["group flex items-start gap-2 py-px", { "justify-end": self, "mt-2.5": first }]}>
+              <div class={["hz-wire-row group flex items-start gap-2 py-px", { "justify-end": self, "mt-2.5": first }]}>
                 <Show when={!self}>
                   {/* Avatar with the name under it, in a fixed-width column so
                       a run's later messages stay aligned beneath it. */}
                   <Show when={first} fallback={<div class="w-12 shrink-0" />}>
-                    <a href={channelHref(m)} title={m.author?.name} class="w-12 shrink-0 flex flex-col items-center gap-0.5 group/author">
-                      <Avatar src={m.author?.photo?.src} name={m.author?.name ?? ""} size={7} />
+                    <a href={channelHref(m)} title={m.author?.name} class="hz-wire-author w-12 shrink-0 flex flex-col items-center gap-0.5 group/author">
+                      <Avatar class="hz-msgr-avatar" src={m.author?.photo?.src} name={m.author?.name ?? ""} size={7} />
                       <span class="w-full text-center text-[0.625rem] leading-tight text-muted truncate group-hover/author:text-txt group-hover/author:underline">
                         {m.author?.name}
                       </span>
@@ -374,7 +375,8 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                   <div class={["flex items-start gap-1 max-w-full", { "flex-row-reverse": self }]}>
                   <div
                     data-mid={m.mid}
-                    class={["min-w-0 px-3 py-1.5 text-sm leading-relaxed rounded-2xl break-words transition-shadow", {
+                    data-self={self ? "" : undefined}
+                    class={["hz-wire-slip min-w-0 px-3 py-1.5 text-sm leading-relaxed rounded-2xl break-words transition-shadow", {
                       "bg-accent text-accent-fg": self,
                       "bg-elevated text-txt": !self,
                       "ring-2 ring-accent ring-offset-2 ring-offset-surface": flash() === m.mid,
@@ -415,7 +417,7 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                   </div>
                   {/* Time, likes, then edit/delete — small icons under the bubble,
                       so the row beside it holds only the reply button. */}
-                  <div class={["flex flex-wrap items-center gap-x-2 text-[0.625rem] text-muted px-1", { "justify-end": self }]}>
+                  <div class={["hz-wire-meta flex flex-wrap items-center gap-x-2 text-[0.625rem] text-muted px-1", { "justify-end": self }]}>
                     <span class="tabular-nums" title={itemDate(m.created).toLocaleString(locale())}>
                       {itemDate(m.created).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" })}
                     </span>

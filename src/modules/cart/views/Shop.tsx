@@ -48,17 +48,19 @@ export function CatalogGrid() {
       <Show when={catalogWithQty().length === 0}>
         <EmptyState>{t('cart.no_items')}</EmptyState>
       </Show>
-      <div class="columns-1 sm:columns-2 lg:columns-3 gap-4">
+      {/* hz-shop-*, hz-order-*, hz-receipt*: hooks for overlay themes (gazette's
+          mail-order catalogue, order form and receipts). */}
+      <div class="hz-shop columns-1 sm:columns-2 lg:columns-3 gap-4">
         <For each={catalogWithQty()}>
           {(item) => (
-            <div class="hz-item break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-3">
+            <div class="hz-item hz-shop-entry break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-3">
               <Show when={item.photo_url}>
                 <img src={item.photo_url!} alt={item.desc}
-                  class="w-full h-auto block rounded-xl bg-surface" />
+                  class="hz-shop-photo w-full h-auto block rounded-xl bg-surface" />
               </Show>
-              <div>
-                <p class="font-medium text-txt text-sm leading-snug">{item.desc}</p>
-                <p class="text-accent font-semibold text-sm mt-1">
+              <div class="hz-shop-text">
+                <p class="hz-shop-name font-medium text-txt text-sm leading-snug">{item.desc}</p>
+                <p class="hz-shop-price text-accent font-semibold text-sm mt-1">
                   {item.price}
                   <Show when={paymentConfig()?.currency}>
                     <span class="text-xs font-normal text-muted ml-1">{paymentConfig()!.currency}</span>
@@ -104,7 +106,7 @@ export function CatalogGrid() {
 
 function QtyStepper(props: { sku: string; qty: number }) {
   return (
-    <div class="flex items-center justify-between gap-2">
+    <div class="hz-qty flex items-center justify-between gap-2">
       <button
         onClick={() => setItemQty(props.sku, props.qty - 1)}
         class="w-8 h-8 rounded-lg bg-surface flex items-center justify-center
@@ -146,13 +148,13 @@ export function CartContents(props: { onBrowse: () => void }) {
       </Show>
 
       <Show when={cartItems().length > 0}>
-        <div class="bg-elevated border border-rim rounded-2xl divide-y divide-rim overflow-hidden">
+        <div class="hz-order-lines bg-elevated border border-rim rounded-2xl divide-y divide-rim overflow-hidden">
           <For each={cartItems()}>
             {(item) => {
               const catItem = () => catalogWithQty().find(c => c.sku === item.sku);
               const answers = () => Object.fromEntries((item.options ?? []).map(o => [o.id, o.value]));
               return (
-                <div class="p-4 flex flex-col gap-3">
+                <div class="hz-order-line p-4 flex flex-col gap-3">
                 <div class="flex items-center gap-3">
                   <Show when={catItem()?.photo_url}
                     fallback={
@@ -165,8 +167,8 @@ export function CartContents(props: { onBrowse: () => void }) {
                       class="w-11 h-11 object-contain rounded-xl shrink-0 bg-surface" />
                   </Show>
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-txt truncate">{item.desc}</p>
-                    <p class="text-xs text-muted mt-0.5">{item.price}<Show when={paymentConfig()?.currency}> {paymentConfig()!.currency}</Show></p>
+                    <p class="hz-order-name text-sm font-medium text-txt truncate">{item.desc}</p>
+                    <p class="hz-order-price text-xs text-muted mt-0.5">{item.price}<Show when={paymentConfig()?.currency}> {paymentConfig()!.currency}</Show></p>
                   </div>
                   <Show when={!catItem()?.access && !catItem()?.billing}>
                     <QtyStepper sku={item.sku} qty={item.qty} />
@@ -202,7 +204,7 @@ export function CartContents(props: { onBrowse: () => void }) {
           </For>
         </div>
 
-        <div class="bg-elevated border border-rim rounded-2xl p-4">
+        <div class="hz-order-sum bg-elevated border border-rim rounded-2xl p-4">
           <Show when={(order()?.tax_raw ?? 0) > 0}>
             <div class="flex justify-between text-xs text-muted mb-1">
               <span>{t('cart.subtotal')}</span><span>{order()!.subtotal}</span>
@@ -211,7 +213,7 @@ export function CartContents(props: { onBrowse: () => void }) {
               <span>{t('cart.tax')}</span><span>{order()!.tax}</span>
             </div>
           </Show>
-          <div class="flex justify-between text-sm font-semibold text-txt">
+          <div class="hz-order-total flex justify-between text-sm font-semibold text-txt">
             <span>{t('cart.estimated_total')}</span>
             <span>{cartSubtotal()} <Show when={paymentConfig()?.currency}><span class="text-xs font-normal text-muted">{paymentConfig()!.currency}</span></Show></span>
           </div>
@@ -309,10 +311,10 @@ export function MyOrders() {
 
       <For each={myOrdersLoading() ? [] : myOrders()}>
         {(ord) => (
-          <Card class="overflow-hidden">
-            <div class="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b border-rim">
+          <Card class="hz-receipt overflow-hidden">
+            <div class="hz-receipt-head flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b border-rim">
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-txt">
+                <p class="hz-receipt-total text-sm font-semibold text-txt">
                   {ord.total} <span class="text-xs font-normal text-muted">{ord.currency}</span>
                 </p>
                 <p class="text-xs text-muted mt-0.5">

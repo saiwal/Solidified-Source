@@ -2,7 +2,7 @@ import type { RawDictionary } from "../namespaces/types";
 
 export const manage: RawDictionary["manage"] = {
   channels:         "Channels",
-  new_channel:      "+ New channel",
+  new_channel:      "New channel",
   current_badge:    "current",
   default_badge:    "default",
   new_badge:        "new",

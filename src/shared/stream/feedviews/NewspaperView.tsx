@@ -504,7 +504,8 @@ export default function NewspaperView(props: {
   const [, setSearchParams] = useSearchParams();
 
   return (
-    <div class="max-w-6xl mx-auto">
+    // hz-newspaper: hook for overlay themes (gazette aligns its type).
+    <div class="hz-newspaper max-w-6xl mx-auto">
       <Show when={lead()} fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}>
         {/* Lead story */}
         <div class="pb-8 border-b-2 border-txt/80">

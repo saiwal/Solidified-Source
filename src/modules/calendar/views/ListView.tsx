@@ -13,6 +13,10 @@ interface Props {
   events: CalEvent[];
 }
 
+function fmtMarginMonth(dateStr: string, locale: string): string {
+  return new Date(dateStr + "T00:00:00").toLocaleDateString(locale, { weekday: "short", month: "short" });
+}
+
 function fmtDateHeader(dateStr: string, locale: string): string {
   return new Date(dateStr + "T00:00:00").toLocaleDateString(locale, {
     weekday: "long",
@@ -39,7 +43,8 @@ export default function ListView(props: Props) {
   });
 
   return (
-    <div class="space-y-6">
+    // hz-whatson*: hooks for overlay themes (gazette's What's On column).
+    <div class="hz-whatson space-y-6">
       <Show
         when={grouped().length > 0}
         fallback={
@@ -54,11 +59,16 @@ export default function ListView(props: Props) {
             // One panel per day (readable over a wallpaper). overflow-clip, not
             // -hidden: hidden makes the section a scroll box and kills the
             // sticky date header.
-            <section class={`${cardClass()} overflow-clip p-1`}>
-              <h3 class={`sticky top-0 z-10 bg-surface px-3 py-1.5 text-sm font-semibold ${
+            <section class={`hz-whatson-day ${cardClass()} overflow-clip p-1`} data-when={dateStr === todayStr ? "today" : dateStr < todayStr ? "past" : undefined}>
+              <h3 class={`hz-whatson-date sticky top-0 z-10 bg-surface px-3 py-1.5 text-sm font-semibold ${
                 dateStr === todayStr ? "text-accent-txt" : dateStr < todayStr ? "text-muted" : "text-txt"
               }`}>
-                {dateStr === todayStr ? `${t("calendar.today")}, ` : ""}{fmtDateHeader(dateStr, locale())}
+                <span class="hz-whatson-full">
+                  {dateStr === todayStr ? `${t("calendar.today")}, ` : ""}{fmtDateHeader(dateStr, locale())}
+                </span>
+                {/* Hidden here; gazette sets the date as a margin figure over the month. */}
+                <span class="hz-whatson-dnum hidden" aria-hidden="true">{Number(dateStr.slice(8))}</span>
+                <span class="hz-whatson-mon hidden" aria-hidden="true">{fmtMarginMonth(dateStr, locale())}</span>
               </h3>
 
               <div class="space-y-0.5">
@@ -72,21 +82,21 @@ export default function ListView(props: Props) {
                           type="button"
                           aria-expanded={(open()) ? "true" : "false"}
                           onClick={() => setExpandedId(p => p === ev.id ? null : ev.id)}
-                          class="w-full text-left px-3 py-2 flex items-start gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
+                          class="hz-whatson-ev w-full text-left px-3 py-2 flex items-start gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
                         >
                           <span
-                            class="mt-1.5 w-2 h-2 rounded-full shrink-0 bg-accent"
+                            class="hz-whatson-dot mt-1.5 w-2 h-2 rounded-full shrink-0 bg-accent"
                             style={ev.calendarColor ? { background: ev.calendarColor } : undefined}
                           />
-                          <span class="min-w-0 flex-1">
-                            <span class={`block text-sm font-medium truncate ${isPast ? "text-muted" : open() ? "text-accent-txt" : "text-txt"}`}>
+                          <span class="hz-whatson-text min-w-0 flex-1">
+                            <span class={`hz-whatson-title block text-sm font-medium truncate ${isPast ? "text-muted" : open() ? "text-accent-txt" : "text-txt"}`}>
                               {evTitle(ev, t("calendar.no_title"))}
                             </span>
-                            <span class="block text-xs text-muted mt-0.5 tabular-nums">
+                            <span class="hz-whatson-time block text-xs text-muted mt-0.5 tabular-nums">
                               {fmtEventRange(ev, locale(), t("calendar.all_day"))}
                             </span>
                             <Show when={ev.location}>
-                              <span class="flex items-center gap-1 text-xs text-muted mt-0.5">
+                              <span class="hz-whatson-loc flex items-center gap-1 text-xs text-muted mt-0.5">
                                 <MdFillLocation_on size={12} class="shrink-0" />
                                 <span class="truncate">{ev.location}</span>
                               </span>

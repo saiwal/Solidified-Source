@@ -40,10 +40,10 @@ function ConnectionCard(props: { conn: ChannelConn }) {
     <article
       // Slides up as it scrolls into view, staggered — same entrance as stream cards.
       ref={reveal(() => `conn:${props.conn.url}`)}
-      class={`hz-item ${cardClass()} group relative flex flex-col items-center text-center min-w-0 px-3 pt-5 pb-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-black/5`}
+      class={`hz-item hz-staff-card ${cardClass()} group relative flex flex-col items-center text-center min-w-0 px-3 pt-5 pb-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-black/5`}
     >
       <div class="relative">
-        <Avatar src={props.conn.photo} size={18} class="ring-1 ring-rim ring-offset-4 ring-offset-surface transition-all group-hover:ring-accent/60" />
+        <Avatar src={props.conn.photo} size={18} class="hz-staff-avatar ring-1 ring-rim ring-offset-4 ring-offset-surface transition-all group-hover:ring-accent/60" />
         <span class="absolute -bottom-0.5 -right-0.5 grid place-items-center w-6 h-6 rounded-full bg-surface border border-rim">
           <PlatformIcon url={props.conn.url} network={props.conn.network} size={14} />
         </span>
@@ -52,13 +52,13 @@ function ConnectionCard(props: { conn: ChannelConn }) {
       {/* Stretched link: the whole card opens the channel; the button below sits above it. */}
       <a
         href={href()}
-        class="mt-3 w-full text-sm font-semibold text-txt truncate after:absolute after:inset-0 after:rounded-2xl"
+        class="hz-staff-name mt-3 w-full text-sm font-semibold text-txt truncate after:absolute after:inset-0 after:rounded-2xl"
         title={props.conn.name}
       >
         {props.conn.name}
       </a>
       <Show when={props.conn.address}>
-        <p class="w-full text-[0.7rem] text-muted truncate">{props.conn.address}</p>
+        <p class="hz-staff-addr w-full text-[0.7rem] text-muted truncate">{props.conn.address}</p>
       </Show>
 
       <Show when={props.conn.description}>
@@ -158,14 +158,14 @@ export default function ViewConnectionsContentWidget() {
             <img
               src={profile()!.channel_photo_l}
               alt=""
-              class="shrink-0 -mt-9 sm:-mt-11 w-18 h-18 sm:w-22 sm:h-22 rounded-full object-cover bg-elevated ring-4 ring-base"
+              class="hz-staff-owner shrink-0 -mt-9 sm:-mt-11 w-18 h-18 sm:w-22 sm:h-22 rounded-full object-cover bg-elevated ring-4 ring-base"
             />
           </Show>
           <div class="min-w-0 pt-2">
-            <h1 class="text-xl sm:text-2xl font-semibold text-txt leading-tight truncate">
+            <h1 class="hz-staff-title text-xl sm:text-2xl font-semibold text-txt leading-tight truncate">
               {profile()?.channel_name ?? nick()}
             </h1>
-            <p class="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted mt-0.5">
+            <p class="hz-staff-kicker text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted mt-0.5">
               {t("widgets.connections")}
               <Show when={total()}>
                 <span class="ml-1.5 tabular-nums">· {total()}</span>
@@ -186,7 +186,7 @@ export default function ViewConnectionsContentWidget() {
           when={conns().length > 0}
           fallback={<EmptyState>{t("directory.no_connections")}</EmptyState>}
         >
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="hz-staff-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             <For each={conns()}>{(conn) => <ConnectionCard conn={conn} />}</For>
           </div>
 

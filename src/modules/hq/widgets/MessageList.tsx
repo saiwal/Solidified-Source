@@ -325,8 +325,9 @@ const MessageItem: Component<{
         }}
         onPointerDown={(e) => props.onPointerDown?.(e)}
         style={props.swipeDx ? { transform: `translateX(${props.swipeDx}px)` } : undefined}
+        data-unread={isAnyUnseen() ? "" : undefined}
         class={[`
-          hz-item group w-full text-left px-3.5 py-2 flex items-start gap-2
+          hz-item hz-msg-row group w-full text-left px-3.5 py-2 flex items-start gap-2
           transition-colors duration-150 relative cursor-pointer touch-pan-y
           hover:bg-overlay
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent
@@ -363,7 +364,7 @@ const MessageItem: Component<{
           when={props.selectable && (props.selected || undefined)}
           fallback={
             <div class="relative shrink-0">
-              <Avatar src={e().author_img} name={e().author_name} size={7} />
+              <Avatar src={e().author_img} name={e().author_name} size={7} class="hz-face" />
               <Show when={props.selectable}>
                 <input
                   type="checkbox"
@@ -394,7 +395,7 @@ const MessageItem: Component<{
           <div class="flex items-baseline justify-between gap-2">
             <div class="flex items-center gap-1 min-w-0">
               <span
-                class={`text-[0.8125rem] truncate leading-snug ${
+                class={`hz-msg-from text-[0.8125rem] truncate leading-snug ${
                   isAnyUnseen() ? "font-semibold text-txt" : "font-medium text-txt"
                 }`}
               >
@@ -408,14 +409,14 @@ const MessageItem: Component<{
                 </span>
               </Show>
             </div>
-            <time class="text-[0.625rem] text-muted shrink-0 tabular-nums">
+            <time class="hz-msg-time text-[0.625rem] text-muted shrink-0 tabular-nums">
               {timeAgo(e().created)}
             </time>
           </div>
 
           <Show when={e().title}>
             <p
-              class={`text-xs line-clamp-1 leading-snug ${
+              class={`hz-msg-subject text-xs line-clamp-1 leading-snug ${
                 isAnyUnseen() ? "font-semibold text-txt" : "text-txt"
               }`}
             >
@@ -424,7 +425,7 @@ const MessageItem: Component<{
           </Show>
 
           <Show when={e().summary}>
-            <p class="text-xs text-muted line-clamp-1 leading-snug">
+            <p class="hz-msg-summary text-xs text-muted line-clamp-1 leading-snug">
               {decodeHtmlEntities(e().summary)}
             </p>
           </Show>
@@ -504,8 +505,8 @@ const SkeletonRow: Component = () => (
 // ── Group header ──────────────────────────────────────────────────────────
 
 const GroupHeader: Component<{ label: string; count: number }> = (props) => (
-  <div class="hz-glass-sticky sticky top-0 z-10 bg-surface px-3.5 py-1 flex items-center gap-2 border-b border-rim">
-    <span class="text-[0.625rem] font-semibold uppercase tracking-widest text-muted">
+  <div class="hz-msg-group hz-glass-sticky sticky top-0 z-10 bg-surface px-3.5 py-1 flex items-center gap-2 border-b border-rim">
+    <span class="hz-msg-group-label text-[0.625rem] font-semibold uppercase tracking-widest text-muted">
       {props.label}
     </span>
     <div class="flex-1 h-px bg-rim" />
@@ -1044,7 +1045,7 @@ export const MessageList: Component<{
         scrolls rather than a fixed-height box. */}
     <Show when={reading()}>
       <div
-        class="hz-glass-clear flex flex-col bg-surface focus:outline-none"
+        class="hz-letter hz-glass-clear flex flex-col bg-surface focus:outline-none"
         tabindex="-1"
         ref={(el) => { readerRef = el; queueMicrotask(() => el.focus({ preventScroll: true })); }}
         onKeyDown={(ev) => {
@@ -1053,7 +1054,7 @@ export const MessageList: Component<{
           else if (ev.key === "k" || ev.key === "ArrowUp") { step(-1); ev.preventDefault(); }
         }}
       >
-        <div class="sticky top-0 z-10 shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-rim bg-surface">
+        <div class="hz-letter-bar sticky top-0 z-10 shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-rim bg-surface">
           <Button variant="ghost" size="sm" onClick={() => setOpenMid(null)}>
             <MdOutlineChevron_left class="w-4 h-4" />
             {t("hq.back_to_list")}

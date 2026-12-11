@@ -8,6 +8,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineAdd, MdOutlineCalendar_today } from "solid-icons/md";
 import { IconButton, iconButtonClass } from "@ui/Button";
 import { WidgetShell } from "@ui/WidgetShell";
+import { EmptyState } from "@ui/EmptyState";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
@@ -88,17 +89,22 @@ export default function UpcomingEventsWidget() {
         <div class="flex flex-col">
           <AsyncBoundary fallback={<For each={[1, 2, 3]}>{() => <SkeletonRow />}</For>}>
           <Show when={events().length === 0}>
-            <div class="px-(--ws-px) py-6 flex flex-col items-center gap-2 text-muted">
-              <MdOutlineCalendar_today class="w-7 h-7 opacity-30" />
-              <span class="text-xs">{t("hq.no_upcoming_events")}</span>
-              <button
-                type="button"
-                onClick={() => openEvent({ onCreated: load })}
-                class="text-xs text-accent hover:underline mt-1"
-              >
-                {t("hq.create_one")}
-              </button>
-            </div>
+            <EmptyState
+              class="px-(--ws-px) py-6!"
+              size="sm"
+              icon={<MdOutlineCalendar_today />}
+              action={
+                <button
+                  type="button"
+                  onClick={() => openEvent({ onCreated: load })}
+                  class="text-xs text-accent hover:underline"
+                >
+                  {t("hq.create_one")}
+                </button>
+              }
+            >
+              {t("hq.no_upcoming_events")}
+            </EmptyState>
           </Show>
 
           <For each={events()}>
@@ -113,24 +119,25 @@ export default function UpcomingEventsWidget() {
                 tabindex="0"
                 onClick={() => setActiveEvent(ev)}
                 onKeyDown={(e) => e.key === "Enter" && setActiveEvent(ev)}
-                class={`px-(--ws-px) py-2.5 flex items-center gap-2.5 hover:bg-elevated transition-colors cursor-pointer
+                class={`hz-ev-row px-(--ws-px) py-2.5 flex items-center gap-2.5 hover:bg-elevated transition-colors cursor-pointer
                   ${i() < events().length - 1 ? "border-b border-rim" : ""}
                   ${isPast ? "opacity-50" : ""} ${isToday ? "bg-accent-muted/25" : ""}`}
               >
-                {/* Date badge — colored when from a CalDAV calendar */}
+                {/* Date badge — colored when from a CalDAV calendar. hz-date-badge*:
+                    hooks for overlay themes (gazette sets it as a listings column). */}
                 <div
-                  class={["shrink-0 flex flex-col items-center justify-center w-8 h-9 rounded-lg", { "bg-accent-muted": !ev.calendarColor }]}
+                  class={["hz-date-badge shrink-0 flex flex-col items-center justify-center w-8 h-9 rounded-lg", { "bg-accent-muted": !ev.calendarColor }]}
                   style={ev.calendarColor
                     ? { background: ev.calendarColor + "22", color: ev.calendarColor }
                     : undefined}
                 >
                   <span
-                    class={["text-[0.5625rem] font-bold uppercase tracking-wide leading-none", { "text-accent": !ev.calendarColor }]}
+                    class={["hz-date-badge-m text-[0.5625rem] font-bold uppercase tracking-wide leading-none", { "text-accent": !ev.calendarColor }]}
                   >
                     {fmtMonth(ev.start)}
                   </span>
                   <span
-                    class={["text-sm font-bold leading-tight", { "text-accent": !ev.calendarColor }]}
+                    class={["hz-date-badge-d text-sm font-bold leading-tight", { "text-accent": !ev.calendarColor }]}
                   >
                     {fmtDay(ev.start)}
                   </span>

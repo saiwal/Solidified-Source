@@ -305,7 +305,8 @@ const FileRow: Component<{
 }> = (props) => {
   const { t } = useI18n();
   return (
-  <div class={`hz-item flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors ${
+  // hz-file-*: hooks for overlay themes (gazette's morgue ledger).
+  <div data-dir={props.item.is_dir ? "" : undefined} class={`hz-item hz-file-row flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors ${
     props.selected ? "bg-accent/10" : "hover:bg-elevated"
   }`}>
     <Show when={props.selectable} fallback={<span class="w-4 shrink-0" />}>
@@ -316,13 +317,13 @@ const FileRow: Component<{
       />
     </Show>
 
-    <FileIcon item={props.item} class="w-5 h-5 shrink-0 select-none" />
+    <FileIcon item={props.item} class="hz-file-icon w-5 h-5 shrink-0 select-none" />
 
     <div class="flex-1 min-w-0">
       <button
         data-open
         onClick={() => props.onOpen(props.item)}
-        class={`text-sm font-medium text-left truncate w-full ${
+        class={`hz-file-name text-sm font-medium text-left truncate w-full ${
           props.item.is_dir ? "text-accent hover:underline" : "text-txt"
         }`}
       >
@@ -333,11 +334,11 @@ const FileRow: Component<{
     {/* ACL badge — names the actual audience, not just "restricted or not" */}
     <AclBadge acl={props.item.acl} defaultAcl={props.defaultAcl} selfHash={props.selfHash} />
 
-    <span class="hidden @lg:block text-xs text-muted w-20 text-right shrink-0">
+    <span class="hz-file-size hidden @lg:block text-xs text-muted w-20 text-right shrink-0">
       {props.item.is_dir ? "—" : formatSize(props.item.filesize)}
     </span>
 
-    <span class="hidden @2xl:block text-xs text-muted w-28 text-right shrink-0">
+    <span class="hz-file-date hidden @2xl:block text-xs text-muted w-28 text-right shrink-0">
       {formatDate(props.item.created)}
     </span>
 
@@ -351,7 +352,7 @@ const Breadcrumb: Component<{
   stack: FolderFrame[];
   onNavigate: (idx: number) => void;
 }> = (props) => (
-  <nav class="flex items-center gap-1 text-sm flex-wrap min-w-0">
+  <nav class="hz-file-path flex items-center gap-1 text-sm flex-wrap min-w-0">
     <For each={props.stack}>
       {(frame, i) => (
         <>
@@ -360,7 +361,7 @@ const Breadcrumb: Component<{
           </Show>
           <Show
             when={i() < props.stack.length - 1}
-            fallback={<span class="font-medium text-txt truncate">{frame.label}</span>}
+            fallback={<span class="hz-file-here font-medium text-txt truncate">{frame.label}</span>}
           >
             <button
               onClick={() => props.onNavigate(i())}
@@ -409,14 +410,15 @@ const ThumbnailGrid: Component<{
 }> = (props) => {
   const { t } = useI18n();
   return (
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+  <div class="hz-file-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
     <For each={props.files}>
       {(item) => {
         const isImage = () => item.filetype.startsWith("image/");
         const isSelected = () => props.selected.has(item.hash);
         return (
           <div
-            class={`relative group rounded-xl border overflow-hidden cursor-pointer
+            data-dir={item.is_dir ? "" : undefined}
+            class={`hz-file-card relative group rounded-xl border overflow-hidden cursor-pointer
                     transition-colors bg-elevated ${
               isSelected()
                 ? "border-accent ring-2 ring-accent/40"
@@ -445,7 +447,7 @@ const ThumbnailGrid: Component<{
               <Show
                 when={isImage()}
                 fallback={
-                  <FileIcon item={item} class="w-10 h-10 select-none" />
+                  <FileIcon item={item} class="hz-file-icon w-10 h-10 select-none" />
                 }
               >
                 <img
@@ -464,8 +466,8 @@ const ThumbnailGrid: Component<{
             </div>
 
             {/* Filename bar */}
-            <div class="px-2 py-1.5 border-t border-rim/50 bg-elevated">
-              <p class="text-xs font-medium text-txt truncate">{item.filename}</p>
+            <div class="hz-file-label px-2 py-1.5 border-t border-rim/50 bg-elevated">
+              <p class="hz-file-name text-xs font-medium text-txt truncate">{item.filename}</p>
               <Show when={!item.is_dir}>
                 <p class="text-[0.625rem] text-muted">{formatSize(item.filesize)}</p>
               </Show>
@@ -979,7 +981,7 @@ export default function FilesContentWidget() {
           Sticky offsets count from inside the scroller's padding, so the
           negative top cancels <main>'s p-4 lg:p-6 (Layout.tsx, both themes)
           and the bar pins flush, with no gap for rows to show through. */}
-      <div class={`sticky -top-4 lg:-top-6 z-20 ${cardClass(true)} p-1.5 flex items-center gap-1.5 flex-wrap`}>
+      <div class={`hz-file-toolbar sticky -top-4 lg:-top-6 z-20 ${cardClass(true)} p-1.5 flex items-center gap-1.5 flex-wrap`}>
         <div class={GROUP}>
           <Show when={sortedFiles().length}>
             <ToolButton
@@ -1172,10 +1174,10 @@ export default function FilesContentWidget() {
       </Show>
 
       {/* Labels + list/grid share one reading panel, like a webpage. */}
-      <div class={`${cardClass()} p-1.5`}>
+      <div class={`hz-file-panel ${cardClass()} p-1.5`}>
       {/* ── Column labels (list mode only) ── */}
       <Show when={viewMode() === "list"}>
-        <div class="flex items-center gap-3 px-3 pt-1.5 pb-2 mb-1 border-b border-rim text-[0.625rem] font-semibold uppercase tracking-wide text-muted select-none">
+        <div class="hz-file-heads flex items-center gap-3 px-3 pt-1.5 pb-2 mb-1 border-b border-rim text-[0.625rem] font-semibold uppercase tracking-wide text-muted select-none">
           {/* Checkbox column — select-all lives in the toolbar (works in grid view too) */}
           <span class="w-4 shrink-0" />
           <span class="w-5 shrink-0" />

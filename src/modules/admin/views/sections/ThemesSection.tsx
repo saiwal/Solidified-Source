@@ -34,7 +34,7 @@ export default function ThemesSection() {
             <div class="space-y-2">
               <For each={r().themes}>
                 {(theme) => (
-                  <Card class="p-5 space-y-4">
+                  <Card class="hz-ledger-row p-5 space-y-4">
                     <div class="flex items-start justify-between gap-4">
                       <div class="space-y-0.5 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">

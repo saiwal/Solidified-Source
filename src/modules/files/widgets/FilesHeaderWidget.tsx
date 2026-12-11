@@ -6,7 +6,7 @@ export default function FilesHeaderWidget() {
   const owner = usePageOwnerName();
   return (
     <div class="max-w-5xl mx-auto flex items-center gap-3">
-      <h1 class="text-lg font-semibold text-txt">
+      <h1 class="hz-module-title text-lg font-semibold text-txt">
         {owner() === null ? t("files_mod.title_mine") : t("files_mod.title_of", { name: owner()! })}
       </h1>
     </div>

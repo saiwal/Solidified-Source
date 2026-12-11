@@ -58,18 +58,19 @@ export default function CardFace(props: { card: Post; nick: string }) {
     [...(props.card.categories ?? []), ...(props.card.tags ?? []).map((x) => `#${x}`)].slice(0, 4);
 
   return (
-    <Card raised class="overflow-hidden flex flex-col">
+    // hz-catcard*: hooks for overlay themes (gazette's library catalogue card).
+    <Card raised class="hz-catcard overflow-hidden flex flex-col" data-template={template()}>
       {/* Cover, when the body carries one (link thumbnails, freeform photos) */}
       <Show when={cover()}>
-        <img src={cover()} alt="" loading="lazy" class="w-full h-36 object-cover" />
+        <img src={cover()} alt="" loading="lazy" class="hz-catcard-cover w-full h-36 object-cover" />
       </Show>
 
-      <div class="p-4 flex flex-col gap-2 flex-1">
+      <div class="hz-catcard-inner p-4 flex flex-col gap-2 flex-1">
         {/* ── Kind marker + deck ── */}
-        <div class="flex items-center gap-2 text-muted">
-          <span class="shrink-0">{(TEMPLATE_ICON[template()] ?? TEMPLATE_ICON.freeform)(15)}</span>
+        <div class="hz-catcard-head flex items-center gap-2 text-muted">
+          <span class="hz-catcard-kind shrink-0">{(TEMPLATE_ICON[template()] ?? TEMPLATE_ICON.freeform)(15)}</span>
           <Show when={deck()}>
-            <Badge tone="accent" size="sm">
+            <Badge tone="accent" size="sm" class="hz-catcard-deck">
               {deck()!.name}
               <Show when={deck()!.order != null}> · {deck()!.order}</Show>
             </Badge>
@@ -78,29 +79,29 @@ export default function CardFace(props: { card: Post; nick: string }) {
 
         {/* ── Body, per template ── */}
         <Show when={template() === "quote"}>
-          <div class="relative">
-            <span class="absolute -top-3 -left-1 text-5xl leading-none text-accent/20 select-none">“</span>
-            <p class="relative text-sm text-txt italic leading-relaxed pl-4">
+          <div class="hz-catcard-quote relative">
+            <span class="hz-catcard-qmark absolute -top-3 -left-1 text-5xl leading-none text-accent/20 select-none">“</span>
+            <p class="hz-catcard-quote-text relative text-sm text-txt italic leading-relaxed pl-4">
               {excerpt(fields().quoteText || raw(), 320)}
             </p>
           </div>
           {/* Only a real attribution — the channel is not the quote's author. */}
           <Show when={fields().quoteAttribution}>
-            <p class="text-xs text-muted text-right">— {fields().quoteAttribution}</p>
+            <p class="hz-catcard-attr text-xs text-muted text-right">— {fields().quoteAttribution}</p>
           </Show>
         </Show>
 
         <Show when={template() === "definition"}>
-          <h3 class="text-base font-semibold leading-snug text-txt">
+          <h3 class="hz-catcard-term text-base font-semibold leading-snug text-txt">
             {fields().defTerm || title() || t("cards.untitled")}
           </h3>
-          <p class="text-sm text-txt leading-relaxed whitespace-pre-line">
+          <p class="hz-catcard-def text-sm text-txt leading-relaxed whitespace-pre-line">
             {fields().defBody || excerpt(raw(), 600)}
           </p>
         </Show>
 
         <Show when={template() === "link"}>
-          <h3 class="text-base font-semibold leading-snug text-txt line-clamp-2">
+          <h3 class="hz-catcard-title text-base font-semibold leading-snug text-txt line-clamp-2">
             {title() || fields().linkTitle || t("cards.untitled")}
           </h3>
           <a
@@ -108,24 +109,24 @@ export default function CardFace(props: { card: Post; nick: string }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            class="flex items-center gap-1.5 text-xs text-accent hover:underline truncate"
+            class="hz-catcard-url flex items-center gap-1.5 text-xs text-accent hover:underline truncate"
           >
             <MdOutlineLink size={13} class="shrink-0" />
             <span class="truncate">{prettyUrl(fields().linkUrl ?? "")}</span>
           </a>
           <Show when={fields().linkNote}>
-            <p class="text-sm text-muted leading-snug line-clamp-3">{excerpt(fields().linkNote ?? "")}</p>
+            <p class="hz-catcard-note text-sm text-muted leading-snug line-clamp-3">{excerpt(fields().linkNote ?? "")}</p>
           </Show>
         </Show>
 
         <Show when={template() === "freeform"}>
           <Show when={title()}>
-            <h3 class="text-base font-semibold leading-snug text-txt line-clamp-3">{title()}</h3>
+            <h3 class="hz-catcard-title text-base font-semibold leading-snug text-txt line-clamp-3">{title()}</h3>
           </Show>
           {/* Untitled freeform cards are their text, so give it the full run;
               titled ones only get a teaser under the heading. */}
           <p
-            class={["text-sm text-txt leading-relaxed", { "line-clamp-4 text-muted": !!title() }]}
+            class={["hz-catcard-text text-sm text-txt leading-relaxed", { "line-clamp-4 text-muted": !!title() }]}
           >
             {excerpt(props.card.summary?.trim() || raw(), title() ? 220 : 400)}
           </p>
@@ -133,7 +134,7 @@ export default function CardFace(props: { card: Post; nick: string }) {
 
         {/* ── Terms ── */}
         <Show when={terms().length > 0}>
-          <div class="flex flex-wrap gap-1">
+          <div class="hz-catcard-terms flex flex-wrap gap-1">
             <For each={terms()}>
               {(term) => (
                 <Badge size="sm">{term}</Badge>
@@ -143,10 +144,10 @@ export default function CardFace(props: { card: Post; nick: string }) {
         </Show>
 
         {/* ── Footer ── */}
-        <div class="mt-auto flex items-center gap-2 pt-2 border-t border-rim">
+        <div class="hz-catcard-foot mt-auto flex items-center gap-2 pt-2 border-t border-rim">
           <a
             href={cardPath(props.nick, props.card)}
-            class="text-xs font-medium text-accent hover:underline"
+            class="hz-catcard-read text-xs font-medium text-accent hover:underline"
           >
             {t("cards.read_full_card")}
           </a>

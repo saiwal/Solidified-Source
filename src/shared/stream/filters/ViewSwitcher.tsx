@@ -94,7 +94,7 @@ export default function ViewSwitcher(props: {
           </>
         }
       >
-        <div class="flex rounded-lg border border-rim overflow-hidden shrink-0"
+        <div class="hz-seg flex rounded-lg border border-rim overflow-hidden shrink-0"
           role="group" aria-label="View mode">
           <For each={views()}>
             {(v) => (

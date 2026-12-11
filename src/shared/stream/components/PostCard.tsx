@@ -1124,7 +1124,7 @@ export default function PostCard(props: {
             <span class="truncate">{excerptOf(props.post, 80)}</span>
           </button>
         </Show>
-        <div class={{ hidden: autoCollapsed() }}>
+        <div class={["hz-comment-inner", { hidden: autoCollapsed() }]}>
         <Show when={isPinned()}>
           <span
             class="absolute top-1 right-1 z-10 flex items-center justify-center w-4 h-4 rounded-full bg-accent text-accent-fg leading-none"
@@ -1173,8 +1173,9 @@ export default function PostCard(props: {
             </button>
           )}
         </Show>
-        {/* Compact author header */}
-        <div class="flex items-start gap-2 min-w-0">
+        {/* Compact author header. hz-comment-*: hooks for overlay themes
+            (gazette signs a comment like a letter). */}
+        <div class="hz-comment-head flex items-start gap-2 min-w-0">
           <AuthorPopover
             name={props.post.authorName}
             avatar={props.post.authorAvatar}
@@ -1219,7 +1220,7 @@ export default function PostCard(props: {
               </Show>
               <a
                 href={`/chanview?f=&hash=${encodeURIComponent(props.post.authorHash || props.post.authorUrl)}`}
-                class="font-medium text-sm text-txt hover:underline truncate"
+                class="hz-post-author font-medium text-sm text-txt hover:underline truncate"
               >
                 {props.post.authorName}
               </a>
@@ -1284,7 +1285,7 @@ export default function PostCard(props: {
                   )}
                 </Show>
                 <span
-                  class="text-xs text-muted whitespace-nowrap"
+                  class="hz-post-date text-xs text-muted whitespace-nowrap"
                   title={new Date(props.post.created + "Z").toLocaleString(locale())}
                 >
                   <span class="wide:hidden">{formatPostDate(props.post.created, locale(), "narrow")}</span>
@@ -1326,7 +1327,7 @@ export default function PostCard(props: {
           <Show when={!eventData()}>
             <div
               ref={setBodyRef}
-              class={`mt-1.5 ${POST_PROSE} text-muted prose-p:my-1 prose-p:leading-snug`}
+              class={`hz-comment-body mt-1.5 ${POST_PROSE} text-muted prose-p:my-1 prose-p:leading-snug`}
               innerHTML={renderedBody()}
               onClick={handleBodyClick}
               onMouseUp={handleBodyMouseUp}
@@ -1344,7 +1345,7 @@ export default function PostCard(props: {
         </Show>
 
         {/* Compact action bar */}
-        <div class="mt-2 flex items-center gap-0.5 flex-wrap" ref={helpable(() => "composing-posts.reacting_to_posts")}>
+        <div class="hz-comment-actions mt-2 flex items-center gap-0.5 flex-wrap" ref={helpable(() => "composing-posts.reacting_to_posts")}>
           <Show when={canInteract()}>
             <CompactActionBtn
               icon={
@@ -1681,8 +1682,8 @@ export default function PostCard(props: {
         tabindex={props.split ? -1 : undefined}
         class={props.split ? "min-h-0 overflow-y-auto p-5 focus:outline-none" : undefined}
       >
-      {/* Header */}
-      <div class="flex items-start gap-3">
+      {/* Header. hz-post-*: hooks for overlay themes (gazette's byline). */}
+      <div class="hz-post-head flex items-start gap-3">
         <AuthorPopover
           name={props.post.authorName}
           avatar={props.post.authorAvatar}
@@ -1695,7 +1696,7 @@ export default function PostCard(props: {
             when={props.post.authorAvatar}
             fallback={
               <div
-                class={["rounded-full bg-gradient-to-br from-accent to-accent-txt\n                          shrink-0 flex items-center justify-center text-accent-fg font-bold ring-1 ring-rim\n                          cursor-pointer", { "w-11 h-11 text-sm": !isFlatReply(), "w-6 h-6 text-[0.625rem]": isFlatReply() }]}
+                class={["hz-post-avatar rounded-full bg-gradient-to-br from-accent to-accent-txt\n                          shrink-0 flex items-center justify-center text-accent-fg font-bold ring-1 ring-rim\n                          cursor-pointer", { "w-11 h-11 text-sm": !isFlatReply(), "w-6 h-6 text-[0.625rem]": isFlatReply() }]}
               >
                 {props.post.authorName?.[0]?.toUpperCase() ?? "?"}
               </div>
@@ -1706,7 +1707,7 @@ export default function PostCard(props: {
               src={props.post.authorAvatar}
               width={isFlatReply() ? 24 : 44}
               height={isFlatReply() ? 24 : 44}
-              class="rounded-full object-cover ring-1 ring-rim cursor-pointer"
+              class="hz-post-avatar rounded-full object-cover ring-1 ring-rim cursor-pointer"
             />
           </Show>
         </AuthorPopover>
@@ -1718,7 +1719,7 @@ export default function PostCard(props: {
             </Show>
             <a
               href={`/chanview?f=&hash=${encodeURIComponent(props.post.authorHash || props.post.authorUrl)}`}
-              class="font-semibold text-txt hover:underline truncate"
+              class="hz-post-author font-semibold text-txt hover:underline truncate"
             >
               {props.post.authorName}
             </a>
@@ -1829,7 +1830,7 @@ export default function PostCard(props: {
               )}
             </Show>
             <span
-              class="text-sm text-muted whitespace-nowrap"
+              class="hz-post-date text-sm text-muted whitespace-nowrap"
               title={new Date(props.post.created + "Z").toLocaleString(locale())}
             >
               <span class="wide:hidden">{formatPostDate(props.post.created, locale(), "narrow")}</span>
@@ -1904,7 +1905,7 @@ export default function PostCard(props: {
                 }}
               >
                 <button
-                  class="flex items-center gap-1 text-xs text-accent hover:text-accent-txt
+                  class="hz-post-more flex items-center gap-1 text-xs text-accent hover:text-accent-txt
                          bg-overlay/90 px-2 py-0.5 rounded-lg border border-accent/50 transition-colors"
                 >
                   <MdOutlineExpand_more class="w-3 h-3" />
@@ -1961,7 +1962,7 @@ export default function PostCard(props: {
       </Show>
 
       {/* Action bar */}
-      <div class="mt-4 pt-3 border-t border-rim flex flex-wrap items-center gap-0.5 wide:gap-1" ref={helpable(() => "composing-posts.reacting_to_posts")}>
+      <div class="hz-post-actions mt-4 pt-3 border-t border-rim flex flex-wrap items-center gap-0.5 wide:gap-1" ref={helpable(() => "composing-posts.reacting_to_posts")}>
         {/* ── Like / Dislike / Star / Repeat ── */}
         <Show when={canInteract()}>
           <ActionBtn
