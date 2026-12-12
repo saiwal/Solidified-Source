@@ -16,6 +16,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import FilterChip from "./FilterChip";
 import { RANGE_AWARE, RANGES, DEFAULT_RANGE, resolveRange, type SortOrder, type SortRange } from "./ranked";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { Button, IconButton } from "@ui/Button";
 
@@ -50,6 +51,14 @@ export default function SortSelect(props: {
       ? ALL_ORDERS.filter((o) => props.available!.includes(o.id))
       : ALL_ORDERS;
 
+  // u s (keymap sort.next): the next order, wrapping; a ranged one keeps its range.
+  useShortcuts("global", () => ({
+    "sort.next": () => {
+      const os = orders();
+      const o = os[(os.findIndex((x) => x.id === props.order) + 1) % os.length].id;
+      props.onChange(o, RANGE_AWARE.includes(o) ? props.range : undefined);
+    },
+  }));
   const current = () => ALL_ORDERS.find((o) => o.id === props.order) ?? ALL_ORDERS[0];
   // Dynamic: the icon follows the picked order.
   const CurrentIcon = () => <Dynamic component={current().icon} size={14} />;

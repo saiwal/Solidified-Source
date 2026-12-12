@@ -159,10 +159,10 @@ function ServiceClassRow(props: { cls: AdminServiceClass; onChanged: () => void 
               {t("admin.set_default")}
             </Button>
           </Show>
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+          <Button variant="ghost" size="sm" data-key="item.edit" onClick={() => setEditing(true)}>
             {t("admin.edit")}
           </Button>
-          <Button variant="danger" size="sm" onClick={onDelete} disabled={busy()}>
+          <Button variant="danger" size="sm" data-key="item.delete" onClick={onDelete} disabled={busy()}>
             {t("admin.delete")}
           </Button>
         </div>

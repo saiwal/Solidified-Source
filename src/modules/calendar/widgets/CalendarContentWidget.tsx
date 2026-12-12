@@ -59,8 +59,9 @@ export default function CalendarContentWidget() {
     loadCalendar(n, r, version > 0);
   });
 
-  // The "calendar" keys (keymap.json). New event (c) and the view tabs ([ ])
-  // are the universal page keys.
+  // The "calendar" keys (keymap.json): [ ] step the period (taking those keys
+  // from the page tabs here), t today; T is the tasks box (data-key). New
+  // event (n) is the universal page key.
   useShortcuts("calendar", () => (viewType() !== "list" ? {
     "calendar.previous": () => { navigate(-1); },
     "calendar.next": () => { navigate(1); },

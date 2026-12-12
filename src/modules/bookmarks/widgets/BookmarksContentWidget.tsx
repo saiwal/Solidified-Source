@@ -268,7 +268,7 @@ export default function BookmarksContentWidget() {
                                     <Button variant="ghost" size="sm" onClick={() => visit(item)}>
                                       {t("bookmarks.visit")}
                                     </Button>
-                                    <Button variant="ghost" size="sm" onClick={() => startEdit(item, menu)}>
+                                    <Button variant="ghost" size="sm" data-key="item.edit" onClick={() => startEdit(item, menu)}>
                                       {t("bookmarks.edit")}
                                     </Button>
                                     <IconButton

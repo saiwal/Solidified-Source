@@ -31,6 +31,7 @@ import { DEFAULT_TMS } from "@utsukta/spa-core/lib/osm";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { Input, Textarea } from "@ui/Field";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 
 interface Props {
   body: string;
@@ -1215,7 +1216,7 @@ export default function RichEditor(props: Props) {
               <span class="text-[0.625rem] text-muted">px</span>
             </div>
             <Textarea size="sm" class="w-full min-w-[220px] resize-none" placeholder={t("editor.img_alt")} title={t("editor.img_alt")} rows={4} value={altVal()} onInput={(e) => setAltVal(e.currentTarget.value)} onChange={(e) => applyImgAlt(e.currentTarget.value)} onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                if (isAction(e, "composer.send")) {
                   e.preventDefault();
                   applyImgAlt(altVal());
                 }

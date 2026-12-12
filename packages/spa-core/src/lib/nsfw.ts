@@ -49,7 +49,7 @@ export function wrapNsfwHtml(html: string, label: string): string {
   const deferred = html.replace(/(<img\b[^>]*?)\ssrc=/gi, "$1 data-nsfw-src=");
   return (
     `<div class="bb-nsfw">` +
-    `<button type="button" class="bb-nsfw-toggle" data-nsfw-toggle>` +
+    `<button type="button" class="bb-nsfw-toggle" data-nsfw-toggle data-key="post.reveal">` +
     `<span class="bb-nsfw-icon" aria-hidden="true">${EYE_SLASH_ICON}${EYE_ICON}</span>` +
     `<span class="bb-nsfw-label">Hidden content · ${label}</span>` +
     `<span class="bb-nsfw-action">View</span>` +

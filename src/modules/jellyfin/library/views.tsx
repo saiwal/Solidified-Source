@@ -369,7 +369,7 @@ function ArtistDetail(props: { s: JellyfinSession; id: string }) {
         <Hero s={props.s} item={artist.data} shape="round"
           lines={[albums.data ? t("jellyfin.album_count", { n: String(albums.data.TotalRecordCount) }) : undefined]}
           primary={<Show when={artist.data}>{(it) => (
-            <Button onClick={() => void startMix(props.s, it(), t)}>
+            <Button data-key="jellyfin.mix" onClick={() => void startMix(props.s, it(), t)}>
               <MdFillRadio size={18} /> {t("jellyfin.instant_mix")}
             </Button>
           )}</Show>} />

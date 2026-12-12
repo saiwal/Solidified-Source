@@ -14,6 +14,7 @@ const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
   locations:     lazy(() => import("./sections/LocationsSection")),
   notifications: lazy(() => import("./sections/NotificationsSection")),
   display:       lazy(() => import("./sections/DisplaySection")),
+  keyboard:      lazy(() => import("./sections/KeyboardSection")),
   integrations:  lazy(() => import("./sections/IntegrationsSection")),
   features:      lazy(() => import("./sections/FeaturesSection")),
   blocked:       lazy(() => import("./sections/BlockedChannelsSection")),

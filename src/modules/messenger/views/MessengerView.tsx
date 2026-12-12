@@ -237,8 +237,9 @@ export default function MessengerView() {
     navigate(`${base()}/dm/new`, { state: { to } });
   }
 
-  // The "messenger" keys (keymap.json); j/k/enter over the rows are the
-  // universal list keys (hz-item).
+  // The "messenger" keys (keymap.json); j/k/enter over the rows and the
+  // messages are the universal list keys (hz-item). Edit, react and view
+  // image are the focused message's own buttons (data-key).
   // Reply: the open conversation's composer — the last editable field in the pane.
   function focusReply(): boolean | void {
     const fields = document.querySelectorAll<HTMLElement>(
@@ -248,9 +249,19 @@ export default function MessengerView() {
     if (!field) return false;
     field.focus();
   }
+  // r on a focused message replies to it (its reply button quotes it), then
+  // writes; with none focused, and i always, it just goes to the reply box.
+  function replyToFocused(): boolean | void {
+    const btn = (document.activeElement as HTMLElement | null)?.closest(".hz-item")
+      ?.querySelector<HTMLElement>('[data-key~="messenger.reply"]');
+    btn?.click();
+    return focusReply();
+  }
   useShortcuts("messenger", () => ({
     // A DM has a reply box only once a thread is picked (/dm/:people/:uuid).
-    ...(selected() && segs()[1] !== "new" && (segs()[0] !== "dm" || segs()[2]) ? { "messenger.reply": focusReply } : {}),
+    ...(selected() && segs()[1] !== "new" && (segs()[0] !== "dm" || segs()[2])
+      ? { "messenger.reply": replyToFocused, "messenger.input": focusReply }
+      : {}),
     ...(selected() ? {
       "messenger.close": () => {
         navigate(tab() === "rooms" ? chatBase() : tab() === "matrix" ? `${base()}/matrix` : base());

@@ -21,6 +21,7 @@ import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
 import EncryptToggle from "../components/EncryptToggle";
 import { Textarea } from "@ui/Field";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 // Lazy: only fetched once the user opts into encrypting or decrypting — see
 // PostComposer/DMComposer for the same split.
 
@@ -178,7 +179,7 @@ export default function NoteComposer(props: Props) {
           <>
             {notebookField()}
             <Textarea class="w-full min-h-[120px] max-h-[50vh] resize-y overflow-y-auto" value={store.body()} onInput={(e) => store.setBody(e.currentTarget.value)} onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                if (isAction(e, "composer.send")) {
                   e.preventDefault();
                   void store.submit();
                 }

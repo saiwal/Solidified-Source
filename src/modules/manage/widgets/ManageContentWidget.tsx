@@ -71,6 +71,7 @@ const ChannelCard: Component<{
         <Show when={!props.channel.is_default}>
           <IconButton
             label={t("manage.make_default")}
+            data-key="manage.default"
             size="sm"
             disabled={props.disabled}
             onClick={() => props.onSetDefault(props.channel.channel_id)}

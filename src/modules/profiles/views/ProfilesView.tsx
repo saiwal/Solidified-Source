@@ -154,13 +154,14 @@ function ProfileCard(props: {
       <div class="flex items-center gap-2 shrink-0">
         <a
           href={`/settings/profile/${p.id}`}
+          data-key="item.edit"
           class="px-3 py-1.5 text-xs font-medium rounded-lg border border-rim
                  text-txt hover:bg-elevated transition-colors"
         >
           {t("profiles.edit")}
         </a>
         <Show when={props.multiEnabled && !p.is_default}>
-          <Button variant="ghost" size="sm" onClick={props.onDelete}>
+          <Button variant="ghost" size="sm" data-key="item.delete" onClick={props.onDelete}>
             {t("profiles.delete")}
           </Button>
         </Show>

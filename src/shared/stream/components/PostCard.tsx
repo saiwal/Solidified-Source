@@ -1358,6 +1358,7 @@ export default function PostCard(props: {
               count={props.post.likeCount}
               label={t("post.like")}
               onClick={onLike}
+              dataKey="post.like"
               active={props.post.viewerLiked}
             />
             <CompactActionBtn
@@ -1371,6 +1372,7 @@ export default function PostCard(props: {
               count={props.post.dislikeCount}
               label={t("post.dislike")}
               onClick={onDislike}
+              dataKey="post.dislike"
               active={props.post.viewerDisliked}
             />
           </Show>
@@ -1388,6 +1390,7 @@ export default function PostCard(props: {
               count={props.post.repeatCount}
               label={repeatArmed() ? t("post.repeat_confirm") : t("post.repeat")}
               onClick={onRepeat}
+              dataKey="post.repeat"
               active={props.post.viewerRepeated || repeatArmed()}
             />
           </Show>
@@ -1397,6 +1400,7 @@ export default function PostCard(props: {
               size="sm"
               pressed={props.post.viewerStarred}
               class={props.post.viewerStarred ? "bg-transparent! text-yellow-500!" : ""}
+              data-key="post.star"
               onClick={(e) => { pop(e.currentTarget.firstElementChild, true); onStar(); }}
             >
               <span class="inline-flex">
@@ -1456,7 +1460,7 @@ export default function PostCard(props: {
               reply button is hidden (comments not allowed) */}
           <span class="ml-auto" />
           <Show when={canInteract() && props.post.canComment !== false}>
-            <IconButton label={t("post.reply")} size="sm" class="active:scale-90" onClick={openReply}>
+            <IconButton label={t("post.reply")} size="sm" class="active:scale-90" data-key="post.reply" onClick={openReply}>
               <MdOutlineReply size={14} />
             </IconButton>
           </Show>
@@ -1470,7 +1474,7 @@ export default function PostCard(props: {
             label={t("post.more_actions")}
             class="min-w-[11rem]"
             trigger={(p, open) => (
-              <IconButton label={t("post.more_actions")} size="sm" pressed={open()} {...p} ref={[p.ref, helpable(() => "composing-posts.post_menu")]}>
+              <IconButton label={t("post.more_actions")} size="sm" pressed={open()} {...p} data-key="post.menu" ref={[p.ref, helpable(() => "composing-posts.post_menu")]}>
                 <MdFillMore_vert size={14} />
               </IconButton>
             )}
@@ -1905,6 +1909,7 @@ export default function PostCard(props: {
                 }}
               >
                 <button
+                  data-key="post.reveal"
                   class="hz-post-more flex items-center gap-1 text-xs text-accent hover:text-accent-txt
                          bg-overlay/90 px-2 py-0.5 rounded-lg border border-accent/50 transition-colors"
                 >
@@ -1976,6 +1981,7 @@ export default function PostCard(props: {
             count={props.post.likeCount}
             label={t("post.like")}
             onClick={onLike}
+              dataKey="post.like"
             active={props.post.viewerLiked}
             activeClass="text-accent"
           />
@@ -1990,6 +1996,7 @@ export default function PostCard(props: {
             count={props.post.dislikeCount}
             label={t("post.dislike")}
             onClick={onDislike}
+              dataKey="post.dislike"
             active={props.post.viewerDisliked}
             activeClass="text-accent"
           />
@@ -2008,6 +2015,7 @@ export default function PostCard(props: {
             count={props.post.repeatCount}
             label={repeatArmed() ? t("post.repeat_confirm") : t("post.repeat")}
             onClick={onRepeat}
+              dataKey="post.repeat"
             active={props.post.viewerRepeated || repeatArmed()}
             activeClass="text-accent"
           />
@@ -2018,7 +2026,8 @@ export default function PostCard(props: {
             size="sm"
             pressed={props.post.viewerStarred}
             class={props.post.viewerStarred ? "bg-transparent! text-yellow-500!" : ""}
-            onClick={(e) => { pop(e.currentTarget.firstElementChild, true); onStar(); }}
+            data-key="post.star"
+              onClick={(e) => { pop(e.currentTarget.firstElementChild, true); onStar(); }}
           >
             <span class="inline-flex">
               <Show
@@ -2074,7 +2083,7 @@ export default function PostCard(props: {
           <Show
             when={isFlatReply() && props.onViewContext}
             fallback={
-              <IconButton label={t("post.reply")} class="active:scale-90" onClick={openReply}>
+              <IconButton label={t("post.reply")} class="active:scale-90" data-key="post.reply" onClick={openReply}>
                 <MdOutlineReply size={17} />
               </IconButton>
             }
@@ -2097,7 +2106,7 @@ export default function PostCard(props: {
           label={t("post.more_actions")}
           class="min-w-[11rem]"
           trigger={(p, open) => (
-            <IconButton label={t("post.more_actions")} pressed={open()} {...p} ref={[p.ref, helpable(() => "composing-posts.post_menu")]}>
+            <IconButton label={t("post.more_actions")} pressed={open()} {...p} data-key="post.menu" ref={[p.ref, helpable(() => "composing-posts.post_menu")]}>
               <MdFillMore_vert size={18} />
             </IconButton>
           )}
@@ -2764,12 +2773,14 @@ function CompactActionBtn(props: {
   label: string;
   onClick: () => void;
   active?: boolean;
+  dataKey?: string;
 }) {
   return (
     <Button
       variant="ghost"
       size="sm"
       pressed={props.active}
+      data-key={props.dataKey}
       onClick={(e) => { pop(e.currentTarget.firstElementChild); props.onClick(); }}
       title={props.label}
     >

@@ -16,6 +16,7 @@ import { MdOutlineClose } from "solid-icons/md";
 
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Button, IconButton } from "@ui/Button";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 const FilePickerModal = lazy(() => import("../attachments/picker/FilePickerModal"));
 const SaveToCloudDialog = lazy(() => import("@/modules/excalidraw/SaveToCloudDialog"));
 
@@ -78,7 +79,7 @@ const ExcalidrawComposerModal: Component<Props> = (props) => {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void insert("image"); }
+    if (isAction(e, "composer.send")) { e.preventDefault(); void insert("image"); }
   }
   document.addEventListener("keydown", onKeyDown);
   onCleanup(() => document.removeEventListener("keydown", onKeyDown));

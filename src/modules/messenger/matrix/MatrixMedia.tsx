@@ -50,6 +50,7 @@ function Img(props: { c: Content; sticker?: boolean }) {
       >
         <a
           href="#"
+          data-key="messenger.view"
           onClick={(e) => { e.preventDefault(); void mediaUrl(src(props.c), props.c.info?.mimetype).then((u) => window.open(u, "_blank", "noopener")); }}
         >
           <img src={url()!} alt={props.c.body ?? ""} class={`rounded-xl ${box} max-w-full w-auto object-contain`} loading="lazy" />

@@ -20,6 +20,7 @@ import { party, setPartyNavigator } from "../syncplay";
 import { usePartyNotices } from "../party/PartyBar";
 import { usePresence } from "../presence";
 import { reminderDue } from "../settings";
+import { usePlayerShortcuts } from "../player/keys";
 
 /** Once a day at the chosen hour, offer the day's listening recap. */
 function useRecapReminder() {
@@ -35,6 +36,7 @@ function useRecapReminder() {
 
 export default function MiniPlayer() {
   const { t } = useI18n();
+  usePlayerShortcuts();
   // One-shot setup: these read the store/reminder signals once to start
   // timers and sessions, not to render — untracked on purpose.
   untrack(() => {

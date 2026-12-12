@@ -1,4 +1,4 @@
-import { Show, onCleanup, untrack } from "solid-js";
+import { Show, onCleanup, onSettled, untrack } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { createComposerStore } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
@@ -25,6 +25,8 @@ interface Props {
   profileUid: number;
   initialBody?: string;
   onSubmitted?: (body: string, created?: CreatedComment) => void;
+  /** Focus the editor on mount (default true). Off for always-open boxes. */
+  autofocus?: boolean;
 }
 
 export default function CommentComposer(props: Props) {
@@ -103,10 +105,31 @@ export default function CommentComposer(props: Props) {
   window.addEventListener("keydown", wiring.onKeyDown);
   onCleanup(() => window.removeEventListener("keydown", wiring.onKeyDown));
 
+  // Opened by a Reply click: put the caret at the end (after the "@{author} "
+  // seed), ready to type. Seed, read once.
+  const autofocus = untrack(() => props.autofocus !== false);
+  let rootRef: HTMLDivElement | undefined;
+  onSettled(() => {
+    if (!autofocus) return;
+    const el = rootRef?.querySelector<HTMLElement>("[contenteditable], textarea");
+    if (!el) return;
+    el.focus();
+    if (el instanceof HTMLTextAreaElement) {
+      el.setSelectionRange(el.value.length, el.value.length);
+      return;
+    }
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+  });
+
   if (!auth()?.isLoggedIn) return null;
 
   return (
-    <div class="mt-3 space-y-2">
+    <div ref={rootRef} class="mt-3 space-y-2">
       <div class="flex gap-2 items-start">
         <Show when={auth()?.nick}>
           <Show

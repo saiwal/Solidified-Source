@@ -11,37 +11,15 @@ import VaultUnlock from "../VaultUnlock";
 import { vaultStatus, unlockVault, VAULT_MIN_PASSPHRASE, type VaultStatus } from "@utsukta/spa-core/lib/vault";
 import SettingsPanel, { useRecapComposer } from "../SettingsPanel";
 import { settingsOpen, setSettingsOpen } from "../settings";
-import { videoActive } from "../video/state";
 import { Motion, fade, pop } from "../anim";
 import {
   session, servers, deviceId, isConnected, adding, setAdding, prefillUrl, addServer,
-  current, toggle, next, prev, seek, position, muted, setMuted, startAddServer, sessionFor, setActive, rememberOnHub, syncFromHub,
+  startAddServer, sessionFor, setActive, rememberOnHub, syncFromHub,
 } from "../store";
 import { joinParty, party } from "../syncplay";
 import { Button } from "@ui/Button";
 import { Field, Input } from "@ui/Field";
-import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
-
-/**
- * The "player" keys (keymap.json) while /jellyfin is open: p play/pause,
- * , and . seek 10s, < and > previous/next, m mute. Bound only while something
- * is loaded and no video is up (the video player has its own keys), so the
- * hint line shows them only then.
- */
-function usePlayerShortcuts() {
-  useShortcuts("player", () =>
-    !current() || videoActive()
-      ? {}
-      : {
-          "player.toggle": () => { toggle(); },
-          "player.back": () => { seek(position() - 10); },
-          "player.forward": () => { seek(position() + 10); },
-          "player.previous": () => { prev(); },
-          "player.next": () => { next(); },
-          "player.mute": () => { setMuted(!muted()); },
-        },
-  );
-}
+import { usePlayerShortcuts } from "../player/keys";
 
 /**
  * ?party=<group>&srv=<server id>&jf=<server url> — an invite link. Joins at

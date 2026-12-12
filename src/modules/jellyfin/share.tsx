@@ -87,11 +87,11 @@ export default function ShareButton(props: { session: JellyfinSession | null; it
   return (
     <>
       <Show when={props.icon} fallback={
-        <Button variant="ghost" onClick={() => void share()} disabled={preparing() || !props.session}>
+        <Button variant="ghost" data-key="jellyfin.share" onClick={() => void share()} disabled={preparing() || !props.session}>
           <MdOutlineShare size={18} /> {preparing() ? t("jellyfin.share_preparing") : t("jellyfin.share")}
         </Button>
       }>
-        <IconButton label={t("jellyfin.share")} disabled={preparing() || !props.session}
+        <IconButton label={t("jellyfin.share")} data-key="jellyfin.share" disabled={preparing() || !props.session}
           class={preparing() ? "animate-pulse" : ""} onClick={() => void share()}>
           <MdOutlineShare size={20} />
         </IconButton>

@@ -633,6 +633,7 @@ function StreamGroup(props: {
           <button
             type="button"
             onClick={() => props.onClearAll(props.id)}
+            data-key="notifications.read_all"
             class="ml-auto text-[0.6875rem] text-muted hover:text-txt transition-colors"
           >
             {t("ui.mark_all_read")}
@@ -1634,6 +1635,7 @@ export default function NotificationsAside() {
               <button
                 type="button"
                 onClick={markAllRead}
+                data-key="notifications.read_all"
                 class="ml-auto text-[0.6875rem] text-muted hover:text-txt transition-colors"
               >
                 {t("ui.mark_all_read")}

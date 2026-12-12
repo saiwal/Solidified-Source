@@ -269,7 +269,7 @@ export default function Timeline(props: { roomId: string; back?: string }) {
                 const mine = ev.getSender() === me();
                 const quoted = replyTarget(ev);
                 return (
-                  <div data-event-id={ev.getId()} class={["group flex flex-col max-w-[85%]", { "self-end items-end": mine, "self-start": !mine }]}>
+                  <div data-event-id={ev.getId()} class={["hz-item group flex flex-col max-w-[85%]", { "self-end items-end": mine, "self-start": !mine }]}>
                     <Show when={!mine}>
                       <span class="text-[0.6875rem] text-muted px-1">{senderName(ev)}</span>
                     </Show>
@@ -282,7 +282,7 @@ export default function Timeline(props: { roomId: string; back?: string }) {
                           label={t("matrix.react") as string}
                           class="p-1.5"
                           trigger={(tp) => (
-                            <IconButton {...tp} label={t("matrix.react") as string} size="sm"><MdOutlineAdd_reaction size={16} /></IconButton>
+                            <IconButton {...tp} label={t("matrix.react") as string} size="sm" data-key="messenger.react"><MdOutlineAdd_reaction size={16} /></IconButton>
                           )}
                         >
                           {(close) => (
@@ -296,7 +296,7 @@ export default function Timeline(props: { roomId: string; back?: string }) {
                             </div>
                           )}
                         </Popover>
-                        <IconButton label={t("matrix.reply") as string} size="sm" onClick={() => startReply(ev)}>
+                        <IconButton label={t("matrix.reply") as string} size="sm" data-key="messenger.reply" onClick={() => startReply(ev)}>
                           <MdOutlineReply size={16} />
                         </IconButton>
                       </div>

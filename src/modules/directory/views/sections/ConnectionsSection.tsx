@@ -316,7 +316,7 @@ function ConnectionRow(props: { conn: Connection; onChanged: () => void }) {
             <Show
               when={!props.conn.pending}
               fallback={
-                <Button size="sm" onClick={handleApprove} disabled={busy()}>
+                <Button size="sm" data-key="connections.approve" onClick={handleApprove} disabled={busy()}>
                   {t("directory.approve")}
                 </Button>
               }

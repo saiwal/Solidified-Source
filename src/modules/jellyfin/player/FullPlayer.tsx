@@ -188,7 +188,7 @@ export default function FullPlayer() {
             <section class="flex flex-col min-h-0 px-4 pb-8 lg:py-12 lg:pr-12 lg:pl-0">
               <div role="tablist" class="flex gap-6 px-2 mb-4">
                 {TABS.map((tab) => (
-                  <button type="button" role="tab" aria-selected={(fullTab() === tab.id) ? "true" : "false"} onClick={() => setFullTab(tab.id)}
+                  <button type="button" role="tab" aria-selected={(fullTab() === tab.id) ? "true" : "false"} data-key={tab.id === "lyrics" ? "jellyfin.lyrics" : undefined} onClick={() => setFullTab(tab.id)}
                     class={`relative pb-1.5 text-sm transition-colors ${fullTab() === tab.id ? "text-txt" : "text-muted hover:text-txt"}`}>
                     {t(tab.label)}
                     <Show when={tab.id === "queue"}><span class="ml-1.5 text-xs text-muted tabular-nums">{index() + 1}/{queue().length}</span></Show>

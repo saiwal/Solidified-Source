@@ -12,6 +12,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
 import { Button } from "@ui/Button";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 
 type IconType = Component<{ size?: number; class?: string }>;
 
@@ -43,6 +44,13 @@ export default function ViewSwitcher(props: {
   const CurrentIcon = () => <Dynamic component={current().icon} size={15} />;
 
   const pick = (v: ViewMode) => { props.onChange(v); setOpen(false); };
+  // u v (keymap view.toggle): the next view, wrapping.
+  useShortcuts("global", () => ({
+    "view.toggle": () => {
+      const vs = views();
+      pick(vs[(vs.findIndex((v) => v.id === current().id) + 1) % vs.length].id);
+    },
+  }));
 
   return (
     <div class="shrink-0" ref={[ref, helpable(() => "network.view_modes")]}>

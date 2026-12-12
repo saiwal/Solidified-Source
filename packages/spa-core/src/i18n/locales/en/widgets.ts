@@ -210,7 +210,8 @@ export const widgets: RawDictionary["widgets"] = {
   birthdays_today:        "today",
   // Delivery health (hq.delivery_health)
   delivery_health:        "Delivery health",
-  delivery_summary:       "{{pct}}% of {{total}} recent deliveries arrived",
+  delivery_counts:        "{{ok}} sent · {{pending}} pending · {{failed}} failed",
+  delivery_since:         "{{total}} recent deliveries since {{when}}",
   delivery_all_ok:        "No failing sites.",
   delivery_failing:       "Failing sites",
   // Places map (channel.places)

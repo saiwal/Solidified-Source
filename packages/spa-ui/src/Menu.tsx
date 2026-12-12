@@ -113,6 +113,8 @@ export function Menu(props: MenuProps) {
     // A ⋯ usually sits in a clickable row or card; the click is the menu's.
     onClick: (e?: MouseEvent) => { e?.stopPropagation(); pop.setOpen(!pop.open()); },
     "aria-haspopup": "menu" as const,
+    // The keymap's item.menu (o) opens the focused row's menu (lib/shortcuts.ts).
+    "data-key": "item.menu",
     get "aria-expanded"() { return pop.open() ? "true" : "false"; },
   };
 

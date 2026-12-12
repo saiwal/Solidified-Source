@@ -44,6 +44,8 @@ export default function ActionBtn(props: {
   onClick: () => void;
   active?: boolean;
   activeClass: string;
+  /** keymap action this button performs (data-key; see lib/shortcuts.ts). */
+  dataKey?: string;
 }) {
   // activeClass is kept for callers; the "on" look now comes from `pressed`.
   return (
@@ -54,6 +56,7 @@ export default function ActionBtn(props: {
       title={props.label}
       aria-label={props.label}
       class="select-none"
+      data-key={props.dataKey}
       onClick={(e) => { pop(e.currentTarget.firstElementChild); props.onClick(); }}
     >
       <span class="inline-flex">{props.icon}</span>

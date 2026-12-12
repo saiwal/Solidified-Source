@@ -59,6 +59,7 @@ import EncryptToggle from "../components/EncryptToggle";
 import { underlineFieldClass } from "../lib/fieldStyles";
 import { Button } from "@ui/Button";
 import { Input } from "@ui/Field";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -481,7 +482,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       else props.onClose();
       return;
     }
-    if (e.ctrlKey && e.key === "Enter") {
+    if (isAction(e, "composer.send")) {
       void store.submit();
     }
   }

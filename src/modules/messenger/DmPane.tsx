@@ -26,6 +26,7 @@ import { groupThreads, groupName, shortTime, type DmGroup } from "./dms";
 import { Button, IconButton } from "@ui/Button";
 import { Textarea } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 
 /** hq-messages summaries are entity-escaped text; decode, render as text. */
 export function decodeHtmlEntities(str: string): string {
@@ -328,6 +329,7 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
       label={t("messenger.reply") as string}
       size="sm"
       class={`mt-0.5 ${REVEAL}`}
+      data-key="messenger.reply"
       onClick={() => setReplyTo(m)}
     >
       <MdOutlineReply size={16} />
@@ -356,7 +358,7 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                   <div class="flex-1 h-px bg-rim" />
                 </div>
               </Show>
-              <div class={["hz-wire-row group flex items-start gap-2 py-px", { "justify-end": self, "mt-2.5": first }]}>
+              <div class={["hz-wire-row hz-item group flex items-start gap-2 py-px", { "justify-end": self, "mt-2.5": first }]}>
                 <Show when={!self}>
                   {/* Avatar with the name under it, in a fixed-width column so
                       a run's later messages stay aligned beneath it. */}
@@ -401,7 +403,7 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                     >
                       <Textarea class="w-64 max-w-full field-sizing-content min-h-16 max-h-60" value={editing()!.body} onInput={(e) => setEditing({ ...editing()!, body: e.currentTarget.value })} onKeyDown={(e) => {
                           if (e.key === "Escape") setEditing(null);
-                          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) saveEdit();
+                          if (isAction(e, "composer.send")) saveEdit();
                         }} ref={(el) => requestAnimationFrame(() => el.focus())} rows={3} />
                       <div class="flex justify-end gap-2 mt-1 text-xs">
                         <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
@@ -447,6 +449,7 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                         label={t("messenger.edit") as string}
                         size="sm"
                         class={REVEAL}
+                        data-key="messenger.edit"
                         onClick={() => void startEdit(m)}
                       >
                         <MdOutlineEdit size={12} />

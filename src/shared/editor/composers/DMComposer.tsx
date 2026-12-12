@@ -41,6 +41,7 @@ import { apiError, apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useEncrypt } from "../useEncrypt";
 import EncryptToggle from "../components/EncryptToggle";
 import { Input } from "@ui/Field";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 // Lazy: these panels are only ever shown once a user opts into encrypting or
 // decrypting, so their code (and the libsodium-wrappers dependency it
 // eventually triggers via postCrypto.ts) shouldn't sit in every composer's
@@ -254,7 +255,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
       else props.onClose();
       return;
     }
-    if (e.ctrlKey && e.key === "Enter") {
+    if (isAction(e, "composer.send")) {
       void store.submit();
     }
   }

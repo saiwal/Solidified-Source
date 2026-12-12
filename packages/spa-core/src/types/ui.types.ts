@@ -233,6 +233,8 @@ export interface MenuTriggerProps {
   onClick: (e?: MouseEvent) => void;
   "aria-haspopup": "menu";
   "aria-expanded": "true" | "false";
+  /** The keymap action the trigger answers to (item.menu; see lib/shortcuts.ts). */
+  "data-key"?: string;
 }
 
 /**

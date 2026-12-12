@@ -166,7 +166,7 @@ function CardRow(props: { card: Card; onEdit: () => void; onDelete: () => void }
             </a>
           )}
         </For>
-        <IconButton label={t("addressbook.edit_contact") as string} size="sm" onClick={props.onEdit}>
+        <IconButton label={t("addressbook.edit_contact") as string} size="sm" data-key="item.edit" onClick={props.onEdit}>
           <MdOutlineEdit class="w-4 h-4" />
         </IconButton>
         <IconButton

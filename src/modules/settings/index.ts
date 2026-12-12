@@ -13,6 +13,7 @@ export const SETTINGS_ITEMS: SubPageItem[] = [
   { path: "locations",     label: () => useI18n().t("settings.title_locations") },
   { path: "notifications", label: () => useI18n().t("settings.title_notifications") },
   { path: "display",       label: () => useI18n().t("settings.title_display") },
+  { path: "keyboard",      label: () => useI18n().t("settings.title_keyboard") },
   { path: "integrations",  label: () => useI18n().t("settings.title_integrations") },
   { path: "features",      label: () => useI18n().t("settings.title_features") },
   { path: "blocked",       label: () => useI18n().t("settings.title_blocked"), requiresApp: SUPERBLOCK_APP },

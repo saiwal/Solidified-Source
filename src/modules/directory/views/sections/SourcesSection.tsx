@@ -259,7 +259,7 @@ const SourceRow: Component<{
         }
         trailing={
           <span class="flex items-center gap-0.5">
-            <IconButton label={t("sources.edit")} size="sm" onClick={props.onEdit}>
+            <IconButton label={t("sources.edit")} size="sm" data-key="item.edit" onClick={props.onEdit}>
               <MdOutlineEdit size={15} />
             </IconButton>
             <Menu label={t("directory.more_actions")} placement="bottom-end" class="w-44">

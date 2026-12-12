@@ -547,6 +547,7 @@ function InlineThread(props: {
           <CommentComposer
             parentUuid={props.thread.uuid}
             profileUid={props.profileUid}
+            autofocus={false}
             onSubmitted={(body, created) =>
               props.handlers.onComment(
                 props.thread.mid,

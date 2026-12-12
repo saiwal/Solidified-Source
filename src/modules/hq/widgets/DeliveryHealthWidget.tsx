@@ -8,6 +8,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
+import formatPostDate from "@utsukta/spa-core/lib/date";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 
 interface Health {
@@ -22,13 +23,13 @@ async function fetchHealth(): Promise<Health> {
 }
 
 export default function DeliveryHealthWidget() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const q = useAsyncQuery(() => ({ queryKey: ["delivery-health"], queryFn: fetchHealth }));
   const health = () => q.data;
-  const pct = () => {
-    const h = health();
-    const settled = h.ok + h.failed;
-    return settled ? Math.round((h.ok / settled) * 100) : 100;
+  // dreport_time is UTC without a zone suffix.
+  const since = () => {
+    const o = health().oldest;
+    return o ? new Date(o.replace(" ", "T") + "Z").toLocaleDateString(locale()) : "";
   };
 
   return (
@@ -36,20 +37,28 @@ export default function DeliveryHealthWidget() {
     <Show when={health().total}>
       <WidgetShell title={t("widgets.delivery_health")}>
 <div class="px-(--ws-px) py-3">
-        <p class="text-sm text-txt">
-          {t("widgets.delivery_summary", { pct: pct(), total: health().total })}
+        <p class="text-sm text-txt tabular-nums">
+          {t("widgets.delivery_counts", { ok: health().ok, pending: health().pending, failed: health().failed })}
+        </p>
+        <p class="text-xs text-muted mt-0.5">
+          {t("widgets.delivery_since", { total: health().total, when: since() })}
         </p>
         <Show
           when={health().sites.length}
           fallback={<p class="hz-status-ok text-xs text-success-txt mt-1">{t("widgets.delivery_all_ok")}</p>}
         >
           <p class="text-xs text-muted mt-3 mb-1">{t("widgets.delivery_failing")}</p>
-          <ul class="space-y-1">
+          <ul class="space-y-2">
             <For each={health().sites}>
               {(s) => (
-                <li class="hz-status-fail flex items-baseline gap-2 text-xs" title={s.last_result}>
-                  <span class="truncate flex-1 text-txt">{s.site}</span>
-                  <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
+                <li class="hz-status-fail text-xs">
+                  <div class="flex items-baseline gap-2">
+                    <span class="truncate flex-1 text-txt">{s.site}</span>
+                    <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
+                  </div>
+                  <p class="text-muted line-clamp-2 break-words" title={s.last_result}>
+                    {s.last_result} · {formatPostDate(s.last_time, locale(), "short")}
+                  </p>
                 </li>
               )}
             </For>

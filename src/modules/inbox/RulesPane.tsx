@@ -200,7 +200,7 @@ function AutoFileRules() {
                 <Badge class="shrink-0">
                   → {r.folder}
                 </Badge>
-                <button type="button" class={EDIT_BTN} onClick={() => setDraft({ ...r })}>
+                <button type="button" class={EDIT_BTN} data-key="item.edit" onClick={() => setDraft({ ...r })}>
                   {t("filters.edit")}
                 </button>
                 <IconButton
@@ -363,7 +363,7 @@ export default function RulesPane() {
                           rule={r}
                           action={
                             <Show when={i() === 0}>
-                              <button type="button" class={EDIT_BTN} onClick={() => setEditing(entry.conn)}>
+                              <button type="button" class={EDIT_BTN} data-key="item.edit" onClick={() => setEditing(entry.conn)}>
                                 {t("filters.edit")}
                               </button>
                             </Show>

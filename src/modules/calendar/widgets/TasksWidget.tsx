@@ -173,6 +173,7 @@ export default function TasksWidget() {
             onInput={(e) => setSummary(e.currentTarget.value)}
             placeholder={t("calendar.tasks_add")}
             aria-label={t("calendar.tasks_add")}
+            data-key="calendar.task"
           />
           <Show when={summary().trim()}>
             <div class="flex flex-wrap gap-2 items-center">

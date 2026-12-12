@@ -110,7 +110,7 @@ function NoteCard(props: {
           fallback={
             <span class="inline-flex gap-2 items-center">
               <span>{t("notepad.delete_confirm")}</span>
-              <Button variant="danger" size="sm" onClick={props.onDelete}>
+              <Button variant="danger" size="sm" data-key="item.delete" onClick={props.onDelete}>
                 {t("notepad.delete")}
               </Button>
               <Button variant="ghost" size="sm" onClick={props.onCancelDelete}>
@@ -120,10 +120,10 @@ function NoteCard(props: {
           }
         >
           <span class="inline-flex gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="sm" onClick={props.onEdit}>
+            <Button variant="ghost" size="sm" data-key="item.edit" onClick={props.onEdit}>
               {t("notepad.edit")}
             </Button>
-            <Button variant="danger" size="sm" onClick={props.onDelete}>
+            <Button variant="danger" size="sm" data-key="item.delete" onClick={props.onDelete}>
               {t("notepad.delete")}
             </Button>
           </span>

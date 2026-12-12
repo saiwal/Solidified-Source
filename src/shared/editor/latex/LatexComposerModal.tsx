@@ -25,6 +25,7 @@ import { bbAlt } from "../attachments/insertHelpers";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Button } from "@ui/Button";
 import { Field, Textarea } from "@ui/Field";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 interface Props {
   mode: "image" | "live";
   onClose: () => void;
@@ -99,7 +100,7 @@ const LatexComposerModal: Component<Props> = (props) => {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void insert(); }
+    if (isAction(e, "composer.send")) { e.preventDefault(); void insert(); }
   }
   document.addEventListener("keydown", onKeyDown);
   onCleanup(() => document.removeEventListener("keydown", onKeyDown));

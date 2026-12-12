@@ -8,6 +8,7 @@ import { applyGlass } from "../lib/glass";
 import { initWidgetLayout } from "./widget-layout";
 import { initWidgetTemplates } from "./widget-templates";
 import { initNavOrder } from "./nav-order";
+import { initKeymapPrefs } from "../lib/shortcuts";
 import { initNsfwWords } from "./nsfw-settings";
 import { initDisabledFrontendModules } from "./disabled-frontend-modules";
 import { THEMES, type ThemeId } from "../types/theme.types";
@@ -180,6 +181,7 @@ async function fetchAuthState(): Promise<AuthState> {
   initWidgetLayout(isLocal ? data.spa?.widget_layout : undefined);
   initWidgetTemplates(isLocal ? data.spa?.widget_templates : undefined);
   initNavOrder(isLocal ? data.spa?.nav_order : undefined);
+  initKeymapPrefs(isLocal ? data.spa?.keymap : undefined);
   initDisabledFrontendModules(isLocal ? data.spa?.disabled_frontend_modules : undefined);
   initNsfwWords(isLocal ? data.nsfw?.words : undefined);
   // pconfig system/no_smilies — the server wins, or the toggle only took

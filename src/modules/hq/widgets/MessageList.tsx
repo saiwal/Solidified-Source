@@ -26,6 +26,7 @@ import { Spinner } from "@ui/Spinner";
 import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 export type { MessageType, FeedType };
 
 // Background auto-refresh so new messages show up without a manual click.
@@ -1050,8 +1051,9 @@ export const MessageList: Component<{
         ref={(el) => { readerRef = el; queueMicrotask(() => el.focus({ preventScroll: true })); }}
         onKeyDown={(ev) => {
           if (ev.key === "Escape") { setOpenMid(null); ev.preventDefault(); }
-          else if (ev.key === "j" || ev.key === "ArrowDown") { step(1); ev.preventDefault(); }
-          else if (ev.key === "k" || ev.key === "ArrowUp") { step(-1); ev.preventDefault(); }
+          // The keymap's list keys (yours, if you changed them), plus the arrows.
+          else if (isAction(ev, "list.next") || ev.key === "ArrowDown") { step(1); ev.preventDefault(); }
+          else if (isAction(ev, "list.prev") || ev.key === "ArrowUp") { step(-1); ev.preventDefault(); }
         }}
       >
         <div class="hz-letter-bar sticky top-0 z-10 shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-rim bg-surface">

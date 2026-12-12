@@ -80,7 +80,7 @@ function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => voi
         <p class="text-xs text-muted mt-1">{relativeTime(props.item.created)}</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <Button size="sm" onClick={approve} disabled={busy()}>
+        <Button size="sm" data-key="moderate.approve" onClick={approve} disabled={busy()}>
           {t("directory.approve")}
         </Button>
         <Button variant="ghost" size="sm" onClick={reject} disabled={busy()}>
