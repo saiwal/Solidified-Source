@@ -249,7 +249,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   .hz-lcars-left nav :nth-child(4n + 3) a { --blk: var(--lcars-tan); }
   .hz-lcars-left nav :nth-child(4n + 4) a { --blk: var(--lcars-blue); }
   .hz-lcars-left nav a:hover { filter: brightness(1.15); }
-  .hz-lcars-left nav a[aria-current="page"] { background: var(--lcars-orange) !important; }
+  .hz-lcars-left nav a[data-active] { background: var(--lcars-orange) !important; }
   /* Badge, label, then the icon at the right edge, so icons line up in a
      column whatever the label's length (NavItem renders icon, label, badge). */
   .hz-lcars-left nav a > span:first-child { order: 2; }

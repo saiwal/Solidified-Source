@@ -1,5 +1,4 @@
 import { createMemo, For, Show, untrack } from "solid-js";
-import { useLocation } from "@solidjs/router";
 import { MdOutlineCheck, MdOutlineDrag_indicator, MdOutlineExpand_more } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
@@ -39,7 +38,6 @@ const str = (v: string | (() => string)) => (typeof v === "function" ? v() : v);
  */
 export default function TopBar(props: { chrome: LayoutChrome }) {
   const { t } = useI18n();
-  const location = useLocation();
   const {
     navData, navItems, actionItems, navViewer, viewerRole, isLocalUser, activeModuleId, hidesNavChrome,
     desktopNavDrag, channelSwitcherActive, navChannels,
@@ -57,14 +55,10 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
     return groupNavItems(navItems().filter((i) => !fav.has(i.path)), categoryApps(navData()));
   });
 
-  // NavItem's rule: absolute URLs do a hard navigation (rel=external keeps the
-  // router's hands off), otherwise a path-prefix match marks the current page.
+  // Absolute URLs do a hard navigation (rel=external keeps the router's hands
+  // off). The current tab is the router's `data-active` (path or path prefix,
+  // query ignored) — see NavItem on why we don't write aria-current here.
   const isAbsolute = (h: string) => /^https?:\/\//.test(h);
-  const isCurrent = (h: string) => {
-    if (isAbsolute(h)) return false;
-    if (h === "/") return location.pathname === "/";
-    return location.pathname.startsWith(h.split("/:")[0].split("?")[0]);
-  };
 
   const Tab = (p: { item: NavItemDef }) => {
     const href = () => str(p.item.href);
@@ -94,7 +88,6 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
         ref={helpable(() => navItemHelpTarget(p.item))}
         href={href()}
         rel={isAbsolute(href()) ? "external" : undefined}
-        aria-current={isCurrent(href()) ? "page" : undefined}
         class="hz-topbar-tab flex shrink-0 items-center gap-2 px-4"
       >
         <span aria-hidden="true" class="flex">{getNavIcon(p.item.icon, 18)}</span>

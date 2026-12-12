@@ -45,7 +45,7 @@ export default function HelpChooserWidget() {
         {sections.map((s) => (
           <a
             href={`/help/${s.id}`}
-            aria-current={section() === s.id ? "page" : undefined}
+            aria-current={section() === s.id ? "true" : undefined}
             class={`hz-section-tab px-3 text-center text-xs py-1 rounded-md transition-colors font-medium
               ${
                 section() === s.id

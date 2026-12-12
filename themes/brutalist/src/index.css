@@ -225,7 +225,7 @@ button.rounded-full { border-radius: 0; }
    inside Tailwind's utilities layer, and a layered !important beats any
    unlayered one, so this has to sit in that layer and win on specificity. */
 @layer utilities {
-  .hz-nav-sidebar a:is([aria-current="page"], [data-active]) {
+  .hz-nav-sidebar a:is([aria-current], [data-active]) {
     background: var(--color-txt) !important;
     color: var(--color-surface) !important;
   }
@@ -261,11 +261,11 @@ button.rounded-full { border-radius: 0; }
 .hz-topbar-tab { border-right: var(--brut-border) solid var(--color-txt); }
 .hz-topbar-account { border-left: var(--brut-border) solid var(--color-txt); }
 /* Not on the current tab or an open menu: those stay inverted under the pointer. */
-.hz-topbar :is(a.hz-topbar-tab, button.hz-topbar-tab, .hz-topbar-account):not([aria-current="page"], [aria-expanded="true"]):hover {
+.hz-topbar :is(a.hz-topbar-tab, button.hz-topbar-tab, .hz-topbar-account):not([data-active], [aria-expanded="true"]):hover {
   background: var(--color-elevated);
 }
 .hz-topbar div.hz-topbar-tab { cursor: default; }
-.hz-topbar .hz-topbar-tab[aria-current="page"],
+.hz-topbar .hz-topbar-tab[data-active],
 .hz-topbar :is(.hz-topbar-tab, .hz-topbar-account)[aria-expanded="true"] {
   background: var(--color-txt);
   color: var(--color-surface);

@@ -35,7 +35,10 @@ export default function ShortcutsSheet(props: { onClose: () => void }) {
           </a>
         ) : undefined}
       >
-        <div class="max-h-[65vh] overflow-y-auto px-5 py-4 columns-1 sm:columns-2 gap-8">
+        {/* Scroll outside the columns: a height-capped multicol box adds
+            columns sideways (clipped) instead of scrolling down. */}
+        <div class="max-h-[65vh] overflow-y-auto px-5 py-4">
+        <div class="columns-1 sm:columns-2 gap-8">
           <For each={groups()}>
             {([scope, acts]) => (
               <section class="mb-5 break-inside-avoid">
@@ -57,6 +60,7 @@ export default function ShortcutsSheet(props: { onClose: () => void }) {
               </section>
             )}
           </For>
+        </div>
         </div>
       </ModalPanel>
     </Modal>

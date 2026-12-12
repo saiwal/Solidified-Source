@@ -91,7 +91,7 @@ function FloatingPageList(props: { nick: string; wikiName: string; pageName: str
                 <a
                   href={`/wiki/${props.nick}/${props.wikiName}/${p.url_name}`}
                   onClick={() => setOpen(false)}
-                  aria-current={p.url_name === props.pageName ? "page" : undefined}
+                  aria-current={p.url_name === props.pageName ? "true" : undefined}
                   class={["hz-wiki-contents-item block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
                     "bg-elevated text-txt": p.url_name === props.pageName,
                     "text-muted hover:bg-elevated hover:text-txt":
@@ -366,7 +366,7 @@ export default function WikiPageView() {
               {(p) => (
                 <a
                   href={`/wiki/${params.nick}/${params.wikiName}/${p.url_name}`}
-                  aria-current={p.url_name === params.pageName ? "page" : undefined}
+                  aria-current={p.url_name === params.pageName ? "true" : undefined}
                   class={["hz-wiki-contents-item block text-sm px-2 py-1 rounded-lg truncate transition-colors", {
                     "bg-elevated text-txt": p.url_name === params.pageName,
                     "text-muted hover:bg-elevated hover:text-txt":

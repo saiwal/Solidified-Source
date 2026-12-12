@@ -368,7 +368,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
       autosaveExtra: buildDraftExtra,
       // An edit keeps only its local snapshot: the drafts widget lists a
       // post:edit draft but cannot reopen one (see its isLoadable).
-      autosave: !props.onSubmitEdit,
+      // A remote/guest visitor has no channel here for /spa/drafts.
+      autosave: !props.onSubmitEdit && !!currentNick(),
       mergeDraft: props.onSubmitEdit ? resumeEdit : undefined,
       validate: () => {
         if (props.onSubmitEdit) return; // ACL and poll are not editable

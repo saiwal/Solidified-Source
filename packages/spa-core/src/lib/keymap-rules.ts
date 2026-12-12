@@ -113,6 +113,18 @@ export function userKeyOk(k: string): boolean {
   return keyOk(k) && !browserKey(k) && !steps(k).some((s) => /(^|\+)(mod|alt)\+/.test(s) || /\d-\d/.test(s) || s === "escape");
 }
 
+// Chords the browser acts on before the page sees them (close/new tab or
+// window, quit, tab switching), or that Settings' own capture needs.
+const UNCATCHABLE = new Set(["mod+w", "mod+t", "mod+n", "mod+q", "mod+tab", "mod+shift+tab", "mod+escape", "alt+escape", "alt+tab", "alt+f4"]);
+
+/** A chord a user may give an action whose default is a chord (composer
+ * send, palette): one step with mod/alt, the browser can't swallow it and
+ * a terminal sends it as itself. */
+export function userChordOk(k: string): boolean {
+  const s = steps(k);
+  return s.length === 1 && keyOk(k) && /(^|\+)(mod|alt)\+/.test(s[0]) && !UNCATCHABLE.has(s[0]) && !terminalKey(k);
+}
+
 export const onPlatform = (b: KeyBind, p: Platform) => !b.platforms || b.platforms.includes(p);
 
 /** The keys `b` answers to on `p`, normalised. */

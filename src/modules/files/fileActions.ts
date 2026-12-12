@@ -56,5 +56,8 @@ export function actionEnabled(a: Rule, items: FileMeta[], isFolder: boolean, wop
   if (isFolder && items[0].hash === "" && !a.root) return false;
   if (items.length > 1 && !a.multi) return false;
   if (a.id === "wopiEdit") return wopiEditable(wopi, items[0]);
+  // Server's can_delete (core's WebDAV rule: a non-owner deletes only their own
+  // files). `!== false`: rows cached offline before the field existed.
+  if (a.id === "delete") return items.every((i) => i.can_delete !== false);
   return true;
 }

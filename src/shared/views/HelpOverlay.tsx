@@ -1,5 +1,5 @@
 // src/shared/views/HelpOverlay.tsx
-import { Show, Loading } from "solid-js";
+import { Show, Loading, createEffect } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { marked } from "marked";
@@ -13,6 +13,20 @@ import { MdFillLive_help, MdOutlineClose } from "solid-icons/md";
 export default function HelpOverlay() {
   const { t } = useI18n();
   const { helpMode, helpTarget, exit } = useHelpMode();
+
+  // Escape leaves pick mode, like dismissing any overlay. Capture + stop, so
+  // the key doesn't also close whatever is underneath (a composer, a modal).
+  createEffect(helpMode, (on) => {
+    if (!on) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      exit();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  });
 
   return (
     <>

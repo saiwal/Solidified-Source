@@ -65,8 +65,9 @@ export default function ChannelFeedShell(props: {
   const viewerRole = useViewerRole();
   // profileUid() (from the loaded-posts stream) is 0 until a post loads, so an
   // empty wall would wrongly read as "visiting someone else" — use the
-  // post-independent viewer role instead.
-  const isVisitor = () => (auth()?.uid ?? 0) > 0 && viewerRole() !== "owner";
+  // post-independent viewer role instead. Remote and guest-token visitors
+  // count too: core lets any observer holding post_wall write here.
+  const isVisitor = () => !!auth()?.isLoggedIn && viewerRole() !== "owner";
 
   // Mounted by ModalHost, not here, so it can be minimized and carried to
   // another page. Its scope doubles as the dedupe key (see openComposer).
@@ -83,7 +84,9 @@ export default function ChannelFeedShell(props: {
       fresh: true,
       title,
       props: {
-        profileUid: profileUid(),
+        // wall.uid: an empty wall has no post to read profileUid() from, and a
+        // remote visitor has no uid of their own to fall back on server-side.
+        profileUid: wall?.uid ?? profileUid(),
         hideAcl: isVisitor(),
         wallOwner: wall ? { ...wall, nick: nick() } : undefined,
         onPosted: () => {
@@ -198,7 +201,7 @@ export default function ChannelFeedShell(props: {
 
         <div class="flex items-center justify-end gap-1.5 shrink-0">
           {props.viewSwitcher}
-          <Show when={canPostWall() && auth()?.isLocal}>
+          <Show when={canPostWall() && auth()?.isLoggedIn}>
             <IconButton label={t("channel.compose")} variant="outline" onClick={openCompose}>
               <MdFillCreate size={15} />
             </IconButton>

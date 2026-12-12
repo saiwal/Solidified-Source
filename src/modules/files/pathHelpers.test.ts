@@ -93,6 +93,10 @@ for (const displayPath of ["", "tmp", "tmp/folder 2", "a/b/c", "we#ird & name"])
   // Root has no attach row: bookmark only.
   assert.deepStrictEqual(on([root], true), ["bookmark"]);
   assert.deepStrictEqual(on([], true), []);
+  // A guest's own file is deletable; someone else's, or a folder, is not.
+  const others = { ...(file as object), can_delete: false } as never;
+  assert.ok(!on([others], false).includes("delete"));
+  assert.ok(!on([file, others], false).includes("delete"));
   // Office editing follows the WOPI mime list.
   const wopi = FILE_ACTIONS.find((a) => a.id === "wopiEdit")!;
   assert.strictEqual(actionEnabled(wopi, [file], false, { url: "u", types: ["text/plain"] }), true);

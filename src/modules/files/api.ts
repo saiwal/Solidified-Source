@@ -31,6 +31,8 @@ export interface FileMeta {
   created:      string;
   edited:       string;
   revision:     number;
+  /** Owner, or a non-folder this viewer uploaded — core's WebDAV delete rule. */
+  can_delete:   boolean;
   acl:          FileAcl;
   /** Downscaled /photo URL for photos, in folder listings only. */
   thumb?:       string | null;
@@ -437,7 +439,9 @@ export async function uploadFile(
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
       };
     xhr.onload = () => {
-      if (xhr.status < 300) { resolve(); return; }
+      // 201 new / 204 overwrite. /cloud answers a DAV error with an HTML page
+      // and 200 (core's Cloud::DAVException), so 200 is a failure here.
+      if (xhr.status === 201 || xhr.status === 204) { resolve(); return; }
       const msg = parseDavErrorMessage(xhr.responseText) ?? `Upload ${xhr.status}`;
       reject(new Error(msg));
     };
@@ -446,10 +450,17 @@ export async function uploadFile(
   });
 }
 
-export async function deleteItem(nick: string, displayPath: string): Promise<void> {
-  const url  = davPath(nick, displayPath);
-  const res  = await fetch(url, { method: "DELETE", credentials: "include" });
-  if (!res.ok && res.status !== 204) throw new Error(`Delete ${res.status}`);
+// Not WebDAV: core's /cloud never lets a non-owner delete, and answers its
+// errors with an HTML page and HTTP 200 (see Files.php deleteItem).
+export async function deleteItem(nick: string, hash: string): Promise<void> {
+  const res = await apiFetch(`/spa/files/${nick}/delete`, {
+    method: "POST",
+    body: JSON.stringify({ hash }),
+  }, false);
+  if (!res.ok) {
+    const msg = (await res.json().catch(() => null))?.error?.message;
+    throw new Error(msg ?? `Delete ${res.status}`);
+  }
 }
 
 export async function createFolder(dirPath: string, name: string): Promise<void> {
@@ -458,7 +469,17 @@ export async function createFolder(dirPath: string, name: string): Promise<void>
     method: "MKCOL",
     credentials: "include",
   });
-  if (!res.ok && res.status !== 201) throw new Error(`MKCOL ${res.status}`);
+  // 201 only: see uploadFile on /cloud's 200 error page.
+  if (res.status !== 201) throw new Error(`MKCOL ${res.status}`);
+}
+
+/** After a visitor's upload/mkdir: add them to its ACL so they can see it
+ *  (Files.php claimItems). Best effort — the upload itself succeeded. */
+export async function claimItems(nick: string, folderHash: string, names: string[]): Promise<void> {
+  await apiFetch(`/spa/files/${nick}/claim`, {
+    method: "POST",
+    body: JSON.stringify({ folder: folderHash, names }),
+  }, false).catch(() => undefined);
 }
 
 // ── URL ⇄ folder path ─────────────────────────────────────────────────────────

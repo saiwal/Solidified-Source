@@ -20,6 +20,7 @@ export type ChannelParams = {
 
 /** What the jot offers a visitor on someone else's wall — set only then. */
 export type WallCompose = {
+  uid:           number;
   name:          string;
   isGroup:       boolean;
   allowLocation: boolean;
@@ -66,6 +67,7 @@ export async function fetchChannelPosts(
     channelCreated: (meta?.channel_created as string | null) ?? null,
     wallCompose:  meta?.wall_compose
       ? {
+          uid:           meta.wall_compose.uid,
           name:          meta.wall_compose.name,
           isGroup:       meta.wall_compose.is_group,
           allowLocation: meta.wall_compose.allow_location,

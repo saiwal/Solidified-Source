@@ -37,6 +37,7 @@ import {
   aclFromPickerKeys,
   uploadFile,
   deleteItem,
+  claimItems,
   createFolder,
   davDirPath,
   davPath,
@@ -778,7 +779,7 @@ export default function FilesContentWidget() {
     if (!confirm(`Delete ${label}?`)) return;
     setBulkBusy(true);
     try {
-      await deleteItem(nick(), item.display_path);
+      await deleteItem(nick(), item.hash);
       refetch();
     } catch (e) {
       toast.error(`Delete failed: ${(e as Error).message}`);
@@ -799,7 +800,7 @@ export default function FilesContentWidget() {
     const failed: FileMeta[] = [];
     for (const item of items) {
       try {
-        await deleteItem(nick(), item.display_path);
+        await deleteItem(nick(), item.hash);
       } catch {
         failed.push(item);
       }
@@ -835,6 +836,7 @@ export default function FilesContentWidget() {
     setFolderBusy(true);
     try {
       await createFolder(davBase(), name);
+      if (!isOwner()) await claimItems(nick(), current().hash, [name]);
       setFolderName("");
       setShowNewFolder(false);
       refetch();
@@ -846,20 +848,25 @@ export default function FilesContentWidget() {
   }
 
   async function handleUpload(e: Event) {
-    const fileList = (e.currentTarget as HTMLInputElement).files;
+    // Held now: currentTarget is null once the first await yields.
+    const input = e.currentTarget as HTMLInputElement;
+    const fileList = input.files;
     if (!fileList?.length) return;
     setUploadErr("");
+    const uploaded: string[] = [];
     for (const file of Array.from(fileList)) {
       setUploadPct(0);
       try {
         await uploadFile(davBase(), file, setUploadPct);
+        uploaded.push(file.name);
       } catch (err) {
         setUploadErr(`Upload failed: ${(err as Error).message}`);
       }
     }
+    if (uploaded.length && !isOwner()) await claimItems(nick(), current().hash, uploaded);
     setUploadPct(null);
     refetch();
-    (e.currentTarget as HTMLInputElement).value = "";
+    input.value = "";
   }
 
   function handlePermSaved(updated: FileMeta[], failed: FileMeta[]) {

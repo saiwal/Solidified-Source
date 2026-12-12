@@ -130,7 +130,7 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
   const row = (r: sdk.Room) => (
     <a
       href={`${props.base}/${encodeURIComponent(r.roomId)}`}
-      aria-current={props.activeRoom === r.roomId ? "page" : undefined}
+      aria-current={props.activeRoom === r.roomId ? "true" : undefined}
       class={["hz-item flex items-center gap-3 mx-2 px-2 py-2 rounded-lg transition-colors", { "bg-elevated": props.activeRoom === r.roomId, "hover:bg-elevated/60": props.activeRoom !== r.roomId }]}
     >
       <MxcAvatar mxc={r.getMxcAvatarUrl() ?? r.getAvatarFallbackMember()?.getMxcAvatarUrl()} name={r.name} size={9} />

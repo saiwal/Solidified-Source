@@ -214,10 +214,13 @@ function SubPageNav(props: {
         const active = () => item.path === props.activeKey;
         return (
           <>
+            {/* aria-current "true", never "page", on any routed <a> (here, wiki,
+                help, messenger): the router owns "page" (exact URL match) and
+                removes one it wrote first as soon as a query is added. */}
             <a
               ref={[item.ref, helpable(() => props.help?.(item.path))]}
               href={`${props.base}/${item.path}`}
-              aria-current={active() ? "page" : undefined}
+              aria-current={active() ? "true" : undefined}
               class={[
                 "hz-subnav-item flex items-center gap-3 mx-2 px-3 py-2 rounded-xl text-sm",
                 "transition-colors select-none",

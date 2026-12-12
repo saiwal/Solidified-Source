@@ -281,7 +281,7 @@ export default function MessengerView() {
     <div class={pinRowClass(segs()[0] === "dm" && segs()[1] === key)}>
       <a
         href={`${base()}/dm/${encodeURIComponent(key)}`}
-        aria-current={segs()[0] === "dm" && segs()[1] === key ? "page" : undefined}
+        aria-current={segs()[0] === "dm" && segs()[1] === key ? "true" : undefined}
         class="hz-item flex-1 min-w-0 flex items-center gap-3 py-2.5"
       >
         <Avatar class="hz-msgr-avatar" src={g?.people[0]?.photo} name={g ? groupName(g) : title} size={10} />

@@ -1,6 +1,6 @@
 // node --experimental-strip-types packages/spa-core/src/lib/keymap-rules.test.ts
 import assert from "node:assert/strict";
-import { browserKey, clash, keyOk, normalizeKey, terminalKey, userKeyOk, type ScopeDef } from "./keymap-rules.ts";
+import { browserKey, clash, keyOk, normalizeKey, terminalKey, userChordOk, userKeyOk, type ScopeDef } from "./keymap-rules.ts";
 
 const scopes: Record<string, ScopeDef> = {
   global: { level: "global", tui: "global" }, list: { level: "shared", tui: "list" }, tabs: { level: "shared", tui: "tabs" },
@@ -17,6 +17,7 @@ assert.ok(!keyOk("g mod+n") && !keyOk("a b c") && !keyOk("pagedown") && keyOk("p
 assert.ok(browserKey("/") && browserKey("mod+s") && browserKey("tab") && browserKey("f5") && !browserKey("mod+k") && !browserKey("g n"));
 assert.ok(terminalKey("mod+i") && !terminalKey("mod+k"));
 assert.ok(userKeyOk("x") && userKeyOk("g x") && !userKeyOk("mod+x") && !userKeyOk("escape") && !userKeyOk("/"));
+assert.ok(userChordOk("mod+s") && userChordOk("alt+enter") && !userChordOk("x") && !userChordOk("mod+w") && !userChordOk("mod+i") && !userChordOk("g mod+x"));
 
 // same scope, same key
 assert.ok(clash(b("a", "x", "post"), b("b", "x", "post"), scopes));

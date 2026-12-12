@@ -16,7 +16,7 @@ import {
   BINDINGS, SCOPES, eventKey, keyLabel, keymapPrefs, saveKeymapPrefs, switchable,
   type Binding, type KeymapPrefs,
 } from "@utsukta/spa-core/lib/shortcuts";
-import { clash, userKeyOk } from "@utsukta/spa-core/lib/keymap-rules";
+import { clash, userChordOk, userKeyOk } from "@utsukta/spa-core/lib/keymap-rules";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { Button } from "@ui/Button";
 import { cardClass } from "@ui/Card";
@@ -34,9 +34,11 @@ const GROUPS = [...new Set(BINDINGS.map((b) => b.scope))];
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"]);
 // A second key within this long makes a two-key shortcut.
 const SEQ_MS = 900;
-// A digit range ("1-9") can't come from one key press, and a chord (mod+k,
-// mod+enter) isn't a key you may pick: off or default only.
-const fixed = (b: Binding) => /\d-\d|(^|\+)(mod|alt)\+/.test(b.key);
+// A digit range ("1-9") can't come from one key press: off or default only.
+const fixed = (b: Binding) => /\d-\d/.test(b.key);
+// A chord (mod+k, mod+enter) may only become another chord: a plain key
+// would fire while typing in the composer it sends from.
+const chord = (b: Binding) => /(^|\+)(mod|alt)\+/.test(b.key);
 const labelKey = (action: string) => `settings.key_${action.replace(/\./g, "_")}`;
 // Compare on keys alone: the user's key replaces the binding's in both clients.
 const plain = (b: Binding, key: string) => ({ action: b.action, scope: b.scope, key, shadows: b.shadows });
@@ -74,7 +76,7 @@ export default function KeyboardSection() {
 
   const commit = (b: Binding, key: string) => {
     stopCapture();
-    if (!userKeyOk(key)) {
+    if (!(chord(b) ? userChordOk(key) : userKeyOk(key))) {
       setError({ action: b.action, msg: t("settings.keys_err_reserved", { key: keyLabel(key) }) });
       return;
     }
@@ -96,6 +98,7 @@ export default function KeyboardSection() {
     e.stopPropagation();
     if (e.key === "Escape") return stopCapture();
     const key = eventKey(e);
+    if (chord(b)) return commit(b, key);
     const first = partial();
     if (first) return commit(b, `${first} ${key}`);
     setPartial(key);

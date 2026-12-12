@@ -1,4 +1,3 @@
-import { useLocation } from "@solidjs/router";
 import { Show, type Component } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -137,13 +136,11 @@ const NavItem: Component<Props> = (props) => {
   // domain serves its own theme rather than the SPA intercepting the route.
   const isAbsolute = () => /^https?:\/\//.test(href());
 
-  const location = useLocation();
-  const isCurrentPage = () => {
-    if (isAbsolute()) return false;
-    const h = href();
-    if (h === "/") return location.pathname === "/";
-    return location.pathname.startsWith(h.split("/:")[0].split("?")[0]);
-  };
+  // The current item is the router's `data-active` (path or path prefix, query
+  // ignored), which it sets on every <a href> it routes. Don't bind
+  // aria-current="page" here too: the router owns that attribute (exact match,
+  // query included) and removes a "page" it wrote first, so after arriving by a
+  // nav click, adding a query (a sort, a filter) cleared ours for good.
 
   const content = () => (
     <>
@@ -159,7 +156,7 @@ const NavItem: Component<Props> = (props) => {
     <Show
       when={isAbsolute()}
       fallback={
-        <a href={href()} class={`${itemClass} ${activeClass}`} aria-current={isCurrentPage() ? "page" : undefined}>
+        <a href={href()} class={`${itemClass} ${activeClass}`}>
           {content()}
         </a>
       }
@@ -167,7 +164,6 @@ const NavItem: Component<Props> = (props) => {
       <a
         href={href()}
         class={itemClass}
-        aria-current={isCurrentPage() ? "page" : undefined}
         onClick={(e) => {
           e.preventDefault();
           window.location.replace(href());

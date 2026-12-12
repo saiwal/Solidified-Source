@@ -190,7 +190,7 @@ dialog:modal::after {
    PRESSED colours are !important inside Tailwind's utilities layer, and a
    layered !important beats any unlayered one. */
 @layer utilities {
-  .hz-nav-sidebar a:is([aria-current="page"], [data-active]),
+  .hz-nav-sidebar a:is([aria-current], [data-active]),
   .hz-btn[aria-pressed="true"] {
     background: var(--color-txt) !important;
     color: var(--color-base) !important;
@@ -230,16 +230,16 @@ dialog:modal::after {
   color: var(--color-muted);
 }
 .hz-topbar div.hz-topbar-tab { cursor: default; }
-.hz-topbar :is(a.hz-topbar-tab, button.hz-topbar-tab, .hz-topbar-account):not([aria-current="page"], [aria-expanded="true"]):hover {
+.hz-topbar :is(a.hz-topbar-tab, button.hz-topbar-tab, .hz-topbar-account):not([data-active], [aria-expanded="true"]):hover {
   background: var(--color-elevated);
 }
-.hz-topbar .hz-topbar-tab[aria-current="page"],
+.hz-topbar .hz-topbar-tab[data-active],
 .hz-topbar :is(.hz-topbar-tab, .hz-topbar-account)[aria-expanded="true"] {
   background: var(--color-txt);
   color: var(--color-base);
   text-shadow: none;
 }
-.hz-topbar .hz-topbar-tab[aria-current="page"]::before { color: inherit; }
+.hz-topbar .hz-topbar-tab[data-active]::before { color: inherit; }
 .hz-topbar-utils { border-left: 1px solid var(--color-rim); }
 .hz-topbar-account { border-left: 1px solid var(--color-rim); }
 .hz-topbar .hz-topbar-editing { outline: 1px dashed var(--color-txt); outline-offset: -3px; }
