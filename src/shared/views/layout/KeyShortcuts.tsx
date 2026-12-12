@@ -4,8 +4,7 @@
 // scopes. Which key does what is packages/spa-core/src/keymap.json — shared
 // with the TUI — and views bind their own scopes with useShortcuts
 // (calendar, messenger, the player) or mark controls with data-key (a
-// post's like, an item's edit, "mark all read"…). Terminal lists what's live
-// in its KeyHints line; every theme gets the "?" sheet and, while a
+// post's like, an item's edit, "mark all read"…). Every theme gets the "?" sheet and, while a
 // sequence waits for its second key, a small chip of what can follow.
 //
 // These keys work in every module without its help, through what pages

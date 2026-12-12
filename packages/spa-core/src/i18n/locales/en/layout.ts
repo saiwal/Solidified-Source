@@ -51,7 +51,6 @@ export const layout: RawDictionary["layout"] = {
   search:             "Search",
   scroll_top:         "Scroll to top",
   no_favorites:       "Star an app in the app drawer to pin it here.",
-  keys_label:         "Keyboard shortcuts",
   keys_move:          "move",
   keys_open:          "open",
   keys_new_post:      "new post",

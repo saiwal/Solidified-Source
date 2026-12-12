@@ -35,6 +35,15 @@ export const padTrailingBlock = (html: string) =>
     ? `${html}<p><br></p>`
     : html;
 
+/**
+ * A body ending in a space (the reply's seeded "@{author} ") renders that
+ * space at the end of a line, where the browser collapses it: the caret lands
+ * before it and the first typed word sticks to the mention. A non-breaking
+ * space survives. Whole-document seeds only, like padTrailingBlock.
+ */
+export const keepTrailingSpace = (src: string, html: string) =>
+  / $/.test(src) ? html.replace(/ ?(<\/p>)?\s*$/, " $1") : html;
+
 const escHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

@@ -5,9 +5,7 @@
 //      the content row replaces DesktopMenu, the left rail;
 //   2. the leftBottom slot, homeless without the rail, renders at the top of
 //      the right sidebar;
-//   3. KeyHints (./KeyHints, overlay-only so imported relatively) is the
-//      keyboard-hint status line under everything, and ./scheme-lock pins the
-//      palette to the four phosphors;
+//   3. ./scheme-lock pins the palette to the four phosphors;
 //   4. base imports go through @/ (overlay rule: tsc resolves them the same
 //      way).
 import "./scheme-lock";
@@ -35,7 +33,6 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { usePWA } from "@/pwa";
 import TopBar from "@/shared/views/layout/TopBar";
-import KeyHints from "./KeyHints";
 import MobileMenu from "@/shared/views/layout/MobileMenu";
 import { setMobileNavAvailable } from "@/shared/views/layout/PageActions";
 import FloatingActions from "@/shared/views/layout/FloatingActions";
@@ -338,11 +335,6 @@ const Layout: ParentComponent = (props) => {
           </button>
           </Show>
         </div>
-
-        {/* Keyboard-hint status line (lg+). */}
-        <Show when={!hidesNavChrome()}>
-          <KeyHints />
-        </Show>
       </div>
     </div>
   );

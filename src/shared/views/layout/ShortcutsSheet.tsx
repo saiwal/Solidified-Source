@@ -47,7 +47,7 @@ export default function ShortcutsSheet(props: { onClose: () => void }) {
                         <dt class="min-w-0 text-txt">{tk(`settings.key_${action.replace(/\./g, "_")}`)}</dt>
                         <dd class="flex shrink-0 gap-1">
                           <For each={keys}>
-                            {(k) => <kbd class="rounded border border-rim bg-elevated px-1.5 py-0.5 font-mono text-xs">{keyLabel(k)}</kbd>}
+                            {(k) => <kbd class="rounded border border-rim bg-elevated text-txt px-1.5 py-0.5 font-mono text-xs">{keyLabel(k)}</kbd>}
                           </For>
                         </dd>
                       </div>

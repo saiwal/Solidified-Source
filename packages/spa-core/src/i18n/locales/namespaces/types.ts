@@ -221,7 +221,6 @@ export type RawDictionary = {
     search:             string;
     scroll_top:         string;
     no_favorites:       string;
-    keys_label:         string;
     keys_move:          string;
     keys_open:          string;
     keys_new_post:      string;
@@ -797,6 +796,11 @@ export type RawDictionary = {
     delivery_health:        string;
     delivery_counts:        string;
     delivery_since:         string;
+    delivery_details:       string;
+    delivery_col_recipient: string;
+    delivery_col_reason:    string;
+    delivery_col_count:     string;
+    delivery_col_when:      string;
     delivery_all_ok:        string;
     delivery_failing:       string;
     // Places map (channel.places)

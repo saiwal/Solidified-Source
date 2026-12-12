@@ -1,9 +1,17 @@
 /**
  * DeliveryHealthWidget.tsx
- * How your recent outgoing deliveries fared (dreport — core keeps ~10 days)
- * and which sites keep failing. Hidden until there's something to report.
+ * How your recent outgoing deliveries fared (dreport — core keeps ~10 days).
+ * The widget shows the counts; a click opens the failing sites and why they
+ * failed. Hidden until there's something to report.
  */
-import { For, Show } from "solid-js";
+import { For, Show, createMemo, createSignal } from "solid-js";
+import { MdOutlineArrow_back, MdOutlineChevron_right, MdOutlineOpen_in_full } from "solid-icons/md";
+import { Button, IconButton } from "@ui/Button";
+import { DataTable } from "@ui/DataTable";
+import { Spinner } from "@ui/Spinner";
+import type { DataTableColumn } from "@utsukta/spa-core/types/ui.types";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
+import { Modal, ModalPanel } from "@ui/Modal";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
@@ -22,10 +30,61 @@ async function fetchHealth(): Promise<Health> {
   return (await res.json()).data as Health;
 }
 
+interface Reason { result: string; count: number; time: string; recips: string[] }
+interface Failure { name: string; recip: string; result: string; time: string; mid: string }
+
+async function fetchSite(site: string): Promise<{ site: string; failures: Failure[] }> {
+  const res = await apiFetch(`/spa/delivery?site=${encodeURIComponent(site)}`);
+  if (!res.ok) throw new Error(`delivery ${res.status}`);
+  return (await res.json()).data;
+}
+
+/** An AP recipient is an inbox URL on the hub already in the title: keep the path. */
+function shortRecip(r: string): string {
+  try {
+    const u = new URL(r);
+    return u.pathname.replace(/\/inbox\/?$/, "") || r;
+  } catch {
+    return r;
+  }
+}
+
 export default function DeliveryHealthWidget() {
   const { t, locale } = useI18n();
   const q = useAsyncQuery(() => ({ queryKey: ["delivery-health"], queryFn: fetchHealth }));
   const health = () => q.data;
+  const [open, setOpen] = createSignal(false);
+  const [site, setSite] = createSignal<string | null>(null);
+  const close = () => { setOpen(false); setSite(null); };
+  const [failures] = createQueryResource("delivery-site", site, fetchSite);
+  // Group a hub's failures by reason: a dead community inbox fails the same
+  // way for every post. Rows arrive newest first, so the first one seen is the latest.
+  const groups = createMemo(() => {
+    const by = new Map<string, Reason>();
+    for (const f of failures()?.failures ?? []) {
+      const g = by.get(f.result);
+      if (g) { g.count++; if (!g.recips.includes(shortRecip(f.name))) g.recips.push(shortRecip(f.name)); }
+      else by.set(f.result, { result: f.result, count: 1, time: f.time, recips: [shortRecip(f.name)] });
+    }
+    return [...by.values()].sort((a, b) => b.count - a.count);
+  });
+  const columns = (): DataTableColumn<Reason>[] => [
+    { key: "result", header: t("widgets.delivery_col_reason"), class: "break-words",
+      cell: (g) => (
+        <>
+          <span class="text-txt">{g.result}</span>
+          <span class="block text-xs text-muted line-clamp-3" title={g.recips.join("\n")}>
+            {t("widgets.delivery_col_recipient")}: {g.recips.join(", ")}
+          </span>
+        </>
+      ) },
+    { key: "count", header: t("widgets.delivery_col_count"), width: 5, class: "tabular-nums text-danger-txt",
+      cell: (g) => g.count },
+    { key: "time", header: t("widgets.delivery_col_when"), width: 8, class: "tabular-nums text-muted",
+      cell: (g) => <time title={g.time}>{formatPostDate(g.time, locale(), "short")}</time> },
+  ];
+  const counts = () =>
+    t("widgets.delivery_counts", { ok: health().ok, pending: health().pending, failed: health().failed });
   // dreport_time is UTC without a zone suffix.
   const since = () => {
     const o = health().oldest;
@@ -35,37 +94,74 @@ export default function DeliveryHealthWidget() {
   return (
     <AsyncBoundary quiet>
     <Show when={health().total}>
-      <WidgetShell title={t("widgets.delivery_health")}>
-<div class="px-(--ws-px) py-3">
-        <p class="text-sm text-txt tabular-nums">
-          {t("widgets.delivery_counts", { ok: health().ok, pending: health().pending, failed: health().failed })}
-        </p>
-        <p class="text-xs text-muted mt-0.5">
-          {t("widgets.delivery_since", { total: health().total, when: since() })}
-        </p>
-        <Show
-          when={health().sites.length}
-          fallback={<p class="hz-status-ok text-xs text-success-txt mt-1">{t("widgets.delivery_all_ok")}</p>}
-        >
-          <p class="text-xs text-muted mt-3 mb-1">{t("widgets.delivery_failing")}</p>
-          <ul class="space-y-2">
-            <For each={health().sites}>
-              {(s) => (
-                <li class="hz-status-fail text-xs">
-                  <div class="flex items-baseline gap-2">
-                    <span class="truncate flex-1 text-txt">{s.site}</span>
-                    <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
-                  </div>
-                  <p class="text-muted line-clamp-2 break-words" title={s.last_result}>
-                    {s.last_result} · {formatPostDate(s.last_time, locale(), "short")}
-                  </p>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </div>
-</WidgetShell>
+      <WidgetShell
+        title={t("widgets.delivery_health")}
+        actions={
+          <IconButton label={t("widgets.delivery_details")} size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            <MdOutlineOpen_in_full size={16} />
+          </IconButton>
+        }
+      >
+        <p class="px-(--ws-px) py-3 text-sm text-txt tabular-nums">{counts()}</p>
+      </WidgetShell>
+
+      <Show when={open()}>
+        <Modal onClose={close}>
+          <ModalPanel
+            size="lg"
+            title={site() ?? t("widgets.delivery_health")}
+            description={site() ? undefined : t("widgets.delivery_since", { total: health().total, when: since() })}
+            onClose={close}
+          >
+            <div class="max-h-[70vh] overflow-y-auto p-4 space-y-3">
+              <Show
+                when={site()}
+                fallback={
+                  <>
+                    <p class="text-sm text-txt tabular-nums">{counts()}</p>
+                    <Show
+                      when={health().sites.length}
+                      fallback={<p class="hz-status-ok text-sm text-success-txt">{t("widgets.delivery_all_ok")}</p>}
+                    >
+                      <h3 class="text-xs text-muted">{t("widgets.delivery_failing")}</h3>
+                      <ul class="divide-y divide-border">
+                        <For each={health().sites}>
+                          {(s) => (
+                            <li class="hz-status-fail">
+                              <button type="button" class="w-full py-2 text-left text-sm hover:bg-elevated" onClick={() => setSite(s.site)}>
+                                <span class="flex items-baseline gap-2">
+                                  <span class="flex-1 min-w-0 break-all text-txt">{s.site}</span>
+                                  <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
+                                  <MdOutlineChevron_right size={16} class="shrink-0 self-center text-muted" aria-hidden="true" />
+                                </span>
+                                <span class="block text-xs text-muted break-words">
+                                  {s.last_result} · {formatPostDate(s.last_time, locale(), "short")}
+                                </span>
+                              </button>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </Show>
+                  </>
+                }
+              >
+                <Button variant="ghost" size="sm" onClick={() => setSite(null)}>
+                  <MdOutlineArrow_back size={16} /> {t("ui.back")}
+                </Button>
+                <Show when={!failures.loading} fallback={<Spinner size="md" label={t("ui.loading")} class="mx-auto my-6" />}>
+                  <DataTable
+                    columns={columns()}
+                    rows={groups()}
+                    rowKey={(g) => g.result}
+                    class="rounded-lg border border-rim"
+                  />
+                </Show>
+              </Show>
+            </div>
+          </ModalPanel>
+        </Modal>
+      </Show>
     </Show>
     </AsyncBoundary>
   );

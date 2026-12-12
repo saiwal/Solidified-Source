@@ -212,6 +212,11 @@ export const widgets: RawDictionary["widgets"] = {
   delivery_health:        "Delivery health",
   delivery_counts:        "{{ok}} sent · {{pending}} pending · {{failed}} failed",
   delivery_since:         "{{total}} recent deliveries since {{when}}",
+  delivery_details:       "Show delivery details",
+  delivery_col_recipient: "Recipients",
+  delivery_col_reason:    "Reason",
+  delivery_col_count:     "Count",
+  delivery_col_when:      "When",
   delivery_all_ok:        "No failing sites.",
   delivery_failing:       "Failing sites",
   // Places map (channel.places)

@@ -51,7 +51,6 @@ export const layout: RawDictionary["layout"] = {
   search:             "Suchen",
   scroll_top:         "Nach oben",
   no_favorites:       "Markiere eine App in der App-Übersicht mit einem Stern, um sie hier anzuheften.",
-  keys_label:         "Tastenkürzel",
   keys_move:          "bewegen",
   keys_open:          "öffnen",
   keys_new_post:      "neuer Beitrag",

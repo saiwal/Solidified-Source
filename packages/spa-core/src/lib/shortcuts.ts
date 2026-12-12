@@ -342,26 +342,6 @@ export function installShortcuts(): () => void {
 
 // ── Hints ───────────────────────────────────────────────────────────────────
 
-/** The bound keys on screen now, for a hint line: keymap order, bindings
- * that share a hint merged ("j/k"), a sequence group shown by its first key
- * ("g …"). While a sequence is pending: what can follow it. */
-export function activeHints(): { keys: string[]; hint: string }[] {
-  void domTick();
-  const first = pending();
-  const out: { keys: string[]; hint: string }[] = [];
-  for (const b of bindings()) {
-    if (!b.hint || !available(b)) continue;
-    const s = steps(b.key);
-    if (first && (s.length !== 2 || s[0] !== first)) continue;
-    const key = first ? s[1] : s.length === 2 ? `${s[0]} …` : b.key;
-    const last = out[out.length - 1];
-    if (last?.hint === b.hint) {
-      if (!last.keys.includes(key)) last.keys.push(key);
-    } else out.push({ keys: [key], hint: b.hint });
-  }
-  return out;
-}
-
 /** While a sequence waits: each second key that does something here. */
 export function nextKeys(): { key: string; action: string }[] {
   void domTick();

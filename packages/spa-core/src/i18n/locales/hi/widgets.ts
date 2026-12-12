@@ -212,6 +212,11 @@ export const widgets: RawDictionary["widgets"] = {
   delivery_health:        "डिलीवरी स्थिति",
   delivery_counts:        "{{ok}} भेजी गईं · {{pending}} लंबित · {{failed}} विफल",
   delivery_since:         "{{when}} से {{total}} हाल की डिलीवरी",
+  delivery_details:       "डिलीवरी विवरण दिखाएँ",
+  delivery_col_recipient: "प्राप्तकर्ता",
+  delivery_col_reason:    "कारण",
+  delivery_col_count:     "संख्या",
+  delivery_col_when:      "कब",
   delivery_all_ok:        "कोई विफल साइट नहीं।",
   delivery_failing:       "विफल साइटें",
   // Places map (channel.places)

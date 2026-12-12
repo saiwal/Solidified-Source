@@ -76,7 +76,7 @@ body { text-shadow: var(--term-glow); }
   font-weight: 700;
   letter-spacing: 0;
 }
-:where(.hz-tab, .hz-menu-item, .hz-nav-sidebar a, .hz-topbar-tab, .hz-topbar-account, .hz-keyhints) {
+:where(.hz-tab, .hz-menu-item, .hz-nav-sidebar a, .hz-topbar-tab, .hz-topbar-account) {
   text-transform: lowercase;
 }
 /* Page titles get a comment-style mark; never inside bodies. */
@@ -118,7 +118,7 @@ dialog:modal::after {
 }
 :is(.hz-modal-panel, .hz-popover, .hz-menu, .hz-composer) { border-color: var(--color-txt); }
 .hz-post:hover { box-shadow: none; }
-/* j/k (KeyHints.tsx) focuses a post card: the cursor is a bright frame. */
+/* j/k focuses a post card: the cursor is a bright frame. */
 .hz-post:focus,
 .hz-post:focus-visible {
   outline: 1px solid var(--color-txt);
@@ -200,7 +200,7 @@ dialog:modal::after {
 
 /* ── Top bar (shared TopBar.tsx, lg+): a prompt line ───────────────
    user@hub $ [1] network [2] channel …   — numbered by a CSS counter,
-   the numbers are what KeyHints' 1–9 press. Icons go: text only. */
+   the numbers are what 1–9 press. Icons go: text only. */
 .hz-topbar {
   min-height: 2.75rem;
   border-bottom: 1px solid var(--color-rim);
@@ -244,14 +244,6 @@ dialog:modal::after {
 .hz-topbar-account { border-left: 1px solid var(--color-rim); }
 .hz-topbar .hz-topbar-editing { outline: 1px dashed var(--color-txt); outline-offset: -3px; }
 
-/* ── Key hints footer (KeyHints.tsx, lg+): the inverted status line ── */
-.hz-keyhints {
-  background: var(--color-txt);
-  color: var(--color-base);
-  font-size: 0.8125rem;
-  text-shadow: none;
-}
-.hz-keyhints kbd { font-weight: 700; }
 
 /* ── Notifications widget (hz-notify-* hooks in NotificationsAside) ── */
 .hz-notify-count { border: 1px solid currentColor; background: transparent; color: var(--color-txt); }
@@ -264,18 +256,7 @@ dialog:modal::after {
   outline-offset: 2px;
 }
 
-/* Blinking block cursor after the prompt. */
 @keyframes term-blink { 50% { opacity: 0; } }
-.hz-keyhints::after {
-  content: "";
-  display: inline-block;
-  width: 0.6em;
-  height: 1em;
-  margin-left: auto;
-  align-self: center;
-  background: currentColor;
-  animation: term-blink 1.1s steps(1) infinite;
-}
 /* ── Jellyfin mini-player (hz-np-* hooks in MiniPlayer.tsx) ─────────
    A framed panel, the cover left in colour, and the block cursor after
    the title while it plays. */
@@ -330,7 +311,6 @@ dialog:modal::after {
 .hz-np-share button::before { content: "[share]"; }
 .hz-np-more button::before { content: "[more]"; }
 @media (prefers-reduced-motion: reduce) {
-  .hz-keyhints::after,
   .hz-np[data-playing] .hz-np-title::after { animation: none; }
 }
 
