@@ -175,7 +175,9 @@ function nodeTobbcode(node: Node): string {
       // WYSIWYG edit. And bbcode.ts renders indentation as &nbsp; even inside
       // code, so map U+00A0 back or the stored source carries it.
       const lang = el.querySelector("code")?.className.match(/language-(\S+)/)?.[1];
-      const body = (el.textContent ?? "").replace(/ /g, " ");
+      // Typed lines in a <pre> come as <br> (or Chrome's <div>s), which
+      // textContent drops: a multi-line block was stored as one line.
+      const body = preText(el).replace(/\u00a0/g, " ");
       return `[code${lang ? `=${lang}` : ""}]${body}[/code]`;
     }
     case "blockquote": {
@@ -309,4 +311,17 @@ function nodeTobbcode(node: Node): string {
     case "body": return children();
     default:     return children();
   }
+}
+
+/** A <pre>'s text with its <br>/<div> line breaks kept as "\n". */
+function preText(el: Node): string {
+  let s = "";
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === Node.TEXT_NODE) { s += n.textContent ?? ""; continue; }
+    const tag = (n as Element).tagName?.toLowerCase();
+    if (tag === "br") s += "\n";
+    else if (tag === "div" || tag === "p") s += (s && !s.endsWith("\n") ? "\n" : "") + preText(n);
+    else s += preText(n);
+  }
+  return s;
 }

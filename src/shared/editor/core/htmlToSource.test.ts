@@ -65,6 +65,8 @@ const BLOCKS: Record<string, [string, string]> = {
   "blockquote": ["<div>a</div><blockquote>q</blockquote><div>b</div>", "a\n[quote]q[/quote]\nb"],
   "heading":    ["<div>a</div><h2>t</h2><div>b</div>", "a\n[h2]t[/h2]\nb"],
   "pre":        ["<div>a</div><pre>x</pre><div>b</div>", "a\n[code]x[/code]\nb"],
+  "pre <br>":   ["<pre>x<br>y</pre>", "[code]x\ny[/code]"],
+  "pre <div>":  ["<pre>x<div>y</div></pre>", "[code]x\ny[/code]"],
   "list":       ["<div>a</div><ul><li>x</li><li>y</li></ul><div>b</div>",
                  "a\n[list]\n[*]x\n[*]y\n[/list]\nb"],
   // Legacy <font>, which is what execCommand emits with styleWithCSS off.
