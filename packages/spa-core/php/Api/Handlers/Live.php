@@ -87,6 +87,14 @@ class Live
                 $channel = local_channel() ? App::get_channel() : null;
                 return $channel && $id !== '' && $id === $channel['channel_hash'];
 
+            case 'cards':
+                // A channel's kanban boards: whoever may read its cards. Ids-only
+                // "something changed"; the refetch applies the card ACLs.
+                if (!in_array('collab', LiveLayer::features(), true))
+                    return false;
+                $ch = $id !== '' ? channelx_by_nick($id) : null;
+                return $ch && perm_is_allowed(intval($ch['channel_id']), $observer, 'view_pages');
+
             case 'room':
                 return ctype_digit($id) && self::roomAllowed(intval($id), $observer);
 
@@ -98,6 +106,7 @@ class Live
     // ── Co-editing docs: `doc:<type>:<ref>` ────────────────────────────────
     //   doc:wiki:<nick>:<wiki resource_id>:<base64url of the page's URL name>
     //   doc:note:<base64url of the note's mid>
+    //   doc:file:<nick>:<base64url of an .excalidraw file's display path>
     // The same permission checks as the endpoints that read and save them.
 
     private static function docAccess(string $id, string $observer): string
@@ -110,6 +119,17 @@ class Live
             return '';
         if ($d['type'] === 'note')
             return local_channel() === $d['uid'] ? 'w' : '';
+        if ($d['type'] === 'file') {
+            // As /cloud: view_storage + the file's own ACL to read; overwriting
+            // it (core's DAV put) needs only write_storage.
+            if (!perm_is_allowed($d['uid'], $observer, 'view_storage'))
+                return '';
+            require_once 'include/security.php';
+            $sql = permissions_sql($d['uid'], $observer, 'attach');
+            if (!q("SELECT id FROM attach WHERE id = %d $sql LIMIT 1", intval($d['row']['id'])))
+                return '';
+            return perm_is_allowed($d['uid'], $observer, 'write_storage') ? 'w' : 'r';
+        }
         // wiki: as Handlers/Wiki — view_wiki, then the wiki's own read/write.
         if (!perm_is_allowed($d['uid'], $observer, 'view_wiki'))
             return '';
@@ -126,6 +146,17 @@ class Live
             $r = $mid === '' ? null : q("SELECT id, uid, body, mimetype FROM item WHERE mid = '%s'
                     AND item_type = %d AND item_deleted = 0 LIMIT 1", dbesc($mid), intval(ITEM_TYPE_CUSTOM));
             return $r ? ['type' => 'note', 'uid' => intval($r[0]['uid']), 'row' => $r[0]] : null;
+        }
+        if ($type === 'file') {
+            // An Excalidraw scene in a channel's cloud, by its display path.
+            [$nick, $path] = array_pad(explode(':', $ref, 2), 2, '');
+            $path = self::b64u($path);
+            if ($nick === '' || !preg_match('/\.excalidraw$/i', $path))
+                return null;
+            $owner = channelx_by_nick($nick);
+            $r = $owner ? q("SELECT id, content, os_storage FROM attach WHERE uid = %d AND display_path = '%s'
+                    AND is_dir = 0 LIMIT 1", intval($owner['channel_id']), dbesc($path)) : null;
+            return $r ? ['type' => 'file', 'uid' => intval($owner['channel_id']), 'owner' => $owner, 'row' => $r[0]] : null;
         }
         if ($type === 'wiki') {
             [$nick, $rid, $page] = array_pad(explode(':', $ref, 3), 3, '');
@@ -160,6 +191,15 @@ class Live
         if ($d['type'] === 'note')
             // As Handlers/Notes serves `body` to the composer.
             return \Utsukta\SpaCore\Api\ContentTypes::decode($d['row']['body'], $d['row']['mimetype'] ?? '');
+        if ($d['type'] === 'file') {
+            // The scene file as stored (Files::downloadFile's two storage kinds).
+            $c = dbunescbin($d['row']['content']);
+            if (!intval($d['row']['os_storage']))
+                return $c;
+            $f = str_contains($c, 'store') ? $c : 'store/' . $d['owner']['channel_address'] . '/' . $c;
+            $t = is_file($f) ? file_get_contents($f) : false;
+            return $t === false ? null : $t;
+        }
         $owner = $d['owner'];
         $meta  = \NativeWiki::get_wiki($owner['channel_id'], $owner['channel_hash'], $d['rid']);
         $src   = Wiki::pageSource([

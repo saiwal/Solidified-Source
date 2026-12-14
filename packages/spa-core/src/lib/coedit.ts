@@ -6,7 +6,7 @@
  * or a doc we may not join never downloads it, and the editor stays as it is.
  *
  * Topics (Handlers/Live.php): `doc:wiki:<nick>:<wiki resource_id>:<b64url page>`,
- * `doc:note:<b64url mid>`.
+ * `doc:note:<b64url mid>`, `doc:file:<nick>:<b64url .excalidraw path>`.
  */
 import { createEffect, createSignal, untrack } from "solid-js";
 import { liveSubscribe, type LiveFrame } from "./live";
@@ -14,7 +14,7 @@ import type { CollabSession, Peer } from "./collab";
 import { currentHash, currentNick } from "../store/auth-store";
 import { useNavViewer } from "../store/nav-store";
 
-export type { Peer };
+export type { CollabSession, Peer };
 
 /** What RichEditor needs; inert until a session is synced. */
 export type CoEdit = {
@@ -37,8 +37,12 @@ export function b64u(s: string): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** Call in a composer: `topic` null = no co-editing (a new item, say). */
-export function useCoEdit(topic: () => string | null): CoEdit {
+/**
+ * The live session for a `doc:` topic, or null (no live layer, not admitted,
+ * not yet loaded). `topic` null = none. Text editors use `useCoEdit`; other
+ * bindings (the Excalidraw scene) read `ydoc()` off this.
+ */
+export function useLiveDoc(topic: () => string | null) {
   const [s, setS] = createSignal<CollabSession | null>(null);
   const viewer = useNavViewer();
   // Shown to the others in the doc (awareness): the display name, else the nick.
@@ -68,6 +72,12 @@ export function useCoEdit(topic: () => string | null): CoEdit {
       setS(null);
     };
   });
+  return s;
+}
+
+/** Call in a composer: `topic` null = no co-editing (a new item, say). */
+export function useCoEdit(topic: () => string | null): CoEdit {
+  const s = useLiveDoc(topic);
 
   return {
     active: () => s()?.active() ?? false,

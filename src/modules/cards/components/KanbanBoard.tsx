@@ -8,7 +8,7 @@
 // masonry view's paginated, filter-driven singleton, and sharing it would make
 // a category click in one view mutate the other.
 
-import { createMemo, createSignal, Show, For, createOptimistic, action, isPending } from "solid-js";
+import { createEffect, createMemo, createSignal, Show, For, createOptimistic, action, isPending } from "solid-js";
 import { MdOutlineStyle, MdOutlineAdd, MdOutlineEdit, MdOutlineClose,
          MdOutlineDrag_indicator, MdOutlineView_kanban } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -18,6 +18,7 @@ import CardComposer from "@/shared/editor/composers/CardComposer";
 import ComposerModal from "@/shared/editor/components/ComposerModal";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
+import { liveSubscribe } from "@utsukta/spa-core/lib/live";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { toast } from "@utsukta/spa-core/store/toast";
 import type { Post } from "@utsukta/spa-core/types/post.types";
@@ -65,6 +66,13 @@ export default function KanbanBoard(props: { nick: string }) {
     queryFn: async ({ queryKey: [, k] }) => (k.board ? (await fetchCards(k.nick, { cat: k.board })).cards : []),
   }));
   const refetchCards = () => invalidate(cardsKey());
+  // Live layer: someone else moved, added or edited a card (or the boards) —
+  // refetch now. Without it the board shows changes on the next visit/focus.
+  createEffect(() => props.nick, (nick) =>
+    liveSubscribe(`cards:${nick}`, () => {
+      invalidate(["kanban-config", nick]);
+      invalidate(["kanban-cards"]);
+    }));
   // The fetched cards, with a drop shown at once until the write settles.
   const [cards, setCards] = createOptimistic((): Post[] => cardsQ.data);
 

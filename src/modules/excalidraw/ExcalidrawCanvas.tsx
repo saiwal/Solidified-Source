@@ -25,6 +25,9 @@ export interface ExcalidrawExport {
   toSceneFile(filename?: string): Promise<File>;
   /** Replace the canvas with a scene read from an .excalidraw file or a scene-embedded PNG. */
   loadScene(blob: Blob): Promise<void>;
+  /** Excalidraw's own imperative API, for co-editing (scene-collab.ts). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  raw: any;
 }
 
 interface Props {
@@ -104,6 +107,7 @@ const ExcalidrawCanvas: Component<Props> = (props) => {
         onApi: (a: any) => {
           api = a;
           props.onReady?.({
+            raw: a,
             async toPngFile(filename = "drawing.png") {
               const ex = requireApi();
               const blob = await exportToBlob({

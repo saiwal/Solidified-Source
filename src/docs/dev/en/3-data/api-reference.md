@@ -41,7 +41,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
 | **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
 | **siteinfo** | `GET /siteinfo` | Public site stats & metadata. `live` is `{url, v, features}` while the live sidecar runs and is switched on, else `null` | site info object |
-| **live** | `POST /live/token` `{ topics: string[] }` | Any logged-in observer (remote visitors too): a signed token for the topics it may join (`user:<own hash>` local only, `room:<id>` as Chat's checks, `doc:wiki:…`/`doc:note:…` co-editing rooms as their editors' checks). `data: null` when the hub has no live layer. See `live-protocol.md` | `{ url, v, token, topics, write, features }` \| `null` |
+| **live** | `POST /live/token` `{ topics: string[] }` | Any logged-in observer (remote visitors too): a signed token for the topics it may join (`user:<own hash>` local only, `room:<id>` as Chat's checks, `cards:<nick>` as `view_pages`, `doc:wiki:…`/`doc:note:…` co-editing rooms as their editors' checks). `data: null` when the hub has no live layer. See `live-protocol.md` | `{ url, v, token, topics, write, features }` \| `null` |
 | | `POST /live/heartbeat` | The sidecar checks in every 30s; HMAC-signed body (`X-Live-Sig`), no session | `{ ok, enabled }` |
 | | `POST /live/seed` `{ ts, topic }` | The sidecar opens a co-editing room: the doc's source as its editor loads it. Signed like the heartbeat, no session | `{ text }` / 404 |
 | **manifest** | `GET /manifest` | PWA web app manifest | manifest JSON |

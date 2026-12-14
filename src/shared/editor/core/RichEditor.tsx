@@ -1,5 +1,5 @@
 import { POST_PROSE } from "@/shared/lib/prose";
-import { createEffect, createSignal, onCleanup, useContext, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, useContext, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import EditorStats, { ZenToggleButton } from "../components/EditorStats";
 import { ZenHostContext } from "../components/ComposerShell";
@@ -16,7 +16,8 @@ import { completesMarkdownBlock } from "./markdownProtect";
 import { htmlToSource } from "./htmlToSource";
 import { indentListItem, outdentListItem } from "./listIndent";
 import { createEditHistory, type Snapshot } from "./editHistory";
-import type { WysiwygGate } from "./wysiwygSafe";
+import { roundTripsCleanly, type WysiwygGate } from "./wysiwygSafe";
+import { mapSelection, splice } from "@utsukta/spa-core/lib/collab-text";
 import type { CoEdit } from "@utsukta/spa-core/lib/coedit";
 import { cleanPastedHtml, isInternalPaste } from "./pasteClean";
 import { autoFormatRule, autoFormatTyped } from "./autoFormat";
@@ -114,6 +115,9 @@ export default function RichEditor(props: Props) {
   // stray "input" event (e.g. fired on blur when focus moved to an unrelated
   // button) could leave it stuck true and silently swallow the next sync.
   let domSig: string | null = null;
+  // The next body change came from the shared text (someone else, or our undo):
+  // re-render keeping the caret, never insertAtCaret (that's for our own appends).
+  let remoteBody = false;
 
   const mime = (): MimeType => props.mimetype ?? "text/bbcode";
   // Which formats may use the WYSIWYG surface. It round-trips the whole body
@@ -127,13 +131,18 @@ export default function RichEditor(props: Props) {
   // The composer decides this for formats stored as typed (see
   // wysiwygSafe.ts); everything else keeps the plain capability answer.
   const coediting = () => !!props.collab?.active();
-  // Co-editing binds the source text; the WYSIWYG surface's HTML round trip can't follow it.
+  // Co-editing, the surface writes the whole document back on every keystroke,
+  // so it's offered only while the shared text survives that trip unchanged —
+  // otherwise its normalisation would rewrite the others' text. No "rewrite
+  // anyway": that would be everyone's text.
+  const sharedTripClean = createMemo(() => coediting() && roundTripsCleanly(props.body, mime()));
   const wysiwygAllowed = () =>
-    !coediting() && (props.wysiwygGate?.available() ?? canUseWysiwyg(mime(), props.capabilities.nonBbcodeWysiwyg));
+    (!coediting() || sharedTripClean()) &&
+    (props.wysiwygGate?.available() ?? canUseWysiwyg(mime(), props.capabilities.nonBbcodeWysiwyg));
   /** The toggle shows for a gated body too — clicking it asks or explains. */
   const toggleOffered = () => {
     const m = props.wysiwygGate?.mode();
-    return !coediting() && (wysiwygAllowed() || m === "confirm" || m === "blocked");
+    return wysiwygAllowed() || (!coediting() && (m === "confirm" || m === "blocked"));
   };
   const toggleTab = () => {
     flushEcho();
@@ -298,11 +307,49 @@ export default function RichEditor(props: Props) {
     return true;
   };
 
+  // A remote change while co-editing: the whole surface again, with our
+  // selection carried through the change in its rendered text.
+  const rerenderKeepingCaret = (el: HTMLDivElement, body: string, m: MimeType) => {
+    const focused = el.contains(document.activeElement);
+    const sel = window.getSelection();
+    const offsets = (): [number, number] | null => {
+      if (!focused || !sel?.rangeCount || !el.contains(sel.getRangeAt(0).startContainer)) return null;
+      const r = sel.getRangeAt(0);
+      const at = (n: Node, o: number) => { const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(n, o); return pre.toString().length; };
+      return [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)];
+    };
+    const before = el.textContent ?? "";
+    const was = offsets();
+    cancelEcho();
+    el.innerHTML = padTrailingBlock(keepTrailingSpace(body, sourceToHtml(body, m)));
+    hydrateEmbeds(el);
+    if (props.capabilities.latexMode === "live") hydrateLatexEmbeds(el);
+    setImgSel(null);
+    setLinkEl(null);
+    setTableCell(null);
+    if (!was || !sel) return;
+    const d = splice(before, el.textContent ?? "");
+    const [s, e] = d ? mapSelection([{ retain: d.at }, { delete: d.del }, { insert: d.ins }], was[0], was[1]) : was;
+    const r = rangeAtOffset(el, s);
+    if (e !== s) r.setEnd(rangeAtOffset(el, e).startContainer, rangeAtOffset(el, e).startOffset);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  };
+
   // Re-render whenever body/mimetype changed for a reason other than us
   // echoing the DOM back (attachment insert, draft load, tab switch, reset, …).
   createEffect(() => ({ nextSig: sig(), wysiwyg: tab() === "wysiwyg", body: props.body, mime: mime() }), ({ nextSig, wysiwyg, body, mime: m }) => {
     // An undo step is a whole new body, never an append: insertAtCaret would
     // splice a redo's suffix in at the caret instead of where it belongs.
+    const remote = remoteBody;
+    remoteBody = false;
+    if (wysiwyg && editorRef && nextSig !== domSig && remote) {
+      // One-off DOM rebuild: its embed hydration reads settings it needn't track.
+      const el = editorRef;
+      untrack(() => rerenderKeepingCaret(el, body, m));
+      domSig = nextSig;
+      return;
+    }
     if (wysiwyg && editorRef && nextSig !== domSig && (restoring || !insertAtCaret())) {
       cancelEcho();
       editorRef.innerHTML = padTrailingBlock(keepTrailingSpace(body, sourceToHtml(body, m)));
@@ -410,6 +457,7 @@ export default function RichEditor(props: Props) {
     if (!editorRef) return;
     const next = htmlToSource(editorRef.innerHTML, mime());
     domSig = `${mime()} ${next}`;
+    props.collab?.local(next);
     props.onInput(next);
   };
   const flushEcho = () => { if (pendingEcho !== undefined) echoDom(); };
@@ -438,7 +486,10 @@ export default function RichEditor(props: Props) {
     if (e?.inputType === "insertParagraph") { boxNewItem(); renderCompletedBlock(); }
     typed = isTyping(e);
     clearTimeout(pendingEcho);
-    pendingEcho = setTimeout(echoDom, 120);
+    // Co-editing: into the shared text now, before someone else's change can
+    // re-render the surface over typing that hasn't been sent.
+    if (untrack(coediting)) echoDom();
+    else pendingEcho = setTimeout(echoDom, 120);
     // Last, so the conversion's own input events (re-entering here) win the
     // typed flag: the literal text is one undo step, the conversion the next.
     if (e?.inputType === "insertText" && isFeatureEnabled("spa_autoformat")) {
@@ -460,7 +511,7 @@ export default function RichEditor(props: Props) {
   // run after joining: the body then is our stale copy, and the room's draft wins.
   createEffect(
     () => ({ c: props.collab, on: coediting(), set: props.onInput }),
-    ({ c, on, set }) => (c && on ? c.attach(() => textareaRef, set) : undefined),
+    ({ c, on, set }) => (c && on ? c.attach(() => textareaRef, (v) => { remoteBody = true; set(v); }) : undefined),
   );
   let coeditSettled = false;
   createEffect(

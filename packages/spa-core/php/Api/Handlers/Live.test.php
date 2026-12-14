@@ -101,6 +101,12 @@ if (!$room) {
     check('missing room', LiveHandler::allowed('room:999999999', $ch['channel_hash']), false);
     check('non-numeric room', LiveHandler::allowed('room:1 OR 1=1', $ch['channel_hash']), false);
     check('unknown topic kind', LiveHandler::allowed('doc:wiki:1', $ch['channel_hash']), false);
+    check('owner: own cards', LiveHandler::allowed('cards:' . $ch['channel_address'], $ch['channel_hash']), true);
+    check('cards: unknown channel', LiveHandler::allowed('cards:no-such-nick-xyz', $ch['channel_hash']), false);
+    $saved = Config::Get('spa', 'live_features', null);
+    Config::Set('spa', 'live_features', ['chat']);
+    check('cards: refused with collab off', LiveHandler::allowed('cards:' . $ch['channel_address'], $ch['channel_hash']), false);
+    $saved === null ? Config::Delete('spa', 'live_features') : Config::Set('spa', 'live_features', $saved);
 
     // A remote visitor: no local channel, so never a user: topic.
     $_SESSION['uid'] = 0;
@@ -169,6 +175,23 @@ if (!$wiki || !file_exists('addon/wiki/Lib/NativeWiki.php')) {
         check('wiki: unknown channel', LiveHandler::access("doc:wiki:no-such-nick-xyz:$rid:" . $b64u($page), get_observer_hash()), '');
         check('wiki: bad resource id', LiveHandler::access("doc:wiki:{$owner['channel_address']}:x' OR 1:" . $b64u($page), get_observer_hash()), '');
     }
+}
+
+$scene = q("SELECT uid, display_path FROM attach WHERE display_path LIKE '%%.excalidraw' AND is_dir = 0 ORDER BY id LIMIT 1");
+$plain = q("SELECT uid, display_path FROM attach WHERE display_path NOT LIKE '%%.excalidraw' AND is_dir = 0 ORDER BY id LIMIT 1");
+if (!$scene) {
+    echo "SKIP  file docs: no .excalidraw file on this hub\n";
+} else {
+    $owner = channelx_by_n(intval($scene[0]['uid']));
+    $topic = "doc:file:{$owner['channel_address']}:" . $b64u($scene[0]['display_path']);
+    $asLocal($owner);
+    check('file: owner may edit', LiveHandler::access($topic, get_observer_hash()), 'w');
+    $seed = LiveHandler::docSource($topic);
+    check('file: seed is the scene', is_string($seed) && (json_decode($seed, true)['type'] ?? '') === 'excalidraw', true);
+    check('file: missing file', LiveHandler::access("doc:file:{$owner['channel_address']}:" . $b64u('nope.excalidraw'), get_observer_hash()), '');
+    check('file: unknown channel', LiveHandler::access('doc:file:no-such-nick-xyz:' . $b64u($scene[0]['display_path']), get_observer_hash()), '');
+    if ($plain)
+        check('file: only scenes', LiveHandler::access('doc:file:' . channelx_by_n(intval($plain[0]['uid']))['channel_address'] . ':' . $b64u($plain[0]['display_path']), get_observer_hash()), '');
 }
 
 exit($fail ? 1 : 0);

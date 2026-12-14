@@ -36,10 +36,12 @@ client                          PHP (/spa)                         sidecar (Bun)
 
 | Topic | Who may join | Events (`type` → `data`) |
 |---|---|---|
-| `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `chat` → `{room}` (a message in a room this channel owns); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
+| `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `item` (no data: someone else's post or comment landed in this channel's stream — `Live::onItemStored`, once per channel per request, needs the `notify` feature); `chat` → `{room}` (a message in a room this channel owns); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
 | `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined or left: refetch). Client signals: `{typing: true\|false}` |
 | `doc:wiki:<nick>:<wiki resource_id>:<base64url page URL name>` | `view_wiki` plus the wiki's own read (`NativeWiki::get_permissions`); writers per its write | A co-editing room (below) |
+| `cards:<nick>` | `view_pages` on the channel (visitors too); off with the `collab` feature | `cards` (no data): a card was created, edited, moved, reordered or deleted, or the boards changed — `Cards::post()` and card deletes in `Item.php`, via `Live::cardsChanged()` at shutdown. `KanbanBoard` refetches |
 | `doc:note:<base64url mid>` | the note's owner, signed in locally (notes are owner-only) | A co-editing room |
+| `doc:file:<nick>:<base64url display path>` | an `.excalidraw` file: `view_storage` + the file's ACL; writers need `write_storage` (what core's DAV put checks) | A co-editing room (Excalidraw) |
 
 Where they come from: `chat_post` / `item_stored` / `enotify_store_end` hooks (`hooks/live.php` →
 `Live::on*`; Admin → Live's save registers them, no theme re-enable needed), `Chat.php`
@@ -122,7 +124,10 @@ Client → server:
 - Web users (Phase 2): the chat room session (`chat/store.ts`: events poll at once, the 3s poll
   drops to 60s, typing via `ChatComposer`'s `onTyping`), the chat nav badge (`chat/unread.ts`),
   Messenger's thread and list (`DmPane`, `MessengerView`: poll 60s / 120s while live), HQ's
-  message list, and the notifications panel while core's SSE isn't pushing.
+  message list, and the notifications panel while core's SSE isn't pushing: `notify`/`dm` fetch
+  the counts at once, `item` after a 2s debounce (a delivery burst is one fetch), and its interval
+  poll becomes a 5-minute safety net while the socket is open. The `/notifications` page refetches
+  on `notify`.
 - Web: `@utsukta/spa-core/lib/live`. `liveSubscribe(topic, handler)` opens the tab's one socket
   on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
   `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
@@ -130,10 +135,21 @@ Client → server:
 - Web co-editing (Phase 4): `lib/coedit.ts` `useCoEdit(() => topic)` subscribes to the doc
   topic and loads `lib/collab.ts` (Yjs, a lazy chunk) only once a `doc` frame admits it — a hub
   without the live layer or co-editing never downloads Yjs. `RichEditor`'s `collab` prop binds it:
-  source view only while synced (the WYSIWYG round trip can't follow a shared text), others'
+  the visual (WYSIWYG) view only while the shared text survives `roundTripsCleanly` (otherwise its
+  whole-document rewrite would normalise the others' text; then source only, no "rewrite anyway"),
+  visual typing echoed into the shared text at once rather than debounced, a remote change
+  re-rendering the surface with the selection mapped through the rendered text's diff, others'
   changes carried through the caret, every body change (typing, toolbar, inserted attachments)
   spliced into the shared text, undo via `Y.UndoManager` over our own edits only, and a status
   line naming the others. Used by `WikiComposer` (a saved page) and `NoteComposer` (a saved note).
+- Web, drawings: Tools → Excalidraw opened on a cloud scene (`?scene=<nick>/<path>`, linked from
+  Cloud's preview as "Edit drawing") loads the saved file, then joins `doc:file:…` through
+  `useLiveDoc` and `excalidraw/scene-collab.ts`: Y.Map `elements` (id → element, merged by
+  Excalidraw's `reconcileElements`, so the newest version wins and deletions are tombstones) and
+  Y.Map `files` (id → `{mimeType, path}`): a pasted image is uploaded beside the scene and the
+  others fetch it from the cloud, so the room never holds image data. The first writer in an
+  empty room fills it from the canvas; the room's text seed is unused for scenes. Save writes the
+  file back; readers get a view-only canvas.
 - TUI (`hz-rust-tui`): `solidified-sync/src/live.rs`, one socket per account in the daemon. It
   wakes the existing polls and pulls (notifications, DM stream, the open chat room) and carries
   typing signals; without a live layer it polls as before. Its ARCHITECTURE §6 has the detail.

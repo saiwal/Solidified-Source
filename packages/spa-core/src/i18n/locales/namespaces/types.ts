@@ -1015,6 +1015,8 @@ export type RawDictionary = {
     // Excalidraw
     excalidraw:           string;
     excalidraw_download:  string;
+    excalidraw_save:      string;
+    excalidraw_edit:      string;
   };
   post: {
     like: string; dislike: string; repeat: string; repeat_confirm: string;

@@ -136,14 +136,40 @@ class Live
     /** item_stored — a DM copy landed in a local channel (sent or received). */
     public static function onItemStored(array $arr): void
     {
-        if (intval($arr['item_private'] ?? 0) !== 2 || !self::available())
+        if (!self::available())
             return;
+        if (intval($arr['item_private'] ?? 0) !== 2) {
+            self::itemArrived($arr);
+            return;
+        }
         $hash = self::channelHash(intval($arr['uid'] ?? 0));
         if ($hash !== '')
             self::publish("user:$hash", 'dm', [
                 'mid'        => (string) ($arr['mid'] ?? ''),
                 'parent_mid' => (string) ($arr['parent_mid'] ?? ''),
             ]);
+    }
+
+    /** Channels told about a new item in this request: a delivery batch is one event each. */
+    private static array $itemsTold = [];
+
+    /**
+     * Someone else's post or comment landed in a local channel's stream →
+     * `item` on user:<hash>, so open notification panels refresh their counts
+     * (network, home, forums) now. Ids-only and coalesced to one per channel
+     * per request, published at shutdown, after the row exists.
+     */
+    private static function itemArrived(array $arr): void
+    {
+        $uid = intval($arr['uid'] ?? 0);
+        if (!$uid || isset(self::$itemsTold[$uid]) || !in_array('notify', self::features(), true))
+            return;
+        $hash = self::channelHash($uid);
+        // Not our own writing: that never raises our own counts.
+        if ($hash === '' || ($arr['author_xchan'] ?? '') === $hash)
+            return;
+        self::$itemsTold[$uid] = true;
+        register_shutdown_function(fn() => self::publish("user:$hash", 'item'));
     }
 
     /** enotify_store_end — a notification was stored for a local channel. */
@@ -154,6 +180,20 @@ class Live
         $hash = self::channelHash(intval($arr['uid'] ?? 0));
         if ($hash !== '')
             self::publish("user:$hash", 'notify', ['ntype' => intval($arr['ntype'] ?? 0)]);
+    }
+
+    /**
+     * A channel's cards changed (create, edit, deck move/reorder, boards,
+     * delete) → `cards:<nick>`, so open kanban boards refetch. Published at
+     * shutdown, after the write has landed.
+     */
+    public static function cardsChanged(int $uid): void
+    {
+        if (!self::available() || !in_array('collab', self::features(), true))
+            return;
+        $r = $uid ? q("SELECT channel_address FROM channel WHERE channel_id = %d LIMIT 1", $uid) : null;
+        if ($r)
+            register_shutdown_function(fn() => self::publish('cards:' . $r[0]['channel_address'], 'cards'));
     }
 
     private static function channelHash(int $uid): string

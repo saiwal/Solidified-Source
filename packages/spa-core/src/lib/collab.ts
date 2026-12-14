@@ -34,6 +34,7 @@ export function joinDoc(topic: string, me: { name: string; hash: string }, first
   let gen = "";
   let undo: Y.UndoManager | null = null;
   const [text, setText] = createSignal<Y.Text | null>(null);
+  const [synced, setSynced] = createSignal<Y.Doc | null>(null);
   const [write, setWrite] = createSignal(false);
   const [peers, setPeers] = createSignal<Peer[]>([]);
   const [hist, setHist] = createSignal(0);
@@ -74,6 +75,7 @@ export function joinDoc(topic: string, me: { name: string; hash: string }, first
     undo?.destroy();
     undo = null;
     setText(null);
+    setSynced(null);
     aw.destroy();
     doc.destroy();
     doc = new Y.Doc();
@@ -105,6 +107,7 @@ export function joinDoc(topic: string, me: { name: string; hash: string }, first
         undo.on("stack-item-added", bump);
         undo.on("stack-item-popped", bump);
         setText(yt);
+        setSynced(doc);
       }
     } else if (type === AWARENESS) {
       awp.applyAwarenessUpdate(aw, decoding.readVarUint8Array(d), REMOTE);
@@ -118,6 +121,12 @@ export function joinDoc(topic: string, me: { name: string; hash: string }, first
     active: () => !!text(),
     writable: () => write(),
     peers,
+
+    /** The synced Y.Doc (null until synced, and again after a reset), for other bindings. */
+    ydoc: synced,
+    /** Run our own change to the doc, so the room gets it and the remote echo is told apart. */
+    edit: (fn: () => void) => untrack(synced)?.transact(fn, LOCAL),
+    isRemote: (tr: Y.Transaction) => tr.origin === REMOTE,
 
     /**
      * The shared text drives the editor: its content now, then every change

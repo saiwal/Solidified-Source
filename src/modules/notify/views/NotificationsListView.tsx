@@ -1,5 +1,6 @@
 // src/modules/notify/views/NotificationsListView.tsx
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onCleanup, Show } from "solid-js";
+import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { useNavigate } from "@solidjs/router";
 import DOMPurify from "dompurify";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
@@ -26,6 +27,8 @@ export default function NotificationsListView() {
     fetchNotifications,
     { initialValue: [] },
   );
+  // Live layer: a new notification shows at once (no live: the usual refetch on focus).
+  onCleanup(liveSubscribeUser((f) => { if (f.type === "notify") refetch(); }));
 
   function open(entry: NotificationEntry) {
     if (entry.notify_id) markNotifySeen(entry.notify_id);

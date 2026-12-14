@@ -116,4 +116,6 @@ export const tools: RawDictionary["tools"] = {
   // Excalidraw
   excalidraw:          "Excalidraw",
   excalidraw_download: "PNG डाउनलोड करें",
+  excalidraw_save:     "सेव करें",
+  excalidraw_edit:     "ड्रॉइंग एडिट करें",
 };

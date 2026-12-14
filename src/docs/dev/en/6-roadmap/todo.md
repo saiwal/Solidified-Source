@@ -484,7 +484,7 @@ both run spa-core (`chat-federation.md`). Left:
 
 ## Live layer (Bun sidecar, solidified-plus)
 
-**Status: Phases 1–3 and 5 done (2026-12-15); Phase 4's first pass (engine, wiki, notes) done; Excalidraw, kanban and WYSIWYG co-editing remain.** Decided 2026-12-14.
+**Status: all five phases done (2026-12-15).** Decided 2026-12-14.
 
 Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
 process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
@@ -623,12 +623,24 @@ sidecar, the existing source textarea (no CodeMirror). As built:
 - Known ceilings: a sidecar restart or a room past its grace drops unsaved shared edits (clients
   restart from the saved version; their own unsynced copy is discarded by `gen`); awareness names
   are client-supplied; a format change (FormatSelect) isn't shared; no remote cursors.
-- [ ] Excalidraw: hand-written glue via `updateScene` + `onChange`; images go through `/cloud`,
-      never inline in the scene.
-- [ ] Cards kanban: live card moves (`doc:deck:<id>` events, then refetch).
-- [ ] WYSIWYG co-editing in `RichEditor` — last and hardest: it round-trips through
-      `sourceToHtml`/`htmlToSource` and has its own `editHistory`, which would move to Yjs's
-      `UndoManager`.
+- [x] Excalidraw (2026-12-15): cloud `.excalidraw` files (decided with the user over a
+      link-shared board), `doc:file:<nick>:<b64u path>`, images uploaded beside the scene. Verified
+      on ddev (two browsers): shapes both ways at full size, a pasted image reaches the other
+      canvas, Save writes the file; live off opens and saves as before; dev runtime clean.
+      Ceilings: no remote pointers; every pointer move with a changed version goes out (no
+      throttle); a renamed file starts a new room; images pasted while live stay in the cloud
+      even if deleted from the drawing.
+- [x] Cards kanban (2026-12-15): an ids-only `cards:<nick>` event topic, not a `doc:` room — the
+      board's state is the cards themselves, so "changed, refetch" is all it needs. Verified on
+      ddev: sam's open board shows robin's new card in ~135 ms, follows a move, drops a delete.
+      The writer refetches its own echo once (harmless).
+- [x] WYSIWYG co-editing in `RichEditor` (2026-12-15): kept the source text as the shared state
+      — the surface echoes into it on every input (no debounce while co-editing), a remote change
+      re-renders with the caret mapped through the rendered-text diff, undo stays Yjs's. Offered
+      only while the text round-trips cleanly. Verified on ddev (two browsers, one at 360px): ~30 ms,
+      concurrent edits at different spots both kept, undo only our own words. Ceilings: a remote
+      change mid-IME-composition ends the composition; the whole surface re-renders per remote
+      change (embeds re-hydrate).
 
 **Phase 5 — solidified-plus**
 

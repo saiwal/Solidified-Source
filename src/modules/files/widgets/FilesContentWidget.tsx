@@ -5,6 +5,8 @@ import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useQueryClient } from "@utsukta/spa-core/lib/query";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { isModuleActive } from "@utsukta/spa-core/module-registry";
+import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { usePageNick, useViewerRole } from "@utsukta/spa-core/store/site-config";
 import {
   MdFillAdd,
@@ -26,7 +28,7 @@ import {
   MdOutlineIndeterminate_check_box,
 } from "solid-icons/md";
 import AclPicker, { entryKey, aclModeFrom, aclEntryKeys, aclIsRestricted, fetchAclNames, type AclMode, type AclEntry } from "@/shared/editor/components/AclPicker";
-import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
+import { useInstalledApps, useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import {
   listFolderMeta,
   filesInCategory,
@@ -515,6 +517,7 @@ function ToolButton(props: { label: string; active?: boolean; danger?: boolean; 
 // ── Main widget ───────────────────────────────────────────────────────────────
 
 export default function FilesContentWidget() {
+  const installedApps = useInstalledApps();
   const nick   = usePageNick();
   const { t }  = useI18n();
   const viewerRole = useViewerRole();
@@ -1335,6 +1338,9 @@ export default function FilesContentWidget() {
             filename={item().filename}
             mimetype={item().filetype}
             sizeBytes={item().filesize}
+            editHref={isModuleActive("excalidraw", installedApps(), disabledFrontendModules())
+              ? `/tools/excalidraw?scene=${encodeURIComponent(`${nick()}/${item().display_path}`)}` : undefined}
+            editLabel={t("tools.excalidraw_edit")}
             onClose={() => {
               setPreviewItem(null);
               // Opened from a file URL: drop back to the folder's own URL.

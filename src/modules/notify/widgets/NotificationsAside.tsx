@@ -1,5 +1,5 @@
 import { createSignal, createUniqueId, For, Show, createMemo, onCleanup, createStore, reconcile, snapshot, createEffect, untrack } from "solid-js";
-import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
+import { liveOpen, liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import type { JSX } from "@solidjs/web";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -63,6 +63,8 @@ import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const PROBE_MS = 5_000;
+// Poll interval while the live layer is pushing: a safety net only.
+const LIVE_SAFETY_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 15_000;
 type BucketMeta = { labelKey?: string; Icon: any; href?: string };
 const KNOWN_META: Record<string, BucketMeta> = {
@@ -1219,9 +1221,17 @@ export default function NotificationsAside() {
     setSystemNotices([...(nn?.notifications ?? []), ...(ni?.notifications ?? [])]);
   };
 
+  let lastCounts = 0;
   const doFetchCounts = async () => {
+    lastCounts = Date.now();
     applyRaw(await fetchCounts(), false);
   };
+  // While the live socket is up, events fetch the counts; the interval is
+  // only a safety net then (an event lost on a sidecar restart).
+  const pollDue = () => !liveOpen() || Date.now() - lastCounts > LIVE_SAFETY_MS;
+  // A delivery burst (a busy forum) is one fetch, not one per post.
+  let itemTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(itemTimer));
 
   const markSeen = async (b64mids: string[]) => {
     if (!b64mids.length) return;
@@ -1272,7 +1282,7 @@ export default function NotificationsAside() {
     setConnStatus("polling");
     if (pollTimer) return;
     pollTimer = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || !pollDue()) return;
       try {
         await doFetchCounts();
       } catch {
@@ -1370,10 +1380,15 @@ export default function NotificationsAside() {
         // moment a push lands, and startPollMode() owns it from then on.
         connectSSE();
         offLive = liveSubscribeUser((f) => {
-          if ((f.type === "notify" || f.type === "dm") && !sseConfirmed) void doFetchCounts().catch(() => {});
+          if (sseConfirmed) return;
+          if (f.type === "notify" || f.type === "dm") void doFetchCounts().catch(() => {});
+          else if (f.type === "item") {
+            clearTimeout(itemTimer);
+            itemTimer = setTimeout(() => void doFetchCounts().catch(() => {}), 2000);
+          }
         });
         pollTimer = setInterval(async () => {
-          if (document.visibilityState !== "visible") return;
+          if (document.visibilityState !== "visible" || !pollDue()) return;
           try {
             await doFetchCounts();
           } catch {

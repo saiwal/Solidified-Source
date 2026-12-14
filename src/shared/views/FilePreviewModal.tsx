@@ -26,6 +26,9 @@ interface Props {
   mimetype: string;
   sizeBytes?: number;
   onClose: () => void;
+  /** A drawing: where to edit it (Tools → Excalidraw, live with others where the hub offers it). */
+  editHref?: string;
+  editLabel?: string;
   /** Image edits only. If provided, the edited blob is handed here to persist (e.g. overwrite in Cloud/Files); otherwise it's offered as a download. */
   onEditSaved?: (blob: Blob) => Promise<void>;
 }
@@ -257,6 +260,9 @@ const FilePreviewModal: Component<Props> = (props) => {
           <header class="flex items-center justify-between px-4 py-3 border-b border-rim shrink-0">
             <span id={titleId} class="text-sm font-semibold text-txt truncate">{props.filename}</span>
             <div class="flex items-center gap-3 shrink-0 ml-2">
+              <Show when={kind() === "excalidraw" && props.editHref}>
+                <a href={props.editHref} class="text-xs text-accent-txt hover:underline">{props.editLabel}</a>
+              </Show>
               <Show when={editable()}>
                 <IconButton label="Edit" onClick={openEditor} disabled={savingEdit()}>
                   <MdOutlineEdit size={18} />
