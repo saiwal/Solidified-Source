@@ -484,7 +484,7 @@ both run spa-core (`chat-federation.md`). Left:
 
 ## Live layer (Bun sidecar, solidified-plus)
 
-**Status: Phases 1–3 done (2026-12-15); Phase 4's first pass (engine, wiki, notes) done; Excalidraw, kanban and WYSIWYG co-editing remain.** Decided 2026-12-14.
+**Status: Phases 1–3 and 5 done (2026-12-15); Phase 4's first pass (engine, wiki, notes) done; Excalidraw, kanban and WYSIWYG co-editing remain.** Decided 2026-12-14.
 
 Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
 process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
@@ -632,8 +632,12 @@ sidecar, the existing source textarea (no CodeMirror). As built:
 
 **Phase 5 — solidified-plus**
 
-- [ ] `hubzilla-docker`: `live` service in `docker-compose.yml.example`, proxy rule in
-      `apache-config.conf`, `live_*` config seeded on first start.
+- [x] `hubzilla-docker` (2026-12-15): the sidecar runs **inside the app container** rather than as a
+      compose service — same web root, same secret, PHP's default `127.0.0.1:7789` — so nothing
+      needs seeding. Bun (amd64/arm64; arm/v7 has no build and runs without live) +
+      `mod_proxy_wstunnel` in the image, `ProxyPass /live` in `apache-config.conf`, `hz-live`
+      (`live-sidecar.sh`) kept alive by `startup.sh`. Verified: image builds, a token's `hello`
+      arrives through Apache. Not yet run against a full compose stack with a cloned hub.
 - [ ] Optional, off by default: theme `cron` hook that starts the sidecar where `proc_open` is
       allowed and `bun` exists (for VPS hubs without systemd access).
 

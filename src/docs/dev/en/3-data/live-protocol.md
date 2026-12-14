@@ -147,7 +147,9 @@ Client → server:
 - **A server**: Admin → Live shows a filled-in systemd unit and the nginx/Apache rule. The build
   deploys the bundle to `<theme>/spa-live/server.js` (`bun spa-live/server.js`); env `LIVE_SECRET`, `HUB_URL`, `LIVE_HOST`
   (127.0.0.1), `LIVE_PORT` (7789).
-- **Docker** (solidified-plus): planned, Phase 5.
+- **Docker** (`hubzilla-docker`): runs in the app container — `hz-live` (`live-sidecar.sh`) started
+  by `startup.sh`, `ProxyPass /live` in its Apache vhost; switch it on in Admin → Live. The front
+  proxy must forward websocket upgrades. No arm/v7 (no Bun build).
 
 ## Checks
 
