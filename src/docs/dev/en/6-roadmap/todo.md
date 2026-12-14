@@ -484,7 +484,7 @@ both run spa-core (`chat-federation.md`). Left:
 
 ## Live layer (Bun sidecar, solidified-plus)
 
-**Status: Phase 1 done (2026-12-15); Phase 2 next.** Decided 2026-12-14.
+**Status: Phases 1–2 done (2026-12-15); Phase 3 (TUI) next.** Decided 2026-12-14.
 
 Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
 process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
@@ -567,21 +567,23 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
       the hub's absolute `wss://` URL, and WebSockets aren't bound by CORS.
 - [x] Docs: `3-data/live-protocol.md`, `api-reference.md`, both `CLAUDE.md`s.
 
-**Phase 2 — chat, DMs, notifications**
+**Phase 2 — chat, DMs, notifications** — done 2026-12-15. As built:
 
-- [ ] Hooks → `Live::publish` (new `SpaTheme::HOOKS` rows, so re-enable the theme): `chat_post`
-      (already fired by `Chat::sendMessage`, used by ChatFed) → `room:<id>`; local and incoming item
-      store for DMs and notifications → `user:<hash>`. Check which core hooks fire for incoming
-      zot/AP items in the queue worker before picking them.
-- [ ] `Handlers/Chat.php` messages: accept `after_id` (`chat_id` is monotonic) besides the
-      second-precision `since` — what an event-driven fetch needs (closes SERVER-GAPS G3 item 3).
-- [ ] `chat/store.ts`: subscribe; on an event fetch `after_id`; poll drops to 60s.
-- [ ] Typing indicator and live presence in rooms (ephemeral, sidecar-only).
-- [ ] `DmPane`, `MessengerView`, HQ `MessageList`: same pattern.
-- [ ] Notifications badge from `user:<hash>` events instead of polling `/spa/notifications`.
-- [ ] `ChatFed.php` `notice()`: after storing `spa_chat_last`, publish to the bookmark owner's
-      `user:<hash>`, so a remote room's unread dot is live. Needs only *this* hub's sidecar, not
-      the room hub's.
+- [x] Hooks (`hooks/live.php`, three `SpaTheme::HOOKS` rows): `chat_post` → `room:<id>` + owner's
+      `user:`, sent at request shutdown because core fires the hook before inserting the row;
+      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. Saving Admin → Live
+      re-registers the hook table, so existing hubs need no theme re-enable.
+- [x] `Chat.php`: `after_id` on messages (closes SERVER-GAPS G3 item 3); `presence` published on
+      join/leave; the poll now refreshes `chatpresence.cp_last` (before, core's cron dropped an SPA
+      chatter after 3 minutes — a pre-existing bug).
+- [x] `chat/store.ts`: events poll at once; 60s safety poll while live; typing indicator via
+      `ChatComposer`'s new `onTyping` prop (a bubbling `onInput` wrapper broke the editor's own input).
+- [x] `DmPane`, `MessengerView`, HQ `MessageList`, chat nav badge, notifications panel (poll mode).
+- [x] `ChatFed.php` `notice()` → `chat_remote` on the bookmark owner's `user:`.
+- Verified on ddev with two demo users (temporary room, then dropped; DM deleted): typing shows,
+  a chat message arrives in ~85ms, a DM lists in ~1s; with live off, chat falls back to the 3s poll.
+  Not exercised in a browser: the chat badge, ChatFed notices and the notifications panel's poll
+  mode (ddev's SSE works, so the panel never polls there); their hooks are checked from the CLI.
 
 **Phase 3 — TUI** (in `hz-rust-tui`, a client task: no server edits from there)
 

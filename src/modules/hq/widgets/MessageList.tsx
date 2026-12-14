@@ -1,4 +1,5 @@
 import { markItemSeen } from '@utsukta/spa-core/lib/markSeen';
+import { liveSubscribeUser } from '@utsukta/spa-core/lib/live';
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineChevron_left, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineMenu, MdOutlineSearch, MdOutlineWarning } from "solid-icons/md";
 import { createSignal, createMemo, onCleanup, lazy, For, Show, Loading, type Component, createEffect, createOptimisticStore, deep, untrack } from "solid-js";
@@ -899,7 +900,12 @@ export const MessageList: Component<{
   const pollTimer = setInterval(() => {
     if (document.visibilityState === "visible") loadPage(true, true);
   }, POLL_INTERVAL);
+  // Live layer: a DM sent or received refreshes the list now, not at the next tick.
+  const offLive = liveSubscribeUser((f) => {
+    if (f.type === "dm" && document.visibilityState === "visible") loadPage(true, true);
+  });
   onCleanup(() => {
+    offLive();
     clearInterval(pollTimer);
     resetController?.abort();
   });

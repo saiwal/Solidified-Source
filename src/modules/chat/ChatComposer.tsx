@@ -39,6 +39,8 @@ interface Props {
   upload?: (file: File, onPct: (pct: number) => void) => Promise<string>;
   /** Offer session encryption — only where the reader can decrypt (rooms). */
   encrypt?: boolean;
+  /** Called as the text changes (rooms: the live typing indicator). */
+  onTyping?: () => void;
 }
 
 export default function ChatComposer(props: Props) {
@@ -172,7 +174,7 @@ export default function ChatComposer(props: Props) {
         <RichEditor
           attach={props.upload ? attach : undefined}
           body={store.body()}
-          onInput={store.setBody}
+          onInput={(v) => { store.setBody(v); if (v.trim()) props.onTyping?.(); }}
           mimetype={store.mimetype()}
           capabilities={{ ...CAPABILITIES.chat, toolbar: formatting() ? "full" : "none" }}
           hideStats

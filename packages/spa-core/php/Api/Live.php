@@ -105,6 +105,58 @@ class Live
             : null;
     }
 
+    // ── Hook callbacks (hooks/live.php; SpaTheme::HOOKS) ────────────────────
+    // Each returns at once without the sidecar: one config read per call.
+
+    /**
+     * chat_post — core's /chatsvc and the SPA's Chat::sendMessage. Both fire it
+     * *before* inserting the row, so publishing now would send clients to fetch
+     * a message that doesn't exist yet: wait for the end of the request.
+     */
+    public static function onChatPost(array $arr): void
+    {
+        if (!self::available())
+            return;
+        $room = intval($arr['chat_room'] ?? 0);
+        $cr = q("SELECT cr_uid FROM chatroom WHERE cr_id = %d LIMIT 1", $room);
+        $owner = $cr ? self::channelHash(intval($cr[0]['cr_uid'])) : '';
+        register_shutdown_function(function () use ($room, $owner) {
+            self::publish("room:$room", 'chat', ['room' => $room]);
+            // The owner's unread dot, without joining every room they own.
+            if ($owner !== '')
+                self::publish("user:$owner", 'chat', ['room' => $room]);
+        });
+    }
+
+    /** item_stored — a DM copy landed in a local channel (sent or received). */
+    public static function onItemStored(array $arr): void
+    {
+        if (intval($arr['item_private'] ?? 0) !== 2 || !self::available())
+            return;
+        $hash = self::channelHash(intval($arr['uid'] ?? 0));
+        if ($hash !== '')
+            self::publish("user:$hash", 'dm', [
+                'mid'        => (string) ($arr['mid'] ?? ''),
+                'parent_mid' => (string) ($arr['parent_mid'] ?? ''),
+            ]);
+    }
+
+    /** enotify_store_end — a notification was stored for a local channel. */
+    public static function onNotify(array $arr): void
+    {
+        if (!self::available())
+            return;
+        $hash = self::channelHash(intval($arr['uid'] ?? 0));
+        if ($hash !== '')
+            self::publish("user:$hash", 'notify', ['ntype' => intval($arr['ntype'] ?? 0)]);
+    }
+
+    private static function channelHash(int $uid): string
+    {
+        $r = $uid ? q("SELECT channel_hash FROM channel WHERE channel_id = %d LIMIT 1", $uid) : null;
+        return $r ? (string) $r[0]['channel_hash'] : '';
+    }
+
     /**
      * Tell the sidecar a topic changed. Ids only, never content: clients fetch
      * through /spa/*, so permissions stay here. Fire-and-forget — a lost event

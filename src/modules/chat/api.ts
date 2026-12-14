@@ -89,12 +89,13 @@ export async function fetchRoomDetail(
 export async function fetchMessages(
   nick: string,
   roomId: number,
-  since?: string,
+  /** Messages after this chat id (exact; ids only grow). 0 = the latest `limit`. */
+  afterId = 0,
   limit = 50,
 ): Promise<ChatMessagesResponse> {
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}/messages`, {
     method: "POST",
-    body: JSON.stringify({ since, limit }),
+    body: JSON.stringify({ after_id: afterId || undefined, limit }),
   });
   if (!res.ok) throw new Error(`Failed to fetch messages: ${res.status}`);
   const json = await res.json();

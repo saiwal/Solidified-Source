@@ -34,11 +34,16 @@ client                          PHP (/spa)                         sidecar (Bun)
 
 ## Topics
 
-| Topic | Who may join | Events |
+| Topic | Who may join | Events (`type` → `data`) |
 |---|---|---|
-| `user:<channel_hash>` | that local channel only (never a remote visitor) | DMs, notifications (Phase 2) |
-| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | new messages (Phase 2); client signals: typing, presence |
+| `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `chat` → `{room}` (a message in a room this channel owns); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
+| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined or left: refetch). Client signals: `{typing: true\|false}` |
 | `doc:<type>:<id>` | planned (Phase 4, collaborative editing) | — |
+
+Where they come from: `chat_post` / `item_stored` / `enotify_store_end` hooks (`hooks/live.php` →
+`Live::on*`; Admin → Live's save registers them, no theme re-enable needed), `Chat.php`
+join/leave, and `ChatFed.php` `notice()`. `chat` is sent at request shutdown, because core fires
+`chat_post` before it inserts the row.
 
 Remote (OWA) visitors get tokens too: `Auth::requireLoggedInJson()`, not a local-only guard.
 Checks: `Handlers/Live.php` `allowed()`; self-check `Handlers/Live.test.php`.
@@ -85,9 +90,13 @@ Client → server:
 
 ## Clients
 
+- Web users (Phase 2): the chat room session (`chat/store.ts`: events poll at once, the 3s poll
+  drops to 60s, typing via `ChatComposer`'s `onTyping`), the chat nav badge (`chat/unread.ts`),
+  Messenger's thread and list (`DmPane`, `MessengerView`: poll 60s / 120s while live), HQ's
+  message list, and the notifications panel while core's SSE isn't pushing.
 - Web: `@utsukta/spa-core/lib/live`. `liveSubscribe(topic, handler)` opens the tab's one socket
   on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
-  `liveSignal(topic, data)` sends a signal. On `null` from the token endpoint it asks again after
+  `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
   5 minutes; a dropped socket reconnects with backoff up to 60s.
 - TUI: planned, `WebsocketTransport` in `solidified-sync` (Phase 3; was `SERVER-GAPS.md` G8).
 

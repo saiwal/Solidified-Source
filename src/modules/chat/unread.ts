@@ -4,6 +4,7 @@
 // else). Per browser, in localStorage — reading on the phone doesn't clear the
 // laptop's dot.
 import { createSignal } from "solid-js";
+import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { channelKey, currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
@@ -86,6 +87,13 @@ function startPolling(nick: string): void {
   const timer = setInterval(tick, POLL_MS);
   document.addEventListener("visibilitychange", () => void tick());
   void tick();
+
+  // Live layer: a message in one of our rooms, or a ChatFed notice for a
+  // bookmarked remote room, updates the badge now instead of at the next tick.
+  liveSubscribeUser((f) => {
+    if (f.type === "chat") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
+    else if (f.type === "chat_remote") void refreshChatBookmarks();
+  });
 }
 
 export function chatNavBadge(): number | undefined {

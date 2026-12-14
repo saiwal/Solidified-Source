@@ -653,8 +653,14 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						</div>
 					</Show>
 
+					<Show when={room.typing().length}>
+						<p class="px-4 pb-1 text-xs text-muted" aria-live="polite">
+							{t("chat.typing", { names: room.typing().join(", ") })}
+						</p>
+					</Show>
 					<ChatComposer
 						send={(body, mimetype) => { pinned = true; return room.send(body, mimetype); }}
+						onTyping={() => room.typed()}
 						scope={`chat:${room.nick}:${room.roomId}`}
 						encrypt
 						// Into the viewer's own cloud, in a folder for the room, under the room's ACL.

@@ -37,6 +37,7 @@ export const chat: RawDictionary["chat"] = {
   chatroom:         "Chatroom",
   no_messages:      "No messages yet. Say hello!",
   write_message:    "Write a message… (Enter to send)",
+  typing:           "{{names}} typing…",
   online_count:     "online",
   // Bookmarks
   bookmarked_rooms: "Bookmarked Rooms",

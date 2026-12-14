@@ -3065,6 +3065,7 @@ export type RawDictionary = {
     chatroom:         string;
     no_messages:      string;
     write_message:    string;
+    typing:    string;
     online_count:     string;
     bookmarked_rooms: string;
     bookmark:         string;

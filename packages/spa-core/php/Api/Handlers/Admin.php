@@ -831,6 +831,10 @@ class Admin
         // A new secret: the sidecar must be restarted with it before it can check in again.
         if (!empty($d['regenerate_secret']))
             Config::Set('spa', 'live_secret', bin2hex(random_bytes(32)));
+        // Register the live hooks on hubs that enabled the theme before they existed
+        // (idempotent: SpaTheme re-registers its whole table).
+        if (($owner = \Utsukta\SpaCore\Api\SpaTheme::owner()) !== null)
+            \Utsukta\SpaCore\Api\SpaTheme::enable($owner);
         Response::send(['status' => 'ok']);
     }
 

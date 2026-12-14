@@ -10,8 +10,9 @@
  *
  * Events carry ids, never content: fetch the change through /spa/* as usual.
  */
-import { createSignal } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import { apiFetch } from "./fetch";
+import { currentHash } from "../store/auth-store";
 
 export type LiveFrame = {
   v: number;
@@ -125,4 +126,15 @@ export function liveSignal(topic: string, data: unknown): boolean {
   if (!ws || ws.readyState !== WebSocket.OPEN || !joined.has(topic)) return false;
   ws.send(JSON.stringify({ type: "signal", topic, data }));
   return true;
+}
+
+/**
+ * The local viewer's own topic: DMs (`dm`), notifications (`notify`), messages
+ * in rooms they own (`chat`), ChatFed notices (`chat_remote`). A no-op for
+ * visitors, whose own topic lives on their home hub.
+ */
+export function liveSubscribeUser(handler: Handler): () => void {
+  // Read once: the hash doesn't change within a session.
+  const hash = untrack(currentHash);
+  return hash ? liveSubscribe(`user:${hash}`, handler) : () => {};
 }

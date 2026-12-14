@@ -4,6 +4,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useQuery } from "@utsukta/spa-core/lib/query";
+import { liveOpen, liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { fetchMessages } from "@utsukta/spa-core/lib/message-store";
 import {
@@ -236,8 +237,16 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
       ]);
       return [root, ...(c.comments ?? [])].filter((m: any) => m?.body);
     },
-    refetchInterval: 15_000,
+    // With the live layer a new message arrives as an event (below); the poll is a safety net.
+    refetchInterval: liveOpen() ? 60_000 : 15_000,
   }));
+
+  // Live: a DM in this thread (root or reply) refetches now.
+  createEffect(() => [thread.data?.[0]?.mid as string | undefined, props.uuid] as const, ([rootMid, uuid]) =>
+    rootMid ? liveSubscribeUser((f) => {
+      if (f.type === "dm" && (f.data?.parent_mid === rootMid || f.data?.mid === rootMid))
+        void queryClient.invalidateQueries({ queryKey: ["messenger-thread", uuid] });
+    }) : undefined);
 
   const unseenAtMount = untrack(() => (props.unseen ? props.uuid : null));
   onSettled(() => {

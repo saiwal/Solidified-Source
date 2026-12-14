@@ -1,4 +1,5 @@
 import { createSignal, createUniqueId, For, Show, createMemo, onCleanup, createStore, reconcile, snapshot, createEffect, untrack } from "solid-js";
+import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import type { JSX } from "@solidjs/web";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -1347,6 +1348,10 @@ export default function NotificationsAside() {
     }, PROBE_MS);
   };
 
+  // Live layer: while core's SSE isn't pushing (poll mode), a notification or
+  // DM event fetches the counts now instead of at the next interval.
+  let offLive: (() => void) | undefined;
+
   let started = false;
   createEffect(() => (auth.loading ? null : { uid: auth()?.uid }), (at) => {
     if (!at) return;
@@ -1364,6 +1369,9 @@ export default function NotificationsAside() {
         // Bridges the gap until the SSE probe resolves; onEvent() clears it the
         // moment a push lands, and startPollMode() owns it from then on.
         connectSSE();
+        offLive = liveSubscribeUser((f) => {
+          if ((f.type === "notify" || f.type === "dm") && !sseConfirmed) void doFetchCounts().catch(() => {});
+        });
         pollTimer = setInterval(async () => {
           if (document.visibilityState !== "visible") return;
           try {
@@ -1380,6 +1388,7 @@ export default function NotificationsAside() {
   });
 
   onCleanup(() => {
+    offLive?.();
     es?.close();
     clearAllTimers();
   });

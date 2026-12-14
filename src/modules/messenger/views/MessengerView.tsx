@@ -16,6 +16,8 @@ import { For, Match, Show, Loading, Switch, createEffect, createMemo, createSign
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { useInfiniteQuery } from "@utsukta/spa-core/lib/query";
+import { liveOpen, liveSubscribeUser } from "@utsukta/spa-core/lib/live";
+import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { fetchMessages } from "@utsukta/spa-core/lib/message-store";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
@@ -164,7 +166,11 @@ export default function MessengerView() {
     enabled: !!nick(),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.offset >= 0 ? last.offset : undefined),
-    refetchInterval: 30_000,
+    refetchInterval: liveOpen() ? 120_000 : 30_000,
+  }));
+  // Live: any DM sent or received refreshes the conversation list now.
+  onSettled(() => liveSubscribeUser((f) => {
+    if (f.type === "dm") void queryClient.invalidateQueries({ queryKey: ["messenger-dms"] });
   }));
   // ponytail: search filters the loaded pages only; use hq-messages `author` if that falls short.
   const allGroups = createMemo(() => groupThreads(dms.data?.pages.flatMap((p) => p.entries) ?? []));
