@@ -123,20 +123,29 @@ export default function DeliveryHealthWidget() {
                       when={health().sites.length}
                       fallback={<p class="hz-status-ok text-sm text-success-txt">{t("widgets.delivery_all_ok")}</p>}
                     >
-                      <h3 class="text-xs text-muted">{t("widgets.delivery_failing")}</h3>
-                      <ul class="divide-y divide-border">
+                      <h3 class="pt-1 text-xs font-semibold uppercase tracking-wide text-muted">{t("widgets.delivery_failing")}</h3>
+                      <ul class="-mx-2 divide-y divide-border">
                         <For each={health().sites}>
                           {(s) => (
-                            <li class="hz-status-fail">
-                              <button type="button" class="w-full py-2 text-left text-sm hover:bg-elevated" onClick={() => setSite(s.site)}>
-                                <span class="flex items-baseline gap-2">
-                                  <span class="flex-1 min-w-0 break-all text-txt">{s.site}</span>
-                                  <span class="shrink-0 tabular-nums text-danger-txt">{s.failed}</span>
-                                  <MdOutlineChevron_right size={16} class="shrink-0 self-center text-muted" aria-hidden="true" />
+                            <li>
+                              <button
+                                type="button"
+                                class="group flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-elevated focus-visible:bg-elevated"
+                                onClick={() => setSite(s.site)}
+                              >
+                                <span class="min-w-0 flex-1">
+                                  <span class="hz-status-fail block truncate text-sm font-medium text-txt">{s.site}</span>
+                                  <span class="mt-0.5 flex gap-2 text-xs text-muted">
+                                    <span class="min-w-0 flex-1 truncate" title={s.last_result}>{s.last_result}</span>
+                                    <time class="shrink-0 tabular-nums" title={s.last_time}>
+                                      {formatPostDate(s.last_time, locale(), "short")}
+                                    </time>
+                                  </span>
                                 </span>
-                                <span class="block text-xs text-muted break-words">
-                                  {s.last_result} · {formatPostDate(s.last_time, locale(), "short")}
+                                <span class="shrink-0 min-w-8 rounded-full bg-danger-muted px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-danger-txt">
+                                  {s.failed}
                                 </span>
+                                <MdOutlineChevron_right size={16} class="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                               </button>
                             </li>
                           )}

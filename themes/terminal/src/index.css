@@ -444,4 +444,4 @@ dialog:modal::after {
 
 /* ── Delivery health: status words. ─────────────────────────────── */
 .hz-status-ok::before { content: "[ok] "; font-weight: 700; }
-.hz-status-fail::before { content: "[fail]"; color: var(--color-danger-txt); }
+.hz-status-fail::before { content: "[fail] "; color: var(--color-danger-txt); font-weight: 400; }
