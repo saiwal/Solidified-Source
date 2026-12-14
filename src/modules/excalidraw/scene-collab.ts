@@ -15,7 +15,7 @@
 import { CaptureUpdateAction, reconcileElements } from "@excalidraw/excalidraw";
 import type { CollabSession } from "@utsukta/spa-core/lib/coedit";
 import { davDirPath, davPath, parentPath, uploadFile } from "@/modules/files/api";
-import { imagePath, newer, type Versioned } from "./scene-merge";
+import { imagePath, newer, trustedImage, type Versioned } from "./scene-merge";
 
 type RoomFile = { mimeType: string; path: string };
 
@@ -59,6 +59,7 @@ export function bindScene(
   };
 
   const fetchFile = async (id: string, f: RoomFile) => {
+    if (!trustedImage(scenePath, id, f)) return;
     known.add(id);
     try {
       const res = await fetch(davPath(nick, f.path), { credentials: "include" });
