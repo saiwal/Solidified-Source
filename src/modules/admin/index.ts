@@ -17,6 +17,7 @@ export const ADMIN_ITEMS: SubPageItem[] = [
   { path: "profile-fields", label: "Profile Fields" },
   { path: "dbsync", label: "DB Updates" },
   { path: "logs", label: "Logs" },
+  { path: "live", label: "Live" },
 ];
 // Derive all sub-routes from ADMIN_ITEMS so the list is always in sync.
 // Every path points to the same SettingsView — it does the section switching.

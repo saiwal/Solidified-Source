@@ -1,0 +1,110 @@
+# Live protocol
+
+The live layer is an **optional** Bun process beside PHP, `packages/spa-live/server.ts`, that
+holds the hub's WebSockets so PHP-FPM never holds a connection open. A hub without it works as
+before, by polling. Plan and phases: [To do](todo), "Live layer".
+
+```
+client                          PHP (/spa)                         sidecar (Bun)
+  │ POST /spa/live/token {topics}  │                                    │
+  │───────────────────────────────►│ permission check per topic         │
+  │◄── {url, v, token, topics} ────│ HMAC-signed token                  │
+  │ wss://<hub>/live?token=…       │                                    │
+  │───────────────────────────────────────────────────────────────────►│ verify, subscribe
+  │                                │ Live::publish(topic, type, ids) ──►│ POST /publish (signed)
+  │◄═══════════════ {v, type, id, topic, data} ═════════════════════════│ fan-out
+  │ GET /spa/… (fetch the change)  │                                    │
+  │                                │◄── POST /spa/live/heartbeat (30s) ─│
+```
+
+## Rules
+
+- **PHP is the only permission check.** The sidecar never reads the database and never holds
+  content. Events carry ids; clients fetch the change through `/spa/*` as usual, so a leaked frame
+  reveals nothing.
+- **Advertised, never assumed.** `/spa/siteinfo` has `live: {url, v, features}` only while the
+  admin switch (config `spa.live_enabled`) is on *and* a heartbeat arrived in the last 90s.
+  `POST /spa/live/token` answers `data: null` otherwise. Either way a client keeps polling.
+- **No cost without it.** `Live::publish()` returns before any network call unless the layer is
+  available; when it is, the call is fire-and-forget with a 300ms ceiling.
+- **At least once.** Clients drop repeats by `id`. Events lost while the sidecar restarts are
+  not replayed: clients keep a slow safety poll while live.
+- **Versioned.** Every frame and token carries `v` (now `1`). A client that doesn't know the
+  `v` falls back to polling.
+
+## Topics
+
+| Topic | Who may join | Events |
+|---|---|---|
+| `user:<channel_hash>` | that local channel only (never a remote visitor) | DMs, notifications (Phase 2) |
+| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | new messages (Phase 2); client signals: typing, presence |
+| `doc:<type>:<id>` | planned (Phase 4, collaborative editing) | — |
+
+Remote (OWA) visitors get tokens too: `Auth::requireLoggedInJson()`, not a local-only guard.
+Checks: `Handlers/Live.php` `allowed()`; self-check `Handlers/Live.test.php`.
+
+## Tokens
+
+`<base64url(JSON claims)>.<hex HMAC-SHA256 of that base64url string>`, keyed with config
+`spa.live_secret` (created on first use; Admin → Live can replace it). Claims:
+`{v, sub: <observer xchan hash>, topics: [...], exp: <unix, now + 60>}`. A token only opens a
+socket or adds topics to one; the socket outlives it. Made by `Live::token()`, read by the
+sidecar's `readToken()`.
+
+## Frames
+
+Server → client, every frame: `{"v":1,"type":…,"id":…}` plus:
+
+| `type` | Extra fields | Meaning |
+|---|---|---|
+| `hello` | `topics` | Socket open; joined these |
+| `subscribed` | `topics` | A `sub` succeeded |
+| `error` | `message` | `bad token`, `not subscribed`, `signal too large`, `unknown frame`, `bad json` |
+| `signal` | `topic`, `from`, `data` | Another member's ephemeral signal; `from` is their token's `sub`, never their claim |
+| anything else | `topic`, `data` | An event PHP published (`chat`, `notify`, …) |
+
+Client → server:
+
+| Frame | Effect |
+|---|---|
+| `{"type":"sub","token":…}` | Join the token's topics; its `sub` must match the socket's |
+| `{"type":"unsub","topic":…}` | Leave a topic |
+| `{"type":"signal","topic":…,"data":…}` | To the topic's other members; joined topics only, data ≤ 4 KB, 20/s |
+
+## Sidecar ↔ hub
+
+- **Publish**: PHP → `POST <spa.live_internal>/publish` (default `http://127.0.0.1:7789`), body
+  `{ts, topic, type, id, data}`, header `X-Live-Sig: <hex HMAC of the body>`. Refused when the
+  signature is wrong or `ts` is more than 60s off. Only the web server's `/live` rule is public;
+  `/publish` stays internal.
+- **Heartbeat**: sidecar → `POST <HUB_URL>/spa/live/heartbeat`, body `{ts, conns}`, same
+  signature. Stores `spa.live_seen` / `spa.live_conns`, even while the switch is off, so
+  Admin → Live can show the sidecar running before it's turned on.
+- A slow client is dropped at 1 MB of backpressure; an idle socket closes after 120s without a
+  pong (Bun pings).
+
+## Clients
+
+- Web: `@utsukta/spa-core/lib/live`. `liveSubscribe(topic, handler)` opens the tab's one socket
+  on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
+  `liveSignal(topic, data)` sends a signal. On `null` from the token endpoint it asks again after
+  5 minutes; a dropped socket reconnects with backoff up to 60s.
+- TUI: planned, `WebsocketTransport` in `solidified-sync` (Phase 3; was `SERVER-GAPS.md` G8).
+
+## Running it
+
+- **ddev**: `.ddev/web-build/Dockerfile` adds bun, `web_extra_daemons` runs
+  `.ddev/live-sidecar.sh` (reads the secret from the hub, runs the theme's deployed copy), and
+  `nginx_full/nginx-site.conf` has `location = /live`. After `npm run build`, switch it on in
+  Admin → Live.
+- **A server**: Admin → Live shows a filled-in systemd unit and the nginx/Apache rule. The build
+  deploys the file to `<theme>/spa-live/server.ts`; env `LIVE_SECRET`, `HUB_URL`, `LIVE_HOST`
+  (127.0.0.1), `LIVE_PORT` (7789).
+- **Docker** (solidified-plus): planned, Phase 5.
+
+## Checks
+
+- `bun test packages/spa-live` (or `npx bun@1 test` without bun installed): tokens, publish,
+  signals, refusals, against a real server on a free port.
+- `npm run test:php -- Live`: token format, topic permissions (local, remote, ACL room), and
+  that publish costs nothing while off.

@@ -169,6 +169,8 @@ export const admin: RawDictionary["admin"] = {
   // SecuritySection
   security_title:   "Sicherheit",
   security_desc:    "Zugriffskontrolle, Inhaltsfilterung und HTTP-Sicherheitsheader.",
+  live_title:       "Live",
+  live_desc:        "Optionaler Echtzeit-Dienst: sofortiger Chat, Nachrichten und Benachrichtigungen.",
   // SiteSection
   site_title:       "Seite",
   site_desc:        "Seitenweite Konfiguration.",

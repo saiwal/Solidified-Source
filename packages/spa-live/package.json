@@ -1,0 +1,10 @@
+{
+  "name": "@utsukta/spa-live",
+  "private": true,
+  "description": "Optional live sidecar (Bun) for the spa-core API: WebSocket fan-out of hub events. No dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "bun server.ts",
+    "test": "bun test"
+  }
+}

@@ -212,6 +212,8 @@ export default defineConfig({
         // Shared Router/Handlers — deployed alongside this theme so its composer.json's
         // path repository (utsukta/spa-core) can resolve via a same-directory relative path.
         { src: "packages/spa-core/php", dest: "../spa-core", rename: { stripBase: 3 } },
+        // The optional live sidecar, one dependency-free file: `bun spa-live/server.ts`.
+        { src: "packages/spa-live/server.ts", dest: "../spa-live", rename: { stripBase: true } },
         { src: `${FFMPEG_CORE_DIR}/ffmpeg-core.js`,   dest: "ffmpeg", rename: { stripBase: true } },
         { src: `${FFMPEG_CORE_DIR}/ffmpeg-core.wasm`, dest: "ffmpeg", rename: { stripBase: true } },
         { src: FFMPEG_WORKER_SRC,                     dest: "ffmpeg", rename: { stripBase: true } },

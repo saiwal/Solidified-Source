@@ -3896,6 +3896,8 @@ export type RawDictionary = {
     prop_price: string;
     security_title:   string;
     security_desc:    string;
+    live_title:       string;
+    live_desc:        string;
     site_title:       string;
     site_desc:        string;
     summary_title:    string;

@@ -20,6 +20,7 @@ const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
   "profile-fields":lazy(() => import("./sections/ProfileFieldsSection")),
   "dbsync":   lazy(() => import("./sections/DbUpdatesSection")),
   logs:           lazy(() => import("./sections/LogsSection")),
+  live:           lazy(() => import("./sections/LiveSection")),
 };
 
 const DEFAULT_SECTION = "summary";

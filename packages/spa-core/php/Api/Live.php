@@ -1,0 +1,139 @@
+<?php
+namespace Utsukta\SpaCore\Api;
+
+use Zotlabs\Lib\Config;
+
+/**
+ * PHP side of the live layer (the optional Bun sidecar, packages/spa-live):
+ * signed tokens for clients, signatures for sidecar <-> hub calls, and
+ * publish(). Protocol: src/docs/dev/en/3-data/live-protocol.md.
+ *
+ * Without a running sidecar nothing here costs anything: available() is two
+ * config reads, and publish() returns before any network call.
+ */
+class Live
+{
+    public const V = 1;
+    public const FEATURES = ['chat', 'dm', 'notify', 'collab'];
+    public const DEFAULT_INTERNAL = 'http://127.0.0.1:7789';
+    private const FRESH = 90;       // a heartbeat this recent means "sidecar up" (it beats every 30s)
+    private const TOKEN_TTL = 60;   // a token only opens a socket or adds topics; the socket outlives it
+
+    public static function secret(): string
+    {
+        $s = (string) Config::Get('spa', 'live_secret', '');
+        if ($s === '') {
+            $s = bin2hex(random_bytes(32));
+            Config::Set('spa', 'live_secret', $s);
+        }
+        return $s;
+    }
+
+    public static function sign(string $payload, ?string $secret = null): string
+    {
+        return hash_hmac('sha256', $payload, $secret ?? self::secret());
+    }
+
+    public static function verify(string $payload, string $sig, ?string $secret = null): bool
+    {
+        return $sig !== '' && hash_equals(self::sign($payload, $secret), $sig);
+    }
+
+    /** `<base64url(json claims)>.<hex hmac of that string>` — read by the sidecar's readToken(). */
+    public static function token(array $claims, ?string $secret = null): string
+    {
+        $p = rtrim(strtr(base64_encode(json_encode($claims)), '+/', '-_'), '=');
+        return $p . '.' . self::sign($p, $secret);
+    }
+
+    public static function mint(string $observer, array $topics): string
+    {
+        return self::token([
+            'v'      => self::V,
+            'sub'    => $observer,
+            'topics' => array_values($topics),
+            'exp'    => time() + self::TOKEN_TTL,
+        ]);
+    }
+
+    public static function enabled(): bool
+    {
+        return (bool) Config::Get('spa', 'live_enabled', false);
+    }
+
+    public static function lastSeen(): int
+    {
+        return (int) Config::Get('spa', 'live_seen', 0);
+    }
+
+    public static function running(): bool
+    {
+        return time() - self::lastSeen() < self::FRESH;
+    }
+
+    /** The admin switch is on and the sidecar has checked in lately. */
+    public static function available(): bool
+    {
+        return self::enabled() && self::running();
+    }
+
+    public static function features(): array
+    {
+        $f = Config::Get('spa', 'live_features', null);
+        return is_array($f) ? array_values(array_intersect(self::FEATURES, $f)) : self::FEATURES;
+    }
+
+    /** Where browsers and the TUI connect. Default: this hub's own /live, behind its web server. */
+    public static function publicUrl(): string
+    {
+        $u = (string) Config::Get('spa', 'live_url', '');
+        return $u !== '' ? $u : preg_replace('/^http/', 'ws', z_root()) . '/live';
+    }
+
+    /** Where PHP reaches the sidecar's /publish. */
+    public static function internalUrl(): string
+    {
+        $u = (string) Config::Get('spa', 'live_internal', '');
+        return rtrim($u !== '' ? $u : self::DEFAULT_INTERNAL, '/');
+    }
+
+    /** The `live` block of /spa/siteinfo, or null. */
+    public static function capability(): ?array
+    {
+        return self::available()
+            ? ['url' => self::publicUrl(), 'v' => self::V, 'features' => self::features()]
+            : null;
+    }
+
+    /**
+     * Tell the sidecar a topic changed. Ids only, never content: clients fetch
+     * through /spa/*, so permissions stay here. Fire-and-forget — a lost event
+     * is caught by the clients' slow safety poll.
+     */
+    public static function publish(string $topic, string $type, array $data = [], string $id = ''): void
+    {
+        if (!self::available())
+            return;
+
+        $body = json_encode([
+            'ts'    => time(),
+            'topic' => $topic,
+            'type'  => $type,
+            'id'    => $id !== '' ? $id : bin2hex(random_bytes(8)),
+            'data'  => (object) $data,
+        ]);
+
+        $ch = curl_init(self::internalUrl() . '/publish');
+        curl_setopt_array($ch, [
+            CURLOPT_POST              => true,
+            CURLOPT_POSTFIELDS        => $body,
+            CURLOPT_HTTPHEADER        => ['Content-Type: application/json', 'X-Live-Sig: ' . self::sign($body)],
+            CURLOPT_RETURNTRANSFER    => true,
+            CURLOPT_CONNECTTIMEOUT_MS => 200,
+            CURLOPT_TIMEOUT_MS        => 300,
+            CURLOPT_NOSIGNAL          => true,
+        ]);
+        if (curl_exec($ch) === false)
+            logger('spa live publish failed: ' . curl_error($ch), LOGGER_DEBUG);
+    }
+}

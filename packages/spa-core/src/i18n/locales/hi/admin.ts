@@ -158,6 +158,8 @@ export const admin: RawDictionary["admin"] = {
   prop_price: "मूल्य (प्रति माह)",
   security_title:   "सुरक्षा",
   security_desc:    "पहुँच नियंत्रण, सामग्री फ़िल्टरिंग और HTTP सुरक्षा हेडर।",
+  live_title:       "लाइव",
+  live_desc:        "वैकल्पिक रीयलटाइम सेवा: तुरंत चैट, संदेश और सूचनाएँ।",
   site_title:       "साइट",
   site_desc:        "साइट-व्यापी कॉन्फ़िगरेशन।",
   summary_title:    "सारांश",

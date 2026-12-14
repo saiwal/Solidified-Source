@@ -359,3 +359,25 @@ export interface AdminLogs {
   reset: boolean;
   entries: LogEntry[];
 }
+
+// ── Live (optional Bun sidecar) ───────────────────────────────────────────────
+
+export type LiveFeature = "chat" | "dm" | "notify" | "collab";
+
+export interface AdminLive {
+  enabled: boolean;
+  /** Public WebSocket URL override; "" = this hub's own /live. */
+  url: string;
+  /** Where PHP reaches the sidecar; "" = http://127.0.0.1:7789. */
+  internal: string;
+  features: LiveFeature[];
+  all_features: LiveFeature[];
+  secret: string;
+  hub_url: string;
+  server_path: string;
+  public_url: string;
+  internal_url: string;
+  running: boolean;
+  last_seen: string | null;
+  connections: number;
+}

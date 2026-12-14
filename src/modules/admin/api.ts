@@ -6,7 +6,7 @@ import type {
   AdminQueue, AdminQueueworker, QueueworkerSettings,
   AdminProfileFields, ProfdefField, DbUpdate, AdminLogs,
   AdminServiceClass, AdminServiceClasses, ServiceClassProperties,
-  SettingsForm,
+  SettingsForm, AdminLive,
 } from "./types";
 
 const BASE = "/spa/admin";
@@ -255,3 +255,8 @@ export const fetchAdminLogs = (after?: number) =>
 
 export const saveLogSettings = (settings: { debugging: boolean; logfile: string; loglevel: number }) =>
   post<AdminLogs>("logs", settings);
+
+// ── Live ──────────────────────────────────────────────────────────────────────
+
+export const fetchAdminLive = () => get<AdminLive>("live");
+export const saveAdminLive = async (data: Partial<AdminLive> & { regenerate_secret?: boolean }): Promise<void> => { await post("live", data); };
