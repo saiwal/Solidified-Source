@@ -22,6 +22,7 @@ import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
 import EncryptToggle from "../components/EncryptToggle";
 import { Textarea } from "@ui/Field";
 import { isAction } from "@utsukta/spa-core/lib/shortcuts";
+import { b64u, useCoEdit } from "@utsukta/spa-core/lib/coedit";
 // Lazy: only fetched once the user opts into encrypting or decrypting — see
 // PostComposer/DMComposer for the same split.
 
@@ -49,6 +50,8 @@ export default function NoteComposer(props: Props) {
   const { t } = useI18n();
   const caps = CAPABILITIES.note;
   const isEditing = () => !!props.initial?.mid;
+  // A saved note is a live doc too: your own other tabs and devices edit it with you.
+  const collab = useCoEdit(() => (props.initial?.mid ? `doc:note:${b64u(props.initial.mid)}` : null));
   const scope = untrack(() => props.initial?.mid
     ? `note:edit:${props.initial.mid}`
     : "note:new");
@@ -197,6 +200,7 @@ export default function NoteComposer(props: Props) {
             tab={store.tab()}
             onTabChange={store.setTab}
             mimetype={store.mimetype()}
+            collab={collab}
             onCtrlEnter={() => void store.submit()}
             placeholder={t("notepad.placeholder")}
             minHeight={props.fill ? "150px" : "120px"}

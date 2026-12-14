@@ -804,8 +804,8 @@ class Admin
             'all_features' => Live::FEATURES,
             'secret'       => Live::secret(),
             'hub_url'      => z_root(),
-            // Deployed by the theme build next to spa-core/ (packages/spa-live/server.ts).
-            'server_path'  => dirname(__DIR__, 3) . '/spa-live/server.ts',
+            // Deployed by the theme build next to spa-core/ (packages/spa-live, bundled).
+            'server_path'  => dirname(__DIR__, 3) . '/spa-live/server.js',
             'public_url'   => Live::publicUrl(),
             'internal_url' => Live::internalUrl(),
             'running'      => Live::running(),

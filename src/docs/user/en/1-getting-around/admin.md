@@ -143,7 +143,8 @@ A live view of the hub's log, newest first.
 ## Live
 
 An optional helper program, the *live sidecar*, that makes chat, direct
-messages and notifications arrive instantly instead of every few seconds.
+messages and notifications arrive instantly instead of every few seconds, and
+lets people edit wiki pages and notes together live.
 Without it the hub works exactly as before.
 
 - The top card says whether the sidecar is **running** and how many people are connected.

@@ -7,6 +7,7 @@
  *   const off = liveSubscribe(`room:${id}`, (f) => { if (f.type === "chat") refetch(); });
  *   liveOpen()               // reactive: true while the socket is up (poll slower then)
  *   liveSignal(topic, data)  // ephemeral to the topic's other members (typing, presence)
+ *   liveOnBinary / liveSendBinary  // a `doc:` topic's Yjs messages (lib/collab.ts)
  *
  * Events carry ids, never content: fetch the change through /spa/* as usual.
  */
@@ -34,6 +35,7 @@ const [liveOpen, setLiveOpen] = createSignal(false);
 export { liveOpen };
 
 const handlers = new Map<string, Set<Handler>>();
+const binHandlers = new Map<string, Set<(payload: Uint8Array) => void>>();
 const joined = new Set<string>(); // topics the sidecar has us in
 const seen = new Set<string>();   // delivery is at-least-once: drop repeats by id
 let ws: WebSocket | null = null;
@@ -68,6 +70,7 @@ async function connect() {
   if (!g) return later(Math.min(1000 * 2 ** retries++, MAX_BACKOFF_MS));
 
   const sock = new WebSocket(`${g.url}?token=${encodeURIComponent(g.token)}`);
+  sock.binaryType = "arraybuffer";
   ws = sock;
   sock.onopen = () => {
     retries = 0;
@@ -77,7 +80,7 @@ async function connect() {
     const missing = [...handlers.keys()].filter((t) => !joined.has(t));
     if (missing.length) void join(missing);
   };
-  sock.onmessage = (e) => dispatch(String(e.data));
+  sock.onmessage = (e) => (typeof e.data === "string" ? dispatch(e.data) : dispatchBinary(new Uint8Array(e.data)));
   sock.onclose = () => {
     if (ws !== sock) return;
     ws = null;
@@ -102,6 +105,38 @@ function dispatch(raw: string) {
   if (seen.size > 500) seen.delete(seen.values().next().value!);
   if (f.type === "error") console.debug("[live]", f.data ?? f);
   if (f.topic) handlers.get(f.topic)?.forEach((h) => h(f));
+}
+
+// Binary frames: [uint16 topic length][topic][payload] (packages/spa-live binFrame).
+function dispatchBinary(buf: Uint8Array) {
+  if (buf.length < 2) return;
+  const n = (buf[0] << 8) | buf[1];
+  const topic = new TextDecoder().decode(buf.subarray(2, 2 + n));
+  binHandlers.get(topic)?.forEach((h) => h(buf.subarray(2 + n)));
+}
+
+/** A joined `doc:` topic's binary messages (Yjs sync/awareness). Returns the off. */
+export function liveOnBinary(topic: string, handler: (payload: Uint8Array) => void): () => void {
+  let set = binHandlers.get(topic);
+  if (!set) binHandlers.set(topic, (set = new Set()));
+  set.add(handler);
+  return () => {
+    set.delete(handler);
+    if (!set.size && binHandlers.get(topic) === set) binHandlers.delete(topic);
+  };
+}
+
+/** Send a binary message on a joined topic. False when not live. */
+export function liveSendBinary(topic: string, payload: Uint8Array): boolean {
+  if (!ws || ws.readyState !== WebSocket.OPEN || !joined.has(topic)) return false;
+  const t = new TextEncoder().encode(topic);
+  const out = new Uint8Array(2 + t.length + payload.length);
+  out[0] = t.length >> 8;
+  out[1] = t.length & 255;
+  out.set(t, 2);
+  out.set(payload, 2 + t.length);
+  ws.send(out);
+  return true;
 }
 
 /** Receive a topic's events while subscribed. Returns the unsubscribe — return it from an effect. */

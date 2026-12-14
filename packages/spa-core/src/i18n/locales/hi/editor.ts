@@ -119,6 +119,8 @@ export const editor: RawDictionary["editor"] = {
   format_label:           "प्रारूप",
   words_count:            "{{count}} शब्द",
   chars_count:            "{{count}} अक्षर",
+  coedit_live: "लाइव ड्राफ़्ट: इसे संपादित करने के लिए खोलने वाला कोई भी आपके साथ जुड़ता है। प्रकाशित करने के लिए सहेजें।",
+  coedit_with: "{{names}} के साथ लाइव संपादन। प्रकाशित करने के लिए सहेजें।",
   start_writing:          "लिखना शुरू करें…",
   // EditorToolbar
   bold:             "बोल्ड",

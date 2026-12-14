@@ -14,6 +14,7 @@ import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
 import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
 import { Input } from "@ui/Field";
+import { useCoEdit } from "@utsukta/spa-core/lib/coedit";
 
 // Core's wiki addon offers no HTML option (Mod_Wiki.php:221).
 const WIKI_FORMATS = ["text/bbcode", "text/markdown", "text/plain"] as const;
@@ -26,6 +27,8 @@ interface Props {
   initialBody: string;
   initialCommitMsg?: string;
   mimeType: string;
+  /** A saved page's live doc (`doc:wiki:…`, lib/coedit.ts): co-edit it where the hub offers that. */
+  docTopic?: string | null;
   /** Offer a per-page format picker — on any page of a wiki whose type is not
    *  locked. Core only offers it on the create-page form
    *  (Widget/Wiki_pages.php:68); the SPA also allows it when editing, which
@@ -58,6 +61,7 @@ export default function WikiComposer(props: Props) {
   // are only ever referenced from the body — inserted as markup for the page's
   // own format by bbcodeToInsert().
   const attach = untrack(() => createAttachmentStore(props.nick, props.scope));
+  const collab = useCoEdit(() => props.docTopic ?? null);
   // Owned here so the editor toolbar and the attachment bar drive the same
   // upload/browse/camera flows (the buttons live in the toolbar now).
   const attachActions = useAttachmentActions(() => attach, () => props.nick, () => "both");
@@ -83,6 +87,7 @@ export default function WikiComposer(props: Props) {
             onTabChange={setTab}
             mimetype={mime()}
             wysiwygGate={wysiwygGate}
+            collab={collab}
             placeholder={t("editor.start_writing")}
             minHeight={zenMode() ? "0px" : "60vh"}
             fill={zenMode()}

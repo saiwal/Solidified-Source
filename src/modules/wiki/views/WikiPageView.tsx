@@ -1,6 +1,7 @@
 // src/modules/wiki/views/WikiPageView.tsx
 import { createSignal, Show, For, onCleanup, createEffect } from "solid-js";
 import WikiComposer from "@/shared/editor/composers/WikiComposer";
+import { b64u } from "@utsukta/spa-core/lib/coedit";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useParams, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -579,6 +580,9 @@ export default function WikiPageView() {
               initialBody={draftContent()}
               initialCommitMsg={draftCommitMsg()}
               mimeType={pageData()?.page.mime_type ?? "text/bbcode"}
+              docTopic={currentWiki()?.resource_id
+                ? `doc:wiki:${params.nick}:${currentWiki()!.resource_id}:${b64u(decodeURIComponent(params.pageName))}`
+                : null}
               allowFormatChange={!currentWiki()?.type_lock}
               saving={saving()}
               onSave={handleSave}

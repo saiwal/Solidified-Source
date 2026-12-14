@@ -140,7 +140,8 @@ Eine Live-Ansicht des Hub-Protokolls, neueste zuerst.
 ## Live
 
 Ein optionales Hilfsprogramm, der *Live-Dienst*, durch den Chat, Direktnachrichten
-und Benachrichtigungen sofort ankommen statt alle paar Sekunden. Ohne ihn
+und Benachrichtigungen sofort ankommen statt alle paar Sekunden und mit dem
+Wiki-Seiten und Notizen gemeinsam live bearbeitet werden können. Ohne ihn
 funktioniert der Hub genau wie bisher.
 
 - Die obere Karte zeigt, ob der Dienst **läuft** und wie viele Personen verbunden sind.

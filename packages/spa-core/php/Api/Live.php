@@ -46,12 +46,17 @@ class Live
         return $p . '.' . self::sign($p, $secret);
     }
 
-    public static function mint(string $observer, array $topics): string
+    /**
+     * `$write`: the `doc:` topics among `$topics` the observer may also edit
+     * (claim `w`); the sidecar drops document updates on the others.
+     */
+    public static function mint(string $observer, array $topics, array $write = []): string
     {
         return self::token([
             'v'      => self::V,
             'sub'    => $observer,
             'topics' => array_values($topics),
+            'w'      => array_values(array_intersect($write, $topics)),
             'exp'    => time() + self::TOKEN_TTL,
         ]);
     }

@@ -78,3 +78,104 @@ test("publish, subscribe, signal", async () => {
     stop();
   }
 });
+
+// ── Co-editing rooms ────────────────────────────────────────────────────
+import * as Y from "yjs";
+import * as syncProtocol from "y-protocols/sync";
+import * as awarenessProtocol from "y-protocols/awareness";
+import * as encoding from "lib0/encoding";
+import * as decoding from "lib0/decoding";
+import { binFrame, readBin } from "./server";
+
+/** A client as lib/collab.ts runs one: a Y.Doc synced over the socket. */
+function docClient(port: number, t: string, topic: string) {
+  const doc = new Y.Doc();
+  const aw = new awarenessProtocol.Awareness(doc);
+  const json: any[] = [];
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/live?token=${t}`);
+  ws.binaryType = "arraybuffer";
+  const send = (type: number, write: (e: encoding.Encoder) => void) => {
+    const e = encoding.createEncoder();
+    encoding.writeVarUint(e, type);
+    write(e);
+    ws.send(binFrame(topic, encoding.toUint8Array(e)));
+  };
+  doc.on("update", (u: Uint8Array, origin: unknown) => {
+    if (origin !== "remote" && ws.readyState === 1) send(0, (e) => syncProtocol.writeUpdate(e, u));
+  });
+  ws.onmessage = (ev) => {
+    if (typeof ev.data === "string") {
+      const f = JSON.parse(ev.data);
+      json.push(f);
+      if (f.type === "doc") send(0, (e) => syncProtocol.writeSyncStep1(e, doc));
+      return;
+    }
+    const m = readBin(new Uint8Array(ev.data as ArrayBuffer))!;
+    const d = decoding.createDecoder(m.payload);
+    const type = decoding.readVarUint(d);
+    if (type === 0) {
+      const e = encoding.createEncoder();
+      encoding.writeVarUint(e, 0);
+      syncProtocol.readSyncMessage(d, e, doc, "remote");
+      if (encoding.length(e) > 1) ws.send(binFrame(topic, encoding.toUint8Array(e)));
+    } else awarenessProtocol.applyAwarenessUpdate(aw, decoding.readVarUint8Array(d), "remote");
+  };
+  const opened = new Promise<void>((r) => (ws.onopen = () => r()));
+  return { doc, aw, json, ws, opened, text: () => doc.getText("body").toString(),
+    announce: (state: object) => { aw.setLocalState(state); send(1, (e) => encoding.writeVarUint8Array(e, awarenessProtocol.encodeAwarenessUpdate(aw, [doc.clientID]))); } };
+}
+
+test("doc rooms: seeded once, synced, read-only enforced", async () => {
+  let seeds = 0;
+  const { server, rooms, stop } = start({
+    secret: SECRET, port: 0, graceMs: 50,
+    seed: async (t) => (seeds++, t === "doc:note:x" ? "hello" : null),
+  });
+  const port = server.port!;
+  const T = "doc:note:x";
+  try {
+    const a = docClient(port, token({ v: V, sub: "a", topics: [T], w: [T], exp: exp() }), T);
+    const b = docClient(port, token({ v: V, sub: "b", topics: [T], w: [T], exp: exp() }), T);
+    const r = docClient(port, token({ v: V, sub: "r", topics: [T], exp: exp() }), T);
+    await until(() => [a, b, r].every((c) => c.text() === "hello"));
+    expect([a.text(), b.text(), r.text()]).toEqual(["hello", "hello", "hello"]);
+    expect(seeds).toBe(1);
+    expect(a.json.find((f) => f.type === "doc")).toMatchObject({ topic: T, data: { write: true } });
+    expect(r.json.find((f) => f.type === "doc")?.data.write).toBe(false);
+
+    // Concurrent edits merge everywhere.
+    a.doc.getText("body").insert(5, " world");
+    b.doc.getText("body").insert(0, ">> ");
+    await until(() => [a, b, r].every((c) => c.text() === ">> hello world"));
+    expect(r.text()).toBe(">> hello world");
+
+    // A read-only member's edit stays local.
+    r.doc.getText("body").insert(0, "HACK ");
+    await Bun.sleep(100);
+    expect(a.text()).toBe(">> hello world");
+
+    // Awareness (who's here) reaches the others.
+    a.announce({ user: { name: "Amy" } });
+    await until(() => [...b.aw.getStates().values()].some((s: any) => s.user?.name === "Amy"));
+    expect([...b.aw.getStates().values()].some((s: any) => s.user?.name === "Amy")).toBe(true);
+
+    // Leaving drops one's presence; a rejoin within the grace gets the same room.
+    const gen = a.json.find((f) => f.type === "doc").data.gen;
+    a.ws.close();
+    await until(() => ![...b.aw.getStates().values()].some((s: any) => s.user?.name === "Amy"));
+    expect([...b.aw.getStates().values()].some((s: any) => s.user?.name === "Amy")).toBe(false);
+    const a2 = docClient(port, token({ v: V, sub: "a", topics: [T], w: [T], exp: exp() }), T);
+    await until(() => a2.text() === ">> hello world");
+    expect(a2.json.find((f) => f.type === "doc").data.gen).toBe(gen);
+
+    // Everyone gone: the room closes after the grace; a doc the hub doesn't know is refused.
+    for (const c of [b, r, a2]) c.ws.close();
+    await until(() => rooms.size === 0);
+    expect(rooms.size).toBe(0);
+    const n = docClient(port, token({ v: V, sub: "a", topics: ["doc:note:gone"], w: [], exp: exp() }), "doc:note:gone");
+    await until(() => n.json.some((f) => f.type === "error"));
+    expect(n.json.find((f) => f.type === "error")).toMatchObject({ topic: "doc:note:gone" });
+  } finally {
+    stop();
+  }
+});

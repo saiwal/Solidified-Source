@@ -117,4 +117,58 @@ if (!$room) {
     }
 }
 
+// ── Co-editing docs ─────────────────────────────────────────────────────────
+$b64u = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+$asLocal = function (array $ch): void {
+    $_SESSION['authenticated'] = 1;
+    $_SESSION['uid'] = intval($ch['channel_id']);
+    App::set_channel($ch);
+    App::set_observer(q("SELECT * FROM xchan WHERE xchan_hash = '%s' LIMIT 1", dbesc($ch['channel_hash']))[0]);
+};
+
+$w = json_decode(base64_decode(strtr(explode('.', Live::mint('o', ['doc:a', 'room:1'], ['doc:a', 'doc:b']))[0], '-_', '+/')), true);
+check('token: w only lists granted topics', $w['w'] ?? null, ['doc:a']);
+
+$note = q("SELECT mid, uid, body, mimetype FROM item WHERE item_type = %d AND item_deleted = 0 ORDER BY id LIMIT 1", ITEM_TYPE_CUSTOM);
+$other = $note ? q("SELECT * FROM channel WHERE channel_id != %d AND channel_removed = 0 ORDER BY channel_id LIMIT 1", intval($note[0]['uid'])) : null;
+if (!$note || !$other) {
+    echo "SKIP  note docs: no note on this hub\n";
+} else {
+    $topic = 'doc:note:' . $b64u($note[0]['mid']);
+    $asLocal(channelx_by_n(intval($note[0]['uid'])));
+    check('note: owner may edit', LiveHandler::access($topic, get_observer_hash()), 'w');
+    check('note: seed is the composer body', LiveHandler::docSource($topic),
+        \Utsukta\SpaCore\Api\ContentTypes::decode($note[0]['body'], $note[0]['mimetype'] ?? ''));
+    $asLocal($other[0]);
+    check('note: another channel refused', LiveHandler::access($topic, get_observer_hash()), '');
+    check('note: unknown mid', LiveHandler::access('doc:note:' . $b64u('nope'), get_observer_hash()), '');
+    check('note: bad base64', LiveHandler::access('doc:note:%%%', get_observer_hash()), '');
+}
+
+$wiki = q("SELECT uid, resource_id FROM item WHERE resource_type = 'nwiki' AND item_deleted = 0 ORDER BY id LIMIT 1");
+if (!$wiki || !file_exists('addon/wiki/Lib/NativeWiki.php')) {
+    echo "SKIP  wiki docs: no wiki on this hub\n";
+} else {
+    require_once 'addon/wiki/Lib/NativeWiki.php';
+    require_once 'addon/wiki/Lib/NativeWikiPage.php';
+    $owner = channelx_by_n(intval($wiki[0]['uid']));
+    $rid = $wiki[0]['resource_id'];
+    $pages = \NativeWikiPage::page_list($owner['channel_id'], $owner['channel_hash'], $rid)['pages'] ?? [];
+    $page = $pages[0]['url'] ?? '';
+    if ($page === '') {
+        echo "SKIP  wiki docs: wiki has no pages\n";
+    } else {
+        $topic = "doc:wiki:{$owner['channel_address']}:$rid:" . $b64u($page);
+        $asLocal($owner);
+        check('wiki: owner may edit', LiveHandler::access($topic, get_observer_hash()), 'w');
+        $want = \NativeWikiPage::get_page_content(['channel_id' => $owner['channel_id'],
+            'observer_hash' => $owner['channel_hash'], 'resource_id' => $rid,
+            'pageUrlName' => \NativeWiki::name_decode($page)]);
+        check('wiki: seed is the page source', is_string(LiveHandler::docSource($topic)) && $want['success'], true);
+        check('wiki: missing page has no seed', LiveHandler::docSource("doc:wiki:{$owner['channel_address']}:$rid:" . $b64u('no-such-page-xyz')), null);
+        check('wiki: unknown channel', LiveHandler::access("doc:wiki:no-such-nick-xyz:$rid:" . $b64u($page), get_observer_hash()), '');
+        check('wiki: bad resource id', LiveHandler::access("doc:wiki:{$owner['channel_address']}:x' OR 1:" . $b64u($page), get_observer_hash()), '');
+    }
+}
+
 exit($fail ? 1 : 0);

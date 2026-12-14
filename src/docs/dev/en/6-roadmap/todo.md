@@ -484,7 +484,7 @@ both run spa-core (`chat-federation.md`). Left:
 
 ## Live layer (Bun sidecar, solidified-plus)
 
-**Status: Phases 1–3 done (2026-12-15); Phase 4 (collaborative editing) next.** Decided 2026-12-14.
+**Status: Phases 1–3 done (2026-12-15); Phase 4's first pass (engine, wiki, notes) done; Excalidraw, kanban and WYSIWYG co-editing remain.** Decided 2026-12-14.
 
 Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
 process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
@@ -602,12 +602,27 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
   there, not captured fixtures. Live on ddev: a chat message 172 ms, typing ~60 ms each way,
   `notify`/`dm` fetched within the second.
 
-**Phase 4 — collaborative editing** (the collab entry below, carried by this sidecar)
+**Phase 4 — collaborative editing** — first pass done 2026-12-15: the engine, wiki and notes.
+Decided with the user: shared draft + Save (no autosave: a wiki save is a revision), Yjs in the
+sidecar, the existing source textarea (no CodeMirror). As built:
 
-- [ ] Yjs sync + awareness via `y-protocols` on Bun's socket (y-websocket's server utils assume the
-      `ws` API); persistence and server-side seeding as designed there.
-- [ ] Notepad and wiki in the source view (CodeMirror 6 + `y-codemirror.next`, or `Y.Text` on the
-      existing textarea).
+- [x] Sidecar rooms (`packages/spa-live/server.ts`): a Y.Doc + awareness per `doc:` topic, seeded
+      from `POST /spa/live/seed` (signed), y-protocols binary frames prefixed with the topic,
+      read-only enforced (claim `w`), `gen` per room, 10-minute grace after the last member. The
+      build bundles it with yjs/y-protocols/lib0 into one `spa-live/server.js` (rolldown, a Vite 8
+      dep), so it still deploys as one file.
+- [x] PHP (`Handlers/Live.php`): `doc:wiki:<nick>:<rid>:<b64u page>` (view_wiki + the wiki's
+      read/write) and `doc:note:<b64u mid>` (owner only); the `collab` feature switch;
+      `docSource()` shares `Wiki::pageSource()` with the page GET.
+- [x] Client: `lib/coedit.ts` (loads Yjs only once admitted), `lib/collab.ts` (session),
+      `RichEditor` `collab` prop (source only, caret-preserving remote edits, every body change
+      spliced in, `Y.UndoManager` for our own edits, a "who's here" line). Wiki pages and notes.
+- Verified on ddev (two browsers, a temporary wiki): ~50 ms each way, undo keeps the other's text,
+  Save publishes the shared text; with live off the editor is unchanged and Yjs never loads;
+  Solid dev runtime clean.
+- Known ceilings: a sidecar restart or a room past its grace drops unsaved shared edits (clients
+  restart from the saved version; their own unsynced copy is discarded by `gen`); awareness names
+  are client-supplied; a format change (FormatSelect) isn't shared; no remote cursors.
 - [ ] Excalidraw: hand-written glue via `updateScene` + `onChange`; images go through `/cloud`,
       never inline in the scene.
 - [ ] Cards kanban: live card moves (`doc:deck:<id>` events, then refetch).
@@ -642,7 +657,7 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
 
 ## Collaborative editing (Yjs + y-websocket)
 
-**Status: planned, not started.** Now delivered by the Live layer above, which changes three
+**Status: engine + wiki/notes built (2026-12-15, Live layer Phase 4); the design below is the original plan, kept for its reasoning — where they differ, Phase 4's notes and `3-data/live-protocol.md` win (shared draft + Save instead of the 5 s persist, no y-leveldb, no y-indexeddb: a client's local copy would merge twice into a re-seeded room).** Delivered by the Live layer above, which changes three
 things here: the server is Bun (`packages/spa-live/`), not Node (`packages/collab-server/`, `ws`,
 and the ddev Node bump are dropped); the token is `/spa/live/token` with a `doc:` topic, not
 `/spa/collab/token`; and the feature only switches on when siteinfo advertises `live`. The design

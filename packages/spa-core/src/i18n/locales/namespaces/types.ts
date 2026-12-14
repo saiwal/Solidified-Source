@@ -1174,6 +1174,8 @@ export type RawDictionary = {
     format_label:           string;
     words_count:            string;
     chars_count:            string;
+    coedit_live: string;
+    coedit_with: string;
     start_writing:          string;
     // EditorToolbar
     bold:             string;

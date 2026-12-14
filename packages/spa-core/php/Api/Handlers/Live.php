@@ -12,6 +12,8 @@ use Zotlabs\Lib\Config;
  *                             for the ones it may join, or data: null when the
  *                             hub has no live layer (the client keeps polling).
  * POST /spa/live/heartbeat  — the sidecar checks in (signed, no session).
+ * POST /spa/live/seed       — the sidecar opens a co-editing room: the doc's
+ *                             current source (signed, no session).
  *
  * Protocol: src/docs/dev/en/3-data/live-protocol.md.
  */
@@ -24,6 +26,7 @@ class Live
         match (App::$argv[2] ?? '') {
             'token'     => $this->token(),
             'heartbeat' => $this->heartbeat(),
+            'seed'      => $this->seed(),
             default     => Response::error(404, 'Unknown live endpoint'),
         };
     }
@@ -40,17 +43,22 @@ class Live
         if (!is_array($want) || count($want) > self::MAX_TOPICS)
             Response::error(400, 'topics must be an array of at most ' . self::MAX_TOPICS);
 
-        $granted = [];
-        foreach ($want as $t)
-            if (is_string($t) && self::allowed($t, $observer))
+        $granted = $write = [];
+        foreach (array_unique(array_filter($want, 'is_string')) as $t) {
+            $a = self::access($t, $observer);
+            if ($a !== '')
                 $granted[] = $t;
-        $granted = array_values(array_unique($granted));
+            if ($a === 'w')
+                $write[] = $t;
+        }
 
         Response::send([
             'url'      => LiveLayer::publicUrl(),
             'v'        => LiveLayer::V,
-            'token'    => LiveLayer::mint($observer, $granted),
+            'token'    => LiveLayer::mint($observer, $granted, $write),
             'topics'   => $granted,
+            // The doc topics this observer may edit (the others are read-only).
+            'write'    => $write,
             'features' => LiveLayer::features(),
         ]);
     }
@@ -58,7 +66,20 @@ class Live
     /** May this observer receive events for $topic? The same checks the PHP endpoints make. */
     public static function allowed(string $topic, string $observer): bool
     {
+        return self::access($topic, $observer) !== '';
+    }
+
+    /** 'w' (may edit: `doc:` topics), 'r' (may receive) or '' (refused). */
+    public static function access(string $topic, string $observer): string
+    {
         [$kind, $id] = array_pad(explode(':', $topic, 2), 2, '');
+        if ($kind === 'doc')
+            return self::docAccess($id, $observer);
+        return self::eventAccess($kind, $id, $observer) ? 'r' : '';
+    }
+
+    private static function eventAccess(string $kind, string $id, string $observer): bool
+    {
         switch ($kind) {
             case 'user':
                 // A local channel's own DMs and notifications. A visitor's live
@@ -72,6 +93,97 @@ class Live
             default:
                 return false;
         }
+    }
+
+    // ── Co-editing docs: `doc:<type>:<ref>` ────────────────────────────────
+    //   doc:wiki:<nick>:<wiki resource_id>:<base64url of the page's URL name>
+    //   doc:note:<base64url of the note's mid>
+    // The same permission checks as the endpoints that read and save them.
+
+    private static function docAccess(string $id, string $observer): string
+    {
+        // Admin → Live can switch co-editing off on its own.
+        if (!in_array('collab', LiveLayer::features(), true))
+            return '';
+        $d = self::resolveDoc($id);
+        if (!$d)
+            return '';
+        if ($d['type'] === 'note')
+            return local_channel() === $d['uid'] ? 'w' : '';
+        // wiki: as Handlers/Wiki — view_wiki, then the wiki's own read/write.
+        if (!perm_is_allowed($d['uid'], $observer, 'view_wiki'))
+            return '';
+        $perms = \NativeWiki::get_permissions($d['rid'], $d['uid'], $observer);
+        return empty($perms['read']) ? '' : (empty($perms['write']) ? 'r' : 'w');
+    }
+
+    /** A doc ref → what it names (not yet whether it exists), or null if malformed. */
+    private static function resolveDoc(string $id): ?array
+    {
+        [$type, $ref] = array_pad(explode(':', $id, 2), 2, '');
+        if ($type === 'note') {
+            $mid = self::b64u($ref);
+            $r = $mid === '' ? null : q("SELECT id, uid, body, mimetype FROM item WHERE mid = '%s'
+                    AND item_type = %d AND item_deleted = 0 LIMIT 1", dbesc($mid), intval(ITEM_TYPE_CUSTOM));
+            return $r ? ['type' => 'note', 'uid' => intval($r[0]['uid']), 'row' => $r[0]] : null;
+        }
+        if ($type === 'wiki') {
+            [$nick, $rid, $page] = array_pad(explode(':', $ref, 3), 3, '');
+            $page = self::b64u($page);
+            if ($nick === '' || !preg_match('/^[\w-]+$/', $rid) || $page === '')
+                return null;
+            if (!file_exists('addon/wiki/Lib/NativeWiki.php'))
+                return null;
+            require_once 'addon/wiki/Lib/NativeWiki.php';
+            require_once 'addon/wiki/Lib/NativeWikiPage.php';
+            $owner = channelx_by_nick($nick);
+            return $owner ? ['type' => 'wiki', 'uid' => intval($owner['channel_id']), 'owner' => $owner,
+                'rid' => $rid, 'page' => \NativeWiki::name_decode($page)] : null;
+        }
+        return null;
+    }
+
+    private static function b64u(string $s): string
+    {
+        $d = base64_decode(strtr($s, '-_', '+/'), true);
+        return is_string($d) ? $d : '';
+    }
+
+    /** The doc's current source, as its editor loads it; null when it doesn't exist. */
+    public static function docSource(string $topic): ?string
+    {
+        if (!str_starts_with($topic, 'doc:'))
+            return null;
+        $d = self::resolveDoc(substr($topic, 4));
+        if (!$d)
+            return null;
+        if ($d['type'] === 'note')
+            // As Handlers/Notes serves `body` to the composer.
+            return \Utsukta\SpaCore\Api\ContentTypes::decode($d['row']['body'], $d['row']['mimetype'] ?? '');
+        $owner = $d['owner'];
+        $meta  = \NativeWiki::get_wiki($owner['channel_id'], $owner['channel_hash'], $d['rid']);
+        $src   = Wiki::pageSource([
+            'channel_id'    => $owner['channel_id'],
+            'observer_hash' => $owner['channel_hash'],
+            'resource_id'   => $d['rid'],
+            'pageUrlName'   => $d['page'],
+        ], ['typelock' => $meta['typelock'] ?? '']);
+        return $src['raw'] ?? null;
+    }
+
+    /** The sidecar opens a room. Signed like the heartbeat; the token already checked the joiner. */
+    private function seed(): void
+    {
+        $raw = Auth::rawBody();
+        if (!LiveLayer::verify($raw, (string) ($_SERVER['HTTP_X_LIVE_SIG'] ?? '')))
+            Response::error(403, 'Bad signature');
+        $body = json_decode($raw, true) ?: [];
+        if (abs(time() - intval($body['ts'] ?? 0)) > 60)
+            Response::error(403, 'Stale request');
+        $text = self::docSource((string) ($body['topic'] ?? ''));
+        if ($text === null)
+            Response::error(404, 'No such document');
+        Response::send(['text' => $text]);
     }
 
     // As Chat.php: the owner grants the observer 'chat', and the room's own ACL lets them in.

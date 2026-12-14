@@ -1,7 +1,10 @@
 // The live sidecar: one Bun process holding the hub's WebSockets, so PHP-FPM
 // never holds a connection open. It knows nothing about Hubzilla: PHP signs a
 // token naming the topics a client may join, PHP posts "topic X changed"
-// events, and this process fans them out. No dependencies — `bun server.ts`.
+// events, and this process fans them out. Co-editing rooms (`doc:` topics)
+// hold a Yjs document each, seeded from the hub. Its only dependencies are
+// yjs/y-protocols/lib0, bundled by the theme build into one `server.js`
+// (`bun spa-live/server.js`); in this repo `bun server.ts` runs it directly.
 //
 // Protocol: src/docs/dev/en/3-data/live-protocol.md (hubzilla-spa).
 // Env: LIVE_SECRET (required, = the hub's config spa.live_secret), HUB_URL
@@ -9,14 +12,63 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import type { Server, ServerWebSocket } from "bun";
+import * as Y from "yjs";
+import * as syncProtocol from "y-protocols/sync";
+import * as awarenessProtocol from "y-protocols/awareness";
+import * as encoding from "lib0/encoding";
+import * as decoding from "lib0/decoding";
 
 export const V = 1;
 const MAX_SIGNAL = 4096;          // bytes of a client signal's data (typing, presence)
 const SIGNALS_PER_SEC = 20;
 const HEARTBEAT_MS = 30_000;
+/** A co-editing room outlives its last member this long: a reload or a short drop keeps the draft. */
+export const ROOM_GRACE_MS = 10 * 60_000;
+const MSG_SYNC = 0;
+const MSG_AWARENESS = 1;
+/** y-websocket's "send me everyone's awareness" (a client that joined late). */
+const MSG_QUERY_AWARENESS = 3;
 
-type Claims = { v: number; sub: string; topics: string[]; exp: number };
-type Conn = { sub: string; topics: Set<string>; win: number; count: number };
+type Claims = { v: number; sub: string; topics: string[]; w?: string[]; exp: number };
+type Conn = {
+  sub: string;
+  topics: Set<string>;
+  /** The `doc:` topics this observer may edit (claim `w`); the rest are read-only. */
+  write: Set<string>;
+  /** The `doc:` topics whose room this connection is in (seeded and synced). */
+  docs: Set<string>;
+  win: number;
+  count: number;
+};
+type WS = ServerWebSocket<Conn>;
+type Room = {
+  doc: Y.Doc;
+  aw: awarenessProtocol.Awareness;
+  /** A fresh id per room: a client whose copy came from an older room starts over. */
+  gen: string;
+  /** Members → the awareness client ids each controls (removed when it leaves). */
+  conns: Map<WS, Set<number>>;
+  ready: Promise<boolean>;
+  drop?: ReturnType<typeof setTimeout>;
+};
+
+/** A binary frame: [uint16 topic length][topic][a y-protocols message]. */
+export function binFrame(topic: string, payload: Uint8Array): Uint8Array {
+  const t = new TextEncoder().encode(topic);
+  const out = new Uint8Array(2 + t.length + payload.length);
+  out[0] = t.length >> 8;
+  out[1] = t.length & 255;
+  out.set(t, 2);
+  out.set(payload, 2 + t.length);
+  return out;
+}
+
+export function readBin(buf: Uint8Array): { topic: string; payload: Uint8Array } | null {
+  if (buf.length < 2) return null;
+  const n = (buf[0] << 8) | buf[1];
+  if (buf.length < 2 + n) return null;
+  return { topic: new TextDecoder().decode(buf.subarray(2, 2 + n)), payload: buf.subarray(2 + n) };
+}
 
 export function sign(secret: string, s: string): string {
   return createHmac("sha256", secret).update(s).digest("hex");
@@ -44,8 +96,157 @@ export function readToken(secret: string, token: string, now = Date.now() / 1000
 const frame = (type: string, rest: Record<string, unknown> = {}) =>
   JSON.stringify({ v: V, type, id: randomUUID(), ...rest });
 
-export function start(opts: { secret: string; host?: string; port?: number; hub?: string }) {
+export function start(opts: {
+  secret: string;
+  host?: string;
+  port?: number;
+  hub?: string;
+  /** A doc's current source, or null; default: ask the hub (`POST /spa/live/seed`). */
+  seed?: (topic: string) => Promise<string | null>;
+  graceMs?: number;
+}) {
   const { secret } = opts;
+  const grace = opts.graceMs ?? ROOM_GRACE_MS;
+  const rooms = new Map<string, Room>();
+
+  async function seedFromHub(topic: string): Promise<string | null> {
+    if (!opts.hub) return null;
+    const body = JSON.stringify({ ts: Math.floor(Date.now() / 1000), topic });
+    try {
+      const res = await fetch(`${opts.hub.replace(/\/$/, "")}/spa/live/seed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Live-Sig": sign(secret, body) },
+        body,
+      });
+      if (!res.ok) return null;
+      const t = (await res.json())?.data?.text;
+      return typeof t === "string" ? t : null;
+    } catch {
+      return null;
+    }
+  }
+  const seed = opts.seed ?? seedFromHub;
+
+  // ── Co-editing rooms ───────────────────────────────────────────────────
+  // The hub stays the source of truth: a room is a shared draft that people
+  // still save through the normal endpoints. Seeded here, never by a client —
+  // two first joiners each inserting the body would merge into two copies.
+
+  function openRoom(topic: string): Room {
+    const doc = new Y.Doc();
+    const aw = new awarenessProtocol.Awareness(doc);
+    aw.setLocalState(null); // the server itself is nobody
+    const room: Room = {
+      doc,
+      aw,
+      gen: randomUUID(),
+      conns: new Map(),
+      ready: seed(topic).then((text) => {
+        if (text === null) return false;
+        doc.getText("body").insert(0, text);
+        return true;
+      }),
+    };
+    void room.ready.then((ok) => { if (!ok && rooms.get(topic) === room) rooms.delete(topic); });
+    doc.on("update", (update: Uint8Array, origin: unknown) => {
+      const e = encoding.createEncoder();
+      encoding.writeVarUint(e, MSG_SYNC);
+      syncProtocol.writeUpdate(e, update);
+      const f = binFrame(topic, encoding.toUint8Array(e));
+      // Everyone else in the room (Bun's ws.publish skips the sender).
+      if (origin && room.conns.has(origin as WS)) (origin as WS).publish(topic, f);
+      else server.publish(topic, f);
+    });
+    aw.on("update", ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
+      const mine = room.conns.get(origin as WS);
+      if (mine) { added.forEach((id) => mine.add(id)); removed.forEach((id) => mine.delete(id)); }
+      const changed = [...added, ...updated, ...removed];
+      const e = encoding.createEncoder();
+      encoding.writeVarUint(e, MSG_AWARENESS);
+      encoding.writeVarUint8Array(e, awarenessProtocol.encodeAwarenessUpdate(aw, changed));
+      server.publish(topic, binFrame(topic, encoding.toUint8Array(e)));
+    });
+    rooms.set(topic, room);
+    return room;
+  }
+
+  async function joinDoc(ws: WS, topic: string) {
+    const room = rooms.get(topic) ?? openRoom(topic);
+    clearTimeout(room.drop);
+    room.conns.set(ws, room.conns.get(ws) ?? new Set());
+    const ok = await room.ready;
+    if (!ws.data.topics.has(topic) || ws.readyState !== 1) return; // left meanwhile
+    if (!ok) {
+      room.conns.delete(ws);
+      ws.data.topics.delete(topic);
+      return ws.send(frame("error", { topic, data: { message: "document unavailable" } }));
+    }
+    ws.data.docs.add(topic);
+    ws.subscribe(topic);
+    ws.send(frame("doc", { topic, data: { gen: room.gen, write: ws.data.write.has(topic) } }));
+    const e = encoding.createEncoder();
+    encoding.writeVarUint(e, MSG_SYNC);
+    syncProtocol.writeSyncStep1(e, room.doc);
+    ws.send(binFrame(topic, encoding.toUint8Array(e)));
+    const states = [...room.aw.getStates().keys()];
+    if (states.length) {
+      const a = encoding.createEncoder();
+      encoding.writeVarUint(a, MSG_AWARENESS);
+      encoding.writeVarUint8Array(a, awarenessProtocol.encodeAwarenessUpdate(room.aw, states));
+      ws.send(binFrame(topic, encoding.toUint8Array(a)));
+    }
+  }
+
+  function leaveDoc(ws: WS, topic: string) {
+    ws.data.docs.delete(topic);
+    const room = rooms.get(topic);
+    const ids = room?.conns.get(ws);
+    if (!room || !ids) return;
+    room.conns.delete(ws);
+    if (ids.size) awarenessProtocol.removeAwarenessStates(room.aw, [...ids], null);
+    if (!room.conns.size)
+      room.drop = setTimeout(() => {
+        if (room.conns.size || rooms.get(topic) !== room) return;
+        rooms.delete(topic);
+        room.doc.destroy();
+      }, grace);
+  }
+
+  function join(ws: WS, t: string) {
+    ws.data.topics.add(t);
+    if (t.startsWith("doc:")) void joinDoc(ws, t);
+    else ws.subscribe(t);
+  }
+
+  function onBinary(ws: WS, raw: Uint8Array) {
+    const m = readBin(raw);
+    if (!m || !ws.data.docs.has(m.topic)) return;
+    const room = rooms.get(m.topic);
+    if (!room) return;
+    const d = decoding.createDecoder(m.payload);
+    try {
+      const type = decoding.readVarUint(d);
+      if (type === MSG_SYNC) {
+        // Read-only members may ask (step 1) but never change the document.
+        if (decoding.peekVarUint(d) !== syncProtocol.messageYjsSyncStep1 && !ws.data.write.has(m.topic)) return;
+        const e = encoding.createEncoder();
+        encoding.writeVarUint(e, MSG_SYNC);
+        syncProtocol.readSyncMessage(d, e, room.doc, ws);
+        if (encoding.length(e) > 1) ws.send(binFrame(m.topic, encoding.toUint8Array(e)));
+      } else if (type === MSG_AWARENESS) {
+        awarenessProtocol.applyAwarenessUpdate(room.aw, decoding.readVarUint8Array(d), ws);
+      } else if (type === MSG_QUERY_AWARENESS) {
+        const states = [...room.aw.getStates().keys()];
+        if (!states.length) return;
+        const e = encoding.createEncoder();
+        encoding.writeVarUint(e, MSG_AWARENESS);
+        encoding.writeVarUint8Array(e, awarenessProtocol.encodeAwarenessUpdate(room.aw, states));
+        ws.send(binFrame(m.topic, encoding.toUint8Array(e)));
+      }
+    } catch {
+      ws.send(frame("error", { topic: m.topic, data: { message: "bad document message" } }));
+    }
+  }
 
   async function publish(req: Request, srv: Server): Promise<Response> {
     const raw = await req.text();
@@ -58,7 +259,8 @@ export function start(opts: { secret: string; host?: string; port?: number; hub?
     return new Response(null, { status: 204 });
   }
 
-  function onMessage(ws: ServerWebSocket<Conn>, raw: string | Buffer) {
+  function onMessage(ws: WS, raw: string | Buffer) {
+    if (typeof raw !== "string") return onBinary(ws, new Uint8Array(raw));
     let m: { type?: string; token?: string; topic?: string; data?: unknown };
     try { m = JSON.parse(String(raw)); } catch { return ws.send(frame("error", { message: "bad json" })); }
 
@@ -66,11 +268,13 @@ export function start(opts: { secret: string; host?: string; port?: number; hub?
       // More topics on the same socket: a fresh token for the same observer.
       const c = readToken(secret, m.token ?? "");
       if (!c || c.sub !== ws.data.sub) return ws.send(frame("error", { message: "bad token" }));
-      for (const t of c.topics) { ws.data.topics.add(t); ws.subscribe(t); }
+      for (const t of c.w ?? []) ws.data.write.add(t);
+      for (const t of c.topics) if (!ws.data.topics.has(t)) join(ws, t);
       return ws.send(frame("subscribed", { topics: c.topics }));
     }
     if (m.type === "unsub" && typeof m.topic === "string") {
       ws.data.topics.delete(m.topic);
+      if (m.topic.startsWith("doc:")) leaveDoc(ws, m.topic);
       return ws.unsubscribe(m.topic);
     }
     if (m.type === "signal" && typeof m.topic === "string") {
@@ -98,20 +302,27 @@ export function start(opts: { secret: string; host?: string; port?: number; hub?
       // Anything else is a WebSocket (the web server maps /live here).
       const c = readToken(secret, url.searchParams.get("token") ?? "");
       if (!c) return new Response("bad token", { status: 401 });
-      if (srv.upgrade(req, { data: { sub: c.sub, topics: new Set(c.topics), win: 0, count: 0 } })) return undefined;
+      const data: Conn = { sub: c.sub, topics: new Set(), write: new Set(c.w ?? []), docs: new Set(), win: 0, count: 0 };
+      if (srv.upgrade(req, { data: Object.assign(data, { initial: c.topics }) })) return undefined;
       return new Response("websocket upgrade required", { status: 426 });
     },
     websocket: {
-      maxPayloadLength: 64 * 1024,
+      // A pasted page arrives as one document update.
+      maxPayloadLength: 1024 * 1024,
       // A client that can't keep up is dropped rather than buffered without end.
       backpressureLimit: 1024 * 1024,
       closeOnBackpressureLimit: true,
       idleTimeout: 120,
       open(ws) {
-        for (const t of ws.data.topics) ws.subscribe(t);
-        ws.send(frame("hello", { topics: [...ws.data.topics] }));
+        const initial = (ws.data as Conn & { initial: string[] }).initial;
+        ws.send(frame("hello", { topics: initial }));
+        for (const t of initial) join(ws, t);
       },
       message: onMessage,
+      close(ws) {
+        // Rooms still seeding included: leaveDoc goes by membership.
+        for (const t of ws.data.topics) if (t.startsWith("doc:")) leaveDoc(ws, t);
+      },
     },
   });
 
@@ -140,7 +351,16 @@ export function start(opts: { secret: string; host?: string; port?: number; hub?
     timer = setInterval(beat, HEARTBEAT_MS);
   }
 
-  return { server, stop: () => { clearInterval(timer); server.stop(true); } };
+  return {
+    server,
+    rooms,
+    stop: () => {
+      clearInterval(timer);
+      for (const r of rooms.values()) { clearTimeout(r.drop); r.doc.destroy(); }
+      rooms.clear();
+      server.stop(true);
+    },
+  };
 }
 
 if (import.meta.main) {

@@ -17,6 +17,7 @@ import { htmlToSource } from "./htmlToSource";
 import { indentListItem, outdentListItem } from "./listIndent";
 import { createEditHistory, type Snapshot } from "./editHistory";
 import type { WysiwygGate } from "./wysiwygSafe";
+import type { CoEdit } from "@utsukta/spa-core/lib/coedit";
 import { cleanPastedHtml, isInternalPaste } from "./pasteClean";
 import { autoFormatRule, autoFormatTyped } from "./autoFormat";
 import LinkPopover, { normalizeUrl } from "./LinkPopover";
@@ -66,6 +67,12 @@ interface Props {
    * (or refuses, when switching would delete content).
    */
   wysiwygGate?: WysiwygGate;
+  /**
+   * Co-editing (lib/coedit.ts `useCoEdit`): once synced, the body is a shared
+   * draft — source view only, others' changes arrive as they type, undo
+   * covers only our own edits.
+   */
+  collab?: CoEdit;
   placeholder?: string;
   /** Language of the text, for spellcheck and screen readers; defaults to the UI's. */
   lang?: string;
@@ -119,12 +126,14 @@ export default function RichEditor(props: Props) {
   // state is left untouched and the WYSIWYG tab returns as it was.
   // The composer decides this for formats stored as typed (see
   // wysiwygSafe.ts); everything else keeps the plain capability answer.
+  const coediting = () => !!props.collab?.active();
+  // Co-editing binds the source text; the WYSIWYG surface's HTML round trip can't follow it.
   const wysiwygAllowed = () =>
-    props.wysiwygGate?.available() ?? canUseWysiwyg(mime(), props.capabilities.nonBbcodeWysiwyg);
+    !coediting() && (props.wysiwygGate?.available() ?? canUseWysiwyg(mime(), props.capabilities.nonBbcodeWysiwyg));
   /** The toggle shows for a gated body too — clicking it asks or explains. */
   const toggleOffered = () => {
     const m = props.wysiwygGate?.mode();
-    return wysiwygAllowed() || m === "confirm" || m === "blocked";
+    return !coediting() && (wysiwygAllowed() || m === "confirm" || m === "blocked");
   };
   const toggleTab = () => {
     flushEcho();
@@ -439,8 +448,29 @@ export default function RichEditor(props: Props) {
 
   const onTextareaInput = (e: InputEvent) => {
     typed = isTyping(e);
-    props.onInput((e.target as HTMLTextAreaElement).value);
+    const v = (e.target as HTMLTextAreaElement).value;
+    // Into the shared text at once, before a remote change can land in between.
+    props.collab?.local(v);
+    props.onInput(v);
   };
+
+  // ── Co-editing ─────────────────────────────────────────────────────────────
+  // The shared text drives the body while synced (attach), and every other
+  // body change — toolbar, inserted attachments — goes into it. Not the first
+  // run after joining: the body then is our stale copy, and the room's draft wins.
+  createEffect(
+    () => ({ c: props.collab, on: coediting(), set: props.onInput }),
+    ({ c, on, set }) => (c && on ? c.attach(() => textareaRef, set) : undefined),
+  );
+  let coeditSettled = false;
+  createEffect(
+    () => ({ c: props.collab, on: coediting(), body: props.body }),
+    ({ c, on, body }) => {
+      const settled = coeditSettled;
+      coeditSettled = on;
+      if (c && on && settled) c.local(body);
+    },
+  );
 
   // ── Undo / redo (core/editHistory.ts) ─────────────────────────────────────
   // Records every body change, whoever made it, so toolbar actions, inserts
@@ -466,17 +496,19 @@ export default function RichEditor(props: Props) {
     };
     return [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)];
   };
-  const snap = (body: string): Snapshot =>
-    tab() === "source"
+  // `mode` passed in where an effect has it: tab() reads co-editing signals,
+  // which an effect's apply must not read untracked.
+  const snap = (body: string, mode: EditorTab = tab()): Snapshot =>
+    mode === "source"
       ? { body, mode: "source", sel: textareaRef ? [textareaRef.selectionStart, textareaRef.selectionEnd] : null }
       : { body, mode: "wysiwyg", sel: surfaceSel() };
 
   let last: Snapshot = untrack(() => ({ body: props.body, mode: tab(), sel: null }));
-  createEffect(() => props.body, (body) => {
+  createEffect(() => ({ body: props.body, mode: tab() }), ({ body, mode }) => {
     if (restoring || body === last.body) return;
     history.change(last, typed);
     typed = false;
-    last = snap(body);
+    last = snap(body, mode);
     setHistVer((v) => v + 1);
   }, { defer: true });
 
@@ -513,11 +545,13 @@ export default function RichEditor(props: Props) {
   };
 
   const undo = () => {
+    if (props.collab?.active()) return props.collab.undo();
     flushEcho();
     const s = history.undo(snap(props.body));
     if (s) restoreSnapshot(s);
   };
   const redo = () => {
+    if (props.collab?.active()) return props.collab.redo();
     flushEcho();
     const s = history.redo(snap(props.body));
     if (s) restoreSnapshot(s);
@@ -525,8 +559,8 @@ export default function RichEditor(props: Props) {
   const historyApi = {
     undo,
     redo,
-    canUndo: () => (histVer(), history.canUndo()),
-    canRedo: () => (histVer(), history.canRedo()),
+    canUndo: () => (coediting() ? props.collab!.canUndo() : (histVer(), history.canUndo())),
+    canRedo: () => (coediting() ? props.collab!.canRedo() : (histVer(), history.canRedo())),
   };
   // The keyboard's Ctrl+Z is caught in handleKeyDown; this is the rest —
   // the context menu's Undo, mobile keyboards' undo, Edit → Undo.
@@ -1087,6 +1121,7 @@ export default function RichEditor(props: Props) {
         <textarea
           ref={textareaRef}
           value={props.body}
+          readonly={coediting() && !props.collab!.writable()}
           onInput={onTextareaInput}
           lang={textLang()}
           onBeforeInput={onBeforeInput}
@@ -1108,6 +1143,18 @@ export default function RichEditor(props: Props) {
           <div class="shrink-0 p-2">{props.surfaceTrailing}</div>
         </Show>
       </div>
+
+      {/* Co-editing: a shared draft, and who else is in it. */}
+      <Show when={coediting()}>
+        <div role="status" class="shrink-0 flex items-start gap-2 px-3 py-1 text-xs text-muted bg-elevated">
+          <span aria-hidden="true" class="mt-1 size-2 shrink-0 rounded-full bg-success" />
+          <span>
+            {props.collab!.peers().length
+              ? t("editor.coedit_with", { names: props.collab!.peers().map((p) => p.name).join(", ") })
+              : t("editor.coedit_live")}
+          </span>
+        </div>
+      </Show>
 
       {/* Counts + source toggle, tucked between the typing surface and the
            toolbar so every composer shows them in the same place. */}

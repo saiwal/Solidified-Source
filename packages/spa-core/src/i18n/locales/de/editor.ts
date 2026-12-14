@@ -117,6 +117,8 @@ export const editor = {
   format_label:           "Format",
   words_count:            "{{count}} Wörter",
   chars_count:            "{{count}} Zeichen",
+  coedit_live: "Live-Entwurf: Wer dies zum Bearbeiten öffnet, schreibt mit. Speichern veröffentlicht ihn.",
+  coedit_with: "Live-Bearbeitung mit {{names}}. Speichern veröffentlicht sie.",
   start_writing:          "Beginne zu schreiben…",
 
   // EditorToolbar

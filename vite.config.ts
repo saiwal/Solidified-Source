@@ -100,6 +100,29 @@ const hubProxy = { target: "https://hz-ddev.ddev.site", changeOrigin: true, secu
  * utsukta/spa-core package (namespace `Utsukta\SpaCore\...`), identical
  * across every theme, never slug-specific.
  */
+/**
+ * The optional live sidecar, bundled with its Yjs libraries into one file
+ * beside the theme: `bun spa-live/server.js` (packages/spa-live).
+ */
+function bundleLiveSidecar(): Plugin {
+  return {
+    name: "bundle-live-sidecar",
+    apply: "build",
+    async closeBundle() {
+      const { build } = await import("rolldown");
+      const dir = path.resolve(OUT_DIR, "../spa-live");
+      await build({
+        input: path.resolve(import.meta.dirname, "packages/spa-live/server.ts"),
+        platform: "node",
+        external: [/^node:/, "bun"],
+        output: { file: path.join(dir, "server.js"), format: "esm" },
+      });
+      // The unbundled copy earlier builds deployed.
+      rmSync(path.join(dir, "server.ts"), { force: true });
+    },
+  };
+}
+
 function templateThemeSlug(): Plugin {
   const slugLower = THEME_SLUG.toLowerCase();
   const slugPascal = slugLower.charAt(0).toUpperCase() + slugLower.slice(1);
@@ -212,14 +235,13 @@ export default defineConfig({
         // Shared Router/Handlers — deployed alongside this theme so its composer.json's
         // path repository (utsukta/spa-core) can resolve via a same-directory relative path.
         { src: "packages/spa-core/php", dest: "../spa-core", rename: { stripBase: 3 } },
-        // The optional live sidecar, one dependency-free file: `bun spa-live/server.ts`.
-        { src: "packages/spa-live/server.ts", dest: "../spa-live", rename: { stripBase: true } },
         { src: `${FFMPEG_CORE_DIR}/ffmpeg-core.js`,   dest: "ffmpeg", rename: { stripBase: true } },
         { src: `${FFMPEG_CORE_DIR}/ffmpeg-core.wasm`, dest: "ffmpeg", rename: { stripBase: true } },
         { src: FFMPEG_WORKER_SRC,                     dest: "ffmpeg", rename: { stripBase: true } },
       ],
     }),
     templateThemeSlug(),
+    bundleLiveSidecar(),
   ],
   define: {
     __THEME_SLUG__: JSON.stringify(THEME_SLUG),
