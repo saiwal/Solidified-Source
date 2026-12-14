@@ -173,11 +173,13 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
   );
   // Your own card on your own pages; anywhere else nothing of yours shows.
   const ownCard = () => !!navViewer()?.is_local && !navData()?.subject;
-  // A logged-in user on someone else's channel: Admin / Take me Home / Logout
-  // collapse into one entry showing who they belong to.
-  const accountEntry = () => !ownCard() && isLocalUser() && actionItems().length > 0;
-  // Anonymous and remote-auth visitors have no local identity to fold away.
-  const visitorActions = () => !ownCard() && !isLocalUser() && actionItems().length > 0;
+  // A logged-in user on someone else's channel, or an OWA visitor from another
+  // hub: Admin / Take me Home / Logout collapse into one entry showing who they
+  // belong to.
+  const hasIdentity = () => isLocalUser() || !!navViewer()?.is_remote;
+  const accountEntry = () => !ownCard() && hasIdentity() && actionItems().length > 0;
+  // Anonymous visitors have no identity to fold away.
+  const visitorActions = () => !ownCard() && !hasIdentity() && actionItems().length > 0;
 
   // Scroll-region edge fades: only an edge with hidden content fades, so a
   // short list (a channel with three tabs) isn't dimmed for no reason.
