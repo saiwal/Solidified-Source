@@ -98,7 +98,9 @@ Client → server:
   on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
   `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
   5 minutes; a dropped socket reconnects with backoff up to 60s.
-- TUI: planned, `WebsocketTransport` in `solidified-sync` (Phase 3; was `SERVER-GAPS.md` G8).
+- TUI (`hz-rust-tui`): `solidified-sync/src/live.rs`, one socket per account in the daemon. It
+  wakes the existing polls and pulls (notifications, DM stream, the open chat room) and carries
+  typing signals; without a live layer it polls as before. Its ARCHITECTURE §6 has the detail.
 
 ## Running it
 

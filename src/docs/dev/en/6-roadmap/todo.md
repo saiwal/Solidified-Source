@@ -484,7 +484,7 @@ both run spa-core (`chat-federation.md`). Left:
 
 ## Live layer (Bun sidecar, solidified-plus)
 
-**Status: Phases 1–2 done (2026-12-15); Phase 3 (TUI) next.** Decided 2026-12-14.
+**Status: Phases 1–3 done (2026-12-15); Phase 4 (collaborative editing) next.** Decided 2026-12-14.
 
 Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
 process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
@@ -585,20 +585,22 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
   Not exercised in a browser: the chat badge, ChatFed notices and the notifications panel's poll
   mode (ddev's SSE works, so the panel never polls there); their hooks are checked from the CLI.
 
-**Phase 3 — TUI** (in `hz-rust-tui`, a client task: no server edits from there)
+**Phase 3 — TUI** — done 2026-12-15 (in `hz-rust-tui`, no server edits). As built:
 
-- [ ] `WebsocketTransport` implementing the `Transport` trait (`crates/solidified-sync/src/transport.rs`),
-      plugged in at the marked spot in `daemon.rs` (`// ws: prefer a websocket transport here`);
-      chosen when `/spa/siteinfo` has `live`, `PollingTransport` otherwise and after socket failures.
-      New dep: `tokio-tungstenite` (rustls).
-- [ ] Token from `POST /spa/live/token` in `solidified-api` (no UI deps, like the rest of the crate).
-- [ ] `chat_watch` subscribes `room:<id>` instead of polling every 5s; DMs and notifications from
-      `user:<hash>` trigger the existing pull engine.
-- [ ] Typing indicator and presence in the chat view.
-- [ ] Docs: close G8 in `SERVER-GAPS.md`; frames and topics in `API-ASSUMPTIONS.md`; the transport
-      lines in `ARCHITECTURE.md`. Tests against a local mock socket server, plus captured frames
-      in `fixtures/`.
-- Co-editing stays web-only: TUI composers edit locally and send through the outbox.
+- [x] `solidified-sync/src/live.rs`: one socket task per account beside the `PollingTransport`
+      (not a second `Transport`: frames carry ids, so a `notify` frame just kicks the poll, which
+      drops to every 10 min while the socket is up). `tokio-tungstenite` (rustls, native roots).
+- [x] `solidified-api`: `live_token()` (`None` on `data: null` or a 404 from an older hub),
+      `channel_hash()` (`/spa/pconfig` `data.hash`), chat `after_id` (sent with `since`, so older
+      hubs still work).
+- [x] `chat_watch` joins `room:<id>` with a fresh token; `chat`/`presence` fetch at once, the 5 s
+      poll drops to 60 s while joined. `dm` pulls the DM stream; `notify` polls notifications.
+- [x] Typing: IPC `chat_typing` out (every 3 s at most, false on send), event `typing` in, shown
+      above the input. Presence already came with each fetch.
+- [x] Docs: G8 closed; API-ASSUMPTIONS §8; ARCHITECTURE §6/§8.
+- Tests: unit + a wiremock hub with a local websocket server (`tests/live.rs`); frames are inline
+  there, not captured fixtures. Live on ddev: a chat message 172 ms, typing ~60 ms each way,
+  `notify`/`dm` fetched within the second.
 
 **Phase 4 — collaborative editing** (the collab entry below, carried by this sidecar)
 
