@@ -4,7 +4,7 @@ import "./tours";
 
 registerModule({
   id: "hq",
-  i18n: ["articles", "calendar", "cards", "network", "settings"],
+  i18n: ["articles", "calendar", "cards", "chat", "directory", "network", "notepad", "settings"],
   // :uuid — core redirects DM notifications (/notify/view/:id, NOTIFY_MAIL)
   // server-side to classic HQ's /hq/<b64mid> permalink before the SPA loads,
   // so this route has to answer that URL too; HqView opens it in the same
@@ -90,6 +90,18 @@ registerModule({
       contexts: ["hq"],
       configComponent: () => import("./widgets/HqMessagesConfig"),
       helpTarget: "hq.messages_widget",
+    },
+    {
+      // Import a post by URL, connect, upload, bookmark, new chatroom
+      id: "hq.quick_actions",
+      label: () => useI18n().t("widgets.quick_actions"),
+      loader: () => import("./widgets/QuickActionsWidget"),
+      slot: "contentTop",
+      defaultSpan: 3,
+      defaultModules: ["hq"],
+      contexts: "any",
+      visitorVisible: false,
+      helpTarget: "widgets.quick_actions",
     },
     {
       id: "hq.channel_activities",

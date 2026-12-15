@@ -3,7 +3,7 @@ import type { RawDictionary } from "../namespaces/types";
 export const notepad: RawDictionary["notepad"] = {
   title:          "नोटपैड",
   no_notes:       "अभी तक कोई नोट नहीं।",
-  create_first:   "ऊपर अपना पहला नोट लिखें",
+  create_first:   "अपना पहला नोट लिखने के लिए “नया नोट” पर क्लिक करें",
   edit:           "संपादित करें",
   delete:         "हटाएँ",
   delete_confirm: "यह नोट हटाएँ?",

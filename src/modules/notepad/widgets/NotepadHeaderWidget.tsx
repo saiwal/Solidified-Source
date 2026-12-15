@@ -1,14 +1,19 @@
 import { createSignal, Show } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import { MdFillSearch, MdFillClose } from "solid-icons/md";
+import { MdFillSearch, MdFillClose, MdOutlineAdd } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Input } from "@ui/Field";
 import { IconButton } from "@ui/Button";
-import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
+import PageActions, { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
+import { useAuth } from "@utsukta/spa-core/store/auth-store";
+import { useViewerRole } from "@utsukta/spa-core/store/site-config";
+import { openNoteComposer } from "../compose";
 
 export default function NotepadHeaderWidget() {
   const { t, locale } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
+  const auth = useAuth();
+  const role = useViewerRole();
 
   const activeTag = () => String(searchParams.tag ?? "");
   const activeDbegin = () => String(searchParams.dbegin ?? "");
@@ -51,7 +56,7 @@ export default function NotepadHeaderWidget() {
     <>
       <div class="max-w-5xl mx-auto space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h1 class="text-xl font-bold text-txt">{t("notepad.title")}</h1>
+          <h1 class="text-xl font-bold text-txt mr-auto">{t("notepad.title")}</h1>
 
           <Show when={!mobileActions()}>
             <Show
@@ -91,6 +96,13 @@ export default function NotepadHeaderWidget() {
               </form>
             </Show>
           </Show>
+          <PageActions actions={[{
+            label: t("notepad.new_note"),
+            icon: MdOutlineAdd,
+            primary: true,
+            show: role() === "owner",
+            onClick: () => openNoteComposer(auth()?.nick ?? "", t("notepad.new_note")),
+          }]} />
         </div>
       </div>
       <div class="max-w-3xl mx-auto space-y-3">

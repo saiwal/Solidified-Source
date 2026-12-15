@@ -11,6 +11,7 @@ export default function ArticleComposerModal(props: {
   scopeKey?: string;
   initial?: ComponentProps<typeof ArticleComposer>["initial"];
   translationOf?: { uuid: string; excludeLangs: string[] };
+  coauthor?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -22,6 +23,7 @@ export default function ArticleComposerModal(props: {
         initial={props.initial}
         scopeKey={props.scopeKey}
         translationOf={props.translationOf}
+        coauthor={props.coauthor}
         onSaved={props.onSaved}
         onCancel={props.onClose}
       />

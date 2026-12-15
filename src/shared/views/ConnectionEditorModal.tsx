@@ -371,7 +371,7 @@ function ConnectionEditorModal(props: Props) {
               <Show when={extraProfiles().length > 0}>
                 <div>
                   <Field label={t("connection.profile_label")} size="sm">
-                    <Select class="w-full" value={profileId() ?? ""} onChange={(e) => {
+                    <Select class="w-full" value={extraProfiles().some((p) => p.id === profileId()) ? String(profileId()) : ""} onChange={(e) => {
                     const v = e.currentTarget.value;
                     setProfileId(v === "" ? null : Number(v));
                     }}>

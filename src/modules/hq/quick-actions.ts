@@ -1,4 +1,3 @@
-import { useNavigate } from "@solidjs/router";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
@@ -6,6 +5,7 @@ import { isModuleActive, isAppInstalled } from "@utsukta/spa-core/module-registr
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { openComposer, openEvent } from "@/shared/views/modal-host";
 import { resetPosts as resetCards } from "@/modules/cards/store";
+import { openNoteComposer } from "@/modules/notepad/compose";
 
 export type QuickAction = {
   key: string;
@@ -28,7 +28,6 @@ export function useQuickActions() {
   const { t } = useI18n();
   const auth = useAuth();
   const nick = usePageNick();
-  const navigate = useNavigate();
   const installedApps = useInstalledApps();
 
   return (): QuickAction[] => {
@@ -61,22 +60,6 @@ export function useQuickActions() {
           props: { profileUid: auth()?.uid ?? 0 },
         }),
     });
-    if (isModuleActive("webpages", apps)) {
-      list.push({
-        key: "webpage",
-        label: t("hq.new_webpage"),
-        icon: "webpages",
-        onClick: () => navigate(`/webpages/${nick()}/new`),
-      });
-    }
-    if (isModuleActive("wiki", apps)) {
-      list.push({
-        key: "wiki",
-        label: t("hq.new_wiki_page"),
-        icon: "wiki",
-        onClick: () => navigate(`/wiki/${nick()}`),
-      });
-    }
     if (isModuleActive("articles", apps)) {
       list.push({
         key: "article",
@@ -104,6 +87,14 @@ export function useQuickActions() {
             // Drop the cached card list so /cards refetches with the new one.
             props: { uid: auth()?.uid ?? 0, nick: nick(), onSaved: resetCards },
           }),
+      });
+    }
+    if (isModuleActive("notepad", apps)) {
+      list.push({
+        key: "note",
+        label: t("notepad.new_note"),
+        icon: "notepad",
+        onClick: () => openNoteComposer(nick(), t("notepad.new_note")),
       });
     }
     if (isModuleActive("cal", apps)) {

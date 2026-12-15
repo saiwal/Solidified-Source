@@ -14,6 +14,8 @@ export default function NewRoomForm(props: {
   nick: string;
   onCreated: (room: { id: number; name: string }) => void;
   onCancel: () => void;
+  /** Inside a dialog: no card frame or heading of its own. */
+  bare?: boolean;
 }) {
   const { t } = useI18n();
   const auth = useAuth();
@@ -113,9 +115,11 @@ export default function NewRoomForm(props: {
   return (
     <form
       onSubmit={handleCreate}
-      class={`${cardClass()} p-4 space-y-4`}
+      class={`${props.bare ? "" : cardClass()} p-4 space-y-4`}
     >
-      <h2 class="text-sm font-medium text-txt">{t("chat.new_chatroom")}</h2>
+      <Show when={!props.bare}>
+        <h2 class="text-sm font-medium text-txt">{t("chat.new_chatroom")}</h2>
+      </Show>
 
       <Input
         class="w-full"

@@ -2,7 +2,7 @@ import ComposerModal from "../components/ComposerModal";
 import NoteComposer from "./NoteComposer";
 
 // Modal wrapper around NoteComposer (mirrors ArticleComposerModal) — used by
-// the HQ DraftsWidget to load a saved note draft without leaving the page.
+// every "new note" / "edit" entry point (openNoteComposer) and the drafts widgets.
 
 export default function NoteComposerModal(props: {
   nick: string;
@@ -11,6 +11,7 @@ export default function NoteComposerModal(props: {
     mid: string;
     body: string;
     mimetype: string;
+    categories?: string[];
   };
   onClose: () => void;
   onSaved: () => void;

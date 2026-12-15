@@ -102,6 +102,35 @@ export async function fetchArticle(
   };
 }
 
+export interface ArticleRevision {
+  at: string;
+  by: { hash: string; name: string; photo?: string; url?: string };
+  title: string;
+  summary: string;
+  body: string;
+  mimetype: string;
+}
+
+/** Revisions, newest first. Only the owner and the editors may read them. */
+export async function fetchArticleHistory(nick: string, uuid: string): Promise<ArticleRevision[]> {
+  const res = await fetch(`/spa/articles/${nick}/history/${encodeURIComponent(uuid)}`);
+  if (!res.ok) throw new Error("Failed to fetch history");
+  const json = await res.json();
+  return json.data?.revisions ?? [];
+}
+
+/** Save a past revision as the article's current text. */
+export async function restoreArticleRevision(nick: string, uuid: string, at: string): Promise<void> {
+  const res = await apiFetch(`/spa/articles/${nick}/restore`, {
+    method: "POST",
+    body: JSON.stringify({ uuid, at }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error?.message ?? "Restore failed");
+  }
+}
+
 export async function deleteArticle(uuid: string): Promise<void> {
   const res = await apiFetch(`/spa/item/${uuid}/delete`, {
     method: "POST",

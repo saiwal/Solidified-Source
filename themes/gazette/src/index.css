@@ -2518,12 +2518,12 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .hz-dir-name { white-space: normal !important; overflow-wrap: anywhere; }
 
 /* ══ Notes: the reporter's notebook ════════════════════════════════
-   Hooks: hz-notes, hz-note, -body, -books, -foot, -date, hz-note-pad
+   Hooks: hz-notes, hz-note, -body, -books, -foot, -date
    (NotepadContentWidget). Each note is a sheet off a spiral pad: punched
    holes along the top, a red margin rule, faint ruled lines that the
    body's line height sits on, the date as a slug in the top corner and
    the notebook names as rubber stamps. */
-.hz-note, .hz-note-pad {
+.hz-note {
   position: relative;
   border-radius: 0 !important;
   border: 1px solid var(--color-rim) !important;
@@ -2648,7 +2648,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 @media (max-width: 767px) {
   /* A narrower margin on a phone, and the row's always-visible actions
      drop under the title instead of squeezing it. */
-  .hz-note, .hz-note-pad {
+  .hz-note {
     padding-left: 2.25rem !important;
     background-image:
       radial-gradient(circle at 50% 50%, var(--color-base) 0.28rem, var(--color-rim) 0.3rem, transparent 0.34rem),

@@ -7,7 +7,7 @@
  * would set group_allow and break the server's DM auto-classification.
  */
 
-import { createSignal, For, Show, type Component, createEffect } from "solid-js";
+import { createSignal, For, Show, type Component, createEffect, untrack } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -26,6 +26,8 @@ export interface RecipientFieldProps {
   placeholder?: string;
   /** Row label. Defaults to "To:". */
   label?: string;
+  /** Which connections to search: "m" (may receive a DM, the default) or "c" (all). */
+  searchType?: "c" | "m";
 }
 
 const RecipientField: Component<RecipientFieldProps> = (props) => {
@@ -36,7 +38,7 @@ const RecipientField: Component<RecipientFieldProps> = (props) => {
   // granted the local channel permission to send them a direct message.
   // "c" (used by AclPicker) would list *every* connection, including ones
   // whose DMs are guaranteed to be silently dropped by the recipient's hub.
-  const search = useConnectionSearch("m", { initialCount: 8, searchCount: 20 });
+  const search = useConnectionSearch(untrack(() => props.searchType ?? "m"), { initialCount: 8, searchCount: 20 }); // one-time: the search kind never changes
 
   const results = () => {
     const selected = new Set(props.entries().map(entryKey));

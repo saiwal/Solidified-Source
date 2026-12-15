@@ -6,7 +6,8 @@ import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useParams, useNavigate } from "@solidjs/router";
-import { fetchArticle, deleteArticle } from "../api";
+import { fetchArticle, deleteArticle, fetchArticleHistory, restoreArticleRevision, type ArticleRevision } from "../api";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { articlePath, shareTargetForArticle } from "@/shared/lib/shareLinks";
 import { openShare } from "@utsukta/spa-core/store/share";
 import { openComposer } from "@/shared/views/modal-host";
@@ -33,6 +34,7 @@ import {
   MdOutlineShare,
   MdOutlineTranslate,
   MdOutlineMore_horiz,
+  MdOutlineHistory,
 } from "solid-icons/md";
 import { Modal, modalPanelClass } from "@ui/Modal";
 import { BackLink } from "@/shared/views/ui";
@@ -87,6 +89,84 @@ function DeleteDialog(props: { uuid: string; onDeleted: () => void; onCancel: ()
   );
 }
 
+/**
+ * An article's saved versions (Articles::getHistory), newest first, for the
+ * owner and its editors. Restoring saves the chosen version as a new one, so
+ * nothing is lost by it.
+ */
+function HistoryDialog(props: { nick: string; uuid: string; onRestored: () => void; onClose: () => void }) {
+  const { t, locale } = useI18n();
+  const id = createUniqueId();
+  const [revisions] = createQueryResource("article-history", () => ({ nick: props.nick, uuid: props.uuid }),
+    (k) => fetchArticleHistory(k.nick, k.uuid));
+  const [picked, setPicked] = createSignal(0);
+  const [busy, setBusy] = createSignal(false);
+  const shown = (): ArticleRevision | undefined => revisions()?.[picked()];
+  const when = (at: string) =>
+    new Date(at.replace(" ", "T") + "Z").toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+
+  const restore = async (at: string) => {
+    setBusy(true);
+    try {
+      await restoreArticleRevision(props.nick, props.uuid, at);
+      toast.success(t("articles.history_restored"));
+      props.onRestored();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("articles.history_restore_failed"));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal onClose={props.onClose} labelledBy={id}>
+      <Motion.div {...pop} class={`${modalPanelClass("xl")} p-4 sm:p-6 space-y-4`}>
+        <h2 id={id} class="text-lg font-semibold text-txt">{t("articles.history_title")}</h2>
+        <Show when={!revisions.loading} fallback={<div class="h-40 rounded bg-elevated animate-pulse motion-reduce:animate-none" />}>
+          <Show when={(revisions() ?? []).length > 1} fallback={<p class="text-sm text-muted">{t("articles.history_empty")}</p>}>
+            <div class="flex flex-col sm:flex-row gap-4 min-h-0">
+              <ul class="sm:w-56 shrink-0 max-h-48 sm:max-h-96 overflow-y-auto space-y-1" aria-label={t("articles.history")}>
+                <For each={revisions() ?? []}>
+                  {(v, i) => (
+                    <li>
+                      <button type="button" aria-pressed={picked() === i() ? "true" : "false"} onClick={() => void setPicked(i())}
+                        class={["w-full text-left rounded-lg px-2.5 py-1.5 text-sm transition-colors",
+                          picked() === i() ? "bg-accent-muted text-accent-txt" : "hover:bg-elevated text-txt"]}>
+                        <span class="block font-medium truncate">{when(v.at)}</span>
+                        <span class="block text-xs text-muted truncate">
+                          {v.by.name || "?"}{i() === 0 ? ` · ${t("articles.history_current")}` : ""}
+                        </span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+              <Show when={shown()}>
+                {(v) => (
+                  <div class="flex-1 min-w-0 space-y-2">
+                    <p class="font-semibold text-txt break-words">{v().title || t("articles.untitled")}</p>
+                    <Show when={v().summary}><p class="text-sm text-muted break-words">{v().summary}</p></Show>
+                    <pre class="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm text-txt font-sans bg-elevated rounded-lg p-3">{v().body}</pre>
+                  </div>
+                )}
+              </Show>
+            </div>
+          </Show>
+        </Show>
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" onClick={props.onClose}>{t("articles.close")}</Button>
+          <Show when={picked() > 0 && shown()}>
+            {(v) => (
+              <Button variant="primary" disabled={busy()} onClick={() => void restore(v().at)}>
+                {t("articles.history_restore")}
+              </Button>
+            )}
+          </Show>
+        </div>
+      </Motion.div>
+    </Modal>
+  );
+}
+
 // ── main view ─────────────────────────────────────────────────────────────────
 
 export default function ArticleView() {
@@ -125,6 +205,7 @@ export default function ArticleView() {
 
   // ── Deleting state ────────────────────────────────────────────────────────
   const [confirmDelete, setConfirmDelete] = createSignal(false);
+  const [historyOpen, setHistoryOpen] = createSignal(false);
 
   // ── Editing / translating ─────────────────────────────────────────────────
   // Both hand the composer to ModalHost, so it can be docked or minimized
@@ -140,11 +221,15 @@ export default function ArticleView() {
       scope: `article:edit:${article.uuid}`,
       title: t("articles.edit_article"),
       props: {
-        uid: auth()!.uid,
+        // A remote editor has no local account here.
+        uid: auth()?.uid ?? 0,
         nick: nick(),
+        coauthor: !isOwner(),
         initial: {
           uuid:          article.uuid,
           iid:           article.iid,
+          mid:           article.mid,
+          editors:       article.editors,
           title:         article.title,
           summary:       article.summary ?? "",
           slug:          article.slug ?? "",
@@ -362,6 +447,8 @@ export default function ArticleView() {
   useEmbeds(() => bodyRef, rendered);
 
   const isOwner = () => role() === "owner";
+  // The owner, or someone the owner named an editor (Articles::afterSingle).
+  const canEdit = () => isOwner() || !!data()?.article.canEdit;
   const mobileActions = useMobileActions();
   const fmtDate = (iso: string) =>
     new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" });
@@ -410,6 +497,11 @@ export default function ArticleView() {
                         class="hz-article-author block text-sm font-medium text-txt hover:text-accent-txt transition-colors truncate">
                         {d().article.authorName}
                       </a>
+                      <Show when={(d().article.authors ?? []).length > 0}>
+                        <p class="hz-article-coauthors text-xs text-muted">
+                          {t("articles.with_authors", { names: (d().article.authors ?? []).map((p) => p.name).join(", ") })}
+                        </p>
+                      </Show>
                       <p class="hz-article-dateline flex flex-wrap gap-x-3 text-xs text-muted">
                         <span class="tabular-nums">{fmtDate(d().article.created)}</span>
                         <Show when={d().article.lang}>
@@ -422,7 +514,8 @@ export default function ArticleView() {
                       below. Below lg they're the mobile ⋮ menu instead. */}
                   <PageActions mobileOnly label={d().article.title || undefined} actions={[
                     { label: t("share.action"), icon: MdOutlineShare, onClick: shareArticle },
-                    { label: t("articles.edit_article"), icon: BiRegularEdit, onClick: () => openEditor(d().article), primary: true, show: isOwner() },
+                    { label: t("articles.edit_article"), icon: BiRegularEdit, onClick: () => openEditor(d().article), primary: true, show: canEdit() },
+                    { label: t("articles.history"), icon: MdOutlineHistory, onClick: () => setHistoryOpen(true), show: canEdit() },
                     { label: t("articles.add_translation"), icon: MdOutlineTranslate, onClick: () => openTranslation(d().article), show: isOwner() },
                     { label: t("articles.delete_article"), icon: BiRegularTrash, onClick: () => setConfirmDelete(true), show: isOwner() },
                   ]} />
@@ -432,7 +525,7 @@ export default function ArticleView() {
                         <MdOutlineShare size={18} />
                       </IconButton>
 
-                      <Show when={isOwner()}>
+                      <Show when={canEdit()}>
                         <Menu
                           label={t("articles.more")}
                           class="w-56"
@@ -445,13 +538,18 @@ export default function ArticleView() {
                           <MenuItem icon={<BiRegularEdit size={16} />} onClick={() => openEditor(d().article)}>
                             {t("articles.edit_article")}
                           </MenuItem>
-                          <MenuItem icon={<MdOutlineTranslate size={16} />} onClick={() => openTranslation(d().article)}>
-                            {t("articles.add_translation")}
+                          <MenuItem icon={<MdOutlineHistory size={16} />} onClick={() => setHistoryOpen(true)}>
+                            {t("articles.history")}
                           </MenuItem>
-                          <MenuSeparator />
-                          <MenuItem icon={<BiRegularTrash size={16} />} danger onClick={() => setConfirmDelete(true)}>
-                            {t("articles.delete_article")}
-                          </MenuItem>
+                          <Show when={isOwner()}>
+                            <MenuItem icon={<MdOutlineTranslate size={16} />} onClick={() => openTranslation(d().article)}>
+                              {t("articles.add_translation")}
+                            </MenuItem>
+                            <MenuSeparator />
+                            <MenuItem icon={<BiRegularTrash size={16} />} danger onClick={() => setConfirmDelete(true)}>
+                              {t("articles.delete_article")}
+                            </MenuItem>
+                          </Show>
                         </Menu>
                       </Show>
                     </div>
@@ -572,6 +670,15 @@ export default function ArticleView() {
                   </Show>
                 </section>
               </div>
+
+              <Show when={historyOpen()}>
+                <HistoryDialog
+                  nick={nick()}
+                  uuid={d().article.uuid}
+                  onRestored={() => { setHistoryOpen(false); void reload(); }}
+                  onClose={() => setHistoryOpen(false)}
+                />
+              </Show>
 
               <Show when={confirmDelete()}>
                 <DeleteDialog

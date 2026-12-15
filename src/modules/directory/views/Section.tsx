@@ -49,7 +49,7 @@ export function Section(props: {
 
 /**
  * Header search: an outlined icon until clicked, then a field with a submit
- * button (plus `extra` buttons acting on the same text) and a close button.
+ * button and a close button.
  * Below md, where the title is hidden, it is always open: a lone icon there
  * left the header row looking empty.
  * `live` searches on every keystroke, for lists filtered client-side.
@@ -60,7 +60,6 @@ export function SearchToggle(props: {
   placeholder: string;
   live?: boolean;
   onInput?: (q: string) => void;
-  extra?: (input: () => string, clear: () => void) => JSX.Element;
 }) {
   const { t } = useI18n();
   // Seeds: the field is local state once the user types.
@@ -115,7 +114,6 @@ export function SearchToggle(props: {
             <MdOutlineSearch size={15} />
           </IconButton>
         </Show>
-        {props.extra?.(input, () => update(""))}
         <Show when={!phone()}>
           <IconButton label={t("directory.close")} size="sm" onClick={close}>
             <MdOutlineClose size={15} />

@@ -794,6 +794,22 @@ export type RawDictionary = {
     bonsai_recent:          string;
     tasks:                  string;
     // Birthdays (hq.birthdays)
+    quick_actions: string;
+    qa_connect: string;
+    qa_upload: string;
+    qa_uploaded: string;
+    qa_bookmark: string;
+    qa_bookmark_url: string;
+    qa_bookmark_title: string;
+    qa_save: string;
+    qa_bookmarked: string;
+    qa_chatroom: string;
+    import_post: string;
+    import_post_placeholder: string;
+    import_post_hint: string;
+    import_post_button: string;
+    import_post_busy: string;
+    import_post_error: string;
     birthdays:              string;
     birthdays_today:        string;
     // Delivery health (hq.delivery_health)
@@ -1166,6 +1182,8 @@ export type RawDictionary = {
     language_label:         string;
     language_placeholder:   string;
     series_label:           string;
+    editors_label: string;
+    editors_placeholder: string;
     deck_label:             string;
     summary_label:          string;
     categories_label:       string;
@@ -2225,6 +2243,8 @@ export type RawDictionary = {
     no_channels:          string;
     no_suggestions:       string;
     suggestions_count:    string;
+    add_connection: string;
+    add_connection_hint: string;
     add_connection_placeholder: string;
     add_connection_connecting:  string;
     add_connection_error:       string;
@@ -2777,6 +2797,16 @@ export type RawDictionary = {
     series_reorder_hint:   string;
     series_articles_count: string;
     back_to_series_index:  string;
+    with_authors: string;
+    history: string;
+    history_title: string;
+    history_empty: string;
+    history_current: string;
+    history_restore: string;
+    history_restored: string;
+    history_restore_failed: string;
+    history_by: string;
+    close: string;
     back: string;
     more: string;
     like: string;

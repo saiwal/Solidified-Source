@@ -126,6 +126,20 @@ export interface Post {
   translationGroup?: string | null; // article translation-group id (iconfig), shared across language siblings
   translations?: ArticleTranslation[]; // sibling language versions — populated on single-article fetch only
   mentionedIn?: ItemMention[]; // items embedding this one — populated on single-card fetch only
+  // Co-authored articles (single-article fetch only): contributors besides
+  // the owner, the owner's editor list (owner only) and whether the viewer may edit.
+  authors?: ArticlePerson[];
+  editors?: ArticlePerson[];
+  canEdit?: boolean;
+}
+
+/** A co-author or editor of an article. */
+export interface ArticlePerson {
+  hash: string;
+  name: string;
+  address: string;
+  url: string;
+  photo: string;
 }
 
 /** An item that embeds another (backlink). */

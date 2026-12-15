@@ -10,7 +10,7 @@ import { hydrateLatex } from "@utsukta/spa-core/lib/hydrateLatex";
 import { hydrateMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
 import { handleDecryptClick } from "@utsukta/spa-core/lib/decrypt-click";
 import AttachmentList from "@/shared/stream/components/AttachmentList";
-import NoteComposer from "@/shared/editor/composers/NoteComposer";
+import { openNoteComposer } from "../compose";
 import { notes, loading, hasMore, loadNotes, removeNote } from "../store";
 import type { Note } from "../api";
 import CardShell from "@/shared/stream/CardShell";
@@ -139,8 +139,6 @@ export default function NotepadContentWidget() {
   const role = useViewerRole();
   const [searchParams] = useSearchParams();
 
-  const [editingNote, setEditingNote] = createSignal<Note | null>(null);
-  let editorRef: HTMLDivElement | undefined;
   const [confirmMid, setConfirmMid] = createSignal<string | null>(null);
 
   const nick = () => auth()?.nick || "";
@@ -166,35 +164,6 @@ export default function NotepadContentWidget() {
 
   return (
     <div class="max-w-3xl mx-auto space-y-6">
-      <Show when={isOwner()}>
-        <Show
-          when={editingNote() === null}
-          fallback={
-            <div ref={editorRef} class="bg-surface border border-accent/30 rounded-xl p-4 scroll-mt-20">
-              <NoteComposer
-                nick={nick()}
-                initial={{
-                  mid:      editingNote()!.mid,
-                  body:     editingNote()!.body,
-                  mimetype: editingNote()!.mimetype,
-                  categories: editingNote()!.categories ?? [],
-                }}
-                onSaved={() => { setEditingNote(null); loadNotes(true); }}
-                onCancel={() => setEditingNote(null)}
-              />
-            </div>
-          }
-        >
-          {/* hz-note*: hooks for overlay themes (gazette's reporter's notebook). */}
-          <Card class="hz-note-pad p-4">
-            <NoteComposer
-              nick={nick()}
-              onSaved={() => loadNotes(true)}
-            />
-          </Card>
-        </Show>
-      </Show>
-
       <Show when={loading() && notes().length === 0}>
         <div class="space-y-3">
           <For each={Array(3).fill(0)}>
@@ -227,9 +196,7 @@ export default function NotepadContentWidget() {
                 note={note}
                 onEdit={() => {
                   setConfirmMid(null);
-                  setEditingNote(note);
-                  // ref is assigned by the synchronous re-render above
-                  editorRef?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  openNoteComposer(nick(), t("notepad.edit_note"), note);
                 }}
                 onDelete={() => {
                   if (confirmMid() === note.mid) {

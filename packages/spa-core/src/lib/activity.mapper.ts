@@ -164,6 +164,9 @@ export function mapActivityToPost(activity: any): Post {
           viewUrl: m.view_url,
         }))
       : undefined,
+    authors: Array.isArray(activity.authors) ? activity.authors : undefined,
+    editors: Array.isArray(activity.editors) ? activity.editors : undefined,
+    canEdit: typeof activity.can_edit === "boolean" ? activity.can_edit : undefined,
     translations: Array.isArray(activity.translations)
       ? activity.translations.map((tr: any) => ({
           uuid: tr.uuid,

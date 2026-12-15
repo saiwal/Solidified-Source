@@ -42,6 +42,10 @@ import { underlineFieldClass } from "../lib/fieldStyles";
 import { createWysiwygGate } from "../core/wysiwygSafe";
 import { Input } from "@ui/Field";
 import type { MimeType } from "../types/editor.types";
+import RecipientField from "../components/RecipientField";
+import type { AclEntry } from "@/modules/network/api";
+import type { ArticlePerson } from "@utsukta/spa-core/types/post.types";
+import { useCoEdit, b64u } from "@utsukta/spa-core/lib/coedit";
 
 interface Props {
   /** Draft/attachment scope for a new item — set by a `fresh` openComposer. */
@@ -52,6 +56,10 @@ interface Props {
   initial?: {
     uuid: string;
     iid?: number;
+    /** The article's mid: names its co-editing room. */
+    mid?: string;
+    /** The owner's editor list (owner only). */
+    editors?: ArticlePerson[];
     title: string;
     summary: string;
     slug: string;
@@ -72,6 +80,12 @@ interface Props {
    * dropdown from offering a language the group already has.
    */
   translationOf?: { uuid: string; excludeLangs: string[] };
+  /**
+   * The viewer is one of the article's editors, not its owner: only the
+   * title, summary and body are theirs to change (Articles::editorPost), so
+   * every other field, the audience, publishing and attachments are hidden.
+   */
+  coauthor?: boolean;
   onSaved?: () => void;
   /** Close the composer without saving — wired to the left-side Discard button. */
   onCancel?: () => void;
@@ -81,6 +95,17 @@ export default function ArticleComposer(props: Props) {
   const { t } = useI18n();
   const caps = CAPABILITIES.article;
   const isEditing = () => !!props.initial?.uuid;
+  const owner = () => !props.coauthor;
+
+  // Editors the owner names (Articles::setEditors). Seeded once from the article.
+  const [editors, setEditors] = createSignal<AclEntry[]>(untrack(() =>
+    (props.initial?.editors ?? []).map((p) => ({
+      type: "c" as const, name: p.name, nick: "", id: p.hash, xid: p.hash, link: p.address || p.url, photo: p.photo,
+    }))));
+
+  // Live co-editing of an existing article: the owner and its editors share a
+  // draft (Handlers/Live docAccess); without the live layer this is null.
+  const collab = useCoEdit(() => (props.initial?.mid ? `doc:article:${b64u(props.initial.mid)}` : null));
 
   // ── Scope (shared by both stores for matching IDB keys) ─────────────────────
   const scope = untrack(() => props.initial?.uuid
@@ -217,7 +242,13 @@ export default function ArticleComposer(props: Props) {
   const store = createComposerStore(async (body, meta) => {
     const res = await apiFetch(`/spa/articles/${props.nick}`, {
       method: "POST",
-      body: JSON.stringify({
+      body: JSON.stringify(props.coauthor ? {
+        post_id: props.initial!.iid,
+        title:   meta.title   ?? "",
+        summary: meta.summary ?? "",
+        body,
+      } : {
+        editors:  editors().map((e) => e.xid),
         post_id:  isEditing() ? props.initial!.iid : undefined,
         body:     withFileAttachments(body),
         title:    meta.title    ?? "",
@@ -334,7 +365,7 @@ export default function ArticleComposer(props: Props) {
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-          <Show when={caps.slug}>
+          <Show when={caps.slug && owner()}>
             <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/articles/${props.nick}/`} />
           </Show>
         </>
@@ -344,11 +375,13 @@ export default function ArticleComposer(props: Props) {
           leading={
             <>
               {/* Content format — core's mimetype_select() */}
-              <Show when={caps.format}>
+              <Show when={caps.format && owner()}>
                 <FormatSelect value={store.mimetype} onChange={store.setMimetype} body={store.body} chip />
               </Show>
               {/* Language — required, so always on the row */}
-              <LanguageField value={lang} onInput={setLang} exclude={props.translationOf?.excludeLangs} chip />
+              <Show when={owner()}>
+                <LanguageField value={lang} onInput={setLang} exclude={props.translationOf?.excludeLangs} chip />
+              </Show>
             </>
           }
           fields={[
@@ -366,7 +399,22 @@ export default function ArticleComposer(props: Props) {
                 />
               ),
             }] : []),
-            {
+            ...(owner() ? [{
+              id: "editors",
+              label: t("editor.editors_label"),
+              filled: () => editors().length > 0,
+              summary: () => editors().map((e) => e.name).join(", "),
+              render: () => (
+                <RecipientField
+                  entries={editors}
+                  onAdd={(e) => setEditors((l) => [...l, e])}
+                  onRemove={(e) => setEditors((l) => l.filter((x) => x.xid !== e.xid))}
+                  label={t("editor.editors_label")}
+                  placeholder={t("editor.editors_placeholder")}
+                  searchType="c"
+                />
+              ),
+            }, {
               id: "series",
               label: t("editor.series_label"),
               filled: () => !!series().trim(),
@@ -384,8 +432,8 @@ export default function ArticleComposer(props: Props) {
                   hideLabel
                 />
               ),
-            },
-            ...(caps.category ? [{
+            }] : []),
+            ...(caps.category && owner() ? [{
               id: "categories",
               label: t("editor.categories_label"),
               filled: () => categoryTags.categoryTags().length > 0,
@@ -417,7 +465,8 @@ export default function ArticleComposer(props: Props) {
       editor={
         <div ref={wiring.wrapperRef} class="flex-1 min-h-0 flex flex-col">
           <RichEditor
-            attach={attachActions}
+            collab={collab}
+            attach={owner() ? attachActions : undefined}
             onImageAlt={(src, alt) => attach.setAltByUrl(src, alt)}
             body={store.body()}
             wysiwygGate={wysiwygGate}
@@ -431,6 +480,7 @@ export default function ArticleComposer(props: Props) {
             minHeight="150px"
             fill
           />
+          <Show when={owner()}>
           <AttachmentBar
             actions={attachActions}
             store={attach}
@@ -444,6 +494,7 @@ export default function ArticleComposer(props: Props) {
             }}
             onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
           />
+          </Show>
         </div>
       }
       panels={
@@ -459,7 +510,7 @@ export default function ArticleComposer(props: Props) {
         <ComposerActionBar
           leading={
             <>
-            <Show when={caps.aclPicker}>
+            <Show when={caps.aclPicker && owner()}>
               <AclPicker
                 mode={acl.mode()}
                 onModeChange={acl.setMode}
@@ -508,7 +559,7 @@ export default function ArticleComposer(props: Props) {
               </ToggleButton>
             </Show>
 
-            <Show when={isFeatureEnabled("content_encrypt")}>
+            <Show when={isFeatureEnabled("content_encrypt") && owner()}>
               <EncryptToggle enc={enc} body={store.body} />
             </Show>
             </>
@@ -527,7 +578,7 @@ export default function ArticleComposer(props: Props) {
             attach.uploading() ||
             !store.body().trim() ||
             !store.title().trim() ||
-            !lang()
+            (owner() && !lang())
           }
           onSubmit={() => void store.submit()}
           submitLabel={

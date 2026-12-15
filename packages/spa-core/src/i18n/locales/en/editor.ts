@@ -103,6 +103,8 @@ export const editor = {
   language_label:         "Language",
   language_placeholder:   "Choose a language…",
   series_label:           "Series",
+  editors_label: "Editors",
+  editors_placeholder: "Who may edit this article…",
   deck_label:             "Deck",
   summary_label:          "Summary",
   categories_label:       "Categories",

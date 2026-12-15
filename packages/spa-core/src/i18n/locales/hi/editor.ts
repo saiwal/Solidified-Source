@@ -105,6 +105,8 @@ export const editor: RawDictionary["editor"] = {
   language_label:         "भाषा",
   language_placeholder:   "भाषा चुनें…",
   series_label:           "सीरीज़",
+  editors_label: "एडिटर",
+  editors_placeholder: "कौन यह लेख एडिट कर सकता है…",
   deck_label:             "डेक",
   summary_label:          "सारांश",
   categories_label:       "श्रेणियाँ",

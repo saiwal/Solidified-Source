@@ -26,6 +26,8 @@ export const directory: RawDictionary["directory"] = {
   no_channels:          "कोई चैनल नहीं मिला।",
   no_suggestions:       "कोई सुझाव उपलब्ध नहीं।",
   suggestions_count:    "सुझाव",
+  add_connection: "कनेक्शन जोड़ें",
+  add_connection_hint: "जैसे alice@hub.example, प्रोफ़ाइल URL, या फ़ेडिवर्स हैंडल",
   add_connection_placeholder: "चैनल पता या URL…",
   add_connection_connecting:  "जोड़ रहे हैं…",
   add_connection_error:       "जुड़ने में विफल। पता जांचें और पुनः प्रयास करें।",

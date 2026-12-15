@@ -3,7 +3,7 @@ import type { RawDictionary } from "../namespaces/types";
 export const notepad: RawDictionary["notepad"] = {
   title:          "Notepad",
   no_notes:       "No notes yet.",
-  create_first:   "Write your first note above",
+  create_first:   "Click “New note” to write your first one",
   edit:           "Edit",
   delete:         "Delete",
   delete_confirm: "Delete this note?",

@@ -31,6 +31,8 @@ export const directory: RawDictionary["directory"] = {
   no_suggestions:       "Keine Vorschläge verfügbar.",
   suggestions_count:    "Vorschläge",
   // ConnectionsSection
+  add_connection: "Verbindung hinzufügen",
+  add_connection_hint: "z. B. alice@hub.example, eine Profil-URL oder ein Fediverse-Handle",
   add_connection_placeholder: "Kanaladresse oder URL…",
   add_connection_connecting:  "Verbindung wird hergestellt…",
   add_connection_error:       "Verbindung fehlgeschlagen. Überprüfe die Adresse und versuche es erneut.",

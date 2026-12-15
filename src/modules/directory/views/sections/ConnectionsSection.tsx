@@ -5,13 +5,12 @@ import {
   setFilter, setOrder, setSearch, filter, order, search, perms, setPerms,
 } from "../../connections/store";
 import type { ConnectionFilter, ConnectionOrder, Connection } from "../../connections/api";
-import { deleteConnection, approveConnection, fetchConnectionByAddress, fetchConnectionById } from "../../connections/api";
-import { addConnection } from "../../people/api";
+import { deleteConnection, approveConnection, fetchConnectionById } from "../../connections/api";
 import { useSearchParams, useNavigate, useLocation } from "@solidjs/router";
 import { connectionRequestId } from "@utsukta/spa-core/lib/notifyLink";
 import ImportConnectionsModal from "../ImportConnectionsModal";
+import AddConnectionModal from "../AddConnectionModal";
 import ConnectionEditorModal from "@/shared/views/ConnectionEditorModal";
-import PageActions, { useMobileActions } from "@/shared/views/layout/PageActions";
 import { PlatformIcon } from "@/shared/stream/components/PlatformIcons";
 import Tooltip from "@/shared/views/Tooltip";
 import { openComposer } from "@/shared/views/modal-host";
@@ -418,10 +417,8 @@ function RowsSkeleton() {
 // ── Section ───────────────────────────────────────────────────────────────────
 
 export default function ConnectionsSection() {
-  const mobileActions = useMobileActions();
   const { t } = useI18n();
-  const [addBusy, setAddBusy] = createSignal(false);
-  const [addError, setAddError] = createSignal<string | null>(null);
+  const [addOpen, setAddOpen] = createSignal(false);
   const [newConn, setNewConn] = createSignal<Connection | null>(null);
   const [importOpen, setImportOpen] = createSignal(false);
   const [permsOpen, setPermsOpen] = createSignal(untrack(() => perms().length > 0));
@@ -472,69 +469,25 @@ export default function ConnectionsSection() {
   });
 
   function applySearch(q: string) {
-    setAddError(null);
     setSearch(q);
     loadConnections();
-  }
-
-  async function handleAdd(addr: string, clear: () => void) {
-    if (!addr) return;
-    setAddBusy(true);
-    setAddError(null);
-    try {
-      await addConnection(addr);
-      const conn = await fetchConnectionByAddress(addr);
-      if (conn) setNewConn(conn);
-      loadConnections();
-      clear();
-    } catch {
-      setAddError(t("directory.add_connection_error"));
-    } finally {
-      setAddBusy(false);
-    }
   }
 
   return (
     <Section
       title={t("directory.connections")}
+      actions={[
+        { label: t("directory.add_connection"), icon: MdOutlinePerson_add, onClick: () => setAddOpen(true), primary: true },
+        { label: t("directory.import_connections"), icon: MdOutlineUpload_file, onClick: () => setImportOpen(true) },
+      ]}
       tools={
-        <>
-          <SearchToggle
-            applied={search()}
-            onSearch={applySearch}
-            onInput={() => setAddError(null)}
-            placeholder={t("directory.search_connections")}
-            extra={(input, clear) => (
-              <IconButton
-                label={addBusy() ? t("directory.add_connection_connecting") : t("directory.connect")}
-                variant="outline"
-                onClick={() => handleAdd(input().trim(), clear)}
-                disabled={addBusy() || !input().trim()}
-              >
-                <Show when={!addBusy()} fallback={<Spinner size="xs" />}>
-                  <MdOutlinePerson_add size={15} />
-                </Show>
-              </IconButton>
-            )}
-          />
-          <Show when={!mobileActions()}>
-            <IconButton
-              label={t("directory.import_connections")}
-              variant="outline"
-              onClick={() => setImportOpen(true)}
-            >
-              <MdOutlineUpload_file size={15} />
-            </IconButton>
-          </Show>
-          <PageActions mobileOnly label={t("directory.connections")} actions={[
-            { label: t("directory.import_connections"), icon: MdOutlineUpload_file, onClick: () => setImportOpen(true) },
-          ]} />
-        </>
+        <SearchToggle
+          applied={search()}
+          onSearch={applySearch}
+          placeholder={t("directory.search_connections")}
+        />
       }
     >
-      <Show when={addError()}>
-        <p class="text-xs text-danger-txt">{addError()}</p>
-      </Show>
 
       {/* ── Status + permission filter + sort ── */}
       <div class="space-y-2">
@@ -629,6 +582,13 @@ export default function ConnectionsSection() {
       </Show>
 
       <ImportConnectionsModal open={importOpen()} onClose={() => setImportOpen(false)} />
+
+      <Show when={addOpen()}>
+        <AddConnectionModal
+          onClose={() => setAddOpen(false)}
+          onAdded={(conn) => { setAddOpen(false); if (conn) setNewConn(conn); loadConnections(); }}
+        />
+      </Show>
     </Section>
   );
 }
