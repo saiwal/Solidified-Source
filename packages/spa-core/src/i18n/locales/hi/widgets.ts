@@ -204,6 +204,8 @@ export const widgets: RawDictionary["widgets"] = {
   activity_heatmap:       "गतिविधि",
   activity_heatmap_empty: "अभी तक कोई गतिविधि नहीं।",
   activity_heatmap_total: "पिछले वर्ष में {{count}} पोस्ट",
+  bonsai:                 "बोनसाई",
+  bonsai_recent:          "पिछले 30 दिनों में {{count}} पोस्ट",
   tasks:                  "कार्य",
   // Birthdays (hq.birthdays)
   birthdays:              "जन्मदिन",
