@@ -1,4 +1,4 @@
-// Zen counterpart to the activity heatmap: same data and cache key, drawn as
+// The activity widget's bonsai view (ActivityHeatmapWidget): zen counterpart to the heatmap: same data and cache key, drawn as
 // an ASCII bonsai (see ./bonsai.ts for how it grows).
 
 import { For, Show, createMemo } from "solid-js";
@@ -68,7 +68,7 @@ export default function BonsaiWidget() {
 
   return (
     <AsyncBoundary quiet><Show when={data()}>
-      <WidgetShell title={t("widgets.bonsai")}>
+      <WidgetShell title={t("widgets.activity_heatmap")}>
         <div class="@container px-(--ws-px) py-3">
           <pre
             role="img"
@@ -83,9 +83,6 @@ export default function BonsaiWidget() {
               )}
             </For>
           </pre>
-          <p class="text-xs text-muted mt-2 text-center">
-            {t("widgets.bonsai_recent", { count: tree().recent })}
-          </p>
         </div>
       </WidgetShell>
     </Show></AsyncBoundary>

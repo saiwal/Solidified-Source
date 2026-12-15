@@ -788,7 +788,9 @@ export type RawDictionary = {
     activity_heatmap:       string;
     activity_heatmap_empty: string;
     activity_heatmap_total: string;
-    bonsai:                 string;
+    activity_view:          string;
+    activity_view_heatmap:  string;
+    activity_view_bonsai:   string;
     bonsai_recent:          string;
     tasks:                  string;
     // Birthdays (hq.birthdays)

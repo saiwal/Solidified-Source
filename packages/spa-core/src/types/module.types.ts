@@ -72,6 +72,13 @@ export interface WidgetDef {
    * the default, is full width. A user-set span always wins.
    */
   defaultSpan?: number;
+  /**
+   * Config the widget gets when it is placed by default (no saved layout for
+   * the slot) — e.g. which view a multi-view widget opens on there. A widget
+   * added from the picker, or saved without config, gets none. Like
+   * defaultSpan, a user-set config always wins.
+   */
+  defaultConfig?: Record<string, unknown>;
   /** Module ids where the widget can be placed by the user, or "any". Defaults to defaultModules. */
   contexts?: string[] | "any";
   /** Always mounted regardless of active module; never torn down on navigation. */

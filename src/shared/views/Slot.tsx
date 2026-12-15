@@ -151,7 +151,7 @@ const Slot: Component<SlotProps> = (props) => {
     } else {
       resolved = resolveModuleSlot(props.name, moduleId)
         .filter((w) => isModuleActive(w.moduleId, apps, disabledFrontendModules()) && visibleToViewer(w))
-        .map((w) => ({ widget: w, key: w.id, span: w.defaultSpan }));
+        .map((w) => ({ widget: w, key: w.id, config: w.defaultConfig, span: w.defaultSpan }));
     }
 
     // Locked widgets are essential default content — force them back in if a
@@ -166,7 +166,7 @@ const Slot: Component<SlotProps> = (props) => {
         isModuleActive(w.moduleId, apps, disabledFrontendModules()) &&
         visibleToViewer(w)
       ) {
-        resolved.push({ widget: w, key: w.id, span: w.defaultSpan });
+        resolved.push({ widget: w, key: w.id, config: w.defaultConfig, span: w.defaultSpan });
       }
     }
 

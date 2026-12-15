@@ -9,6 +9,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
+import BonsaiView from "./BonsaiWidget";
 
 interface ActivityData {
   days: number;
@@ -60,7 +61,17 @@ function level(count: number, max: number): number {
 }
 const LEVEL_CLASS = ["bg-elevated", "bg-accent/25", "bg-accent/45", "bg-accent/70", "bg-accent"];
 
-export default function ActivityHeatmapWidget() {
+// One widget, two views of the same data (config.view, set in edit mode):
+// the heatmap, or the ASCII bonsai.
+export default function ActivityWidget(props: { config?: Record<string, unknown> }) {
+  return (
+    <Show when={props.config?.view === "bonsai"} fallback={<ActivityHeatmap />}>
+      <BonsaiView />
+    </Show>
+  );
+}
+
+function ActivityHeatmap() {
   const nick = usePageNick();
   const { t } = useI18n();
 

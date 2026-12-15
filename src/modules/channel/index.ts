@@ -160,22 +160,16 @@ registerModule({
       id: "channel.activity_heatmap",
       label: () => useI18n().t("widgets.activity_heatmap"),
       loader: () => import("./widgets/ActivityHeatmapWidget"),
-      slot: ["right", "contentTop"],
-      defaultModules: [],
-      contexts: ["channel", "profile", "viewconnections", "hq"],
-      helpTarget: "widgets.activity_heatmap",
-    },
-    {
-      // Zen take on the heatmap: an ASCII bonsai grown from the same data.
-      id: "channel.bonsai",
-      label: () => useI18n().t("widgets.bonsai"),
-      loader: () => import("./widgets/BonsaiWidget"),
+      // Two views of the same data: the heatmap, or an ASCII bonsai
+      // (config.view). HQ places it by default as the bonsai.
+      configComponent: () => import("./widgets/ActivityConfig"),
       slot: ["right", "contentTop"],
       defaultSlot: "right",
       defaultSpan: 3,
       defaultModules: ["hq"],
+      defaultConfig: { view: "bonsai" },
       contexts: ["channel", "profile", "viewconnections", "hq"],
-      helpTarget: "widgets.bonsai",
+      helpTarget: "widgets.activity_heatmap",
     },
     {
       // Opt-in map of geotagged wall posts — picker only, no default placement.

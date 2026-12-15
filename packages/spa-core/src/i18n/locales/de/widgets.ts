@@ -204,7 +204,9 @@ export const widgets: RawDictionary["widgets"] = {
   activity_heatmap:       "Aktivität",
   activity_heatmap_empty: "Noch keine Aktivität.",
   activity_heatmap_total: "{{count}} Beiträge im letzten Jahr",
-  bonsai:                 "Bonsai",
+  activity_view:          "Ansicht",
+  activity_view_heatmap:  "Heatmap",
+  activity_view_bonsai:   "Bonsai",
   bonsai_recent:          "{{count}} Beiträge in den letzten 30 Tagen",
   tasks:                  "Aufgaben",
   // Birthdays (hq.birthdays)
