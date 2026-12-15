@@ -36,6 +36,8 @@ export interface ChatMessage {
   author_avatar: string;
   author_url: string;
   author_hash: string;
+  author_addr?: string;
+  author_network?: string;
 }
 
 export interface PresenceMember {
@@ -43,6 +45,8 @@ export interface PresenceMember {
   name: string;
   avatar: string;
   url: string;
+  addr?: string;
+  network?: string;
   status: string;
 }
 

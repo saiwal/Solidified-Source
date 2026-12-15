@@ -32,6 +32,7 @@ import { markChatSeen } from "../unread";
 import { Button, IconButton } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
+import AuthorPopover from "@/shared/stream/components/AuthorPopover";
 
 /** Chat timestamps are UTC "YYYY-MM-DD HH:MM:SS". */
 const chatDate = (created: string) => new Date(created.replace(" ", "T") + "Z");
@@ -415,7 +416,11 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							<div class="max-h-72 overflow-y-auto px-2 py-2 space-y-1">
 								<For each={room.presence()}>
 									{(member) => (
-										<div class="flex items-center gap-2 py-1">
+										<AuthorPopover
+											name={member.name} avatar={member.avatar} url={member.url}
+											hash={member.hash} address={member.addr} network={member.network}
+										>
+										<div class="flex items-center gap-2 py-1 px-1 -mx-1 rounded-md cursor-pointer hover:bg-surface">
 											<div class="relative shrink-0">
 												<Show
 													when={member.avatar}
@@ -436,6 +441,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 											</div>
 											<span class="text-xs text-txt truncate">{member.name}</span>
 										</div>
+										</AuthorPopover>
 									)}
 								</For>
 							</div>
@@ -599,7 +605,11 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 											{/* Avatar — others only, first of a run; your own messages
 											    need no face or name. */}
 											<Show when={!isSelf() && msg.isFirst}>
-												<div class="w-7 h-7 shrink-0 mt-0.5">
+												<AuthorPopover
+													name={msg.author_name} avatar={msg.author_avatar} url={msg.author_url}
+													hash={msg.author_hash} address={msg.author_addr} network={msg.author_network}
+												>
+												<div class="w-7 h-7 shrink-0 mt-0.5 cursor-pointer">
 													<Show
 														when={msg.author_avatar}
 														fallback={
@@ -611,6 +621,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 														<Avatar src={msg.author_avatar} name={msg.author_name} size={7} />
 													</Show>
 												</div>
+												</AuthorPopover>
 											</Show>
 											<Show when={!isSelf() && !msg.isFirst}>
 												<div class="w-7 shrink-0" />
@@ -622,7 +633,12 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 											>
 												<Show when={!isSelf() && msg.isFirst}>
 													<p class="hz-wire-from text-[0.6875rem] font-medium text-muted px-1">
-														{msg.author_name}
+														<AuthorPopover
+															inline name={msg.author_name} avatar={msg.author_avatar} url={msg.author_url}
+															hash={msg.author_hash} address={msg.author_addr} network={msg.author_network}
+														>
+															<span class="cursor-pointer hover:text-txt hover:underline">{msg.author_name}</span>
+														</AuthorPopover>
 													</p>
 												</Show>
 												<div

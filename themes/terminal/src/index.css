@@ -164,7 +164,7 @@ dialog:modal::after {
 /* Selected = inverted, keyed on ARIA state so raw and @ui controls match. */
 .hz-tabs-segmented { background: transparent; padding: 0; gap: 0; border: 1px solid var(--color-rim); }
 .hz-tabs-segmented > .hz-tab + .hz-tab { border-left: 1px solid var(--color-rim); }
-[role="tablist"]:not(.hz-tabs-underline) [role="tab"][aria-selected="true"],
+[role="tablist"]:not(.hz-tabs-underline, [aria-orientation="vertical"]) [role="tab"][aria-selected="true"],
 [role="group"] > button[aria-pressed="true"]:not(.hz-btn),
 .hz-chip[aria-pressed="true"] {
   background: var(--color-txt);
@@ -172,6 +172,8 @@ dialog:modal::after {
   text-shadow: none;
 }
 .hz-tabs-underline [role="tab"][aria-selected="true"] { font-weight: 700; }
+/* Widget tab rail: no fill, the active label lights up in the text colour. */
+[role="tablist"][aria-orientation="vertical"] [role="tab"][aria-selected="true"] { color: var(--color-txt); font-weight: 700; }
 .hz-menu-item:is(:hover, :focus-visible, [data-highlighted]),
 [role="option"][aria-selected="true"] {
   background: var(--color-txt);

@@ -12,6 +12,7 @@ import { openShare } from "@utsukta/spa-core/store/share";
 import { useIsArticlesList } from "../lib/isArticlesList";
 import { Button, IconButton } from "@ui/Button";
 import { cardClass } from "@ui/Card";
+import { ArticleByline } from "../components/ArticleByline";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -23,9 +24,11 @@ function excerpt(post: Post, maxLen = 200): { text: string; fromSummary: boolean
       : post.summary.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
     return { text, fromSummary: true };
   }
-  // Fall back to body: strip HTML (body is already rendered) then truncate
-  const plain = (post.body ?? "")
-    .replace(/<[^>]*>/g, " ")
+  // Fall back to body (already rendered HTML): space out block tags so
+  // headings don't run together, then let the parser drop tags and decode
+  // entities (a regex strip left "&nbsp;" in the text).
+  const html = (post.body ?? "").replace(/<br\s*\/?>|<\/?(p|div|h[1-6]|li|ul|ol|blockquote|pre|tr|td|table)\b[^>]*>/gi, " $& ");
+  const plain = (new DOMParser().parseFromString(html, "text/html").body.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();
   if (!plain) return { text: "", fromSummary: false };
@@ -75,9 +78,10 @@ function ArticleEntry(props: { post: Post; nick: string; onOpen: () => void }) {
         </p>
       </Show>
 
-      <div class="hz-article-meta mt-2 flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted">
-        <span class="hz-article-date tabular-nums">{formatDate(props.post.created, locale())}</span>
-        <span class="hz-article-author">{props.post.authorName}</span>
+      <div class="hz-article-meta mt-3 flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-muted">
+        <ArticleByline post={props.post} class="font-medium text-txt" />
+        <span aria-hidden="true" class="-mx-1.5">·</span>
+        <time class="hz-article-date tabular-nums" datetime={props.post.created}>{formatDate(props.post.created, locale())}</time>
         <Show when={props.post.likeCount > 0}>
           <span class="hz-article-likes tabular-nums">♥ {props.post.likeCount}</span>
         </Show>

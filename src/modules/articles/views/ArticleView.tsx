@@ -16,6 +16,7 @@ import { languageLabel } from "@utsukta/spa-core/lib/languages";
 import DOMPurify from "dompurify";
 import { hydrateLatex } from "@utsukta/spa-core/lib/hydrateLatex";
 import { hydrateMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
+import { ArticleByline } from "../components/ArticleByline";
 import { useToc } from "@utsukta/spa-core/lib/useToc";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 import { useLightbox } from "@utsukta/spa-core/lib/useLightbox";
@@ -230,6 +231,7 @@ export default function ArticleView() {
           iid:           article.iid,
           mid:           article.mid,
           editors:       article.editors,
+          editor_groups: article.editor_groups,
           title:         article.title,
           summary:       article.summary ?? "",
           slug:          article.slug ?? "",
@@ -482,31 +484,25 @@ export default function ArticleView() {
                     </p>
                   </Show>
 
-                  {/* Byline row: who + when on the left, actions on the right */}
-                  <div class="hz-article-byline flex items-center gap-x-3 gap-y-3 flex-wrap pt-1">
-                    <a href={d().article.authorUrl} class="shrink-0" tabindex="-1" aria-hidden="true">
-                      <Show when={d().article.authorAvatar}
-                        fallback={<span class="block w-10 h-10 rounded-full bg-elevated" />}>
-                        <img src={d().article.authorAvatar} alt="" loading="lazy"
-                          onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                          class="w-10 h-10 rounded-full object-cover bg-elevated" />
-                      </Show>
-                    </a>
-                    <div class="min-w-0 mr-auto">
-                      <a href={d().article.authorUrl}
-                        class="hz-article-author block text-sm font-medium text-txt hover:text-accent-txt transition-colors truncate">
-                        {d().article.authorName}
-                      </a>
-                      <Show when={(d().article.authors ?? []).length > 0}>
-                        <p class="hz-article-coauthors text-xs text-muted">
-                          {t("articles.with_authors", { names: (d().article.authors ?? []).map((p) => p.name).join(", ") })}
-                        </p>
-                      </Show>
-                      <p class="hz-article-dateline flex flex-wrap gap-x-3 text-xs text-muted">
-                        <span class="tabular-nums">{fmtDate(d().article.created)}</span>
+                  {/* Byline, paper style: the authors, then date · language ·
+                      keywords between hairlines; actions on the right. */}
+                  <div class="hz-article-byline flex items-start gap-x-3 gap-y-2 flex-wrap mt-2 py-3 border-y border-rim">
+                    <div class="min-w-0 mr-auto space-y-1">
+                      <ArticleByline post={d().article} class="block text-sm font-semibold text-txt leading-snug" />
+                      <p class="hz-article-dateline flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                        <time class="tabular-nums" datetime={d().article.created}>{fmtDate(d().article.created)}</time>
                         <Show when={d().article.lang}>
+                          <span aria-hidden="true">·</span>
                           <span>{languageLabel(d().article.lang!)}</span>
                         </Show>
+                        <For each={d().article.categories ?? []}>
+                          {(cat) => (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <a href={`/articles/${nick()}?cat=${encodeURIComponent(cat)}`} class="hz-article-keyword text-accent-txt hover:underline">{cat}</a>
+                            </>
+                          )}
+                        </For>
                       </p>
                     </div>
 

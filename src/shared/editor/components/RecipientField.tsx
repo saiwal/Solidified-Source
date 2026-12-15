@@ -28,6 +28,8 @@ export interface RecipientFieldProps {
   label?: string;
   /** Which connections to search: "m" (may receive a DM, the default) or "c" (all). */
   searchType?: "c" | "m";
+  /** Also offer the viewer's privacy groups (entries with type "g"). Not for DMs: see above. */
+  withGroups?: boolean;
 }
 
 const RecipientField: Component<RecipientFieldProps> = (props) => {
@@ -40,9 +42,11 @@ const RecipientField: Component<RecipientFieldProps> = (props) => {
   // whose DMs are guaranteed to be silently dropped by the recipient's hub.
   const search = useConnectionSearch(untrack(() => props.searchType ?? "m"), { initialCount: 8, searchCount: 20 }); // one-time: the search kind never changes
 
+  const groups = useConnectionSearch("g", { enabled: () => !!props.withGroups, initialCount: 5, searchCount: 10 });
+
   const results = () => {
     const selected = new Set(props.entries().map(entryKey));
-    return search.list().filter((c) => !selected.has(entryKey(c)));
+    return [...(props.withGroups ? groups.list() : []), ...search.list()].filter((c) => !selected.has(entryKey(c)));
   };
 
   const open = () => focused() && results().length > 0;
@@ -59,6 +63,7 @@ const RecipientField: Component<RecipientFieldProps> = (props) => {
   function select(entry: AclEntry) {
     props.onAdd(entry);
     search.setQuery("");
+    groups.setQuery("");
   }
 
   return (
@@ -97,7 +102,7 @@ const RecipientField: Component<RecipientFieldProps> = (props) => {
           type="text"
           value={search.query()}
           placeholder={props.entries().length ? "" : (props.placeholder ?? t("editor.to_search_placeholder"))}
-          onInput={(e) => search.setQuery(e.currentTarget.value)}
+          onInput={(e) => { search.setQuery(e.currentTarget.value); groups.setQuery(e.currentTarget.value); }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           class="flex-1 min-w-24 bg-transparent text-sm text-txt outline-none placeholder:text-muted"

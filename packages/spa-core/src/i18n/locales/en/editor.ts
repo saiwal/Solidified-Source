@@ -104,7 +104,7 @@ export const editor = {
   language_placeholder:   "Choose a language…",
   series_label:           "Series",
   editors_label: "Editors",
-  editors_placeholder: "Who may edit this article…",
+  editors_placeholder: "People or privacy groups who may edit…",
   deck_label:             "Deck",
   summary_label:          "Summary",
   categories_label:       "Categories",

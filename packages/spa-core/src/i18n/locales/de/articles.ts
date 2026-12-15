@@ -46,6 +46,7 @@ export const articles: RawDictionary["articles"] = {
   translation_lang_used: "Für diese Sprache existiert in dieser Gruppe bereits eine Übersetzung.",
   // Series
   part_of_series:        "Teil {{order}} der Serie „{{name}}“",
+  authors_more:          "{{count}} weitere",
   view_full_series:      "Ganze Serie ansehen",
   series_index_title:    "Serien",
   series_no_series:      "Noch keine Serien.",
@@ -54,7 +55,6 @@ export const articles: RawDictionary["articles"] = {
   series_reorder_hint:   "Mit den Pfeilen neu ordnen",
   series_articles_count: "{{count}} Artikel",
   back_to_series_index:  "← Alle Serien",
-  with_authors: "mit {{names}}",
   history: "Verlauf",
   history_title: "Versionsverlauf",
   history_empty: "Noch keine früheren Versionen. Ab jetzt wird jede Speicherung hier aufbewahrt.",

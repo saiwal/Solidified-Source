@@ -19,6 +19,7 @@ import { cardClass } from "@ui/Card";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
+import { ArticleByline } from "../components/ArticleByline";
 
 function RenameDialog(props: { name: string; onClose: () => void; onRename: (to: string) => Promise<void> }) {
   const { t } = useI18n();
@@ -72,8 +73,10 @@ export default function SeriesView() {
   const name = createMemo((prev?: string) => (params.name ? decodeURIComponent(params.name) : prev ?? ""));
   const role = useViewerRole();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const isOwner = () => role() === "owner";
+  const fmtDate = (iso: string) =>
+    new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" });
   const [renaming, setRenaming] = createSignal(false);
 
   const key = () => ["series-detail", { nick: nick(), name: name() }] as const;
@@ -129,19 +132,29 @@ export default function SeriesView() {
             when={order().length > 0}
             fallback={<EmptyState>{t("articles.series_no_series")}</EmptyState>}
           >
-            <ol class={"hz-series-parts space-y-0.5 "+cardClass()}>
+            <ol class={"hz-series-parts p-2 space-y-0.5 "+cardClass()}>
               <For each={order()}>
                 {(article, i) => (
-                  <li class="hz-series-part group flex items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-elevated/40 transition-colors">
-                    <span class="hz-series-num text-sm text-muted w-6 shrink-0 tabular-nums">{i() + 1}</span>
-                    <a
-                      href={articlePath(nick(), article)}
-                      class="hz-series-link flex-1 min-w-0 truncate py-1 text-sm font-medium text-txt hover:text-accent-txt transition-colors"
-                    >
-                      {article.title || t("articles.untitled")}
-                    </a>
+                  <li class="hz-series-part group flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-elevated/40 transition-colors">
+                    <span class="hz-series-num text-lg font-semibold text-muted w-7 shrink-0 tabular-nums leading-snug">{i() + 1}</span>
+                    <div class="flex-1 min-w-0 space-y-1">
+                      <a
+                        href={articlePath(nick(), article)}
+                        class="hz-series-link block text-base font-semibold leading-snug text-txt hover:text-accent-txt transition-colors"
+                      >
+                        {article.title || t("articles.untitled")}
+                      </a>
+                      <Show when={article.summary}>
+                        <p class="hz-article-standfirst text-sm text-muted leading-relaxed line-clamp-2 max-w-prose">{article.summary}</p>
+                      </Show>
+                      <p class="hz-article-meta flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                        <ArticleByline post={article} class="font-medium text-txt" />
+                        <span aria-hidden="true" class="-mx-1.5">·</span>
+                        <time class="hz-article-date tabular-nums" datetime={article.created}>{fmtDate(article.created)}</time>
+                      </p>
+                    </div>
                     <Show when={isOwner()}>
-                      <div class="flex items-center shrink-0 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                      <div class="flex items-center shrink-0 -my-1 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
                         <IconButton
                           label={t("articles.move_up")}
                           disabled={i() === 0}

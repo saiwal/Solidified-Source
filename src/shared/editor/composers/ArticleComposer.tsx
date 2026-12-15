@@ -8,7 +8,7 @@ import RichEditor from "../core/RichEditor";
 import { CAPABILITIES } from "../types/editor.types";
 import { isAuthorable } from "@utsukta/spa-core/lib/mimetypes";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import AclPicker, { aclModeFrom, aclEntryKeys } from "../components/AclPicker";
+import AclPicker, { aclModeFrom, aclEntryKeys, entryKey } from "../components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { useEncrypt } from "../useEncrypt";
 import EncryptToggle from "../components/EncryptToggle";
@@ -60,6 +60,8 @@ interface Props {
     mid?: string;
     /** The owner's editor list (owner only). */
     editors?: ArticlePerson[];
+    /** The owner's editor privacy groups (owner only). */
+    editor_groups?: { hash: string; name: string }[];
     title: string;
     summary: string;
     slug: string;
@@ -97,11 +99,16 @@ export default function ArticleComposer(props: Props) {
   const isEditing = () => !!props.initial?.uuid;
   const owner = () => !props.coauthor;
 
-  // Editors the owner names (Articles::setEditors). Seeded once from the article.
-  const [editors, setEditors] = createSignal<AclEntry[]>(untrack(() =>
-    (props.initial?.editors ?? []).map((p) => ({
+  // Editors the owner names (Articles::setEditors): people, and privacy groups
+  // whose current members may all edit. Seeded once from the article.
+  const [editors, setEditors] = createSignal<AclEntry[]>(untrack(() => [
+    ...(props.initial?.editors ?? []).map((p) => ({
       type: "c" as const, name: p.name, nick: "", id: p.hash, xid: p.hash, link: p.address || p.url, photo: p.photo,
-    }))));
+    })),
+    ...(props.initial?.editor_groups ?? []).map((g) => ({
+      type: "g" as const, name: g.name, nick: "", id: g.hash, xid: g.hash, link: "",
+    })),
+  ]));
 
   // Live co-editing of an existing article: the owner and its editors share a
   // draft (Handlers/Live docAccess); without the live layer this is null.
@@ -248,7 +255,8 @@ export default function ArticleComposer(props: Props) {
         summary: meta.summary ?? "",
         body,
       } : {
-        editors:  editors().map((e) => e.xid),
+        editors:  editors().filter((e) => e.type === "c").map((e) => e.xid),
+        editor_groups: editors().filter((e) => e.type === "g").map((e) => e.xid),
         post_id:  isEditing() ? props.initial!.iid : undefined,
         body:     withFileAttachments(body),
         title:    meta.title    ?? "",
@@ -408,10 +416,11 @@ export default function ArticleComposer(props: Props) {
                 <RecipientField
                   entries={editors}
                   onAdd={(e) => setEditors((l) => [...l, e])}
-                  onRemove={(e) => setEditors((l) => l.filter((x) => x.xid !== e.xid))}
+                  onRemove={(e) => setEditors((l) => l.filter((x) => entryKey(x) !== entryKey(e)))}
                   label={t("editor.editors_label")}
                   placeholder={t("editor.editors_placeholder")}
                   searchType="c"
+                  withGroups
                 />
               ),
             }, {

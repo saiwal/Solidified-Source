@@ -1,6 +1,6 @@
 // src/shared/views/HelpTrigger.tsx
 import { useHelpMode } from "@utsukta/spa-core/store/help-mode";
-import { MdFillLive_help } from "solid-icons/md";
+import { MdFillHelp_outline } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { IconButton } from "@ui/Button";
 
@@ -14,7 +14,7 @@ export default function HelpTrigger(props: { class?: string }) {
       class={props.class ?? "px-[12px] py-[8px]"}
       onClick={() => helpMode() ? exit() : enter()}
     >
-    <MdFillLive_help size={17}/>
+    <MdFillHelp_outline size={17}/>
     </IconButton>
   );
 }

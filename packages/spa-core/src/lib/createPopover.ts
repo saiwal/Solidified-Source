@@ -32,6 +32,9 @@ export function createPopover(options: { placement?: Placement } = {}) {
   const onPointer = (e: PointerEvent) => {
     const target = e.target as Node;
     if ((anchorEl instanceof Node && anchorEl.contains(target)) || floatEl?.contains(target)) return;
+    // A layer opened from inside this panel (an author card in a list) is
+    // portaled elsewhere; pressing it must not close the panel under it.
+    if (target instanceof Element && target.closest("[data-popover-child]")) return;
     setOpen(false);
   };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };

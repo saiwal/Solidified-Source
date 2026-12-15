@@ -2789,6 +2789,7 @@ export type RawDictionary = {
     translation_lang_used: string;
     // Series
     part_of_series:        string;
+    authors_more:          string;
     view_full_series:      string;
     series_index_title:    string;
     series_no_series:      string;
@@ -2797,7 +2798,6 @@ export type RawDictionary = {
     series_reorder_hint:   string;
     series_articles_count: string;
     back_to_series_index:  string;
-    with_authors: string;
     history: string;
     history_title: string;
     history_empty: string;

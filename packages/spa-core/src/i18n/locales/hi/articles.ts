@@ -43,6 +43,7 @@ export const articles: RawDictionary["articles"] = {
   translation_lang_used: "इस समूह में इस भाषा का अनुवाद पहले से मौजूद है।",
   // Series
   part_of_series:        "सीरीज़ “{{name}}” का भाग {{order}}",
+  authors_more:          "{{count}} और",
   view_full_series:      "पूरी सीरीज़ देखें",
   series_index_title:    "सीरीज़",
   series_no_series:      "अभी तक कोई सीरीज़ नहीं।",
@@ -51,7 +52,6 @@ export const articles: RawDictionary["articles"] = {
   series_reorder_hint:   "क्रम बदलने के लिए तीरों का उपयोग करें",
   series_articles_count: "{{count}} लेख",
   back_to_series_index:  "← सभी सीरीज़",
-  with_authors: "{{names}} के साथ",
   history: "इतिहास",
   history_title: "बदलावों का इतिहास",
   history_empty: "अभी कोई पुराना वर्शन नहीं है। अब से हर सेव यहाँ रखा जाएगा।",

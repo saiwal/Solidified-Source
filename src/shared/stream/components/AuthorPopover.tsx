@@ -1,6 +1,6 @@
 import { createSignal, Show, onCleanup, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Portal } from "@solidjs/web";
+import { Portal, Dynamic } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { createMediaQuery } from "@solid-primitives/media";
 import { MdOutlinePerson, MdOutlinePerson_add, MdOutlineEdit, MdOutlineEmail, MdOutlineChat_bubble, MdOutlineCheck, MdOutlineBlock, MdOutlineGavel } from "solid-icons/md";
@@ -33,6 +33,8 @@ interface Props {
   hash?: string;
   address?: string;
   network?: string;
+  /** Wrap the trigger in an inline span (a name inside running text) instead of a block div. */
+  inline?: boolean;
   children: JSX.Element;
 }
 
@@ -104,7 +106,7 @@ export default function AuthorPopover(props: Props) {
   const superblockInstalled = () => isAppInstalled(installedApps(), SUPERBLOCK_APP);
   const navigate = useNavigate();
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
-  let triggerRef!: HTMLDivElement;
+  let triggerRef!: HTMLElement;
   let popoverRef!: HTMLDivElement;
 
   const isSelf = () => {
@@ -329,19 +331,22 @@ export default function AuthorPopover(props: Props) {
 
   return (
     <>
-      <div
+      <Dynamic
+        component={props.inline ? "span" : "div"}
         ref={triggerRef}
-        class="relative shrink-0"
+        class={props.inline ? "relative" : "relative shrink-0"}
         onMouseEnter={() => { if (canHover()) { cancelClose(); setOpen(true); } }}
         onMouseLeave={() => { if (canHover()) scheduleClose(); }}
-        onClick={() => { if (!canHover()) { setOpen(!open()); } }}
+        // Touch: a tap opens the card (it links the profile) instead of following a wrapped link.
+        onClick={(e: MouseEvent) => { if (!canHover()) { e.preventDefault(); setOpen(!open()); } }}
       >
         {props.children}
-      </div>
+      </Dynamic>
       <Show when={open()}>
         <Portal mount={topLayer()}>
           <div
             ref={popoverRef}
+            data-popover-child
             class="fixed z-[9999] w-80 bg-surface border border-rim rounded-xl shadow-xl overflow-hidden"
             style={{ position: "fixed", top: `${popY()}px`, left: `${popX()}px` }}
             onMouseEnter={cancelClose}

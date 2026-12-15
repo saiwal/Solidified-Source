@@ -130,6 +130,8 @@ export interface Post {
   // the owner, the owner's editor list (owner only) and whether the viewer may edit.
   authors?: ArticlePerson[];
   editors?: ArticlePerson[];
+  /** The owner's editor privacy groups (owner only): every member may edit. */
+  editor_groups?: { hash: string; name: string }[];
   canEdit?: boolean;
 }
 
@@ -140,6 +142,7 @@ export interface ArticlePerson {
   address: string;
   url: string;
   photo: string;
+  network?: string;
 }
 
 /** An item that embeds another (backlink). */

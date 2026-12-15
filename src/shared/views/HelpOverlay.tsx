@@ -9,7 +9,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 import { Modal, ModalPanel } from "@ui/Modal";
 import { IconButton } from "@ui/Button";
-import { MdFillLive_help, MdOutlineClose } from "solid-icons/md";
+import { MdFillHelp_outline, MdOutlineClose } from "solid-icons/md";
 export default function HelpOverlay() {
   const { t } = useI18n();
   const { helpMode, helpTarget, exit } = useHelpMode();
@@ -90,7 +90,7 @@ function HelpModalHeader(props: { target: string; onClose: () => void }) {
   return (
     <div class="flex items-start gap-3 px-5 py-4 border-b border-rim bg-elevated/40">
       <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-accent-txt" aria-hidden="true">
-        <MdFillLive_help size={18} />
+        <MdFillHelp_outline size={18} />
       </span>
       <div class="min-w-0 flex-1">
         <p class="text-xs font-medium uppercase tracking-wide text-muted truncate">

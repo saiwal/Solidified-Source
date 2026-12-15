@@ -27,6 +27,7 @@ import { groupThreads, groupName, shortTime, type DmGroup } from "./dms";
 import { Button, IconButton } from "@ui/Button";
 import { Textarea } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
+import AuthorPopover from "@/shared/stream/components/AuthorPopover";
 import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 
 /** hq-messages summaries are entity-escaped text; decode, render as text. */
@@ -372,12 +373,17 @@ export function DmThread(props: { uuid: string; unseen: boolean; onGone: () => v
                   {/* Avatar with the name under it, in a fixed-width column so
                       a run's later messages stay aligned beneath it. */}
                   <Show when={first} fallback={<div class="w-12 shrink-0" />}>
-                    <a href={channelHref(m)} title={m.author?.name} class="hz-wire-author w-12 shrink-0 flex flex-col items-center gap-0.5 group/author">
-                      <Avatar class="hz-msgr-avatar" src={m.author?.photo?.src} name={m.author?.name ?? ""} size={7} />
-                      <span class="w-full text-center text-[0.625rem] leading-tight text-muted truncate group-hover/author:text-txt group-hover/author:underline">
-                        {m.author?.name}
-                      </span>
-                    </a>
+                    <AuthorPopover
+                      name={m.author?.name ?? ""} avatar={m.author?.photo?.src} url={m.author?.url}
+                      hash={m.author?.hash} address={m.author?.address} network={m.author?.network}
+                    >
+                      <a href={channelHref(m)} class="hz-wire-author w-12 shrink-0 flex flex-col items-center gap-0.5 group/author">
+                        <Avatar class="hz-msgr-avatar" src={m.author?.photo?.src} name={m.author?.name ?? ""} size={7} />
+                        <span class="w-full text-center text-[0.625rem] leading-tight text-muted truncate group-hover/author:text-txt group-hover/author:underline">
+                          {m.author?.name}
+                        </span>
+                      </a>
+                    </AuthorPopover>
                   </Show>
                 </Show>
                 <div class={["max-w-[85%] min-w-0 flex flex-col", { "items-end": self }]}>
