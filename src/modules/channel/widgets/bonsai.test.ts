@@ -5,21 +5,23 @@ import { growBonsai, seasonOf, type Run } from "./bonsai.ts";
 const text = (rows: Run[][]) => rows.map((r) => r.map((x) => x.text).join("")).join("\n");
 const count = (rows: Run[][], kind: string) =>
   rows.flat().filter((r) => kind.split("|").includes(r.kind)).reduce((n, r) => n + r.text.replace(/ /g, "").length, 0);
+// Leaves are the block glyphs (the pot rim's "_" shares leaf colour 2 in cbonsai).
+const leaves = (rows: Run[][]) => (text(rows).match(/[█▒░]/g) ?? []).length;
+const wood = (age: number, year: number) => count(growBonsai("alice", age, year, 0, 0, "summer"), "p20|p20b|p21|p21b|p24");
 
-// Same input, same tree.
-assert.equal(text(growBonsai("alice", 200, 12, 8, "summer")), text(growBonsai("alice", 200, 12, 8, "summer")));
-// Different channels, different trees.
-assert.notEqual(text(growBonsai("alice", 200, 12, 8, "summer")), text(growBonsai("bob", 200, 12, 8, "summer")));
-// A busy year grows more wood than a quiet one.
-assert.ok(count(growBonsai("alice", 1000, 0, 0, "summer"), "wood") > count(growBonsai("alice", 2, 0, 0, "summer"), "wood"));
+// Same input, same tree; different channels, different trees.
+assert.equal(text(growBonsai("alice", 400, 200, 12, 8, "summer")), text(growBonsai("alice", 400, 200, 12, 8, "summer")));
+assert.notEqual(text(growBonsai("alice", 400, 200, 12, 8, "summer")), text(growBonsai("bob", 400, 200, 12, 8, "summer")));
+// Age sets the size: an old quiet channel outgrows a new busy one.
+assert.ok(wood(1500, 0) > wood(20, 300));
+assert.ok(wood(1500, 0) > wood(7, 0));
 // A quiet month is bare, an active one leafy; more posts never remove leaves.
-assert.equal(count(growBonsai("alice", 200, 0, 0, "summer"), "leaf|bloom"), 0);
-assert.ok(count(growBonsai("alice", 200, 3, 3, "summer"), "leaf|bloom") <= count(growBonsai("alice", 200, 10, 3, "summer"), "leaf|bloom"));
-assert.ok(count(growBonsai("alice", 200, 10, 3, "summer"), "leaf|bloom") > 0);
-// Nothing posted ever: still a sprout in a pot.
-assert.ok(count(growBonsai("alice", 0, 0, 0, "winter"), "wood") > 0);
+assert.equal(leaves(growBonsai("alice", 400, 200, 0, 0, "summer")), 0);
+assert.ok(leaves(growBonsai("alice", 400, 200, 3, 3, "summer")) <= leaves(growBonsai("alice", 400, 200, 10, 3, "summer")));
+assert.ok(leaves(growBonsai("alice", 400, 200, 10, 3, "summer")) > 0);
+// Brand new, nothing posted: still a sprout in a pot.
+assert.ok(wood(0, 0) > 0);
 assert.equal(seasonOf(3), "spring");
 assert.equal(seasonOf(11), "winter");
 
-console.log(text(growBonsai("alice", 400, 14, 10, "spring")));
 console.log("bonsai ok");
