@@ -29,6 +29,18 @@ registerModule({
       contexts: ["pubstream"],
       locked: true,
     },
+    {
+      // Style (cloud | list) and rainbow mode come from the widget config.
+      id: "pubstream.tags",
+      label: () => useI18n().t("widgets.tags"),
+      loader: () => import("./widgets/PubstreamTagWidget"),
+      slot: ["right", "footer"],
+      defaultSlot: "right",
+      defaultModules: ["pubstream"],
+      contexts: ["pubstream"],
+      configComponent: () => import("@/shared/stream/components/TagStyleConfig"),
+      helpTarget: "widgets.tags",
+    },
   ],
   appUrlSlug: "/pubstream",
 });

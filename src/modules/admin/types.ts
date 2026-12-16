@@ -76,7 +76,6 @@ export interface AdminSite {
   maximagesize: number;
 
   // Behavior
-  enable_context_help: boolean;
   sse_enabled: boolean;
   feed_contacts: boolean;
   fetch_replies: boolean;

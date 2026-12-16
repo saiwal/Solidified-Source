@@ -90,7 +90,6 @@ export default function SiteSection() {
       "auto_channel_create",
       "invitation_only",
       "invitation_also",
-      "enable_context_help",
       "sse_enabled",
       "feed_contacts",
       "fetch_replies",
@@ -498,11 +497,6 @@ export default function SiteSection() {
             <Card class="p-5 space-y-4">
               {/* ── Behavior ── */}
               <SectionHeading>Behavior</SectionHeading>
-              <Toggle
-                name="enable_context_help"
-                label="Enable context help"
-                checked={d().enable_context_help ?? false}
-              />
               <Toggle
                 name="sse_enabled"
                 label="Enable SSE notifications (vs polling)"

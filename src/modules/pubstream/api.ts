@@ -19,6 +19,8 @@ export interface PubstreamParams {
   limit?: number;
   tag?: string;
   net?: string;
+  order?: string;
+  dbegin?: string;
 }
 
 /** Fetch a page of public stream posts. Returns null if disabled (403). */
@@ -30,6 +32,8 @@ export async function fetchPubstream(
   if (params.limit) qs.set("limit", String(params.limit));
   if (params.tag)   qs.set("tag",   params.tag);
   if (params.net)   qs.set("net",   params.net);
+  if (params.order) qs.set("order", params.order);
+  if (params.dbegin) qs.set("dbegin", params.dbegin);
 
   const res = await fetch(`/spa/pubstream?${qs}`);
 

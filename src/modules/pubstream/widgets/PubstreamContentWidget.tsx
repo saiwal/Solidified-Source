@@ -1,3 +1,4 @@
+import { useSearchParams } from "@solidjs/router";
 import { Show, onSettled, createSignal, Switch, Match, For, createEffect, untrack } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import {
@@ -16,7 +17,11 @@ import {
   newThreadCount,
   flushNewPosts,
   watchPubstream,
+  order,
+  range,
+  changeOrder,
 } from "../store";
+import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { apiDeleteItem } from "@utsukta/spa-core/lib/item-api";
 import { MasonryPlaceholder } from "@/shared/stream/feedviews/MasonryView";
 import { ListPlaceholder } from "@/shared/stream/feedviews/ListView";
@@ -24,7 +29,7 @@ import { FeedPlaceholder } from "@/shared/stream/feedviews/FeedView";
 import { TimelinePlaceholder } from "@/shared/stream/feedviews/TimelineView";
 import { exitCard } from "@/shared/stream/reveal";
 import StreamList from "@/shared/stream/feedviews/StreamList";
-import { ViewSwitcher } from "@/shared/stream/filters";
+import { ViewSwitcher, SortSelect, type SortOrder } from "@/shared/stream/filters";
 import type { StreamHandlers } from "@/shared/stream/types";
 import { toggleVerb, repeatItem } from "@/shared/stream/store/actions-store";
 import { MdFillPublic, MdFillSearch, MdFillClose } from "solid-icons/md";
@@ -72,15 +77,24 @@ function usePubstreamHandlers(tag: () => string): StreamHandlers {
 
 export default function PubstreamContentWidget() {
   const { t } = useI18n();
-  const [tag, setTag] = createSignal("");
+  // The tag filter lives in ?tag= so the tags widget can drive it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tag = () => String(searchParams.tag ?? "");
+  const setTag = (v: string) => setSearchParams({ tag: v || undefined }, { replace: true });
   const [searchOpen, setSearchOpen] = createSignal(false);
   const handlers = usePubstreamHandlers(tag);
+  // Ranked orders behind Settings → Features → Advanced Sorting, as on /network.
+  // No `unthreaded`: the public stream only carries thread tops.
+  const pubOrders = (): SortOrder[] =>
+    isFeatureEnabled("spa_advanced_sort")
+      ? ["created", "commented", "top", "hot", "discussed", "controversial"]
+      : ["created", "commented"];
   const scrollStyle = useScrollStyle();
   let sentinel!: HTMLDivElement;
   let searchInputRef: HTMLInputElement | undefined;
 
   onSettled(() => {
-    if (threads().length === 0) loadPubstream();
+    if (threads().length === 0) loadPubstream(untrack(tag) || undefined); // one-shot seed
   });
 
   let tagInitialized = false;
@@ -138,7 +152,7 @@ export default function PubstreamContentWidget() {
     >
       <div class="hz-wire">
         {/* Single toolbar row */}
-        <div class="hz-wire-bar grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-1 mb-4 max-w-5xl mx-auto">
+        <div class="hz-wire-bar grid grid-cols-2 items-center gap-1 mb-4 max-w-5xl mx-auto">
 
           {/* Left: title + firehose badge */}
           <div class="flex items-center gap-2 flex-wrap">
@@ -151,8 +165,14 @@ export default function PubstreamContentWidget() {
             </Show>
           </div>
 
-          {/* Center: view switcher */}
-          <div class="order-3 sm:order-none col-span-2 sm:col-span-1 flex justify-center">
+          {/* Center: sort + view switcher */}
+          <div class="order-3 col-span-2 flex flex-wrap items-center justify-between md:justify-center gap-1">
+            <SortSelect
+              order={order() ?? (meta()?.ordering as SortOrder) ?? "created"}
+              range={range()}
+              onChange={(o, r) => changeOrder(o, r, tag() || undefined)}
+              available={pubOrders()}
+            />
             <ViewSwitcher viewMode={viewMode()} onChange={changeView} />
           </div>
 

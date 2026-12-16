@@ -30,8 +30,10 @@ export interface TagItem {
 export async function fetchTags(params: {
   channelNick?: string;
   type?: "articles" | "cards" | "posts" | "notes";
+  /** "pub" = the public stream's hashtags instead of a channel's. */
+  scope?: "pub";
 }): Promise<TagItem[]> {
-  const url = new URL("/spa/stream-widgets/tags", window.location.origin);
+  const url = new URL(`/spa/stream-widgets/${params.scope === "pub" ? "pubtags" : "tags"}`, window.location.origin);
   if (params.channelNick) url.searchParams.set("channel_nick", params.channelNick);
   if (params.type) url.searchParams.set("type", params.type);
   const res = await fetch(url.toString());
@@ -69,6 +71,8 @@ function TagSkeleton() {
 export interface TagWidgetProps {
   channelNick?: string;
   type?: "articles" | "cards" | "posts" | "notes";
+  /** "pub" = the public stream's hashtags instead of a channel's. */
+  scope?: "pub";
   /** Called when the user clicks a tag */
   onTagClick?: (tag: string) => void;
   /** Name of the currently active/filtered tag */
@@ -97,7 +101,7 @@ const TagWidget: Component<TagWidgetProps> = (props) => {
     () =>
       props.data
         ? null
-        : { channelNick: props.channelNick, type: props.type },
+        : { channelNick: props.channelNick, type: props.type, scope: props.scope },
     (p) => (p ? fetchTags(p) : Promise.resolve([])),
   );
 

@@ -12,6 +12,7 @@ import { storageGet, storageSet } from "@utsukta/spa-core/lib/storage";
 import type { ViewMode } from "@/shared/stream/types";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 import { livePoll } from "@/shared/stream/store/livePoll";
+import { RANKED_ORDERS, resolveRange, rangeToDbegin, type SortOrder, type SortRange } from "@/shared/stream/filters/ranked";
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const PAGE_LIMIT = 20;
@@ -47,7 +48,22 @@ export function changeView(v: ViewMode) {
   setViewMode(v);
 }
 
+// ── Sort order ─────────────────────────────────────────────────────────────
+// Undefined = the hub's default (system.pubstream_ordering).
+const [order, setOrderSignal] = createSyncSignal<SortOrder | undefined>(undefined);
+const [range, setRangeSignal] = createSyncSignal<SortRange | undefined>(undefined);
+function sortParams() {
+  const o = order();
+  return { order: o, dbegin: o ? rangeToDbegin(resolveRange(o, range())) : undefined };
+}
+export function changeOrder(o: SortOrder, r?: SortRange, tag?: string) {
+  setOrderSignal(o);
+  setRangeSignal(r);
+  void loadPubstream(tag);
+}
+
 export {
+  order, range,
   threads, loading, hasMore, page, error, disabled, meta, posts, viewMode,
 };
 
@@ -74,7 +90,7 @@ export async function loadPubstream(tag?: string, net?: string): Promise<void> {
   setError(null);
 
   try {
-    const data = await fetchPubstream({ page: 1, limit: PAGE_LIMIT, tag, net });
+    const data = await fetchPubstream({ page: 1, limit: PAGE_LIMIT, tag, net, ...sortParams() });
 
     if (data === null) {
       { setDisabled(true);
@@ -108,7 +124,7 @@ export async function loadMore(tag?: string, net?: string): Promise<void> {
   setLoading(true);
 
   try {
-    const data = await fetchPubstream({ page: nextPage, limit: PAGE_LIMIT, tag, net });
+    const data = await fetchPubstream({ page: nextPage, limit: PAGE_LIMIT, tag, net, ...sortParams() });
     if (!data) { setLoading(false); return; }
 
     { setPage(nextPage);
@@ -134,9 +150,11 @@ export function newThreadCount(): number {
 let checking = false;
 async function checkForNew(tag?: string): Promise<void> {
   if (checking || loading() || disabled() || !posts().length) return;
+  // A ranked page doesn't start with the newest post: nothing to diff against.
+  if (RANKED_ORDERS.includes(order() ?? "")) return;
   checking = true;
   try {
-    const data = await fetchPubstream({ page: 1, limit: PAGE_LIMIT, tag });
+    const data = await fetchPubstream({ page: 1, limit: PAGE_LIMIT, tag, ...sortParams() });
     if (!data || loading()) return;
     const known = new Set([...posts(), ...newPosts()].map((p) => p.mid));
     const fresh = processPosts(data.posts.filter((p) => !known.has(p.mid)));
