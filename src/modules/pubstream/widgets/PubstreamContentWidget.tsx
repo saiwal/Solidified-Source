@@ -13,6 +13,9 @@ import {
   removePost,
   viewMode,
   changeView,
+  newThreadCount,
+  flushNewPosts,
+  watchPubstream,
 } from "../store";
 import { apiDeleteItem } from "@utsukta/spa-core/lib/item-api";
 import { MasonryPlaceholder } from "@/shared/stream/feedviews/MasonryView";
@@ -85,6 +88,9 @@ export default function PubstreamContentWidget() {
     if (!tagInitialized) { tagInitialized = true; return; }
     loadPubstream(currentTag || undefined);
   });
+
+  // New public posts: right away where the hub runs the live layer, else polled.
+  createEffect(tag, (currentTag) => watchPubstream(currentTag || undefined));
 
   createEffect(() => scrollStyle() === "endless", (endless) => {
     if (!endless || !sentinel) return;
@@ -186,6 +192,14 @@ export default function PubstreamContentWidget() {
             </Show>
           </div>
         </div>
+
+        <Show when={newThreadCount() > 0}>
+          <div class="sticky top-2 z-10 flex justify-center">
+            <Button onClick={() => flushNewPosts()}>
+              ↑ {newThreadCount()} {t("pubstream.new_posts")}
+            </Button>
+          </div>
+        </Show>
 
         {/* Initial skeleton */}
         <Show

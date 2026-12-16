@@ -19,6 +19,7 @@ const FEATURE_LABELS: Record<LiveFeature, string> = {
   dm: "Direct messages",
   notify: "Notifications",
   collab: "Collaborative editing",
+  stream: "Streams (new posts and comments)",
 };
 
 // The form posts flat string fields; the features list travels as one switch each.

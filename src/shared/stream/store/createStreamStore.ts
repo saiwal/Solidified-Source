@@ -1,14 +1,14 @@
 // src/shared/stream/store/createStreamStore.ts
-import { createSignal, untrack, createStore, reconcile, snapshot, createOptimisticStore, createRoot, action, deep } from "solid-js";
+import { createSignal, untrack, createStore, reconcile, snapshot, createOptimisticStore, createRoot, action, deep, flush } from "solid-js";
 import { buildThreadTree } from "@utsukta/spa-core/lib/thread";
 import type { ThreadNode } from "@utsukta/spa-core/lib/thread";
 import type { Post } from "@utsukta/spa-core/types/post.types";
-import { updateInterval } from "@utsukta/spa-core/store/auth-store";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { RANKED_ORDERS } from "@/shared/stream/filters/ranked";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { visibleUuids, prependWithMotion, resetReveal } from "@/shared/stream/reveal";
+import { visibleUuids, prependWithMotion, resetReveal, onCardVisible, readerBusy } from "@/shared/stream/reveal";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { livePoll } from "./livePoll";
 
 interface LiveCounts {
   like_count: number;
@@ -85,8 +85,11 @@ function countsKey(n: ThreadNode): string {
 
 // ── factory ───────────────────────────────────────────────────────────────────
 
+/** `liveTopic`: a live-layer topic whose `item` events mean "check now"
+ *  (lib/live.ts); null = poll only. Read when polling (re)starts. */
 export function createStreamStore<P extends StreamParams>(
   fetcher: (params: P) => Promise<StreamResult>,
+  liveTopic?: () => string | null,
 ) {
   // A store reconciled by mid, not a signal: updateNode() returns a fresh
   // object for the node it touches, and <For> keys by reference — as a plain
@@ -120,21 +123,13 @@ export function createStreamStore<P extends StreamParams>(
   const [params, setParams] = createSyncSignal<P>({} as P);
 
   let currentOffset = 0;
-  let pollTimer: ReturnType<typeof setTimeout> | null = null;
-  let pollGeneration = 0;
+  let stopPoll: (() => void) | null = null;
 
   // ── polling ─────────────────────────────────────────────────────────────────
 
-  // pollGeneration guards against orphaned poll chains: if stopPolling() runs
-  // while a tick is already mid-flight (inside the await below), clearTimeout
-  // can't cancel it — without this check that tick's schedule() call would
-  // re-arm a new timer nothing can ever cancel again.
   function stopPolling() {
-    pollGeneration++;
-    if (pollTimer !== null) {
-      clearTimeout(pollTimer);
-      pollTimer = null;
-    }
+    stopPoll?.();
+    stopPoll = null;
   }
 
   async function checkForNew() {
@@ -206,19 +201,14 @@ export function createStreamStore<P extends StreamParams>(
 
   function startPolling() {
     stopPolling();
-    const generation = pollGeneration;
-    const schedule = () => {
-      pollTimer = setTimeout(async () => {
-        if (generation !== pollGeneration) return;
-        if (document.visibilityState === "visible") {
-          await checkForNew();
-          await refreshCounts();
-        }
-        if (generation !== pollGeneration) return;
-        schedule();
-      }, updateInterval());
-    };
-    schedule();
+    const stopLive = livePoll(async () => {
+      await checkForNew();
+      autoFlush();
+      await refreshCounts();
+    }, untrack(() => liveTopic?.() ?? null));
+    // Scrolled back up to the top card: let what arrived meanwhile in.
+    const stopWatch = onCardVisible((uuid) => { if (uuid === posts()[0]?.uuid) autoFlush(); });
+    stopPoll = () => { stopLive(); stopWatch(); };
   }
 
   // ── load / loadMore ─────────────────────────────────────────────────────────
@@ -338,13 +328,22 @@ export function createStreamStore<P extends StreamParams>(
     );
   }
 
-  function flushNewPosts() {
+  function flushNewPosts(block: ScrollLogicalPosition = "start") {
     const fresh = newPosts();
     if (!fresh.length) return;
     prependWithMotion(() => {
       setPosts((prev) => [...fresh, ...prev]);
       setNewPosts([]);
-    }, posts()[0]?.uuid, fresh[0].uuid);
+    }, posts()[0]?.uuid, fresh[0].uuid, block);
+  }
+
+  // New posts go straight in while the reader is at the top (the top card on
+  // screen) and not typing; otherwise they wait behind the pill.
+  function autoFlush() {
+    flush(); // checkForNew's setNewPosts is batched: read what it wrote
+    const top = posts()[0];
+    if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy()) return;
+    flushNewPosts("nearest");
   }
 
   async function softRefresh() {

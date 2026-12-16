@@ -1,7 +1,7 @@
 // src/modules/post/views/PostView.tsx
 import { zrl } from "@utsukta/spa-core/lib/zid";
-import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
-import { updateInterval } from "@utsukta/spa-core/store/auth-store";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { useNewComments } from "@/shared/stream/store/useNewComments";
 import { cardClass } from "@ui/Card";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { setPathSubject } from "@utsukta/spa-core/store/site-config";
@@ -144,7 +144,7 @@ export default function PostView() {
       ...n,
       children: [...n.children, tempCommentNode(parentMid, body, navViewer(), { ...created, profileUid: n.profileUid, parent_mid: prev.mid })],
     })));
-    setKnownTotal((k) => (k === null ? k : k + 1)); // mine isn't news
+    fresh.addOwn(); // mine isn't news
   }
 
   const highlightUuid = createMemo(() => {
@@ -165,32 +165,12 @@ export default function PostView() {
     if (title) document.title = title;
   });
 
-  // New comments: poll the thread's total and offer a refresh — refetching
-  // unasked would cut a paged-in thread back to page one under the reader.
-  // The first answer is the baseline, so both sides count the same way.
-  const [knownTotal, setKnownTotal] = createSignal<number | null>(null);
-  const [liveTotal, setLiveTotal] = createSignal(0);
-  const newComments = () => (knownTotal() === null ? 0 : Math.max(0, liveTotal() - knownTotal()!));
-  const rootUuid = createMemo(() => node()?.uuid);
-  createEffect(() => [rootUuid(), updateInterval()] as const, ([uuid, every]) => {
-    const cleanups: (() => void)[] = [];
-    if (!uuid) return;
-    setKnownTotal(null);
-    let stopped = false;
-    const check = async () => {
-      if (document.visibilityState !== "visible") return;
-      const r = await fetchComments(uuid, { count: 1, flat: true }).catch(() => null);
-      if (!r || stopped) return;
-      if (untrack(knownTotal) === null) setKnownTotal(r.total);
-      setLiveTotal(r.total);
-    };
-    void check();
-    const id = setInterval(check, every);
-    cleanups.push(() => { stopped = true; clearInterval(id); });
-    return () => cleanups.forEach((f) => f());
-  });
+  // New comments: a "↑ N comments" refresh, and the card's count kept current.
+  const fresh = useNewComments(node, (count) =>
+    mutate((prev) => (prev && prev.commentCount !== count ? { ...prev, commentCount: count } : prev)));
+  const newComments = fresh.count;
   const showNewComments = () => {
-    setKnownTotal(liveTotal());
+    fresh.accept();
     // Leaving a comment-in-context view fetches by itself (new query key).
     if (highlightUuid() && !fullThread()) setFullThread(true);
     else refetch();

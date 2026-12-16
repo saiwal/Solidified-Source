@@ -3776,6 +3776,8 @@ export type RawDictionary = {
     filter:           string;
     load_more:        string;
     end_of_stream:    string;
+    /** After the count on the "↑ 3 new posts" pill. */
+    new_posts:        string;
   };
   admin: {
     accounts_title:   string;

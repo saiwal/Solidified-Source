@@ -7,7 +7,7 @@ import type { NetworkParams } from "./api";
 import { createActionHandlers } from "@/shared/stream/store/actions-store";
 import type { ViewMode } from "@/shared/stream/types";
 import { RANKED_ORDERS } from "@/shared/stream/filters/ranked";
-import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
+import { isFeatureEnabled, currentHash } from "@utsukta/spa-core/store/auth-store";
 
 // ── viewMode ──────────────────────────────────────────────────────────────────
 export type { ViewMode };
@@ -42,7 +42,11 @@ export function saveSortPref(order?: string, range?: string): void {
 }
 
 // ── store instance ────────────────────────────────────────────────────────────
-const store = createStreamStore<NetworkParams>(fetchNetworkStream);
+// Live: `item` on the viewer's own topic = something landed in their stream.
+const store = createStreamStore<NetworkParams>(fetchNetworkStream, () => {
+  const h = currentHash();
+  return h ? `user:${h}` : null;
+});
 export const {
   posts, loading, loadingMore, refreshing, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling, softRefresh,

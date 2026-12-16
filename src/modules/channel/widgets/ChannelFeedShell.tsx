@@ -270,7 +270,7 @@ export default function ChannelFeedShell(props: {
       </Show>
 
       <Show when={newPosts().length > 0}>
-        <Button class="w-full mb-3" onClick={flushNewPosts}>
+        <Button class="w-full mb-3" onClick={() => flushNewPosts()}>
           ↑ {newPosts().length} {newPosts().length === 1 ? t("channel.new_post") : t("channel.new_posts")}
         </Button>
       </Show>

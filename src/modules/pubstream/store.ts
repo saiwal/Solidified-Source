@@ -1,6 +1,6 @@
 // src/modules/pubstream/store.ts
-import { createSignal, createStore, reconcile, createOptimisticStore, createRoot, action, deep } from "solid-js";
-import { resetReveal } from "@/shared/stream/reveal";
+import { createSignal, createStore, reconcile, createOptimisticStore, createRoot, action, deep, flush } from "solid-js";
+import { resetReveal, prependWithMotion, visibleUuids, onCardVisible, readerBusy } from "@/shared/stream/reveal";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { fetchPubstream, type PubstreamMeta } from "./api";
 import type { Post } from "@utsukta/spa-core/types/post.types";
@@ -11,6 +11,7 @@ import { sanitizeHtml } from "@utsukta/spa-core/lib/sanitize";
 import { storageGet, storageSet } from "@utsukta/spa-core/lib/storage";
 import type { ViewMode } from "@/shared/stream/types";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { livePoll } from "@/shared/stream/store/livePoll";
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const PAGE_LIMIT = 20;
@@ -35,6 +36,8 @@ const [page,     setPage]     = createSignal(1);
 const [error,    setError]    = createSignal<string | null>(null);
 const [disabled, setDisabled] = createSignal(false);
 const [meta,     setMeta]     = createSignal<PubstreamMeta | null>(null);
+// Arrived since the last load, held back until the pill is clicked.
+const [newPosts, setNewPosts] = createSignal<Post[]>([]);
 
 // ── viewMode ───────────────────────────────────────────────────────────────
 const [viewMode, setViewMode] = createSignal<ViewMode>("masonry");
@@ -88,6 +91,7 @@ export async function loadPubstream(tag?: string, net?: string): Promise<void> {
       setPage(1);
       setHasMore(data.has_more);
       setPosts(fresh);
+      setNewPosts([]);
       rebuildThreads(fresh);
       setLoading(false); }
   } catch (e) {
@@ -118,6 +122,61 @@ export async function loadMore(tag?: string, net?: string): Promise<void> {
     toast.error(msg);
     { setError(msg); setLoading(false); }
   }
+}
+
+// ── New posts ──────────────────────────────────────────────────────────────
+
+/** New threads waiting behind the pill (new comments ride along unseen). */
+export function newThreadCount(): number {
+  return newPosts().filter((p) => p.mid === p.parent_mid).length;
+}
+
+let checking = false;
+async function checkForNew(tag?: string): Promise<void> {
+  if (checking || loading() || disabled() || !posts().length) return;
+  checking = true;
+  try {
+    const data = await fetchPubstream({ page: 1, limit: PAGE_LIMIT, tag });
+    if (!data || loading()) return;
+    const known = new Set([...posts(), ...newPosts()].map((p) => p.mid));
+    const fresh = processPosts(data.posts.filter((p) => !known.has(p.mid)));
+    if (fresh.length) setNewPosts((prev) => [...fresh, ...prev]);
+  } catch (err) {
+    console.error("Pubstream poll failed", err);
+  } finally {
+    checking = false;
+  }
+}
+
+// New posts go straight in while the reader is at the top and not typing;
+// otherwise they wait behind the pill (same rule as createStreamStore).
+function autoFlush(): void {
+  flush(); // checkForNew's setNewPosts is batched: read what it wrote
+  const top = threads()[0];
+  if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy()) return;
+  flushNewPosts("nearest");
+}
+
+/** Watch for new public posts (live `pub` topic, else polling). Returns the stop. */
+export function watchPubstream(tag?: string): () => void {
+  const stopLive = livePoll(async () => { await checkForNew(tag); autoFlush(); }, "pub");
+  const stopWatch = onCardVisible((uuid) => { if (uuid === threads()[0]?.uuid) autoFlush(); });
+  return () => { stopLive(); stopWatch(); };
+}
+
+export function flushNewPosts(block: ScrollLogicalPosition = "start"): void {
+  const fresh = newPosts();
+  if (!fresh.length) return;
+  const combined = [...fresh, ...posts()].slice(0, MAX_POSTS);
+  const update = () => {
+    setNewPosts([]);
+    setPosts(combined);
+    rebuildThreads(combined);
+  };
+  // Only new comments on threads already shown: nothing to slide in.
+  const newTop = fresh.find((p) => p.mid === p.parent_mid);
+  if (newTop) prependWithMotion(update, threads()[0]?.uuid, newTop.uuid, block);
+  else update();
 }
 
 function findDraft(nodes: ThreadNode[], mid: string): ThreadNode | undefined {

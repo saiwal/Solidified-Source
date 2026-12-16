@@ -11,4 +11,5 @@ export const pubstream: RawDictionary["pubstream"] = {
   filter:           "Filter",
   load_more:        "Mehr laden",
   end_of_stream:    "Du hast das Ende des öffentlichen Streams erreicht.",
+  new_posts:        "neue Beiträge",
 };

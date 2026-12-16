@@ -87,7 +87,7 @@ export default function NetworkContentWidget() {
 
       <Show when={newPosts().length > 0}>
         <div class="sticky top-2 z-10 flex justify-center">
-          <Button onClick={flushNewPosts}>
+          <Button onClick={() => flushNewPosts()}>
             ↑ {newPosts().length} {t("network.new_posts")}
           </Button>
         </div>

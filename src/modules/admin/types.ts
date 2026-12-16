@@ -362,7 +362,7 @@ export interface AdminLogs {
 
 // ── Live (optional Bun sidecar) ───────────────────────────────────────────────
 
-export type LiveFeature = "chat" | "dm" | "notify" | "collab";
+export type LiveFeature = "chat" | "dm" | "notify" | "collab" | "stream";
 
 export interface AdminLive {
   enabled: boolean;

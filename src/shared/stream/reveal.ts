@@ -22,6 +22,21 @@ export function resetReveal() {
 }
 export const visibleUuids = new Set<string>();
 
+// Told whenever a card scrolls into view (the stream stores use it to insert
+// held-back new posts once the reader is back at the top).
+const visibleWatchers = new Set<(uuid: string) => void>();
+export function onCardVisible(fn: (uuid: string) => void): () => void {
+  visibleWatchers.add(fn);
+  return () => visibleWatchers.delete(fn);
+}
+
+/** Typing somewhere or a dialog open: moving cards under them would be rude. */
+export function readerBusy(): boolean {
+  const a = document.activeElement as HTMLElement | null;
+  return !!a && (a.isContentEditable || a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")
+    || !!document.querySelector("dialog[open]");
+}
+
 const STAGGER_MS = 50;
 const STAGGER_MAX = 8;
 const IMG_WAIT_MAX_MS = 1500;
@@ -40,6 +55,7 @@ function getObserver() {
         continue;
       }
       visibleUuids.add(uuid);
+      visibleWatchers.forEach((fn) => fn(uuid));
       const el = e.target as HTMLElement;
       if (!el.hasAttribute("data-hz-reveal")) continue;
       shown.add(uuid);
@@ -121,14 +137,17 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 // columns) to make room while the new ones reveal into the gap. Scrolled
 // away, the insert happens off-screen and we scroll up to the first new card
 // — the "↑ N new posts" pill promises that — which reveals as it arrives.
-export function prependWithMotion(update: () => void, oldTop: string | undefined, newTop: string) {
+// `block`: "start" (the pill: go to the first new card) or "nearest" (an
+// automatic insert at the top: no scroll unless anchoring parked the new
+// cards above the viewport).
+export function prependWithMotion(update: () => void, oldTop: string | undefined, newTop: string, block: ScrollLogicalPosition = "start") {
   // Solid 2 batches writes: flush so the new cards (and their `els` entries)
   // exist before we scroll to them — without it the lookup misses and the
   // pill loads posts without moving to the top.
   const apply = (behavior: ScrollBehavior) => {
     update();
     flush();
-    els.get(newTop)?.scrollIntoView({ behavior, block: "start" });
+    els.get(newTop)?.scrollIntoView({ behavior, block });
   };
   if (oldTop && !visibleUuids.has(oldTop)) return apply(reducedMotion() ? "auto" : "smooth");
   if (!("startViewTransition" in document) || reducedMotion() || transitionNames.size) return apply("auto");

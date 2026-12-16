@@ -46,7 +46,7 @@ export function changeView(v: ViewMode) {
 export { viewMode };
 
 // ── store instance ────────────────────────────────────────────────────────────
-const store = createStreamStore<ChannelParams>(channelFetcher);
+const store = createStreamStore<ChannelParams>(channelFetcher, () => (nick() ? `channel:${nick()}` : null));
 export const {
   posts, loading, loadingMore, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling,

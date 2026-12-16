@@ -22,6 +22,7 @@ import { approveModerationItem, dropModerationItem } from "@/modules/moderate/ap
 
 import ComposerModal from "@/shared/editor/components/ComposerModal";
 import { createMediaQuery } from "@solid-primitives/media";
+import { useNewComments } from "@/shared/stream/store/useNewComments";
 import { ComposerFrameContext } from "@/shared/views/modal-host";
 import { Button } from "@ui/Button";
 import { Card } from "@ui/Card";
@@ -278,6 +279,17 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
 
   function refetch() { void loadNode(props.uuid); }
 
+  // New comments while it's open (modal, docked or full page): a refresh
+  // offer, and the card's count kept current.
+  const fresh = useNewComments(nodeData, (count) =>
+    setNodeData((prev) => (prev && prev.commentCount !== count ? { ...prev, commentCount: count } : prev)));
+  function showNewComments() {
+    fresh.accept();
+    // A comment-in-context view can't show them: open the whole thread.
+    if (isNarrowContext()) void loadFullThread();
+    else refetch();
+  }
+
   // Appends the just-posted reply to the open tree. Deliberately not a
   // refetch: the modal may have been opened on one comment (notification /
   // permalink), whose ancestor+siblings fetch would not contain the new
@@ -289,6 +301,7 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
       ...n,
       children: [...n.children, tempCommentNode(parentMid, body, navViewer(), { ...created, profileUid: n.profileUid, parent_mid: prev.mid })],
     })));
+    fresh.addOwn(); // mine isn't news
   }
 
   const highlightUuid = createMemo(() => {
@@ -509,6 +522,11 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
                   footer={<RelatedPostsFooter uuid={n().uuid} />}
                   contextBanner={
                     <>
+                    <Show when={fresh.count() > 0}>
+                      <Button class="w-full mb-3" onClick={showNewComments}>
+                        ↑ {fresh.count()} {fresh.count() === 1 ? t("post.comments_singular") : t("post.comments_plural")}
+                      </Button>
+                    </Show>
                     <Show when={canFetchReplies()}>
                       <Card class="flex items-center justify-between gap-3 px-4 py-2 mb-3 text-xs text-muted">
                         <span>{t("post.fetch_more_replies_hint")}</span>
