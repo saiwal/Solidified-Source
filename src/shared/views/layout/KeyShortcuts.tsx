@@ -249,7 +249,7 @@ export default function KeyShortcuts() {
       {/* What can follow the first key of a sequence ("g" → n network, m messenger…). */}
       <Show when={pendingKey()}>
         <Portal>
-          <div role="status" class="hz-key-pending fixed bottom-20 left-1/2 z-[9999] max-w-[90vw] -translate-x-1/2 rounded-lg border border-rim bg-elevated px-3 py-2 text-xs shadow-lg md:bottom-6">
+          <div role="status" class="hz-key-pending fixed bottom-20 left-1/2 z-[9999] max-w-[90vw] -translate-x-1/2 rounded-lg border border-rim bg-elevated text-txt px-3 py-2 text-xs shadow-lg md:bottom-6">
             <p class="mb-1 font-mono text-muted">{keyLabel(pendingKey())} …</p>
             <div class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-0.5 w-[min(40rem,85vw)]">
               <For each={nextKeys()}>

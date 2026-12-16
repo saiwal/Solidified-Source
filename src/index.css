@@ -631,6 +631,8 @@
 @layer base {
   body {
     font-family: var(--hz-font-family, ui-sans-serif, system-ui, -apple-system, sans-serif);
+    /* Portaled panels sit outside .hz-app-root's text-txt. */
+    color: var(--color-txt);
   }
 
   /* Make <dialog> behave like a plain block box, so the utilities on it are
