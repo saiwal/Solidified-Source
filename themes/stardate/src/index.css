@@ -274,7 +274,8 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
    elbow frame, both curves drawn by border-radius (the inner one is the
    outer radius minus the border). When a docked sidebar follows, each bar's
    last segment drops its cap, takes the rail's colour and runs flush into
-   it. As an off-canvas drawer (< xl) the same frame just closes on its own. */
+   it. As an off-canvas drawer (< xl) the same frame just closes on its own.
+   A collapsed docked sidebar is `inert`, so the bars keep their caps. */
 :root { --side-c: var(--lcars-lavender); }
 #right-sidebar {
   border: 0;
@@ -305,8 +306,8 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
       var(--color-base);
     background-origin: padding-box;
   }
-  .hz-lcars-center:has(~ #right-sidebar) .hz-lcars-bar { padding-right: 0; }
-  .hz-lcars-center:has(~ #right-sidebar) .hz-lcars-bar .seg:last-child {
+  .hz-lcars-center:has(~ #right-sidebar:not([inert])) .hz-lcars-bar { padding-right: 0; }
+  .hz-lcars-center:has(~ #right-sidebar:not([inert])) .hz-lcars-bar .seg:last-child {
     border-radius: 0;
     background: var(--side-c);
     margin-right: calc(-1 * var(--lcars-gap));  /* overlap the rail a little: no sub-pixel seam */

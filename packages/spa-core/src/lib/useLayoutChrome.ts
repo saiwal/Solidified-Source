@@ -20,6 +20,18 @@ import {
   setNavNick,
 } from "../store/nav-store";
 
+// Wide screens (xl) dock the right panel beside the content; a layout that
+// passes `collapsiblePanel` lets the user fold it away there, remembered per
+// device. Module-level so fixed elements that dodge the docked panel
+// (`xl:right-[19.5rem]` in FloatingActions, ModalHost, ComposerModal) follow.
+const COLLAPSE_KEY = "hz-panel-collapsed";
+const [collapseStored, setCollapseStored] = createSignal(
+  (() => { try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } })(),
+);
+const [collapsible, setCollapsible] = createSignal(false);
+/** True while the user has folded the docked (xl) right panel away. */
+export const panelCollapsed = () => collapsible() && collapseStored();
+
 /**
  * All the non-visual state/behavior a root Layout needs: nav data, panel
  * open/closed state, page-chrome mode (zen/focus/wide/compact), drag-reorder,
@@ -27,7 +39,7 @@ import {
  * wires this into its own markup. Extracted from solidified's Layout.tsx,
  * which was previously a single ~950-line file mixing this with its JSX.
  */
-export function useLayoutChrome() {
+export function useLayoutChrome(opts: { collapsiblePanel?: boolean } = {}) {
   const [rightOpen, setRightOpen] = createSignal(false);
   const [moreOpen, setMoreOpen] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
@@ -57,6 +69,20 @@ export function useLayoutChrome() {
   const navChannelSelectEnabled = useNavChannelSelectEnabled();
 
   const isXl = createMediaQuery("(min-width: 1280px)");
+  createEffect(() => !!opts.collapsiblePanel, (v) => { setCollapsible(v); });
+  // Is the right panel on screen? Docked on xl unless collapsed, else the
+  // off-canvas drawer's open state. Reads the store directly, not
+  // panelCollapsed(), so a collapsed panel doesn't flash docked at boot
+  // before the effect above lands.
+  const panelShown = () =>
+    isXl() ? !(opts.collapsiblePanel && collapseStored()) : rightOpen();
+  const togglePanel = () => {
+    if (isXl() && opts.collapsiblePanel) {
+      const next = !collapseStored();
+      setCollapseStored(next);
+      try { localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0"); } catch { /* private mode */ }
+    } else setRightOpen((o) => !o);
+  };
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
@@ -102,7 +128,7 @@ export function useLayoutChrome() {
   // AT while leaving them in the tab order — focus could land inside a subtree
   // announced as hidden, which is undefined behaviour. inert does both, and is
   // set on the element because Solid's JSX types have no `inert` attribute.
-  createEffect(() => [rightPanelRef(), !isXl() && !rightOpen()] as const, ([el, hidden]) => {
+  createEffect(() => [rightPanelRef(), !panelShown()] as const, ([el, hidden]) => {
     if (el) el.inert = hidden;
   });
   createEffect(() => [morePanelRef(), !moreOpen()] as const, ([el, hidden]) => {
@@ -246,6 +272,7 @@ export function useLayoutChrome() {
 
   return {
     rightOpen, setRightOpen,
+    panelShown, togglePanel,
     moreOpen, setMoreOpen,
     actionsOpen, setActionsOpen,
     channelMenuOpen, setChannelMenuOpen,

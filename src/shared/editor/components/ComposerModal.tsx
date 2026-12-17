@@ -2,6 +2,7 @@ import { onSettled, createEffect, createSignal, useContext, Show } from "solid-j
 import type { JSX } from "@solidjs/web";
 import { createMediaQuery } from "@solid-primitives/media";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { panelCollapsed } from "@utsukta/spa-core/lib/useLayoutChrome";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import HelpTrigger from "@/shared/views/HelpTrigger";
 import { IconButton } from "./buttons";
@@ -159,7 +160,7 @@ export default function ComposerModal(props: ComposerModalProps) {
         // ponytail: on desktop the panel covers the scroll-to-top button (same
         // z, later in <body>, so dock wins) — Gmail does the same.
         return (
-          "fixed z-50 right-2 sm:right-4 xl:right-[19.5rem] bottom-16 lg:bottom-0 " +
+          `fixed z-50 right-2 sm:right-4 ${panelCollapsed() ? "" : "xl:right-[19.5rem]"} bottom-16 lg:bottom-0 ` +
           "flex items-end justify-end pointer-events-none"
         );
       case "page":

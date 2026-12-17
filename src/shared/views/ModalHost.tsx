@@ -16,6 +16,7 @@ import { createMediaQuery } from "@solid-primitives/media";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { panelCollapsed } from "@utsukta/spa-core/lib/useLayoutChrome";
 import { setZenMode } from "@utsukta/spa-core/store/zen";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import {
@@ -299,9 +300,9 @@ export default function ModalHost(props: {
         {(mount) => (
         <Portal mount={mount}>
           <div
-            class="fixed z-50 bottom-16 lg:bottom-0 left-0 right-2 sm:right-4 xl:right-[19.5rem]
+            class={`fixed z-50 bottom-16 lg:bottom-0 left-0 right-2 sm:right-4 ${panelCollapsed() ? "" : "xl:right-[19.5rem]"}
                    flex items-end justify-end gap-2 pl-2 overflow-x-auto
-                   pointer-events-none *:pointer-events-auto"
+                   pointer-events-none *:pointer-events-auto`}
             // 26rem is a docked panel's width, plus the gap — one rail width
             // per panel currently on it.
             style={{

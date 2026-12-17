@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { useLocation } from "@solidjs/router";
 import { MdFillEdit, MdFillMore_vert, MdOutlineClose, MdOutlineExpand_less, MdOutlineSearch } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { panelCollapsed } from "@utsukta/spa-core/lib/useLayoutChrome";
 import type { ViewerRole } from "@utsukta/spa-core/store/site-config";
 import { IconButton } from "@ui/Button";
 import { moduleCategory } from "./app-categories";
@@ -104,8 +105,8 @@ export default function FloatingActions(props: {
       {/* z-[25]: under the drawers' backdrop (z-30) and the drawers/right
           sidebar (z-40), over sticky page headers (z-10/z-20). */}
       <div
-        class={[`fixed z-[25] right-4 lg:right-6 bottom-[4.5rem] lg:bottom-20 xl:bottom-8
-               ${props.hidesRightSidebar ? "xl:right-6" : "xl:right-[19.5rem]"}
+        class={[`fixed z-[25] right-4 lg:right-6 bottom-[4.5rem] lg:bottom-8
+               ${props.hidesRightSidebar || panelCollapsed() ? "xl:right-6" : "xl:right-[19.5rem]"}
                flex flex-col-reverse items-end gap-2`, { invisible: hidden(), "mb-11": hasMinimized() }]}
         // Lift the stack above the minimized-composer pills (ModalHost).
         onKeyDown={(e) => e.key === "Escape" && close()}

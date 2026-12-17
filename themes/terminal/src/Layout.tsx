@@ -12,13 +12,11 @@ import "./scheme-lock";
 import { Show, Errored, Loading, type ParentComponent, createEffect } from "solid-js";
 import { useLayoutChrome } from "@utsukta/spa-core/lib/useLayoutChrome";
 import { useAppliedBg } from "@utsukta/spa-core/lib/background";
-import { helpable } from "@utsukta/spa-core/lib/helpable";
 import Slot from "@/shared/views/Slot";
 import SiteCredits from "@/shared/views/SiteCredits";
 import RemoteAuthBanner from "@/shared/views/RemoteAuthBanner";
 import HelpOverlay from "@/shared/views/HelpOverlay";
 import CommandPalette from "@/shared/views/search/CommandPalette";
-import { MdFillSwitch_left } from "solid-icons/md";
 import { templateUsageCount, templateName } from "@utsukta/spa-core/store/widget-templates";
 import { notifCount } from "@utsukta/spa-core/lib/notificationCount";
 import { formatCount } from "@/modules/notify/rows";
@@ -36,6 +34,7 @@ import TopBar from "@/shared/views/layout/TopBar";
 import MobileMenu from "@/shared/views/layout/MobileMenu";
 import { setMobileNavAvailable } from "@/shared/views/layout/PageActions";
 import FloatingActions from "@/shared/views/layout/FloatingActions";
+import PanelToggle from "@/shared/views/layout/PanelToggle";
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 const Layout: ParentComponent = (props) => {
@@ -46,9 +45,10 @@ const Layout: ParentComponent = (props) => {
   // owns singleton state (focus restoration, drag reorder, scroll tracking),
   // so a menu can't call it a second time. See shared/views/layout/.
   const appliedBg = useAppliedBg();
-  const chrome = useLayoutChrome();
+  const chrome = useLayoutChrome({ collapsiblePanel: true });
   const {
-    rightOpen, setRightOpen,
+    rightOpen,
+    panelShown,
     moreOpen,
     subjectNick,
     viewerRole,
@@ -65,7 +65,6 @@ const Layout: ParentComponent = (props) => {
     hidesNavChrome,
     hidesRightSidebar,
     hidesWidgetSlots,
-    showsMobileSidebarFab,
     closeAll,
     isLocalUser,
     showsTemplateNotice,
@@ -152,7 +151,11 @@ const Layout: ParentComponent = (props) => {
         {/* Desktop nav bar (lg+) — replaces solidified's left rail. */}
         <TopBar chrome={chrome} />
 
-        <div class="flex flex-1 min-h-0">
+        {/* A hidden panel keeps a 10px strip of itself on screen from lg up
+            (the toggle tab attaches to it; the looks' collapsed `lg:right-*`
+            match). Docked (xl) it keeps 10px in the flow; as a drawer the
+            row reserves the strip so it never covers <main>'s scrollbar. */}
+        <div class={["relative flex flex-1 min-h-0", { "lg:pr-[10px] xl:pr-0": !hidesRightSidebar() }]}>
 
           {/* ═══════════════════════════════════════════════════════
               MAIN CONTENT
@@ -269,9 +272,9 @@ const Layout: ParentComponent = (props) => {
               fixed inset-y-0 right-0 z-40 w-[288px] shrink-0 p-4 pb-20 lg:pb-4 overflow-y-auto
               flex flex-col gap-4
               bg-surface border-l border-rim
-              transform transition-transform duration-300 ease-in-out
-              xl:relative xl:translate-x-0 xl:flex
-              ${rightOpen() ? "translate-x-0" : "translate-x-full"}
+              transition-[translate,margin] duration-300 ease-in-out
+              xl:relative xl:flex
+              ${panelShown() ? "translate-x-0" : "translate-x-full lg:translate-x-[calc(100%-10px)] xl:translate-x-0 xl:-mr-[278px]"}
             `}
           >
             {/* No left rail here, so its leftBottom widgets lead the sidebar. */}
@@ -304,36 +307,8 @@ const Layout: ParentComponent = (props) => {
           ═══════════════════════════════════════════════════════ */}
           <MobileMenu chrome={chrome} />
 
-          {/* Right sidebar FAB — normally lg-only (mobile has the bottom tab
-              bar's own panel toggle instead), but "compact" hides that tab
-              bar, so the FAB covers mobile there too. */}
-          <Show when={!hidesRightSidebar()}>
-          <button
-            onClick={() => setRightOpen((o) => !o)}
-            aria-expanded={(rightOpen()) ? "true" : "false"}
-            aria-controls="right-sidebar"
-            aria-label={rightOpen() ? "Close panel" : "Open panel"}
-            ref={helpable(() => "nav.panel")}
-            class={`fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full shadow-lg
-                   bg-elevated border border-rim
-                   ${showsMobileSidebarFab() ? "flex" : "hidden lg:flex"} xl:hidden items-center justify-center
-                   hover:shadow-xl transition-all`}
-          >
-            <span class="relative inline-flex">
-              <Show when={!rightOpen() && notifCount() > 0}>
-                <span
-                  class="absolute top-0 right-0 translate-x-3/2 -translate-y-3/2 min-w-[14px] h-[14px] px-[3px]
-                         rounded-full bg-accent text-accent-fg
-                         text-[0.5625rem] font-bold leading-[14px] text-center
-                         pointer-events-none select-none"
-                >
-                  {formatCount(notifCount(), notifyCountLimit())}
-                </span>
-              </Show>
-            </span>
-            <MdFillSwitch_left size={18} />
-          </button>
-          </Show>
+          {/* Right panel toggle — look per theme, see PanelToggle.tsx. */}
+          <PanelToggle chrome={chrome} />
         </div>
       </div>
     </div>
