@@ -553,7 +553,13 @@ export default function PostCard(props: {
   // isAdminOnlyDelete for the label split).
   const canDelete = () => {
     if (!props.handlers.onDelete) return false;
-    return isTrueAuthor() || ownsStreamCopy() || auth()?.isAdmin === true;
+    return isTrueAuthor() || isVisitorAuthor() || ownsStreamCopy() || auth()?.isAdmin === true;
+  };
+  // A remote (OWA) visitor's own comment here. Delete only, like core:
+  // editing is local-only there too (ThreadItem's $edpost).
+  const isVisitorAuthor = () => {
+    const h = auth()?.observerHash;
+    return !!h && props.post.authorHash === h;
   };
 
   const isLocalOnlyDelete = () => ownsStreamCopy() && !isTrueAuthor();

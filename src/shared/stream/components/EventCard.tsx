@@ -27,7 +27,7 @@ export default function EventCard(props: {
   const { locale } = useI18n();
   const auth = useAuth();
 
-  const canRsvp = () => auth()?.isLocal === true && !!props.post.uuid;
+  const canRsvp = () => auth()?.isLoggedIn === true && !!props.post.uuid;
 
   // Local RSVP state, seeded once from the post.
   const seed = untrack(() => ({ ...props.post }));

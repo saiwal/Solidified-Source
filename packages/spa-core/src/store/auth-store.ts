@@ -28,6 +28,7 @@ export type AuthState = {
   isAdmin: boolean; // true = is administrator
   nick: string; // channel nick, "" if anonymous
   hash: string; // channel_hash — shared by all clones, "" if not local
+  observerHash: string; // a remote visitor's own xchan hash, "" otherwise
   uid: number; // local channel id, 0 for visitors/anonymous
   pageSize: number;
 	updateInterval: number;
@@ -69,6 +70,7 @@ const ANONYMOUS: AuthState = {
   isAdmin: false,
   nick: "",
   hash: "",
+  observerHash: "",
   uid: 0,
   pageSize: 10,
 	updateInterval: 60,
@@ -197,6 +199,7 @@ async function fetchAuthState(): Promise<AuthState> {
     isAdmin,
     nick,
     hash: isLocal ? String(data.hash ?? "") : "",
+    observerHash: isRemote ? String(data.observer_hash ?? "") : "",
     uid,
     pageSize: parseInt(data.system?.itemspage ?? "10", 10),
     updateInterval: parseInt(data.system?.update_interval ?? "60000", 10),

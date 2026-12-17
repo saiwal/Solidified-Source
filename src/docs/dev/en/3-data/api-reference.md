@@ -39,7 +39,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
 | **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
-| **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
+| **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults). A remote (OWA) visitor gets `is_remote: true` and `observer_hash`, their own xchan hash | config object |
 | **siteinfo** | `GET /siteinfo` | Public site stats & metadata. `live` is `{url, v, features}` while the live sidecar runs and is switched on, else `null` | site info object |
 | **live** | `POST /live/token` `{ topics: string[] }` | Any logged-in observer (remote visitors too): a signed token for the topics it may join (`user:<own hash>` local only, `room:<id>` as Chat's checks, `cards:<nick>` as `view_pages`, `doc:wiki:…`/`doc:note:…`/`doc:article:…`/`doc:file:…` co-editing rooms as their editors' checks). `data: null` when the hub has no live layer. See `live-protocol.md` | `{ url, v, token, topics, write, features }` \| `null` |
 | | `POST /live/heartbeat` | The sidecar checks in every 30s; HMAC-signed body (`X-Live-Sig`), no session | `{ ok, enabled }` |
@@ -75,6 +75,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
 | | `POST /item` `{ …, profile_uid }` | Wall-to-wall post. Open to remote and guest-token (atoken) visitors too, who must send `profile_uid`; core checks `post_wall`. `local_only`/`group_only` apply to local posters only | `{ post, comments }` |
+| | `POST /item/:mid/delete` | Delete. Open to remote (OWA) visitors for items they authored or own, like core's `item/drop`; editing stays local-only, as in core | `{ success }` |
+| | `POST /item/:mid/accept\|reject\|tentativeaccept` | Exclusive RSVP toggle. Open to remote (OWA) visitors, like core's Like module; only a local user's accept also adds the event to their calendar | `{ success, state, …counts }` |
 | | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
