@@ -17,6 +17,8 @@ import DOMPurify from "dompurify";
 import { hydrateLatex } from "@utsukta/spa-core/lib/hydrateLatex";
 import { hydrateMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
 import { ArticleByline } from "../components/ArticleByline";
+import ReviewPanel, { reviewThreads } from "../components/ReviewPanel";
+import { markComments, paintCommentMarks, selectionQuote } from "../lib/commentMarks";
 import { useToc } from "@utsukta/spa-core/lib/useToc";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 import { useLightbox } from "@utsukta/spa-core/lib/useLightbox";
@@ -195,7 +197,7 @@ export default function ArticleView() {
   /** Refetch the article + comments; resolves once they've landed. */
   const reload = () => invalidate(key());
 
-  const rendered = () => rootRelativeLinks(DOMPurify.sanitize(data().article.body ?? ""));
+  const rendered = () => markComments(rootRelativeLinks(DOMPurify.sanitize(data().article.body ?? "")));
 
   // Canonicalize the URL to the slug once the article's loaded — covers both
   // a bookmarked uuid link on an article that's since gained a slug, and a
@@ -443,6 +445,48 @@ export default function ArticleView() {
   createEffect(rendered, (html) => {
     if (html && bodyRef) { hydrateLatex(bodyRef); hydrateMermaid(bodyRef); }
   });
+
+  // ── Review threads on the text (contributors' articles) ──────────────────
+  // A selection in the body offers "Comment"; taking it hands the words to the
+  // ReviewPanel's note box. A highlight and its thread select each other.
+  let bodyWrapRef: HTMLDivElement | undefined;
+  const [draftAnchor, setDraftAnchor] = createSignal<{ quote: string; nth: number } | null>(null);
+  const [selOffer, setSelOffer] = createSignal<{ quote: string; nth: number; top: number; left: number } | null>(null);
+  const [activeThread, setActiveThread] = createSignal<string | null>(null);
+  const openThreads = createMemo(() =>
+    new Set(reviewThreads(data()?.article.review?.log ?? []).filter((th) => !th.resolved).map((th) => th.id)));
+  createEffect(() => [rendered(), openThreads(), activeThread()] as const, ([, open, active]) => {
+    // Next frame: on a refetch the apply can run before innerHTML has the new body.
+    const raf = requestAnimationFrame(() => bodyRef && paintCommentMarks(bodyRef, open, active));
+    return () => cancelAnimationFrame(raf);
+  });
+  const offerSelection = () => {
+    const q = data()?.article.review?.can_comment && bodyRef && bodyWrapRef ? selectionQuote(bodyRef) : null;
+    if (!q) return setSelOffer(null);
+    const box = bodyWrapRef!.getBoundingClientRect();
+    setSelOffer({ quote: q.quote, nth: q.nth, top: q.rect.top - box.top, left: q.rect.left - box.left + q.rect.width / 2 });
+  };
+  const takeSelection = () => {
+    const o = selOffer();
+    if (!o) return;
+    setDraftAnchor({ quote: o.quote, nth: o.nth });
+    setSelOffer(null);
+    window.getSelection()?.removeAllRanges();
+    requestAnimationFrame(() => document.getElementById("hz-review-note")?.focus());
+  };
+  const pickThread = (id: string, from: "text" | "panel") => {
+    setActiveThread(id);
+    requestAnimationFrame(() => {
+      const target = from === "text"
+        ? document.getElementById(`hz-thread-${id}`)
+        : bodyRef?.querySelector(`mark.hz-cmark[data-comment="${id}"]`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+  const onBodyClick = (e: MouseEvent) => {
+    const m = (e.target as HTMLElement).closest<HTMLElement>("mark.hz-cmark.is-open");
+    if (m?.dataset.comment) pickThread(m.dataset.comment, "text");
+  };
   const { toc, activeId } = useToc(rendered, () => bodyRef);
   usePlyr(() => bodyRef, rendered);
   useLightbox(() => (rendered(), bodyRef));
@@ -513,7 +557,7 @@ export default function ArticleView() {
                     { label: t("articles.edit_article"), icon: BiRegularEdit, onClick: () => openEditor(d().article), primary: true, show: canEdit() },
                     { label: t("articles.history"), icon: MdOutlineHistory, onClick: () => setHistoryOpen(true), show: canEdit() },
                     { label: t("articles.add_translation"), icon: MdOutlineTranslate, onClick: () => openTranslation(d().article), show: isOwner() },
-                    { label: t("articles.delete_article"), icon: BiRegularTrash, onClick: () => setConfirmDelete(true), show: isOwner() },
+                    { label: t("articles.delete_article"), icon: BiRegularTrash, onClick: () => setConfirmDelete(true), show: isOwner() || !!d().article.review?.is_author },
                   ]} />
                   <Show when={!mobileActions()}>
                     <div class="flex items-center gap-1 -mr-2">
@@ -541,6 +585,9 @@ export default function ArticleView() {
                             <MenuItem icon={<MdOutlineTranslate size={16} />} onClick={() => openTranslation(d().article)}>
                               {t("articles.add_translation")}
                             </MenuItem>
+                          </Show>
+                          {/* The owner, or a contributor deleting their own held article. */}
+                          <Show when={isOwner() || !!d().article.review?.is_author}>
                             <MenuSeparator />
                             <MenuItem icon={<BiRegularTrash size={16} />} danger onClick={() => setConfirmDelete(true)}>
                               {t("articles.delete_article")}
@@ -581,20 +628,56 @@ export default function ArticleView() {
                   </Show>
                 </header>
 
-                {/* Body */}
-                <div
-                  ref={bodyRef}
-                  class="hz-article-body prose dark:prose-invert max-w-none"
-                  // eslint-disable-next-line solid/no-innerhtml
-                  innerHTML={rendered()}
-                />
+                {/* A contributor's article: its review, for the author and reviewers. */}
+                <Show when={d().article.review}>
+                  {(review) => (
+                    <ReviewPanel
+                      nick={nick()}
+                      uuid={d().article.uuid}
+                      review={review()}
+                      onChanged={() => void reload()}
+                      draft={draftAnchor()}
+                      onClearDraft={() => setDraftAnchor(null)}
+                      active={activeThread()}
+                      onSelect={(id) => pickThread(id, "panel")}
+                    />
+                  )}
+                </Show>
+
+                {/* Body (and, under review, the "Comment" offer over a selection) */}
+                <div ref={bodyWrapRef} class="relative">
+                  <div
+                    ref={bodyRef}
+                    class="hz-article-body prose dark:prose-invert max-w-none"
+                    // eslint-disable-next-line solid/no-innerhtml
+                    innerHTML={rendered()}
+                    onMouseUp={offerSelection}
+                    onKeyUp={offerSelection}
+                    onClick={onBodyClick}
+                  />
+                  <Show when={selOffer()}>
+                    {(o) => (
+                      <Button
+                        size="sm"
+                        class="absolute z-10 -translate-x-1/2 -translate-y-full shadow-md"
+                        style={{ top: `${o().top - 6}px`, left: `${o().left}px` }}
+                        // Keep the selection while the button takes the click.
+                        onMouseDown={(e: MouseEvent) => e.preventDefault()}
+                        onClick={takeSelection}
+                      >
+                        {t("articles.review_comment_on_selection")}
+                      </Button>
+                    )}
+                  </Show>
+                </div>
 
                 {/* Attachments (files, video/audio, links) */}
                 <Show when={(d().article.attachments?.length ?? 0) > 0}>
                   <AttachmentList attachments={d().article.attachments!} />
                 </Show>
 
-                {/* Comments */}
+                {/* Comments: not on a held (unpublished) contributor article — its talk is the review. */}
+                <Show when={!d().article.pending && !d().article.declined}>
                 <section class="hz-article-comments space-y-4 pt-4">
                   <div class="flex items-center justify-between gap-3 flex-wrap">
                     <h2 class="hz-article-comments-title text-sm font-semibold text-txt tabular-nums">
@@ -665,6 +748,7 @@ export default function ArticleView() {
                     />
                   </Show>
                 </section>
+                </Show>
               </div>
 
               <Show when={historyOpen()}>

@@ -9,6 +9,7 @@ export const moderate: RawDictionary["moderate"] = {
   requested_to_dislike:    "requested to dislike",
   requested_to_repeat:     "requested to repeat",
   wants_to_post:           "wants to post to your channel",
+  wants_to_publish_article: "wants to publish an article on your channel",
   pending_reactions:       "Pending reactions",
   pending_reactions_empty: "No pending requests",
 };

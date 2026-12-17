@@ -12,6 +12,7 @@ import { appLabel } from "@utsukta/spa-core/lib/app-labels";
 import { appNavigable } from "@utsukta/spa-core/lib/useNav";
 import NsfwConfigModal from "./NsfwConfigModal";
 import CardsConfigModal from "./CardsConfigModal";
+import ArticlesConfigModal from "./ArticlesConfigModal";
 import StartpageConfigModal from "./StartpageConfigModal";
 import { getFrontendToggleableModules, frontendFeatureEnabled } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules, setFrontendModuleEnabled } from "@utsukta/spa-core/store/disabled-frontend-modules";
@@ -35,7 +36,7 @@ interface AppEntry {
 }
 
 /** Installed apps that get a gear on their row (lowercased app names). */
-const CONFIGURABLE_APPS = new Set(["nsfw", "cards", "startpage"]);
+const CONFIGURABLE_APPS = new Set(["nsfw", "cards", "startpage", "articles"]);
 
 type AppAction = "install" | "uninstall" | "nav";
 type FilterTab = "all" | "installed" | "available";
@@ -52,11 +53,11 @@ interface Row {
   app?: AppEntry;
 }
 
-async function fetchIntegrations(): Promise<{ apps: AppEntry[]; kanban: boolean; startpage: string }> {
+async function fetchIntegrations(): Promise<{ apps: AppEntry[]; kanban: boolean; startpage: string; articleReviewers: string }> {
   const res = await apiFetch("/spa/settings/integrations");
   if (!res.ok) throw new Error(`Failed to load apps: ${res.status}`);
   const { data } = await res.json();
-  return { apps: data.apps as AppEntry[], kanban: data.kanban === 1, startpage: data.startpage ?? "" };
+  return { apps: data.apps as AppEntry[], kanban: data.kanban === 1, startpage: data.startpage ?? "", articleReviewers: data.article_reviewers ?? "" };
 }
 
 async function appAction(name: string, action: AppAction, enabled?: boolean): Promise<void> {
@@ -308,6 +309,14 @@ export default function IntegrationsSection() {
       <Show when={configApp() === "cards"}>
         <CardsConfigModal
           kanban={!!query.data?.kanban}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ["settings", "integrations"] })}
+          onClose={() => setConfigApp(null)}
+        />
+      </Show>
+
+      <Show when={configApp() === "articles"}>
+        <ArticlesConfigModal
+          reviewers={query.data?.articleReviewers ?? ""}
           onSaved={() => queryClient.invalidateQueries({ queryKey: ["settings", "integrations"] })}
           onClose={() => setConfigApp(null)}
         />

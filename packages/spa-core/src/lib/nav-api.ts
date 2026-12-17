@@ -57,6 +57,7 @@ export interface NavActions {
 	admin?: string;
   logout?: string;
   settings?: string;
+  moderate?: string;
   manage?: string;
   profile?: string;
   profiles?: string;

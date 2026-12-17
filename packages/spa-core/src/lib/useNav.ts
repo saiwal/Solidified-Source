@@ -285,6 +285,7 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
 const ACTION_ORDER = [
   "admin",
   "settings",
+  "moderate",
   "manage",
   "navhome",
   "logout",
@@ -314,6 +315,11 @@ export function useNavActionItems(): () => NavItemDef[] {
         icon: "settings",
         context: ["owner"],
       },
+      moderate: {
+        label: t("nav.moderate"),
+        icon: "moderate",
+        context: ["owner"],
+      },
       manage: {
         label: t("nav.channels"),
         icon: "manage",
@@ -340,6 +346,7 @@ export function useNavActionItems(): () => NavItemDef[] {
     const SPA_PATHS: Partial<Record<ActionKey, string>> = {
       admin: "/admin",
       settings: "/settings",
+      moderate: "/moderate",
       manage: "/manage",
       login: "/login",
     };

@@ -31,6 +31,7 @@ function pendingLabel(item: PendingItem, t: Translate): string {
   if (item.verb === "Dislike") return t("moderate.requested_to_dislike");
   if (item.verb === "Announce") return t("moderate.requested_to_repeat");
   if (item.is_reply) return t("moderate.wants_to_comment");
+  if (item.item_type === 7) return t("moderate.wants_to_publish_article"); // ITEM_TYPE_ARTICLE
   return t("moderate.wants_to_post");
 }
 
@@ -56,7 +57,7 @@ function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => voi
   const snippet = () => props.item.target?.body ?? props.item.body ?? "";
   const snippetMime = () =>
     props.item.target ? props.item.target.mimetype : props.item.mimetype;
-  const snippetLink = () => props.item.target?.permalink;
+  const snippetLink = () => props.item.target?.permalink ?? props.item.view_url;
 
   return (
     <div class="hz-item flex items-start gap-3 px-4 py-3">

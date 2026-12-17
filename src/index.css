@@ -1453,3 +1453,14 @@ img[style*="float: right"], img[style*="float:right"] { margin: 0.25rem 0 0.5rem
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
 }
+
+/* Review threads on an article's text (articles/lib/commentMarks.ts): every
+   anchor is a <mark>, plain until its thread is open; the selected one is
+   outlined. Theme tokens only, so every preset keeps its contrast. */
+mark.hz-cmark { background: none; color: inherit; }
+mark.hz-cmark.is-open {
+  background: var(--color-warning-muted);
+  border-bottom: 2px solid var(--color-warning);
+  cursor: pointer;
+}
+mark.hz-cmark.is-active { outline: 2px solid var(--color-accent); outline-offset: 1px; border-radius: 2px; }

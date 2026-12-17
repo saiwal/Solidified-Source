@@ -133,6 +133,24 @@ export interface Post {
   /** The owner's editor privacy groups (owner only): every member may edit. */
   editor_groups?: { hash: string; name: string }[];
   canEdit?: boolean;
+  /** A contributor's article awaiting the owner's approval (item_blocked = ITEM_MODERATED). */
+  pending?: boolean;
+  /** A contributor's article the reviewers declined (item_blocked = ITEM_BLOCKED): its author's only. */
+  declined?: boolean;
+  /** Its review (single fetch, author and reviewers only): Api/ArticleReview.php. */
+  review?: ArticleReviewInfo | null;
+}
+
+export type ArticleReviewAction = "submitted" | "comment" | "changes" | "resubmitted" | "approved" | "declined" | "resolved";
+
+export interface ArticleReviewInfo {
+  state: ArticleReviewAction;
+  can_review: boolean;
+  can_resubmit: boolean;
+  can_comment: boolean;
+  is_author: boolean;
+  /** `anchor`: the thread on the text an entry belongs to; `quote`: its words (first entry only); `thread`: an answer written in the review post's thread, from a stream. */
+  log: { at: string; by: Partial<ArticlePerson> & { hash: string; name: string }; action: ArticleReviewAction; text: string; anchor?: string | null; quote?: string | null; thread?: boolean }[];
 }
 
 /** A co-author or editor of an article. */

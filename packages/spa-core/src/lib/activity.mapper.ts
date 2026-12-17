@@ -168,6 +168,9 @@ export function mapActivityToPost(activity: any): Post {
     editors: Array.isArray(activity.editors) ? activity.editors : undefined,
     editor_groups: Array.isArray(activity.editor_groups) ? activity.editor_groups : undefined,
     canEdit: typeof activity.can_edit === "boolean" ? activity.can_edit : undefined,
+    pending: activity.pending === true || undefined,
+    declined: activity.declined === true || undefined,
+    review: activity.review ?? undefined,
     translations: Array.isArray(activity.translations)
       ? activity.translations.map((tr: any) => ({
           uuid: tr.uuid,

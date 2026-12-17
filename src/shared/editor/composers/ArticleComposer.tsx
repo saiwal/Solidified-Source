@@ -4,6 +4,7 @@ import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
 import { fetchSeriesList } from "@/modules/articles/api";
 import { createComposerStore } from "../store/createComposerStore";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { toast } from "@utsukta/spa-core/store/toast";
 import RichEditor from "../core/RichEditor";
 import { CAPABILITIES } from "../types/editor.types";
 import { isAuthorable } from "@utsukta/spa-core/lib/mimetypes";
@@ -86,6 +87,8 @@ interface Props {
    * The viewer is one of the article's editors, not its owner: only the
    * title, summary and body are theirs to change (Articles::editorPost), so
    * every other field, the audience, publishing and attachments are hidden.
+   * Without `initial` it's a contributor (write_pages) starting a new
+   * article, which waits for the owner's approval (contributorCreate).
    */
   coauthor?: boolean;
   onSaved?: () => void;
@@ -250,10 +253,12 @@ export default function ArticleComposer(props: Props) {
     const res = await apiFetch(`/spa/articles/${props.nick}`, {
       method: "POST",
       body: JSON.stringify(props.coauthor ? {
-        post_id: props.initial!.iid,
+        post_id: props.initial?.iid,
         title:   meta.title   ?? "",
         summary: meta.summary ?? "",
         body,
+        // Read only on a contributor's create; an edit keeps the article's own.
+        mimetype: meta.mimetype ?? "text/bbcode",
       } : {
         editors:  editors().filter((e) => e.type === "c").map((e) => e.xid),
         editor_groups: editors().filter((e) => e.type === "g").map((e) => e.xid),
@@ -282,6 +287,7 @@ export default function ArticleComposer(props: Props) {
     }
 
     attach.clear();
+    if (props.coauthor && !isEditing()) toast.success(t("articles.submitted"));
     props.onSaved?.();
   }, scope, untrack(() => ({
     // Seed from initial if editing. Without the mimetype the toolbar (and the

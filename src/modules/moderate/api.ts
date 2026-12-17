@@ -24,6 +24,9 @@ export interface PendingItem {
   obj_type: string;
   created: string;
   is_reply: boolean;
+  item_type?: number;
+  /** A contributor's article: where the owner can read it before approving. */
+  view_url?: string;
   title?: string;
   body?: string;
   mimetype?: string;

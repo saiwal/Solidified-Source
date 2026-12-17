@@ -3,7 +3,7 @@ import type { Post } from "@utsukta/spa-core/types/post.types";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 
 export interface ArticleListResponse {
-  meta: { offset: number; limit: number; root_count: number };
+  meta: { offset: number; limit: number; root_count: number; can_create?: boolean };
   articles: Post[];
 }
 
@@ -128,6 +128,27 @@ export async function restoreArticleRevision(nick: string, uuid: string, at: str
   if (!res.ok) {
     const err = await res.json().catch(() => null);
     throw new Error(err?.error?.message ?? "Restore failed");
+  }
+}
+
+export type ReviewAct = "comment" | "resolve" | "changes" | "resubmit" | "approve" | "decline";
+
+/**
+ * POST /spa/articles/:nick/review — act on a contributor's held article
+ * (ArticleReview). `quote` + `nth` start a thread on those words of the
+ * text; `anchor` replies in (or resolves) one.
+ */
+export async function reviewArticle(
+  nick: string, uuid: string, action: ReviewAct,
+  extra: { text?: string; anchor?: string; quote?: string; nth?: number } = {},
+): Promise<void> {
+  const res = await apiFetch(`/spa/articles/${nick}/review`, {
+    method: "POST",
+    body: JSON.stringify({ uuid, action, ...extra }),
+  });
+  if (!res.ok) {
+    const j = await res.json().catch(() => null);
+    throw new Error(j?.error?.message ?? "Review failed");
   }
 }
 

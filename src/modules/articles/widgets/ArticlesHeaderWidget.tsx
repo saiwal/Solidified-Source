@@ -10,7 +10,7 @@ import { usePageOwnerName } from "@/shared/lib/pageOwnerName";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { useViewerRole, usePageNick } from "@utsukta/spa-core/store/site-config";
 import { openComposer } from "@/shared/views/modal-host";
-import { resetPosts, loadArticles } from "../store";
+import { resetPosts, loadArticles, canCreate } from "../store";
 import { useArticlesSection } from "../lib/isArticlesList";
 import { Button, IconButton } from "@ui/Button";
 import { Input } from "@ui/Field";
@@ -39,8 +39,11 @@ export default function ArticlesHeaderWidget() {
       scope: "article:new", fresh: true,
       title: t("articles.new_article"),
       props: {
-        uid: auth()!.uid,
+        // A remote contributor has no local account here.
+        uid: auth()?.uid ?? 0,
         nick: nick(),
+        // A contributor's article goes to the owner for approval.
+        coauthor: untrack(() => role() !== "owner"),
         onSaved: () => {
           resetPosts();
           void loadArticles(nick());
@@ -142,7 +145,7 @@ export default function ArticlesHeaderWidget() {
             </Show>
 
             <PageActions actions={[
-              { label: t("articles.new_article"), icon: BiRegularEdit, onClick: openArticle, primary: true, show: role() === "owner" },
+              { label: t("articles.new_article"), icon: BiRegularEdit, onClick: openArticle, primary: true, show: role() === "owner" || canCreate() },
             ]} />
           </div>
         </div>

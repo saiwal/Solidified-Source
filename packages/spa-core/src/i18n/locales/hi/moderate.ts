@@ -9,6 +9,7 @@ export const moderate: RawDictionary["moderate"] = {
   requested_to_dislike:    "को नापसंद करने का अनुरोध किया",
   requested_to_repeat:     "को दोहराने का अनुरोध किया",
   wants_to_post:           "आपके चैनल पर पोस्ट करना चाहता है",
+  wants_to_publish_article: "आपके चैनल पर एक लेख प्रकाशित करना चाहता है",
   pending_reactions:       "लंबित प्रतिक्रियाएँ",
   pending_reactions_empty: "कोई लंबित अनुरोध नहीं",
 };

@@ -1,7 +1,10 @@
 // An article's authors as a paper lists them: the owner first, then everyone
 // who saved a version (Articles::formatExtras `authors`), joined by the
-// locale's own "A, B and C". Names only — no avatars.
-import { For, createSignal } from "solid-js";
+// locale's own "A, B and C". Names only — no avatars. A contributor's article
+// (author ≠ owner) names the channel it appears in after them ("in Magazine"),
+// and is flagged while it awaits the owner's approval.
+import { For, Show, createSignal } from "solid-js";
+import { Badge } from "@ui/Badge";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import AuthorPopover from "@/shared/stream/components/AuthorPopover";
@@ -29,6 +32,9 @@ export function ArticleByline(props: { post: Post; class?: string }) {
       .map((p) => (p.type === "element" ? list[Number(p.value)] : p.value));
   };
 
+  // "in {{name}}" split around the name, so each locale keeps its word order.
+  const inChannel = () => t("articles.in_channel", { name: "\u0000" }).split("\u0000");
+
   return (
     <span class={`hz-article-author ${props.class ?? ""}`}>
       <For each={parts()}>
@@ -50,6 +56,21 @@ export function ArticleByline(props: { post: Post; class?: string }) {
             </AuthorPopover>
           )}
       </For>
+      <Show when={props.post.via}>
+        {(via) => (
+          <span class="text-muted font-normal">
+            {" "}{inChannel()[0]}
+            <a href={via().url} class="text-txt hover:text-accent-txt hover:underline underline-offset-2">{via().name}</a>
+            {inChannel()[1]}
+          </span>
+        )}
+      </Show>
+      <Show when={props.post.pending}>
+        {" "}<Badge tone="warning" size="sm">{t("articles.pending")}</Badge>
+      </Show>
+      <Show when={props.post.declined}>
+        {" "}<Badge tone="danger" size="sm">{t("articles.declined")}</Badge>
+      </Show>
     </span>
   );
 }

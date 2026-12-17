@@ -20,9 +20,14 @@ export interface ArticleParams extends StreamParams {
 const [nick, setNick] = createSyncSignal("");
 export { nick };
 
+// Owner, or a connection with write_pages (meta.can_create): may start an article.
+const [canCreate, setCanCreate] = createSignal(false);
+export { canCreate };
+
 // ── fetcher adapter ───────────────────────────────────────────────────────────
 async function articlesFetcher(params: ArticleParams): Promise<StreamResult> {
   const res = await fetchArticles(nick(), params);
+  setCanCreate(!!res.meta?.can_create);
   return {
     items: res.articles,
     rootCount: res.meta.root_count,
