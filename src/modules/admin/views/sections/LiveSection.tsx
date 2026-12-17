@@ -79,6 +79,17 @@ export default function LiveSection() {
     }
   }
 
+  async function block(host: string) {
+    if (!confirm(`Block ${host}? It goes on the site blocklist (Admin → Security): its visitors can't log in here any more, and their live connections close within 30 seconds.`)) return;
+    try {
+      await saveAdminLive({ block_host: host });
+      toast.success(`${host} blocked`);
+      queryClient.invalidateQueries({ queryKey: ["settings", "admin-live"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
   return (
     <SubPageContent title={t("admin.live_title")} description={t("admin.live_desc")}>
       <Show when={data()} fallback={<div class="h-40 rounded-xl bg-elevated animate-pulse" />}>
@@ -100,6 +111,52 @@ export default function LiveSection() {
                 update instantly. Last check-in: {d().last_seen ?? "never"}.
               </p>
             </Card>
+
+            <Show when={d().running}>
+              <Card class="p-5 space-y-3">
+                <h3 class="font-medium">Connected hubs</h3>
+                <p class="text-sm text-muted">
+                  Who holds connections, grouped by the observer's home hub (as of the last check-in).
+                  An unusual number from one hub can be spam.
+                </p>
+                <Show when={d().hubs.length} fallback={<p class="text-sm text-muted">Nobody is connected.</p>}>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                      <thead>
+                        <tr class="text-left text-muted border-b border-border">
+                          <th class="py-1.5 pr-3 font-medium">Hub</th>
+                          <th class="py-1.5 pr-3 font-medium text-right">Observers</th>
+                          <th class="py-1.5 pr-3 font-medium text-right">Connections</th>
+                          <th class="py-1.5" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <For each={d().hubs}>
+                          {(h) => (
+                            <tr class="border-b border-border last:border-0">
+                              <td class="py-1.5 pr-3 break-all">
+                                <Show when={h.host} fallback={<span class="text-muted">unknown</span>}>
+                                  {h.host === location.host ? <>{h.host} <span class="text-muted">(this hub)</span></> : h.host}
+                                </Show>
+                              </td>
+                              <td class="py-1.5 pr-3 text-right tabular-nums">{h.observers}</td>
+                              <td class="py-1.5 pr-3 text-right tabular-nums">{h.conns}</td>
+                              <td class="py-1.5 text-right">
+                                <Show when={!h.blocked} fallback={<Badge tone="danger">blocked</Badge>}>
+                                  <Show when={h.host && h.host !== location.host}>
+                                    <Button variant="ghost" size="sm" onClick={() => block(h.host)}>Block</Button>
+                                  </Show>
+                                </Show>
+                              </td>
+                            </tr>
+                          )}
+                        </For>
+                      </tbody>
+                    </table>
+                  </div>
+                </Show>
+              </Card>
+            </Show>
 
             <Card class="p-5">
               <form onSubmit={handleSubmit} class="space-y-5">

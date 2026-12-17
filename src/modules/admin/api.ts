@@ -259,4 +259,4 @@ export const saveLogSettings = (settings: { debugging: boolean; logfile: string;
 // ── Live ──────────────────────────────────────────────────────────────────────
 
 export const fetchAdminLive = () => get<AdminLive>("live");
-export const saveAdminLive = async (data: Partial<AdminLive> & { regenerate_secret?: boolean }): Promise<void> => { await post("live", data); };
+export const saveAdminLive = async (data: Partial<AdminLive> & { regenerate_secret?: boolean; block_host?: string }): Promise<void> => { await post("live", data); };

@@ -379,4 +379,6 @@ export interface AdminLive {
   running: boolean;
   last_seen: string | null;
   connections: number;
+  /** Connected observers grouped by home hub, busiest first; host "" = unknown. */
+  hubs: { host: string; url: string; observers: number; conns: number; blocked: boolean }[];
 }

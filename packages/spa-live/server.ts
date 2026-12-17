@@ -108,6 +108,7 @@ export function start(opts: {
   const { secret } = opts;
   const grace = opts.graceMs ?? ROOM_GRACE_MS;
   const rooms = new Map<string, Room>();
+  const socks = new Set<WS>();
 
   async function seedFromHub(topic: string): Promise<string | null> {
     if (!opts.hub) return null;
@@ -315,11 +316,13 @@ export function start(opts: {
       idleTimeout: 120,
       open(ws) {
         const initial = (ws.data as Conn & { initial: string[] }).initial;
+        socks.add(ws);
         ws.send(frame("hello", { topics: initial }));
         for (const t of initial) join(ws, t);
       },
       message: onMessage,
       close(ws) {
+        socks.delete(ws);
         // Rooms still seeding included: leaveDoc goes by membership.
         for (const t of ws.data.topics) if (t.startsWith("doc:")) leaveDoc(ws, t);
       },
@@ -332,7 +335,10 @@ export function start(opts: {
     const hub = opts.hub.replace(/\/$/, "");
     let failing = false;
     const beat = async () => {
-      const body = JSON.stringify({ ts: Math.floor(Date.now() / 1000), conns: server.pendingWebSockets });
+      // Sockets per observer, so Admin → Live can show who is connected from where.
+      const subs: Record<string, number> = {};
+      for (const ws of socks) subs[ws.data.sub] = (subs[ws.data.sub] ?? 0) + 1;
+      const body = JSON.stringify({ ts: Math.floor(Date.now() / 1000), conns: server.pendingWebSockets, subs });
       try {
         const res = await fetch(`${hub}/spa/live/heartbeat`, {
           method: "POST",
@@ -340,6 +346,8 @@ export function start(opts: {
           body,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        // Observers the hub now blocks (site or channel): their open sockets go.
+        dropSubs((await res.json().catch(() => null))?.data?.drop);
         if (failing) console.log("heartbeat ok again");
         failing = false;
       } catch (err) {
@@ -351,9 +359,17 @@ export function start(opts: {
     timer = setInterval(beat, HEARTBEAT_MS);
   }
 
+  /** Close every socket of these observers (blocked on the hub since they connected). */
+  function dropSubs(drop: unknown) {
+    if (!Array.isArray(drop) || !drop.length) return;
+    const gone = new Set(drop);
+    for (const ws of socks) if (gone.has(ws.data.sub)) ws.close(4003, "blocked");
+  }
+
   return {
     server,
     rooms,
+    dropSubs,
     stop: () => {
       clearInterval(timer);
       for (const r of rooms.values()) { clearTimeout(r.drop); r.doc.destroy(); }

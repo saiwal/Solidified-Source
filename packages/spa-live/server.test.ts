@@ -179,3 +179,40 @@ test("doc rooms: seeded once, synced, read-only enforced", async () => {
     stop();
   }
 });
+
+test("heartbeat reports observers; the hub's drop list closes their sockets", async () => {
+  let seen: any = null;
+  const hub = Bun.serve({
+    port: 0,
+    async fetch(req) {
+      seen = await req.json();
+      return Response.json({ data: { ok: true, drop: ["spam"] } });
+    },
+  });
+  const { server, stop, dropSubs } = start({ secret: SECRET, port: 0 });
+  try {
+    const port = server.port!;
+    const s1 = await connect(port, token({ v: V, sub: "spam", topics: [], exp: exp() }));
+    const s2 = await connect(port, token({ v: V, sub: "spam", topics: [], exp: exp() }));
+    const ok = await connect(port, token({ v: V, sub: "fine", topics: [], exp: exp() }));
+    let closed = 0;
+    s1.ws.onclose = s2.ws.onclose = () => closed++;
+    dropSubs(["spam"]);
+    await until(() => closed === 2);
+    expect(closed).toBe(2);
+    expect(ok.ws.readyState).toBe(WebSocket.OPEN);
+    ok.ws.close();
+  } finally {
+    stop();
+  }
+
+  // The heartbeat itself: counts per observer, and the reply's drop list is applied.
+  const live = start({ secret: SECRET, port: 0, hub: `http://127.0.0.1:${hub.port}` });
+  try {
+    await until(() => seen !== null);
+    expect(seen.subs).toEqual({});
+  } finally {
+    live.stop();
+    hub.stop(true);
+  }
+});
