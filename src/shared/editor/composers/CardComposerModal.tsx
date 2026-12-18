@@ -9,6 +9,7 @@ export default function CardComposerModal(props: {
   nick: string;
   heading: string;
   scopeKey?: string;
+  contributor?: boolean;
   initial?: ComponentProps<typeof CardComposer>["initial"];
   onClose: () => void;
   onSaved: () => void;
@@ -20,6 +21,7 @@ export default function CardComposerModal(props: {
         nick={props.nick}
         initial={props.initial}
         scopeKey={props.scopeKey}
+        contributor={props.contributor}
         onSaved={props.onSaved}
         onCancel={props.onClose}
       />

@@ -74,6 +74,12 @@ interface Props {
     template?: CardTemplate;
     mimetype?: string;
   };
+  /**
+   * Not the owner: a write_cards contributor (Cards::contributorPost). The
+   * server keeps the card's audience, slug and attachments the channel's,
+   * so those controls are hidden.
+   */
+  contributor?: boolean;
   onSaved?: () => void;
   /** Close the composer without saving — wired to the left-side Discard button. */
   onCancel?: () => void;
@@ -423,7 +429,7 @@ export default function CardComposer(props: Props) {
             value={store.title()}
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
-          <Show when={caps.slug}>
+          <Show when={caps.slug && !props.contributor}>
             <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/cards/${props.nick}/`} />
           </Show>
         </>
@@ -611,7 +617,7 @@ export default function CardComposer(props: Props) {
         <Show when={template() === "freeform"}>
         <div ref={wiring.wrapperRef} class={`flex-1 ${floor()} flex flex-col`}>
           <RichEditor
-            attach={attachActions}
+            attach={props.contributor ? undefined : attachActions}
             onImageAlt={(src, alt) => attach.setAltByUrl(src, alt)}
             body={store.body()}
             wysiwygGate={wysiwygGate}
@@ -624,6 +630,7 @@ export default function CardComposer(props: Props) {
             minHeight="150px"
             fill
           />
+          <Show when={!props.contributor}>
           <AttachmentBar
             actions={attachActions}
             store={attach}
@@ -637,6 +644,7 @@ export default function CardComposer(props: Props) {
             }}
             onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
           />
+          </Show>
         </div>
         </Show>
         </>
@@ -655,7 +663,7 @@ export default function CardComposer(props: Props) {
         <ComposerActionBar
           leading={
             <>
-            <Show when={caps.aclPicker}>
+            <Show when={caps.aclPicker && !props.contributor}>
               <AclPicker
                 mode={acl.mode()}
                 onModeChange={acl.setMode}

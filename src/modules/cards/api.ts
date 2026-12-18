@@ -1,9 +1,15 @@
 import { mapActivityToPost } from "@utsukta/spa-core/lib/activity.mapper";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { createSignal } from "solid-js";
+
+// Owner, or a contributor holding write_cards (meta.can_create): may add cards.
+// Set by every list fetch, so it follows the channel being viewed.
+const [canCreate, setCanCreate] = createSignal(false);
+export { canCreate };
 
 export interface CardListResponse {
-  meta: { offset: number; limit: number; root_count: number };
+  meta: { offset: number; limit: number; root_count: number; can_create?: boolean };
   cards: Post[];
 }
 
@@ -28,6 +34,7 @@ export async function fetchCards(
   const res = await fetch(`/spa/cards/${nick}${qs ? `?${qs}` : ""}`);
   if (!res.ok) throw new Error("Failed to fetch cards");
   const json = await res.json();
+  setCanCreate(!!json.meta?.can_create);
   return {
     cards: (json.data ?? []).map(mapActivityToPost),
     meta: json.meta,

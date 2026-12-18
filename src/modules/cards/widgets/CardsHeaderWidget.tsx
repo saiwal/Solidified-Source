@@ -11,7 +11,7 @@ import { resetPosts, loadCards } from "../store";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useIsCardsList } from "../lib/isCardsList";
 import { boardView, setBoardView } from "../lib/kanban";
-import { fetchKanban } from "../api";
+import { fetchKanban, canCreate } from "../api";
 
 
 import { Tabs } from "@ui/Tabs";
@@ -41,8 +41,10 @@ export default function CardsHeaderWidget() {
       scope: "card:new", fresh: true,
       title: t("cards.new_card"),
       props: {
-        uid: auth()!.uid,
+        // A remote contributor has no local account here.
+        uid: auth()?.uid ?? 0,
         nick: nick(),
+        contributor: untrack(() => role() !== "owner"),
         onSaved: () => {
           resetPosts();
           void loadCards(nick());
@@ -104,7 +106,7 @@ export default function CardsHeaderWidget() {
             </Show>
 
             <PageActions actions={[
-              { label: t("cards.new_card"), icon: MdOutlineAdd, onClick: openCard, primary: true, iconOnly: true, show: role() === "owner" },
+              { label: t("cards.new_card"), icon: MdOutlineAdd, onClick: openCard, primary: true, iconOnly: true, show: role() === "owner" || canCreate() },
               { label: t("settings.integ_configure"), icon: MdOutlineSettings, onClick: () => setConfigOpen(true), overflow: true, show: role() === "owner" },
             ]} />
           </div>

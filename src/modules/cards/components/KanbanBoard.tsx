@@ -24,7 +24,7 @@ import { toast } from "@utsukta/spa-core/store/toast";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import CardFace from "./CardFace";
 import { useSearchParams } from "@solidjs/router";
-import { fetchCards, fetchKanban, saveKanbanBoards, moveCard, renameDeck, renameBoard,
+import { canCreate, fetchCards, fetchKanban, saveKanbanBoards, moveCard, renameDeck, renameBoard,
          type KanbanBoardDef } from "../api";
 import { UNFILED } from "../lib/kanban";
 import { createKanbanDrag, type Column } from "../lib/useKanbanDrag";
@@ -119,9 +119,12 @@ export default function KanbanBoard(props: { nick: string }) {
       yield moveCard(props.nick, card.uuid, columnKey, index + 1);
       // Renumber the rest of the target column so a later drop lands where it
       // was aimed rather than behind every unnumbered sibling.
+      // Only cards this viewer may move (all for the owner; a contributor's
+      // own) — ponytail: a contributor's drop can tie orders with others'
+      // cards; the owner's next drop in that column renumbers it.
       yield Promise.all(
         siblings.map((s, i) =>
-          s.uuid === card.uuid ? null : moveCard(props.nick, s.uuid, columnKey, i + 1),
+          s.uuid === card.uuid || !s.canEdit ? null : moveCard(props.nick, s.uuid, columnKey, i + 1),
         ),
       );
     } catch (e) {
@@ -273,7 +276,7 @@ export default function KanbanBoard(props: { nick: string }) {
                     {label(col.key)}
                   </h3>
                   <span class="hz-tray-count text-xs text-muted">{col.items.length}</span>
-                  <Show when={isOwner()}>
+                  <Show when={isOwner() || canCreate()}>
                     <div class="ml-auto flex items-center gap-0.5">
                       <IconButton
                         label={t("cards.kanban_add_card")}
@@ -319,7 +322,7 @@ export default function KanbanBoard(props: { nick: string }) {
                         class={["relative transition-opacity", { "opacity-50": drag.draggingKey() === card.uuid }]}
                       >
                         <CardFace card={card} nick={props.nick} />
-                        <Show when={isOwner()}>
+                        <Show when={card.canEdit}>
                           <button
                             type="button"
                             aria-label={t("cards.kanban_drag")}
@@ -373,8 +376,9 @@ export default function KanbanBoard(props: { nick: string }) {
           widthClass="max-w-3xl"
         >
           <CardComposer
-            profileUid={auth()!.uid}
+            profileUid={auth()?.uid ?? 0}
             nick={props.nick}
+            contributor={!isOwner()}
             initial={{
               uuid: "", title: "", summary: "", slug: "", body: "",
               category: activeBoard(),

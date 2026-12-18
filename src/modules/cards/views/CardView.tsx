@@ -1,5 +1,5 @@
 // src/modules/cards/views/CardView.tsx
-import { createSignal, createMemo, Show, For, createEffect, createOptimistic, createOptimisticStore, action, isPending } from "solid-js";
+import { createSignal, createMemo, Show, For, createEffect, createOptimistic, createOptimisticStore, action, isPending, untrack } from "solid-js";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
@@ -122,8 +122,10 @@ export default function CardView() {
       scope: `card:edit:${card.uuid}`,
       title: t("cards.edit_card"),
       props: {
-        uid: auth()!.uid,
+        // A remote contributor has no local account here.
+        uid: auth()?.uid ?? 0,
         nick: nick(),
+        contributor: untrack(() => role() !== "owner"),
         initial: {
           uuid:          card.uuid,
           iid:           card.iid,
@@ -325,6 +327,8 @@ export default function CardView() {
   useEmbeds(() => bodyRef, rendered);
 
   const isOwner = () => role() === "owner";
+  // Edit/delete: the owner any card, a write_cards contributor their own (server can_edit).
+  const canEdit = (c: { canEdit?: boolean }) => isOwner() || !!c.canEdit;
   const mobileActions = useMobileActions();
 
   return (
@@ -444,9 +448,9 @@ export default function CardView() {
                       below lg; reactions and comment stay with the card. */}
                   <PageActions mobileOnly label={d().card.title || undefined} actions={[
                     { label: t("share.action"), icon: MdOutlineShare, onClick: shareCard },
-                    { label: t("cards.edit_card"), icon: BiRegularEdit, primary: true, show: isOwner(),
+                    { label: t("cards.edit_card"), icon: BiRegularEdit, primary: true, show: canEdit(d().card),
                       onClick: () => { setConfirmDelete(false); openEditor(d().card); } },
-                    { label: t("cards.delete_card"), icon: BiRegularTrash, onClick: () => setConfirmDelete(true), show: isOwner() },
+                    { label: t("cards.delete_card"), icon: BiRegularTrash, onClick: () => setConfirmDelete(true), show: canEdit(d().card) },
                   ]} />
                   <Show when={!mobileActions()}>
                     <IconButton label={t("share.action")} class="ml-auto" onClick={shareCard}>
@@ -467,8 +471,8 @@ export default function CardView() {
                     </Button>
                   </Show>
 
-                  {/* Owner actions */}
-                  <Show when={isOwner() && !mobileActions()}>
+                  {/* Owner actions; a contributor's on their own card */}
+                  <Show when={canEdit(d().card) && !mobileActions()}>
                     <IconButton
                       label={t("cards.edit_card")}
                       onClick={() => { setConfirmDelete(false); openEditor(d().card); }}
