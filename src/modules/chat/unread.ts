@@ -3,8 +3,8 @@
 // compared against the room list's `last_other` (newest message by someone
 // else). Per browser, in localStorage — reading on the phone doesn't clear the
 // laptop's dot.
-import { createSignal } from "solid-js";
-import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
+import { createEffect, createRoot, createSignal } from "solid-js";
+import { liveSubscribe, liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { channelKey, currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
@@ -46,8 +46,13 @@ export const isChatUnread = (nick: string, room: Pick<ChatRoom, "id" | "last_oth
 
 // Rooms on another hub are keyed by their bookmark url; they open there, so
 // the SPA never sees their messages and "seen" is simply "clicked just now".
-export const markRemoteChatSeen = (bm: ChatBookmark): void =>
-  setSeen({ ...seen(), [channelKey(bm.url)]: nowUtc() });
+export const markRemoteChatSeen = (bm: ChatBookmark): void => markRemoteChatSeenAt(bm.url, nowUtc());
+
+/** A remote room opened here in a chat window: seen up to its newest message (that hub's clock, as `last_other`). */
+export function markRemoteChatSeenAt(url: string, created: string): void {
+  const k = channelKey(url);
+  if ((seen()[k] ?? "") < created) setSeen({ ...seen(), [k]: created });
+}
 
 export const isRemoteChatUnread = (bm: ChatBookmark): boolean =>
   !!bm.last_other && bm.last_other > (seen()[channelKey(bm.url)] ?? since());
@@ -94,6 +99,29 @@ function startPolling(nick: string): void {
     if (f.type === "chat") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
     else if (f.type === "chat_remote") void refreshChatBookmarks();
   });
+
+  // Bookmarked rooms of other channels on this hub: `user:` only carries our
+  // own rooms, so join each one's `room:` topic (its token is the access
+  // check) and refresh that channel's room list — the widget's dots — on a
+  // message. Watching never counts as presence: only an open window says `here`.
+  const watched = new Map<string, () => void>();
+  createRoot(() => createEffect(
+    () => bookmarks().flatMap((b) => {
+      if (isRemoteBookmark(b)) return [];
+      const m = new URL(b.url, location.origin).pathname.match(/^\/chat\/([^/]+)\/(\d+)/);
+      return m && m[1] !== nick ? [`${m[1]}/${m[2]}`] : [];
+    }),
+    (rooms) => {
+      for (const [k, off] of watched) if (!rooms.includes(k)) { off(); watched.delete(k); }
+      for (const k of rooms) {
+        if (watched.has(k)) continue;
+        const [owner, id] = k.split("/");
+        watched.set(k, liveSubscribe(`room:${id}`, (f) => {
+          if (f.type === "chat") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", owner] });
+        }));
+      }
+    },
+  ));
 }
 
 export function chatNavBadge(): number | undefined {

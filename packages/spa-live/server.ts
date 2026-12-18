@@ -37,6 +37,8 @@ type Conn = {
   write: Set<string>;
   /** The `doc:` topics whose room this connection is in (seeded and synced). */
   docs: Set<string>;
+  /** `room:` topics whose window is open here (a `{here}` signal) → online/away; the heartbeat reports them. */
+  here: Map<string, "online" | "away">;
   win: number;
   count: number;
 };
@@ -275,6 +277,7 @@ export function start(opts: {
     }
     if (m.type === "unsub" && typeof m.topic === "string") {
       ws.data.topics.delete(m.topic);
+      ws.data.here.delete(m.topic);
       if (m.topic.startsWith("doc:")) leaveDoc(ws, m.topic);
       return ws.unsubscribe(m.topic);
     }
@@ -287,6 +290,13 @@ export function start(opts: {
       const sec = Math.floor(Date.now() / 1000);
       if (ws.data.win !== sec) { ws.data.win = sec; ws.data.count = 0; }
       if (++ws.data.count > SIGNALS_PER_SEC) return;
+      // Chat presence is for the hub, not the room: kept for the heartbeat, never fanned out.
+      const d = m.data as { here?: unknown; away?: unknown } | null;
+      if (m.topic.startsWith("room:") && d && typeof d === "object" && "here" in d) {
+        if (d.here) ws.data.here.set(m.topic, d.away ? "away" : "online");
+        else ws.data.here.delete(m.topic);
+        return;
+      }
       // Bun's ws.publish skips the sender.
       return void ws.publish(m.topic, frame("signal", { topic: m.topic, from: ws.data.sub, data: m.data ?? {} }));
     }
@@ -303,7 +313,7 @@ export function start(opts: {
       // Anything else is a WebSocket (the web server maps /live here).
       const c = readToken(secret, url.searchParams.get("token") ?? "");
       if (!c) return new Response("bad token", { status: 401 });
-      const data: Conn = { sub: c.sub, topics: new Set(), write: new Set(c.w ?? []), docs: new Set(), win: 0, count: 0 };
+      const data: Conn = { sub: c.sub, topics: new Set(), write: new Set(c.w ?? []), docs: new Set(), here: new Map(), win: 0, count: 0 };
       if (srv.upgrade(req, { data: Object.assign(data, { initial: c.topics }) })) return undefined;
       return new Response("websocket upgrade required", { status: 426 });
     },
@@ -334,11 +344,15 @@ export function start(opts: {
   if (opts.hub) {
     const hub = opts.hub.replace(/\/$/, "");
     let failing = false;
+    let beats = 0;
     const beat = async () => {
       // Sockets per observer, so Admin → Live can show who is connected from where.
       const subs: Record<string, number> = {};
       for (const ws of socks) subs[ws.data.sub] = (subs[ws.data.sub] ?? 0) + 1;
-      const body = JSON.stringify({ ts: Math.floor(Date.now() / 1000), conns: server.pendingWebSockets, subs });
+      // The first beat after a start goes before clients have reconnected: an
+      // empty `rooms` then would empty every room on the hub.
+      const rooms = beats++ ? hereRooms() : undefined;
+      const body = JSON.stringify({ ts: Math.floor(Date.now() / 1000), conns: server.pendingWebSockets, subs, rooms });
       try {
         const res = await fetch(`${hub}/spa/live/heartbeat`, {
           method: "POST",
@@ -359,6 +373,17 @@ export function start(opts: {
     timer = setInterval(beat, HEARTBEAT_MS);
   }
 
+  /** Who has which chat room open: {<room id>: {<observer>: online|away}}, online if any of their sockets is. */
+  function hereRooms() {
+    const out: Record<string, Record<string, "online" | "away">> = {};
+    for (const ws of socks)
+      for (const [topic, status] of ws.data.here) {
+        const room = (out[topic.slice(5)] ??= {});
+        if (room[ws.data.sub] !== "online") room[ws.data.sub] = status;
+      }
+    return out;
+  }
+
   /** Close every socket of these observers (blocked on the hub since they connected). */
   function dropSubs(drop: unknown) {
     if (!Array.isArray(drop) || !drop.length) return;
@@ -370,6 +395,7 @@ export function start(opts: {
     server,
     rooms,
     dropSubs,
+    hereRooms,
     stop: () => {
       clearInterval(timer);
       for (const r of rooms.values()) { clearTimeout(r.drop); r.doc.destroy(); }

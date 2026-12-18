@@ -5,6 +5,7 @@ import { createSignal } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { subscribeToPush } from "@utsukta/spa-core/lib/webPush";
+import type { RemoteRoom } from "./api";
 
 export interface ChatBookmark {
   id: number;
@@ -70,6 +71,28 @@ export const isRemoteBookmark = (bm: ChatBookmark): boolean => {
     return false;
   }
 };
+
+/** What opens a remote room here (chat window or Messenger pane). */
+export interface RemoteRoomTarget {
+  /** `<nick>@<host>`: keeps its window, drafts and alerts apart from a same-numbered room here. */
+  nick: string;
+  roomId: number;
+  remote: RemoteRoom;
+}
+
+/** A bookmark of a room on another hub, as a session target; null for anything else. */
+export function remoteRoomOf(bm: ChatBookmark): RemoteRoomTarget | null {
+  try {
+    const u = new URL(bm.url, location.origin);
+    const m = u.origin !== location.origin && u.pathname.match(/^\/chat\/([^/]+)\/(\d+)\/?$/);
+    if (!m) return null;
+    // #room: legacy hint for SPA hubs that predate Messenger serving /chat.
+    const visitUrl = (bm.visit_url || bm.url).split("#")[0] + "#room";
+    return { nick: `${decodeURIComponent(m[1])}@${u.host}`, roomId: Number(m[2]), remote: { url: bm.url, visitUrl } };
+  } catch {
+    return null;
+  }
+}
 
 export function isRoomBookmarked(nick: string, roomId: number): boolean {
   const url = `${window.location.origin}/chat/${nick}/${roomId}`;

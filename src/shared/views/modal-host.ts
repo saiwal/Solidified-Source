@@ -340,6 +340,11 @@ export function openChat(nick: string, roomId: number, name = "", mode?: Compose
   return openComposer({ kind: "chat", scope: `chat:${nick}:${roomId}`, title: name, props: { nick, roomId }, mode });
 }
 
+/** A room on another hub (a bookmark — `remoteRoomOf`), in a chat window here: its session goes through the ChatFed proxy. */
+export function openRemoteChat(target: { nick: string; roomId: number; remote: { url: string; visitUrl: string } }, name = ""): string {
+  return openComposer({ kind: "chat", scope: `chat:${target.nick}:${target.roomId}`, title: name, props: { ...target } });
+}
+
 /** Open a Matrix room in a window (docked by default), or bring its open one forward. */
 export function openMatrix(roomId: string, name = "", mode?: ComposerMode): string {
   return openComposer({ kind: "matrix", scope: `matrix:${roomId}`, title: name, props: { roomId }, mode });

@@ -7,14 +7,16 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdFillChat, MdOutlineDelete, MdOutlineLogout } from "solid-icons/md";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { createRoomSession, deleteChatRoom } from "@/modules/chat/store";
+import type { RemoteRoom } from "@/modules/chat/api";
 import PageActions from "@/shared/views/layout/PageActions";
 import ChatRoomPane from "@/modules/chat/views/ChatRoomPane";
 import { BackButton } from "./DmPane";
 
-export default function RoomPane(props: { back: string; nick: string; roomId: number }) {
+/** `remote`: a room on another hub (nick = `<nick>@<host>`), through the ChatFed proxy. */
+export default function RoomPane(props: { back: string; nick: string; roomId: number; remote?: RemoteRoom; /** Until the room names itself (a remote one's bookmark title). */ title?: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const room = createRoomSession(props.nick, props.roomId);
+  const room = createRoomSession(props.nick, props.roomId, props.remote);
   async function drop() {
     if (!confirm(`${t("chat.delete_room")}: ${room.name()}?`)) return;
     try {
@@ -38,8 +40,8 @@ export default function RoomPane(props: { back: string; nick: string; roomId: nu
           <MdFillChat size={18} />
         </div>
         <div class="flex-1 min-w-0">
-          <p class="hz-msgr-title text-sm font-medium text-txt truncate">{room.name() || t("chat.chatroom")}</p>
-          <Show when={!room.loading()}>
+          <p class="hz-msgr-title text-sm font-medium text-txt truncate">{room.name() || props.title || t("chat.chatroom")}</p>
+          <Show when={!room.loading() && !room.failed()}>
             <p class="text-xs text-muted">{room.presence().length} {t("chat.online_count")}</p>
           </Show>
         </div>

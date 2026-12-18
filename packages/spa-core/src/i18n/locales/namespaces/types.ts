@@ -3162,6 +3162,9 @@ export type RawDictionary = {
     remote_push_on:   string;
     remote_push_off:  string;
     remote_push_failed: string;
+    remote_unavailable: string;
+    remote_open_there: string;
+    people: string;
     session_encrypted:        string;
     session_encrypt_disable:  string;
     no_bookmarks:     string;

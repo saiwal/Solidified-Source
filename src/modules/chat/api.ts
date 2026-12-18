@@ -1,5 +1,8 @@
 // src/modules/chat/api.ts
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { subscribeToPush } from "@utsukta/spa-core/lib/webPush";
+import { queryClient } from "@utsukta/spa-core/lib/query-client";
+import type { LiveGrant, LiveMint } from "@utsukta/spa-core/lib/live";
 
 export interface ChatRoom {
   id: number;
@@ -10,6 +13,8 @@ export interface ChatRoom {
   /** Newest message by someone other than the viewer (unread dot). */
   last_other: string | null;
   is_owner: boolean;
+  /** Web Push on for this room (the viewer's setting; local channels). */
+  push?: boolean;
 }
 
 export interface ChatRoomListResponse {
@@ -59,7 +64,8 @@ export interface ChatRoomAcl {
 
 export interface ChatMessagesResponse {
   messages: ChatMessage[];
-  presence: PresenceMember[];
+  /** Absent when asked with `presence: false`. */
+  presence?: PresenceMember[];
   viewer_hash: string;
   room_name: string;
   /** Visitor from another hub: their own hub's /rbmark link for this room. */
@@ -96,10 +102,12 @@ export async function fetchMessages(
   /** Messages after this chat id (exact; ids only grow). 0 = the latest `limit`. */
   afterId = 0,
   limit = 50,
+  /** false = messages only (a live `chat` event; presence has its own event). */
+  presence = true,
 ): Promise<ChatMessagesResponse> {
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}/messages`, {
     method: "POST",
-    body: JSON.stringify({ after_id: afterId || undefined, limit }),
+    body: JSON.stringify({ after_id: afterId || undefined, limit, presence: presence ? undefined : false }),
   });
   if (!res.ok) throw new Error(`Failed to fetch messages: ${res.status}`);
   const json = await res.json();
@@ -111,7 +119,7 @@ export async function sendMessage(
   roomId: number,
   body: string,
   mimetype = "text/bbcode",
-): Promise<void> {
+): Promise<ChatMessage | null> {
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}/send`, {
     method: "POST",
     body: JSON.stringify({ body, mimetype }),
@@ -120,6 +128,20 @@ export async function sendMessage(
     const err = await res.json().catch(() => null);
     throw new Error(err?.error?.message ?? `Send failed: ${res.status}`);
   }
+  // The stored message (hubs before it was returned: null, so the caller polls).
+  return (await res.json().catch(() => null))?.data?.message ?? null;
+}
+
+/**
+ * Web Push for a room here (bookmarked or not). Registers this device for push
+ * first, as setChatPush does. False when the browser can't push or the hub refused.
+ */
+export async function setRoomPush(nick: string, roomId: number, on: boolean): Promise<boolean> {
+  if (on && !(await subscribeToPush())) return false;
+  const res = await apiFetch(`/spa/chat/${nick}/${roomId}/push`, { method: "POST", body: JSON.stringify({ push: on }) });
+  if (!res.ok) return false;
+  void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
+  return true;
 }
 
 // ── Presence ──────────────────────────────────────────────────────────────────
@@ -228,3 +250,58 @@ export async function fetchAclOptions(nick: string): Promise<AclOptions> {
   const json = await res.json();
   return json.data as AclOptions;
 }
+
+// ── Rooms on another hub (through this hub's ChatFed proxy) ──────────────────
+
+/** A room on another hub, opened here: its URL, and where to visit it instead. */
+export interface RemoteRoom {
+  url: string;
+  visitUrl: string;
+}
+
+/**
+ * One call to a remote room: this hub signs it as you and relays the room's
+ * hub's answer (`POST /spa/chatfed/proxy`). Throws on failure — a hub
+ * without spa-core answers 502, and the window then links there instead.
+ */
+async function proxy<T>(url: string, action: string, extra: Record<string, unknown> = {}, init: RequestInit = {}): Promise<T> {
+  const res = await apiFetch("/spa/chatfed/proxy", {
+    method: "POST",
+    body: JSON.stringify({ room_url: url, action, ...extra }),
+    ...init,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error?.message ?? `Remote room: ${res.status}`);
+  }
+  return (await res.json())?.data as T;
+}
+
+/** What a room session calls: this hub's chat API, or the proxy for a remote room. */
+export function chatApi(nick: string, roomId: number, remote?: RemoteRoom) {
+  if (!remote) return {
+    messages: (afterId: number, limit: number, presence: boolean) => fetchMessages(nick, roomId, afterId, limit, presence),
+    send: (body: string, mimetype: string) => sendMessage(nick, roomId, body, mimetype),
+    join: () => joinRoom(nick, roomId),
+    leave: () => leaveRoom(nick, roomId),
+  };
+  const url = remote.url;
+  return {
+    messages: (afterId: number, limit: number, presence: boolean) =>
+      proxy<ChatMessagesResponse>(url, "messages", { after_id: afterId || undefined, limit, presence: presence ? undefined : false }),
+    send: async (body: string, mimetype: string) =>
+      (await proxy<{ message?: ChatMessage | null }>(url, "send", { body, mimetype }))?.message ?? null,
+    join: () => proxy<void>(url, "join"),
+    leave: () => proxy<void>(url, "leave", {}, { keepalive: true }), // also from pagehide
+  };
+}
+
+/** A live token for a remote room's own sidecar, minted there and fetched through the proxy. */
+export const remoteLiveMint = (url: string): LiveMint => async () => {
+  try {
+    return (await proxy<LiveGrant | null>(url, "token")) ?? null;
+  } catch (e) {
+    // 5xx / no SPA there: as "no live layer" (poll, ask again later); offline: retry sooner.
+    return navigator.onLine ? null : undefined;
+  }
+};

@@ -216,3 +216,33 @@ test("heartbeat reports observers; the hub's drop list closes their sockets", as
     hub.stop(true);
   }
 });
+
+test("chat `here` signals are kept for the heartbeat, not fanned out", async () => {
+  const { server, stop, hereRooms } = start({ secret: SECRET, port: 0 });
+  try {
+    const port = server.port!;
+    const a1 = await connect(port, token({ v: V, sub: "a", topics: ["room:1"], exp: exp() }));
+    const a2 = await connect(port, token({ v: V, sub: "a", topics: ["room:1"], exp: exp() }));
+    const b = await connect(port, token({ v: V, sub: "b", topics: ["room:1", "room:2"], exp: exp() }));
+    a1.ws.send(JSON.stringify({ type: "signal", topic: "room:1", data: { here: true, away: true } }));
+    a2.ws.send(JSON.stringify({ type: "signal", topic: "room:1", data: { here: true } }));
+    b.ws.send(JSON.stringify({ type: "signal", topic: "room:2", data: { here: true, away: true } }));
+    await until(() => Object.keys(hereRooms()).length === 2);
+    // Online on any socket wins; the room's others never see the signal.
+    expect(hereRooms()).toEqual({ "1": { a: "online" }, "2": { b: "away" } });
+    expect(b.frames.some((f) => f.type === "signal")).toBe(false);
+
+    // here:false, an unsub and a closed socket each take it away.
+    a2.ws.close();
+    b.ws.send(JSON.stringify({ type: "unsub", topic: "room:2" }));
+    await until(() => !hereRooms()["2"] && hereRooms()["1"]?.a === "away");
+    expect(hereRooms()).toEqual({ "1": { a: "away" } });
+    a1.ws.send(JSON.stringify({ type: "signal", topic: "room:1", data: { here: false } }));
+    await until(() => !Object.keys(hereRooms()).length);
+    expect(hereRooms()).toEqual({});
+    a1.ws.close();
+    b.ws.close();
+  } finally {
+    stop();
+  }
+});

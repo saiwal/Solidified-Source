@@ -1,6 +1,7 @@
 // src/modules/chat/widgets/BookmarkedRoomsWidget.tsx
 import { For, Show, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { openRemoteChat } from "@/shared/views/modal-host";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
@@ -9,6 +10,7 @@ import {
   loading,
   loadChatBookmarks,
   removeChatBookmark,
+  remoteRoomOf,
   setChatPush,
   isRemoteBookmark,
   type ChatBookmark,
@@ -16,14 +18,12 @@ import {
 import {
   MdOutlineBookmark_border,
   MdOutlineDelete,
-  MdOutlineNotifications_active,
-  MdOutlineNotifications_off,
 } from "solid-icons/md";
-import { toast } from "@utsukta/spa-core/store/toast";
+import PushToggle from "../PushToggle";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { fetchRooms } from "../api";
 import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "../unread";
-import { Button, IconButton } from "@ui/Button";
+import { IconButton } from "@ui/Button";
 import { WidgetShell } from "@ui/WidgetShell";
 import { EmptyState } from "@ui/EmptyState";
 
@@ -63,7 +63,7 @@ export interface BookmarkRowParts {
   remove: () => void;
   /** Unread dot (renders nothing when read). */
   unread: JSX.Element;
-  /** Web Push toggle (renders nothing for a room on this hub). */
+  /** Web Push toggle (rooms here and on other hubs). */
   push: JSX.Element;
   /** This hub's room behind the bookmark, or null for another hub's. */
   room: { nick: string; id: number } | null;
@@ -85,9 +85,9 @@ export function BookmarkedRoomsList(props: {
 
   onSettled(() => { void (loadChatBookmarks)(); });
 
-  // A room on this hub opens in Messenger (/chat/:nick/:id). Rooms on
-  // another hub can't (the chat API is local), so they open on their own hub,
-  // logged in via zid.
+  // A room on this hub opens in Messenger (/chat/:nick/:id). A room on
+  // another hub opens in a chat window here, through the ChatFed proxy; if
+  // its hub can't serve that, the window links there (logged in via zid).
   function openBookmark(bm: ChatBookmark) {
     let u: URL;
     try {
@@ -100,8 +100,9 @@ export function BookmarkedRoomsList(props: {
     else if (u.origin === location.origin) navigate(u.pathname);
     else {
       markRemoteChatSeen(bm);
-      // #room: legacy hint for SPA hubs that predate Messenger serving /chat.
-      window.open((bm.visit_url || bm.url).split("#")[0] + "#room", "_blank", "noopener");
+      const target = remoteRoomOf(bm);
+      if (target) openRemoteChat(target, bm.title);
+      else window.open(bm.visit_url || bm.url, "_blank", "noopener"); // not a chatroom url
     }
   }
 
@@ -109,25 +110,7 @@ export function BookmarkedRoomsList(props: {
     <div class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
       <For each={props.filter ? bookmarks().filter(props.filter) : bookmarks()}>
         {(bm) => {
-          const push = (
-            <Show when={isRemoteBookmark(bm)}>
-              <Button
-                variant="ghost"
-                size="sm"
-                pressed={!!bm.push}
-                class="shrink-0"
-                onClick={async () => {
-                  if (!(await setChatPush(bm.id, !bm.push))) toast.error(t("chat.remote_push_failed"));
-                }}
-                title={t(bm.push ? "chat.remote_push_on" : "chat.remote_push_off") as string}
-                aria-label={t(bm.push ? "chat.remote_push_on" : "chat.remote_push_off") as string}
-              >
-                {bm.push
-                  ? <MdOutlineNotifications_active class="w-3.5 h-3.5" />
-                  : <MdOutlineNotifications_off class="w-3.5 h-3.5" />}
-              </Button>
-            </Show>
-          );
+          const push = <PushToggle on={!!bm.push} set={(on) => setChatPush(bm.id, on)} />;
           const parts: BookmarkRowParts = {
             open: () => openBookmark(bm),
             remove: () => void removeChatBookmark(bm.id),

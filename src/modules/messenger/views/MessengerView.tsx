@@ -5,6 +5,8 @@
 //   /messenger/:nick/dm/:people[/:uuid]     a person's threads / one thread
 //   /chat/:nick                             room list
 //   /chat/:nick/new                         create a room (owner)
+//   /messenger/:you/remote/:bookmarkId      a bookmarked room on another hub
+//                                           (through the ChatFed proxy; your sidebar stays)
 //   /chat/:nick/:roomId                     a room (core's room url, so
 //                                           invites and bookmarks land here)
 //   /messenger/:nick/matrix[/…]             Matrix (own mailbox only; see matrix/MatrixParts.tsx)
@@ -23,10 +25,11 @@ import { fetchMessages } from "@utsukta/spa-core/lib/message-store";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { currentNick, useAuth } from "@utsukta/spa-core/store/auth-store";
-import { MdFillChat, MdFillPeople, MdOutlineAdd, MdOutlineDelete, MdOutlineOpen_in_new, MdOutlineSearch } from "solid-icons/md";
-import { fetchRooms } from "@/modules/chat/api";
-import { addChatBookmark, bookmarkIdForRoom, bookmarks, isRoomBookmarked, loadChatBookmarks, removeChatBookmark } from "@/modules/chat/bookmarks";
-import { isChatUnread, isRemoteChatUnread } from "@/modules/chat/unread";
+import { MdFillChat, MdFillPeople, MdOutlineAdd, MdOutlineDelete, MdOutlinePublic, MdOutlineSearch } from "solid-icons/md";
+import { fetchRooms, setRoomPush } from "@/modules/chat/api";
+import PushToggle from "@/modules/chat/PushToggle";
+import { addChatBookmark, bookmarkIdForRoom, bookmarks, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
+import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "@/modules/chat/unread";
 import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/widgets/BookmarkedRoomsWidget";
 import type { ChatBookmark } from "@/modules/chat/bookmarks";
 import NewRoomForm from "@/modules/chat/NewRoomForm";
@@ -65,7 +68,7 @@ function RoomRow(props: {
   unread: boolean;
   /** People in the room now; absent for a room on another hub. */
   count?: number;
-  /** A room on another hub: opens there, in a new tab. */
+  /** A room on another hub (no head count; marked with a globe). */
   remote?: boolean;
   onOpen: () => void;
   /** Extra controls before the pin (the remote-room push toggle). */
@@ -90,7 +93,7 @@ function RoomRow(props: {
         </Show>
         <Show
           when={!props.remote}
-          fallback={<MdOutlineOpen_in_new size={14} class="text-muted shrink-0" />}
+          fallback={<MdOutlinePublic size={14} class="text-muted shrink-0" />}
         >
           <span class="hz-msgr-time flex items-center gap-1 text-xs text-muted tabular-nums shrink-0">
             <MdFillPeople size={14} />
@@ -109,7 +112,7 @@ function RoomRow(props: {
 /** A pinned room: its live state from the owning channel's room list (the
  *  same cached query the chat widgets use), or the bookmark's own for
  *  another hub's room. */
-function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; active: boolean }) {
+function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; active: boolean; onOpen?: () => void }) {
   const [list] = createQueryResource("chat-rooms", () => props.parts.room?.nick ?? null, fetchRooms);
   const room = () => (list.error ? undefined : list()?.rooms.find((r) => r.id === props.parts.room?.id));
   return (
@@ -119,7 +122,7 @@ function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; activ
       remote={!props.parts.room}
       unread={props.parts.room ? !!room() && isChatUnread(props.parts.room.nick, room()!) : isRemoteChatUnread(props.bm)}
       count={room()?.in_room}
-      onOpen={props.parts.open}
+      onOpen={props.onOpen ?? props.parts.open}
       extra={props.parts.push}
       pin={{ pinned: true, onClick: props.parts.remove }}
     />
@@ -150,7 +153,7 @@ export default function MessengerView() {
     else if (p[2] === "rooms") navigate(p.length > 4 ? `/chat/${rest}` : `/chat/${n}${rest ? `/${rest}` : ""}`, { replace: true });
   });
   const isOwner = () => !!auth()?.isLocal && nick() === currentNick();
-  const urlTab = () => (segs()[0] === "rooms" ? "rooms" : segs()[0] === "matrix" ? "matrix" : "dms");
+  const urlTab = () => (segs()[0] === "rooms" || segs()[0] === "remote" ? "rooms" : segs()[0] === "matrix" ? "matrix" : "dms");
   // Local, so flipping tabs keeps the open conversation; follows the url.
   const [pickedTab, setTab] = createSignal<"dms" | "rooms" | "matrix">(() => urlTab());
   const selected = () => segs().length > 1;
@@ -276,6 +279,12 @@ export default function MessengerView() {
   }));
 
   const roomActive = (n: string, id: number) => path()[0] === "chat" && n === nick() && segs()[1] === String(id);
+  // A bookmarked room on another hub, opened in the pane: /messenger/<you>/remote/<bookmark id>.
+  const remoteTarget = createMemo(() => {
+    if (segs()[0] !== "remote") return null;
+    const bm = bookmarks().find((b) => String(b.id) === segs()[1]);
+    return bm ? remoteRoomOf(bm) : null;
+  });
   const empty = (text: string) => <EmptyState class="px-4">{text}</EmptyState>;
   const section = (text: string) => (
     <p class="hz-msgr-section px-3 pt-2 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted">{text}</p>
@@ -403,7 +412,13 @@ export default function MessengerView() {
               <BookmarkedRoomsList
                 filter={(bm) => matches(bm.title)}
                 row={(bm, parts) => (
-                  <PinnedRoomRow bm={bm} parts={parts} active={!!parts.room && roomActive(parts.room.nick, parts.room.id)} />
+                  <PinnedRoomRow
+                    bm={bm}
+                    parts={parts}
+                    active={parts.room ? roomActive(parts.room.nick, parts.room.id) : segs()[0] === "remote" && segs()[1] === String(bm.id)}
+                    // Another hub's room opens here too (not in a window): the sidebar stays yours.
+                    onOpen={parts.room || !remoteRoomOf(bm) ? undefined : () => { markRemoteChatSeen(bm); navigate(`${base()}/remote/${bm.id}`); }}
+                  />
                 )}
               />
             </Show>
@@ -417,17 +432,22 @@ export default function MessengerView() {
                     unread={isChatUnread(nick(), r)}
                     count={r.in_room}
                     onOpen={() => navigate(`${chatBase()}/${r.id}`)}
-                    extra={isOwner() ? (
-                      <IconButton
-                        label={t("chat.delete_room") as string}
-                        variant="danger"
-                        size="sm"
-                        class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
-                        onClick={() => void dropRoom(r.id, r.name)}
-                      >
-                        <MdOutlineDelete size={16} />
-                      </IconButton>
-                    ) : undefined}
+                    extra={<>
+                      <Show when={auth()?.isLocal}>
+                        <PushToggle on={!!r.push} set={(on) => setRoomPush(nick(), r.id, on)} />
+                      </Show>
+                      <Show when={isOwner()}>
+                        <IconButton
+                          label={t("chat.delete_room") as string}
+                          variant="danger"
+                          size="sm"
+                          class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
+                          onClick={() => void dropRoom(r.id, r.name)}
+                        >
+                          <MdOutlineDelete size={16} />
+                        </IconButton>
+                      </Show>
+                    </>}
                     pin={canPin() ? { pinned: isRoomBookmarked(nick(), r.id), onClick: () => void toggleRoomPin(r.id, r.name) } : undefined}
                   />
                 )}
@@ -485,6 +505,16 @@ export default function MessengerView() {
                 onCancel={() => navigate(chatBase())}
               />
             </div>
+          </Match>
+          <Match when={remoteTarget() && `remote/${segs()[1]}`} keyed>
+            {/* Keyed on the bookmark id, not the target object: the bookmark list
+                refreshes every minute, and a new object must not rejoin the room.
+                One read per session, so untracked. */}
+            {(_key) => {
+              const r = untrack(remoteTarget)!;
+              const title = untrack(() => bookmarks().find((b) => String(b.id) === segs()[1])?.title);
+              return <RoomPane back={base()} nick={r.nick} roomId={r.roomId} remote={r.remote} title={title} />;
+            }}
           </Match>
           <Match when={segs()[0] === "rooms" && Number(segs()[1]) && `${nick()}/${segs()[1]}`} keyed>
             {/* Keyed: a different room is a new session (leave old, join new). */}

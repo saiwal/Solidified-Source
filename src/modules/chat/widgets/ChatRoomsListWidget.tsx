@@ -8,7 +8,9 @@ import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { openChat } from "@/shared/views/modal-host";
 import { MdFillPeople } from "solid-icons/md";
-import { fetchRooms } from "../api";
+import { fetchRooms, setRoomPush } from "../api";
+import PushToggle from "../PushToggle";
+import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { isChatUnread } from "../unread";
 import { WidgetShell } from "@ui/WidgetShell";
 
@@ -42,20 +44,26 @@ export default function ChatRoomsListWidget() {
         <div class="divide-y divide-rim border-t border-rim empty:border-t-0 max-h-[26rem] overflow-y-auto">
           <For each={data()?.rooms}>
             {(room) => (
-              <button
-                type="button"
-                onClick={() => openChat(nick(), room.id, room.name)}
-                class="w-full flex items-center gap-2 px-(--ws-px) py-2.5 text-left hover:bg-elevated transition-colors"
-              >
-                <span class="flex-1 min-w-0 text-sm text-txt truncate">{room.name}</span>
-                <Show when={isChatUnread(nick(), room)}>
-                  <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
+              <div class="flex items-center gap-1 pr-2 hover:bg-elevated transition-colors">
+                <button
+                  type="button"
+                  onClick={() => openChat(nick(), room.id, room.name)}
+                  class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
+                >
+                  <span class="flex-1 min-w-0 text-sm text-txt truncate">{room.name}</span>
+                  <Show when={isChatUnread(nick(), room)}>
+                    <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
+                  </Show>
+                  <span class="flex items-center gap-1 shrink-0 text-xs text-muted tabular-nums">
+                    <MdFillPeople class="text-sm" />
+                    {room.in_room}
+                  </span>
+                </button>
+                {/* Outside the row's button: a button can't hold another. */}
+                <Show when={isLocalUser()}>
+                  <PushToggle on={!!room.push} set={(on) => setRoomPush(nick(), room.id, on)} />
                 </Show>
-                <span class="flex items-center gap-1 shrink-0 text-xs text-muted tabular-nums">
-                  <MdFillPeople class="text-sm" />
-                  {room.in_room}
-                </span>
-              </button>
+              </div>
             )}
           </For>
         </div>

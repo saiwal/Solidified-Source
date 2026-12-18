@@ -3,7 +3,8 @@
 // A joined room's body: toolbar, owner editors, messages and composer. Framed
 // by ChatWindow (a ModalHost window) or embedded inline by Messenger; the
 // caller owns the room session, so its header can show the room's name.
-import { createEffect, createSignal, For, Show, createMemo, useContext, untrack } from "solid-js";
+import { createEffect, createSignal, For, Show, createMemo, onSettled, useContext, untrack } from "solid-js";
+import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { createRoomSession } from "../store";
 import {
@@ -26,13 +27,17 @@ import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
 import AclPicker, { entryKey, aclModeFrom, aclEntryKeys, aclPayload, fetchAclNames, type AclMode, type AclEntry } from "@/shared/editor/components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
-import { ComposerFrameContext, openChat } from "@/shared/views/modal-host";
+import { ComposerFrameContext, openChat, openRemoteChat } from "@/shared/views/modal-host";
 import { alertNewMessage, chatNotifyMode, cycleChatNotify } from "../notify";
-import { markChatSeen } from "../unread";
-import { Button, IconButton } from "@ui/Button";
+import { Button, IconButton, buttonClass } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
 import AuthorPopover from "@/shared/stream/components/AuthorPopover";
+
+/** The pane's width from which who's-here is a side column rather than a dropdown. */
+const PEOPLE_COLUMN_MIN_PX = 520;
+/** Column shown or folded, per device (all rooms). */
+const [peopleColumn, setPeopleColumn] = persistedSignal("hz-chat-people", true, (raw) => raw === "1", (v) => (v ? "1" : "0"));
 
 /** Chat timestamps are UTC "YYYY-MM-DD HH:MM:SS". */
 const chatDate = (created: string) => new Date(created.replace(" ", "T") + "Z");
@@ -91,7 +96,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 	createEffect(() => (frame?.mode() === "min" ? null : { last: room.messages().at(-1) }), (at) => {
 		if (!at) return;
 		setSeenId(at.last ? at.last.id : 0);
-		if (at.last) markChatSeen(props.nick, props.roomId, at.last.created);
+		if (at.last) room.markSeen(at.last.created);
 	});
 	createEffect(
 		() => room.messages().filter((m) => m.id > seenId() && m.author_hash !== room.viewerHash()).length,
@@ -122,7 +127,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 			// Plain text for the OS popup: bbcode tags stripped, ciphertext hidden.
 			body: m.body.includes("[crypt") ? "🔒" : m.body.replace(/\[[^\]]*\]/g, "").slice(0, 140),
 			icon: m.author_avatar,
-			onClick: () => openChat(props.nick, props.roomId),
+			onClick: () => (room.remote ? openRemoteChat({ nick: props.nick, roomId: props.roomId, remote: room.remote }) : openChat(props.nick, props.roomId)),
 		}));
 	});
 
@@ -314,8 +319,58 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 		}));
 	});
 
+	// Who's here: a narrow column beside the messages when the pane is wide
+	// enough (toggled by the people button, remembered per device), else the
+	// button's dropdown — a fixed column left no room in a docked window or on a phone.
+	let paneEl: HTMLDivElement | undefined;
+	const [wide, setWide] = createSignal(false);
+	onSettled(() => {
+		if (!paneEl) return;
+		const ro = new ResizeObserver(([e]) => setWide(e.contentRect.width >= PEOPLE_COLUMN_MIN_PX));
+		ro.observe(paneEl);
+		return () => ro.disconnect();
+	});
+	const peopleShown = () => (wide() ? peopleColumn() : presencePop.open());
+	function togglePeople() {
+		if (wide()) setPeopleColumn(!peopleColumn());
+		else presencePop.setOpen(!presencePop.open());
+	}
+	/** The rows; `hover` contrasts with what they sit on (dropdown: elevated, column: surface). */
+	const memberList = (hover: string) => (
+		<For each={room.presence()}>
+			{(member) => (
+				<AuthorPopover
+					name={member.name} avatar={member.avatar} url={member.url}
+					hash={member.hash} address={member.addr} network={member.network}
+				>
+				<div class={`flex items-center gap-2 py-1 px-1 -mx-1 rounded-md cursor-pointer ${hover}`}>
+					<div class="relative shrink-0">
+						<Show
+							when={member.avatar}
+							fallback={
+								<div class="w-6 h-6 rounded-full bg-accent-muted flex items-center justify-center text-[0.625rem] text-accent font-semibold">
+									{member.name?.[0]?.toUpperCase() ?? "?"}
+								</div>
+							}
+						>
+							<Avatar src={member.avatar} name={member.name} size={6} />
+						</Show>
+						<span
+							class={["absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-surface", {
+								"bg-success": member.status === "online",
+								"bg-warning": member.status !== "online",
+							}]}
+						/>
+					</div>
+					<span class="text-xs text-txt truncate">{member.name}</span>
+				</div>
+				</AuthorPopover>
+			)}
+		</For>
+	);
+
 	return (
-		<div class="flex flex-col flex-1 min-h-0">
+		<div ref={(el) => { paneEl = el; }} class="flex flex-col flex-1 min-h-0">
 			{/* Toolbar — the room name and window controls live in the caller's header */}
 			<div class="hz-msgr-tools flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap">
 				<div class="flex items-center gap-2 flex-1 min-w-0">
@@ -359,7 +414,8 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
     >
 					<Dynamic component={NOTIFY_ICON[notifyMode()]} class="w-4 h-4" />
 				</IconButton>
-				<Show when={isLocalUser()}>
+				{/* A remote room is opened from its bookmark, which lives in the bookmarks list. */}
+				<Show when={isLocalUser() && !room.remote}>
 					<IconButton
        label={isBookmarked() ? t("chat.unbookmark") as string : t("chat.bookmark") as string}
        size="sm"
@@ -387,23 +443,23 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 				<IconButton label={t("chat.leave") as string} size="sm" onClick={props.onClose}>
 					<MdOutlineLogout class="w-4 h-4" />
 				</IconButton>
-				{/* Who's here — a floating dropdown rather than a side column, which
-				    left no room for messages in a docked window or on a phone. */}
+				{/* Who's here — the column's toggle when wide, else a dropdown (see peopleShown). */}
 				<div ref={presencePop.ref}>
 					<Button
 					  variant="ghost"
 					  size="sm"
 					  class="tabular-nums"
-					  onClick={() => presencePop.setOpen(!presencePop.open())}
-					  aria-haspopup="true"
-					  aria-expanded={(presencePop.open()) ? "true" : "false"}
+					  onClick={togglePeople}
+					  pressed={wide() && peopleColumn()}
+					  aria-haspopup={wide() ? undefined : "true"}
+					  aria-expanded={peopleShown() ? "true" : "false"}
 					  title={`${presenceCount()} ${t("chat.online_count")}`}
 					>
 						<MdFillPeople class="w-4 h-4" />
 						{presenceCount()}
 					</Button>
 				</div>
-				<Show when={presencePop.open()}>
+				<Show when={!wide() && presencePop.open()}>
 					<Portal mount={topLayer()}>
 						<div
 							ref={presencePop.floating}
@@ -414,36 +470,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 								{presenceCount()} {t("chat.online_count")}
 							</p>
 							<div class="max-h-72 overflow-y-auto px-2 py-2 space-y-1">
-								<For each={room.presence()}>
-									{(member) => (
-										<AuthorPopover
-											name={member.name} avatar={member.avatar} url={member.url}
-											hash={member.hash} address={member.addr} network={member.network}
-										>
-										<div class="flex items-center gap-2 py-1 px-1 -mx-1 rounded-md cursor-pointer hover:bg-surface">
-											<div class="relative shrink-0">
-												<Show
-													when={member.avatar}
-													fallback={
-														<div class="w-6 h-6 rounded-full bg-accent-muted flex items-center justify-center text-[0.625rem] text-accent font-semibold">
-															{member.name?.[0]?.toUpperCase() ?? "?"}
-														</div>
-													}
-												>
-													<Avatar src={member.avatar} name={member.name} size={6} />
-												</Show>
-												<span
-													class={["absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-surface", {
-														"bg-success": member.status === "online",
-														"bg-warning": member.status !== "online",
-													}]}
-												/>
-											</div>
-											<span class="text-xs text-txt truncate">{member.name}</span>
-										</div>
-										</AuthorPopover>
-									)}
-								</For>
+								{memberList("hover:bg-surface")}
 							</div>
 						</div>
 					</Portal>
@@ -564,8 +591,22 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						</div>
 					</Show>
 
+					{/* A room on another hub that can't be opened from here */}
+					<Show when={room.failed() && room.remote}>
+						{(r) => (
+							<div class="flex-1 flex items-center justify-center p-4">
+								<div class="text-center space-y-3 max-w-xs">
+									<p class="text-sm text-muted">{t("chat.remote_unavailable")}</p>
+									<a class={buttonClass("primary", "sm")} href={r().visitUrl} target="_blank" rel="noopener">
+										{t("chat.remote_open_there")}
+									</a>
+								</div>
+							</div>
+						)}
+					</Show>
+
 					{/* Empty */}
-					<Show when={!room.loading() && room.messages().length === 0}>
+					<Show when={!room.loading() && !room.failed() && room.messages().length === 0}>
 						<div class="flex-1 flex items-center justify-center">
 							<div class="text-center space-y-2">
 								<MdFillChat class="text-3xl text-muted mx-auto" />
@@ -674,19 +715,33 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							{t("chat.typing", { names: room.typing().join(", ") })}
 						</p>
 					</Show>
+					<Show when={!room.failed()}>
 					<ChatComposer
 						send={(body, mimetype) => { pinned = true; return room.send(body, mimetype); }}
 						onTyping={() => room.typed()}
 						scope={`chat:${room.nick}:${room.roomId}`}
 						encrypt
 						// Into the viewer's own cloud, in a folder for the room, under the room's ACL.
-						upload={async (file, onPct) => {
+						// Not for a restricted room on another hub: its ACL names that hub's
+						// privacy groups, which mean nothing here, so the file would go out public.
+						upload={room.remote && isRestricted() !== false ? undefined : async (file, onPct) => {
 							if (!currentNick() || !room.name()) throw new Error("room not loaded");
 							return (await uploadChatMedia(currentNick(), room.name(), file, onPct, room.acl())).bbcode;
 						}}
 					/>
+					</Show>
 				</div>
 
+				<Show when={wide() && peopleColumn() && !room.failed()}>
+					<aside class="w-48 shrink-0 flex flex-col min-h-0 border-l border-rim bg-surface" aria-label={t("chat.people") as string}>
+						<p class="text-xs font-medium text-muted px-3 py-2 border-b border-rim shrink-0">
+							{presenceCount()} {t("chat.online_count")}
+						</p>
+						<div class="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+							{memberList("hover:bg-elevated")}
+						</div>
+					</aside>
+				</Show>
 			</div>
 		</div>
 	);

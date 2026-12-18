@@ -1,3 +1,5 @@
+import { resetCsrfToken } from "@utsukta/spa-core/lib/csrf";
+
 export async function fetchLoginToken(): Promise<string> {
   const res = await fetch("/spa/login", { credentials: "include" });
   if (!res.ok) throw new Error("Failed to load login token");
@@ -24,6 +26,9 @@ export async function submitLogin(
     throw new Error(json.error?.message ?? "Login failed");
   }
 
+  // The CSRF token is derived from the session id, which login may replace:
+  // the next write fetches a fresh one instead of failing once on the old.
+  resetCsrfToken();
   return json.data as { nick: string };
 }
 
