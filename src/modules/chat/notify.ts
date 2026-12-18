@@ -1,6 +1,8 @@
 // src/modules/chat/notify.ts
 // Per-room new-message alerts for chat windows: a chime, a browser
 // notification ("push"), or nothing. Remembered per room in localStorage.
+// For a local channel "push" is the room's Web Push (ChatFed, on the hub) —
+// ChatRoomPane derives it from that and stores only sound/silent here.
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { desktopNotifySupported } from "@utsukta/spa-core/lib/desktopNotify";
 
@@ -41,6 +43,12 @@ export async function cycleChatNotify(nick: string, roomId: number): Promise<Cha
   }
   setModes({ ...modes(), [key(nick, roomId)]: next });
   return next;
+}
+
+/** Set a room's mode outright (the toggle's click: the gesture audio needs). */
+export function setChatNotify(nick: string, roomId: number, mode: ChatNotifyMode): void {
+  if (mode === "sound") void audio()?.resume();
+  setModes({ ...modes(), [key(nick, roomId)]: mode });
 }
 
 let ctx: AudioContext | undefined;

@@ -13,7 +13,12 @@ import {
 	bookmarkIdForRoom,
 	addChatBookmark,
 	removeChatBookmark,
+	bookmarks,
+	setChatPush,
 } from "../bookmarks";
+import { fetchRooms, setRoomPush } from "../api";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
+import { toast } from "@utsukta/spa-core/store/toast";
 import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { MdFillBookmark, MdFillChat, MdFillLock, MdFillLock_open, MdFillPeople, MdOutlineBookmark_border, MdOutlineLogout, MdOutlineNotifications_active, MdOutlineNotifications_off, MdOutlineTimer, MdOutlineVolume_up } from "solid-icons/md";
 import ChatComposer from "../ChatComposer";
@@ -22,13 +27,13 @@ import DOMPurify from "dompurify";
 import { sanitizeHtml } from "@utsukta/spa-core/lib/sanitize";
 import { decryptPayload, getPayloadHint } from "@utsukta/spa-core/lib/postCrypto";
 import { bbcodeDisplay } from "@utsukta/spa-core/lib/renderBody";
-import { Dynamic, Portal } from "@solidjs/web";
+import { Dynamic, Portal, type JSX } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
 import AclPicker, { entryKey, aclModeFrom, aclEntryKeys, aclPayload, fetchAclNames, type AclMode, type AclEntry } from "@/shared/editor/components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { ComposerFrameContext, openChat, openRemoteChat } from "@/shared/views/modal-host";
-import { alertNewMessage, chatNotifyMode, cycleChatNotify } from "../notify";
+import { alertNewMessage, chatNotifyMode, cycleChatNotify, setChatNotify, NEXT_MODE } from "../notify";
 import { Button, IconButton, buttonClass } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
@@ -44,7 +49,8 @@ const chatDate = (created: string) => new Date(created.replace(" ", "T") + "Z");
 
 export type RoomSession = ReturnType<typeof createRoomSession>;
 
-export default function ChatRoomPane(props: { nick: string; roomId: number; room: RoomSession; onClose: () => void }) {
+/** `lead`: the caller's back button/name, set at the toolbar's start (Messenger) — one row, no header above. */
+export default function ChatRoomPane(props: { nick: string; roomId: number; room: RoomSession; onClose: () => void; lead?: JSX.Element }) {
 	const { t, locale } = useI18n();
 
 	/** "Today" / "Yesterday" in the UI language, else a short date. */
@@ -104,7 +110,31 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 	);
 
 	// ── New-message alerts (sound / push / silent, per room) ──
-	const notifyMode = () => chatNotifyMode(props.nick, props.roomId);
+	// A local channel's "push" is the room's Web Push on the hub — the same switch
+	// as the room lists' menu and the bookmark bell — so this reads it from there
+	// (the room list's `push`, or a remote room's bookmark). A visitor keeps the
+	// per-browser modes.
+	const [roomList] = createQueryResource("chat-rooms", () => (isLocalUser() && !room.remote ? props.nick : null), fetchRooms);
+	const serverPush = () => room.remote
+		? !!bookmarks().find((b) => b.url === room.remote!.url)?.push
+		: !!roomList()?.rooms.find((r) => r.id === props.roomId)?.push;
+	const notifyMode = () => {
+		const local = chatNotifyMode(props.nick, props.roomId);
+		if (!isLocalUser()) return local;
+		return serverPush() ? "push" : local === "sound" ? "sound" : "silent";
+	};
+	async function cycleNotify() {
+		if (!isLocalUser()) return void cycleChatNotify(props.nick, props.roomId);
+		const next = NEXT_MODE[notifyMode()];
+		if (next === "sound") return setChatNotify(props.nick, props.roomId, "sound");
+		setChatNotify(props.nick, props.roomId, "silent");
+		const bm = room.remote && bookmarks().find((b) => b.url === room.remote!.url);
+		const ok = room.remote
+			? !!bm && await setChatPush(bm.id, next === "push")
+			: await setRoomPush(props.nick, props.roomId, next === "push");
+		// Can't push (no permission/support): sound → silent, skipping push.
+		if (!ok && next === "push") toast.error(t("chat.remote_push_failed"));
+	}
 	const NOTIFY_ICON = {
 		sound: MdOutlineVolume_up,
 		push: MdOutlineNotifications_active,
@@ -288,7 +318,8 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 			<Show when={isRestricted()} fallback={<MdFillLock_open size={11} />}>
 				<MdFillLock size={11} />
 			</Show>
-			<span class="hidden sm:inline">
+			{/* In the one-row header (a lead) the lock alone: the row is the name's. */}
+			<span class={props.lead ? "sr-only" : "hidden sm:inline"}>
 				{isRestricted() ? t("chat.privacy_private") : t("chat.privacy_public")}
 			</span>
 		</span>
@@ -371,9 +402,12 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 
 	return (
 		<div ref={(el) => { paneEl = el; }} class="flex flex-col flex-1 min-h-0">
-			{/* Toolbar — the room name and window controls live in the caller's header */}
-			<div class="hz-msgr-tools flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap">
-				<div class="flex items-center gap-2 flex-1 min-w-0">
+			{/* Toolbar — the room name: the caller's `lead`, or the window's own header */}
+			<div class={["hz-msgr-tools flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap", { "hz-msgr-head": !!props.lead }]}>
+				{/* With a lead the group's minimum is its content's (the name's own min width):
+				    the icons wrap below rather than overlap it, in every theme. */}
+				<div class={["flex items-center gap-2 flex-1", props.lead ? "" : "min-w-0"]}>
+					{props.lead}
 					<Show when={isRestricted() !== null}>
 						{/* The owner edits the audience from the badge; anyone else only
 						    sees public/private (core never reveals a room's audience to
@@ -410,15 +444,17 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
       label={t(`chat.notify_${notifyMode()}`) as string}
       size="sm"
       pressed={notifyMode() !== "silent"}
-      onClick={() => void cycleChatNotify(props.nick, props.roomId)}
+      onClick={() => void cycleNotify()}
     >
 					<Dynamic component={NOTIFY_ICON[notifyMode()]} class="w-4 h-4" />
 				</IconButton>
 				{/* A remote room is opened from its bookmark, which lives in the bookmarks list. */}
 				<Show when={isLocalUser() && !room.remote}>
+					{/* In Messenger a phone pins from the room row's ⋯ menu instead. */}
 					<IconButton
        label={isBookmarked() ? t("chat.unbookmark") as string : t("chat.bookmark") as string}
        size="sm"
+       class={props.lead ? "max-sm:hidden" : undefined}
        pressed={isBookmarked()}
        onClick={() => void toggleBookmark()}
      >
@@ -440,7 +476,8 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 				</Show>
 				{/* Esc/backdrop only minimize (still joined); this closes the window,
 				    and the session's cleanup leaves the room. */}
-				<IconButton label={t("chat.leave") as string} size="sm" onClick={props.onClose}>
+				{/* In Messenger a phone has Leave in the bottom bar's page actions. */}
+				<IconButton label={t("chat.leave") as string} size="sm" class={props.lead ? "max-sm:hidden" : undefined} onClick={props.onClose}>
 					<MdOutlineLogout class="w-4 h-4" />
 				</IconButton>
 				{/* Who's here — the column's toggle when wide, else a dropdown (see peopleShown). */}

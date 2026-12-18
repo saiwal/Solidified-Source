@@ -2,6 +2,7 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { subscribeToPush } from "@utsukta/spa-core/lib/webPush";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
+import { notePush } from "./bookmarks";
 import type { LiveGrant, LiveMint } from "@utsukta/spa-core/lib/live";
 
 export interface ChatRoom {
@@ -140,6 +141,7 @@ export async function setRoomPush(nick: string, roomId: number, on: boolean): Pr
   if (on && !(await subscribeToPush())) return false;
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}/push`, { method: "POST", body: JSON.stringify({ push: on }) });
   if (!res.ok) return false;
+  notePush(nick, roomId, on);
   void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
   return true;
 }

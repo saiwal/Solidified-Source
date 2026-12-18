@@ -49,6 +49,8 @@ export const chat: RawDictionary["chat"] = {
   leave:            "room छोड़ें",
   remote_push_on:   "इस room के push notifications चालू — बंद करने के लिए क्लिक करें",
   remote_push_off:  "इस room के push notifications बंद — चालू करने के लिए क्लिक करें",
+  push_turn_on:     "Push notifications चालू करें",
+  push_turn_off:    "Push notifications बंद करें",
   remote_push_failed: "Push notifications चालू नहीं हो सके — browser की notification अनुमति जाँचें।",
   remote_unavailable: "इस room का hub यहाँ से नहीं पहुँचता, या उस पर SPA chat नहीं है।",
   remote_open_there: "उसके अपने hub पर खोलें",

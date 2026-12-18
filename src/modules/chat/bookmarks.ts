@@ -5,6 +5,7 @@ import { createSignal } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { subscribeToPush } from "@utsukta/spa-core/lib/webPush";
+import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import type { RemoteRoom } from "./api";
 
 export interface ChatBookmark {
@@ -60,7 +61,15 @@ export async function setChatPush(id: number, on: boolean): Promise<boolean> {
   });
   if (!res.ok) return false;
   setBookmarks((prev) => prev.map((b) => (b.id === id ? { ...b, push: on } : b)));
+  // A room here: its room list carries the same switch (the room header reads it).
+  void queryClient.invalidateQueries({ queryKey: ["chat-rooms"] });
   return true;
+}
+
+/** setRoomPush's echo: a bookmark of that room shows the new state too. */
+export function notePush(nick: string, roomId: number, on: boolean): void {
+  const url = `${window.location.origin}/chat/${nick}/${roomId}`;
+  setBookmarks((prev) => prev.map((b) => (b.url === url ? { ...b, push: on } : b)));
 }
 
 /** A bookmark for a room on another hub (opens there, dot comes from notices). */

@@ -3161,6 +3161,8 @@ export type RawDictionary = {
     leave:            string;
     remote_push_on:   string;
     remote_push_off:  string;
+    push_turn_on:     string;
+    push_turn_off:    string;
     remote_push_failed: string;
     remote_unavailable: string;
     remote_open_there: string;

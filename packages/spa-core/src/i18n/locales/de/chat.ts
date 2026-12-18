@@ -51,6 +51,8 @@ export const chat: RawDictionary["chat"] = {
   leave:            "Raum verlassen",
   remote_push_on:   "Push-Benachrichtigungen für diesen Raum an — klicken zum Ausschalten",
   remote_push_off:  "Push-Benachrichtigungen für diesen Raum aus — klicken zum Einschalten",
+  push_turn_on:     "Push-Benachrichtigungen einschalten",
+  push_turn_off:    "Push-Benachrichtigungen ausschalten",
   remote_push_failed: "Push-Benachrichtigungen konnten nicht aktiviert werden — prüfe die Benachrichtigungsberechtigung deines Browsers.",
   remote_unavailable: "Der Hub dieses Raums ist von hier aus nicht erreichbar oder hat keinen SPA-Chat.",
   remote_open_there: "Auf seinem eigenen Hub öffnen",

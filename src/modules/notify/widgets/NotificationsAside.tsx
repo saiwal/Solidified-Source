@@ -1054,7 +1054,8 @@ export default function NotificationsAside() {
       : KNOWN_META[key]?.href;
   // Transient notice/info rows carried on the counts payload — rendered as
   // status banners above the groups, not as a notification category.
-  const [systemNotices, setSystemNotices] = createSignal<HzNotification[]>([]);
+  // Core's notice()/info() (boot.php) queue plain strings, not rows.
+  const [systemNotices, setSystemNotices] = createSignal<string[]>([]);
   const [connStatus, setConnStatus] = createSignal<ConnStatus>("connecting");
   const [booted, setBooted] = createSignal(false);
   const [refreshing, setRefreshing] = createSignal(false);
@@ -1216,9 +1217,13 @@ export default function NotificationsAside() {
       }
     }
     bootApplied = true;
-    const nn = raw["notice"] as { notifications: HzNotification[] } | undefined;
-    const ni = raw["info"] as { notifications: HzNotification[] } | undefined;
-    setSystemNotices([...(nn?.notifications ?? []), ...(ni?.notifications ?? [])]);
+    const nn = raw["notice"] as { notifications?: unknown[] } | undefined;
+    const ni = raw["info"] as { notifications?: unknown[] } | undefined;
+    setSystemNotices(
+      [...(nn?.notifications ?? []), ...(ni?.notifications ?? [])]
+        .map((n) => (typeof n === "string" ? n : (n as HzNotification)?.message ?? ""))
+        .filter((m) => m.trim() !== ""),
+    );
   };
 
   let lastCounts = 0;
@@ -1552,7 +1557,7 @@ export default function NotificationsAside() {
           <Show when={systemNotices().length > 0}>
             <div class="space-y-1 px-1 pb-1.5">
               <For each={systemNotices()}>
-                {(n) => <Banner tone="info">{n.message}</Banner>}
+                {(m) => <Banner tone="info">{m}</Banner>}
               </For>
             </div>
           </Show>

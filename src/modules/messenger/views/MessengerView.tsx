@@ -26,10 +26,11 @@ import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { currentNick, useAuth } from "@utsukta/spa-core/store/auth-store";
 import { setPathSubject } from "@utsukta/spa-core/store/site-config";
-import { MdFillChat, MdFillPeople, MdOutlineAdd, MdOutlineDelete, MdOutlinePublic, MdOutlineSearch } from "solid-icons/md";
+import { MdFillChat, MdFillPeople, MdFillPush_pin, MdOutlineAdd, MdOutlineDelete, MdOutlinePublic, MdOutlinePush_pin, MdOutlineSearch } from "solid-icons/md";
+import { Menu, MenuItem } from "@ui/Menu";
 import { fetchRooms, setRoomPush } from "@/modules/chat/api";
-import PushToggle from "@/modules/chat/PushToggle";
-import { addChatBookmark, bookmarkIdForRoom, bookmarks, loaded as bookmarksLoaded, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
+import { PushMenuItem } from "@/modules/chat/PushToggle";
+import { addChatBookmark, setChatPush, bookmarkIdForRoom, bookmarks, loaded as bookmarksLoaded, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
 import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "@/modules/chat/unread";
 import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/widgets/BookmarkedRoomsWidget";
 import type { ChatBookmark } from "@/modules/chat/bookmarks";
@@ -42,7 +43,7 @@ import { toast } from "@utsukta/spa-core/store/toast";
 import { matrixEnabled } from "../matrix-session";
 import NewDmPane from "../NewDmPane";
 import RoomPane from "../RoomPane";
-import { Button, IconButton } from "@ui/Button";
+import { Button } from "@ui/Button";
 import PageActions from "@/shared/views/layout/PageActions";
 import { Card } from "@ui/Card";
 import { Tabs } from "@ui/Tabs";
@@ -72,9 +73,8 @@ function RoomRow(props: {
   /** A room on another hub (no head count; marked with a globe). */
   remote?: boolean;
   onOpen: () => void;
-  /** Extra controls before the pin (the remote-room push toggle). */
-  extra?: JSX.Element;
-  pin?: { pinned: boolean; onClick: () => void };
+  /** The row's actions (push, pin, delete): MenuItems in a ⋯ menu, so the row keeps only the count. */
+  menu?: JSX.Element;
 }) {
   const { t } = useI18n();
   return (
@@ -102,9 +102,8 @@ function RoomRow(props: {
           </span>
         </Show>
       </button>
-      {props.extra}
-      <Show when={props.pin}>
-        {(p) => <PinButton pinned={p().pinned} onClick={p().onClick} />}
+      <Show when={props.menu}>
+        <Menu label={t("layout.more") as string} placement="bottom-end" class="w-72">{props.menu}</Menu>
       </Show>
     </div>
   );
@@ -114,6 +113,7 @@ function RoomRow(props: {
  *  same cached query the chat widgets use), or the bookmark's own for
  *  another hub's room. */
 function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; active: boolean; onOpen?: () => void }) {
+  const { t } = useI18n();
   const [list] = createQueryResource("chat-rooms", () => props.parts.room?.nick ?? null, fetchRooms);
   const room = () => (list.error ? undefined : list()?.rooms.find((r) => r.id === props.parts.room?.id));
   return (
@@ -124,8 +124,10 @@ function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; activ
       unread={props.parts.room ? !!room() && isChatUnread(props.parts.room.nick, room()!) : isRemoteChatUnread(props.bm)}
       count={room()?.in_room}
       onOpen={props.onOpen ?? props.parts.open}
-      extra={props.parts.push}
-      pin={{ pinned: true, onClick: props.parts.remove }}
+      menu={<>
+        <PushMenuItem on={!!props.bm.push} set={(on) => setChatPush(props.bm.id, on)} />
+        <MenuItem icon={<MdOutlinePush_pin class="w-4 h-4" />} onClick={props.parts.remove}>{t("messenger.unpin")}</MenuItem>
+      </>}
     />
   );
 }
@@ -446,23 +448,19 @@ export default function MessengerView() {
                     unread={isChatUnread(nick(), r)}
                     count={r.in_room}
                     onOpen={() => navigate(`${chatBase()}/${r.id}`)}
-                    extra={<>
+                    menu={<>
                       <Show when={auth()?.isLocal}>
-                        <PushToggle on={!!r.push} set={(on) => setRoomPush(nick(), r.id, on)} />
+                        <PushMenuItem on={!!r.push} set={(on) => setRoomPush(nick(), r.id, on)} />
+                      </Show>
+                      <Show when={canPin()}>
+                        <MenuItem icon={isRoomBookmarked(nick(), r.id) ? <MdOutlinePush_pin class="w-4 h-4" /> : <MdFillPush_pin class="w-4 h-4" />} onClick={() => void toggleRoomPin(r.id, r.name)}>
+                          {t(isRoomBookmarked(nick(), r.id) ? "messenger.unpin" : "messenger.pin")}
+                        </MenuItem>
                       </Show>
                       <Show when={isOwner()}>
-                        <IconButton
-                          label={t("chat.delete_room") as string}
-                          variant="danger"
-                          size="sm"
-                          class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
-                          onClick={() => void dropRoom(r.id, r.name)}
-                        >
-                          <MdOutlineDelete size={16} />
-                        </IconButton>
+                        <MenuItem danger icon={<MdOutlineDelete class="w-4 h-4" />} onClick={() => void dropRoom(r.id, r.name)}>{t("chat.delete_room")}</MenuItem>
                       </Show>
                     </>}
-                    pin={canPin() ? { pinned: isRoomBookmarked(nick(), r.id), onClick: () => void toggleRoomPin(r.id, r.name) } : undefined}
                   />
                 )}
               </For>
