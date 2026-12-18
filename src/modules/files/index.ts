@@ -4,6 +4,7 @@ import { usePageNick } from "@utsukta/spa-core/store/site-config";
 
 registerModule({
   id: "cloud",
+  search: { types: ["file"] },
   i18n: ["files_mod"],
   routes: [
     { path: "/cloud", component: () => import("./views/FilesView") },

@@ -4,6 +4,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 registerModule({
   id: "bookmarks",
+  search: { types: ["bookmark"] },
   routes: [
     { path: "/bookmarks", component: () => import("./views/BookmarksView") },
   ],

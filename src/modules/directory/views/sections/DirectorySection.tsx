@@ -1,4 +1,5 @@
 import { createSignal, lazy, Show, For, createEffect } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
 import {
   entries, loading, loadingMore, hasMore, keywordCloud,
@@ -27,7 +28,10 @@ const KEYWORD_CAP = 12;
 
 export default function DirectorySection() {
   const { t } = useI18n();
-  const [appliedSearch, setAppliedSearch] = createSignal("");
+  const [searchParams] = useSearchParams();
+  // ?search= (the Ctrl+K palette's "@name → directory" row) seeds the search
+  // and re-seeds when it changes; typing overrides it in between.
+  const [appliedSearch, setAppliedSearch] = createSignal(() => String(searchParams.search ?? ""));
   const [allKeywords, setAllKeywords] = createSignal(false);
   // The picked keyword leads even when it's off the cloud, so the cap never hides it.
   const keywords = () => {

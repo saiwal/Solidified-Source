@@ -58,7 +58,7 @@ export interface HelpSearchResponse {
 
 export async function fetchHelpSearch(section: string, lang: string, q: string): Promise<HelpSearchResponse> {
   const res  = await apiFetch(
-    `/spa/help/search?section=${section}&lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}`
+    `/spa/help/search?section=${section}&lang=${encodeURIComponent(lang)}&term=${encodeURIComponent(q)}`
   );
   const json = await res.json();
   return (json.data ?? json) as HelpSearchResponse;

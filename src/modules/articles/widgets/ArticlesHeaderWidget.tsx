@@ -2,7 +2,7 @@
 // the middle, search + New article on the right. Shown on the list and on the
 // series index; the filter line only on the list.
 import { createSignal, Show, createEffect, untrack } from "solid-js";
-import { MdFillSearch, MdFillClose, MdOutlineAdd, MdOutlineSettings } from "solid-icons/md";
+import { MdFillClose, MdOutlineAdd, MdOutlineSettings } from "solid-icons/md";
 import AppConfigModal from "@/modules/settings/views/sections/AppConfigModal";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -12,10 +12,10 @@ import { useViewerRole, usePageNick } from "@utsukta/spa-core/store/site-config"
 import { openComposer } from "@/shared/views/modal-host";
 import { resetPosts, loadArticles, canCreate } from "../store";
 import { useArticlesSection } from "../lib/isArticlesList";
-import { Button, IconButton } from "@ui/Button";
-import { Input } from "@ui/Field";
+import { Button } from "@ui/Button";
 import { Tabs } from "@ui/Tabs";
 import PageActions, { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
+import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
 export default function ArticlesHeaderWidget() {
   const { t, locale } = useI18n();
@@ -51,16 +51,9 @@ export default function ArticlesHeaderWidget() {
       },
     });
   const [configOpen, setConfigOpen] = createSignal(false);
-  const [searchOpen, setSearchOpen] = createSignal(untrack(() => !!activeSearch()));
-  const [searchInput, setSearchInput] = createSignal(untrack(activeSearch));
-
-  // `query` is passed by callers that just set searchInput: Solid 2 batches
-  // the write, so reading the signal back here would still see the old text.
-  const submitSearch = (e?: Event, query = searchInput()) => {
-    e?.preventDefault();
+  const submitSearch = (query: string) => {
     const q = query.trim();
     setSearchParams({ search: q || undefined, cat: undefined, tag: undefined, dbegin: undefined, dend: undefined });
-    if (!q) setSearchOpen(false);
   };
 
   // On mobile the search is the floating search button instead.
@@ -68,13 +61,11 @@ export default function ArticlesHeaderWidget() {
   usePageSearch(() => (section() === "list") ? {
     value: activeSearch(),
     placeholder: t("articles.search_placeholder"),
-    onSearch: (q) => { setSearchInput(q); submitSearch(undefined, q); },
-    onClear: () => { setSearchInput(""); submitSearch(undefined, ""); },
+    onSearch: (q) => { submitSearch(q); },
+    onClear: () => { submitSearch(""); },
   } : undefined);
 
   const clearAllFilters = () => {
-    setSearchInput("");
-    setSearchOpen(false);
     setSearchParams({ search: undefined, cat: undefined, tag: undefined, dbegin: undefined, dend: undefined });
   };
 
@@ -108,41 +99,7 @@ export default function ArticlesHeaderWidget() {
 
           <div class="flex items-center gap-1.5">
             <Show when={section() === "list" && !mobileActions()}>
-              <Show
-                when={searchOpen()}
-                fallback={
-                  <IconButton
-                    label={t("articles.search")}
-                    variant="outline"
-                    class="relative"
-                    onClick={() => { setSearchInput(activeSearch()); setSearchOpen(true); }}
-                  >
-                    <MdFillSearch size={15} />
-                    <Show when={activeSearch()}>
-                      <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />
-                    </Show>
-                  </IconButton>
-                }
-              >
-                <form onSubmit={submitSearch} class="flex items-center gap-1">
-                  <Input
-                    class="w-36"
-                    type="search"
-                    value={searchInput()}
-                    onInput={(e) => setSearchInput(e.currentTarget.value)}
-                    placeholder={t("articles.search_placeholder")}
-                    aria-label={t("articles.search")}
-                    autofocus
-                    onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
-                  />
-                  <IconButton label={t("articles.search")} variant="outline" type="submit">
-                    <MdFillSearch size={15} />
-                  </IconButton>
-                  <IconButton label={t("articles.cancel")} size="sm" onClick={() => setSearchOpen(false)}>
-                    <MdFillClose size={15} />
-                  </IconButton>
-                </form>
-              </Show>
+              <PageSearchButton label={t("articles.search")} active={!!activeSearch()} />
             </Show>
 
             <PageActions actions={[

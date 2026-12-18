@@ -68,6 +68,7 @@ const subRoutes = CONNECTIONS_ITEMS.map((item) => ({
 
 registerModule({
   id: "directory",
+  search: { prefix: "@" },
   i18n: ["chat", "guest_access", "invite", "sources"],
   routes: [
     {

@@ -5,6 +5,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 registerModule({
   id: "pubstream",
+  search: { prefix: "#" },
   routes: [
     {
       path: "/pubstream",

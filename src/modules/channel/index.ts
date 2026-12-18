@@ -13,6 +13,7 @@ const channelWidgetPlacement: Pick<WidgetDef, "slot" | "defaultModules" | "conte
 
 registerModule({
   id: "channel",
+  search: { types: ["post"] },
   i18n: ["directory"],
   routes: [
     { path: "/channel", component: () => import("./views/ChannelView") },

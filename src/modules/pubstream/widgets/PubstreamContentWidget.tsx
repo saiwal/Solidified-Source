@@ -1,5 +1,5 @@
 import { useSearchParams } from "@solidjs/router";
-import { Show, onSettled, createSignal, Switch, Match, For, createEffect, untrack } from "solid-js";
+import { Show, onSettled, Switch, Match, For, createEffect, untrack } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import {
   threads,
@@ -32,12 +32,12 @@ import StreamList from "@/shared/stream/feedviews/StreamList";
 import { ViewSwitcher, SortSelect, type SortOrder } from "@/shared/stream/filters";
 import type { StreamHandlers } from "@/shared/stream/types";
 import { toggleVerb, repeatItem } from "@/shared/stream/store/actions-store";
-import { MdFillPublic, MdFillSearch, MdFillClose } from "solid-icons/md";
+import { MdFillPublic } from "solid-icons/md";
 import { useScrollStyle } from "@utsukta/spa-core/store/scroll-style";
-import { Button, IconButton } from "@ui/Button";
-import { Input } from "@ui/Field";
+import { Button } from "@ui/Button";
 import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
 import { setReaction } from "@/shared/stream/store/createStreamStore";
+import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
 // ── iid lookup from the pubstream flat posts signal ────────────────────────
 function iidForMid(mid: string): number {
@@ -81,7 +81,6 @@ export default function PubstreamContentWidget() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tag = () => String(searchParams.tag ?? "");
   const setTag = (v: string) => setSearchParams({ tag: v || undefined }, { replace: true });
-  const [searchOpen, setSearchOpen] = createSignal(false);
   const handlers = usePubstreamHandlers(tag);
   // Ranked orders behind Settings → Features → Advanced Sorting, as on /network.
   // No `unthreaded`: the public stream only carries thread tops.
@@ -91,7 +90,6 @@ export default function PubstreamContentWidget() {
       : ["created", "commented"];
   const scrollStyle = useScrollStyle();
   let sentinel!: HTMLDivElement;
-  let searchInputRef: HTMLInputElement | undefined;
 
   onSettled(() => {
     if (threads().length === 0) loadPubstream(untrack(tag) || undefined); // one-shot seed
@@ -116,19 +114,11 @@ export default function PubstreamContentWidget() {
     return () => observer.disconnect();
   });
 
-  function openSearch() {
-    setSearchOpen(true);
-    setTimeout(() => searchInputRef?.focus(), 0);
-  }
 
   function clearTag() {
     setTag("");
-    setSearchOpen(false);
   }
 
-  function onSearchBlur() {
-    if (!tag()) setTimeout(() => setSearchOpen(false), 150);
-  }
 
   // On mobile the tag filter is the floating search button instead.
   const mobileActions = useMobileActions();
@@ -182,33 +172,7 @@ export default function PubstreamContentWidget() {
               <span class="text-xs text-accent font-medium">#{tag()}</span>
             </Show>
             <Show when={!mobileActions()}>
-              <Show
-                when={searchOpen() || !!tag()}
-                fallback={
-                  <IconButton label={t("pubstream.filter_by_tag")} variant="outline" onClick={openSearch}>
-                    <MdFillSearch size={15} />
-                  </IconButton>
-                }
-              >
-                <div class="flex items-center gap-1">
-                  <span class="text-muted text-sm shrink-0">#</span>
-                  <Input
-                    class="w-28"
-                    ref={searchInputRef}
-                    type="search"
-                    value={tag()}
-                    onInput={(e) => setTag(e.currentTarget.value.trim())}
-                    onKeyDown={(e) => e.key === "Enter" && setSearchOpen(false)}
-                    onBlur={onSearchBlur}
-                    placeholder={t("pubstream.filter_by_tag")}
-                  />
-                  <Show when={tag()}>
-                    <IconButton label={t("pubstream.clear")} variant="outline" onClick={clearTag}>
-                      <MdFillClose size={13} />
-                    </IconButton>
-                  </Show>
-                </div>
-              </Show>
+              <PageSearchButton label={t("pubstream.filter_by_tag")} active={!!tag()} />
             </Show>
           </div>
         </div>

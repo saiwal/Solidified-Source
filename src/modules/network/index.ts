@@ -3,6 +3,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 registerModule({
   id: "network",
+  search: { types: ["post"] },
   routes: [
     { path: "/network", component: () => import("./views/NetworkView") },
   ],

@@ -5,6 +5,7 @@ import { usePageNick } from "@utsukta/spa-core/store/site-config";
 
 registerModule({
   id: "wiki",
+  search: { types: ["wiki"] },
   routes: [
     // Specific routes must precede the general one (same rule as articles)
     {

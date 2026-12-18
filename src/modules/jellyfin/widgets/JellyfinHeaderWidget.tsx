@@ -1,10 +1,10 @@
 // Same layout as the Cards header: the title (the server's name), the
 // Music / Video switcher in the middle, and search, other devices and a ⋯
 // for servers, settings and signing out on the right.
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { useSearchParams } from "@solidjs/router";
-import { MdFillSearch, MdFillClose, MdOutlineDevices, MdFillCheck, MdFillAdd, MdOutlineSettings, MdOutlineLogout, MdOutlineCloud_off } from "solid-icons/md";
+import { MdOutlineDevices, MdFillCheck, MdFillAdd, MdOutlineSettings, MdOutlineLogout, MdOutlineCloud_off } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
@@ -15,9 +15,9 @@ import { setSettingsOpen } from "../settings";
 import { useSection, PAGE_PARAMS, type Section } from "../chrome/section";
 import DeviceList from "../RemoteSessions";
 import { IconButton } from "@ui/Button";
-import { Input } from "@ui/Field";
 import { Tabs } from "@ui/Tabs";
 import PageActions, { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
+import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
 const panel = "z-50 rounded-2xl bg-surface/95 backdrop-blur-xl shadow-2xl ring-1 ring-rim/60 p-2";
 
@@ -27,18 +27,9 @@ export default function JellyfinHeaderWidget() {
   const { section, go } = useSection();
   useRemotePolling();
 
-  // ── search: an icon until wanted, then a quiet underlined field ──
+  // ── search: the palette's "Filter this page" (PageSearchButton) ──
   const activeSearch = () => String(params.search ?? "");
-  const [searching, setSearching] = createSignal(!!activeSearch());
-  const [input, setInput] = createSignal(() => activeSearch()); // follows Back/Forward
-  let field: HTMLInputElement | undefined;
-  const openSearch = () => { setSearching(true); queueMicrotask(() => field?.focus()); };
-  const submit = (e: Event) => {
-    e.preventDefault();
-    const q = input().trim();
-    setParams({ ...PAGE_PARAMS, section: params.section, search: q || undefined });
-  };
-  const closeSearch = () => { setSearching(false); setInput(""); if (activeSearch()) setParams({ search: undefined }); };
+  const closeSearch = () => setParams({ search: undefined });
   // On mobile the search is the floating search button instead.
   const mobileActions = useMobileActions();
   usePageSearch(() => ({
@@ -69,35 +60,7 @@ export default function JellyfinHeaderWidget() {
 
           <div class="flex items-center gap-1.5">
             <Show when={!mobileActions()}>
-              <Show when={searching()} fallback={
-                <IconButton
-                  label={t("jellyfin.search")}
-                  variant="outline"
-                  pressed={!!activeSearch()}
-                  onClick={openSearch}
-                >
-                  <MdFillSearch size={15} />
-                </IconButton>
-              }>
-                <form onSubmit={submit} class="flex items-center gap-1">
-                  <Input
-                    class="w-36"
-                    ref={field}
-                    type="search"
-                    value={input()}
-                    onInput={(e) => setInput(e.currentTarget.value)}
-                    onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}
-                    placeholder={t("jellyfin.search_placeholder")}
-                    aria-label={t("jellyfin.search")}
-                  />
-                  <IconButton label={t("jellyfin.search")} variant="outline" type="submit">
-                    <MdFillSearch size={15} />
-                  </IconButton>
-                  <IconButton label={t("jellyfin.clear_search")} size="sm" onClick={closeSearch}>
-                    <MdFillClose size={15} />
-                  </IconButton>
-                </form>
-              </Show>
+              <PageSearchButton label={t("jellyfin.search")} active={!!activeSearch()} />
             </Show>
 
             <span ref={devices.ref} class="relative">

@@ -22,6 +22,20 @@ Search starts once you've typed two letters. It looks in titles and text, and fo
 
 **Posts** covers everything in your stream, not only what you wrote: your own posts and comments, plus whatever your connections have sent you.
 
+## Search people, tags and help
+
+Start with a symbol to search something else:
+
+| Type | Finds |
+|------|-------|
+| **@name** | People you're connected to (opens their channel), plus a link to search the whole directory |
+| **#tag** | Your content with that tag, plus links to posts with that tag in your stream and the public stream |
+| **?topic** | Help pages |
+
+## Opened from an app
+
+When you open search inside an app (Ctrl+K, **s**, or the app's own magnifier at the top of the page), it starts there. The app's magnifier also offers **Filter this page**: press Enter to narrow the list you're looking at, or pick **Clear the filter** to undo it. In Articles, Cards, Wiki, Notepad, Files, Webpages, Bookmarks or your stream, it searches only that kind of content. You'll see an **In: …** chip next to the box. Click its **×**, or press **Backspace** in the empty box, to search everything again. In the Directory it starts with **@**, in Help with **?**, and in the public stream with **#**.
+
 ## Moving with the keyboard
 
 | Key | Does |

@@ -1,5 +1,5 @@
 // src/modules/channel/widgets/ChannelFeedShell.tsx
-import { createSignal, onCleanup, Show, type Component, createEffect, untrack } from "solid-js";
+import { onCleanup, Show, type Component, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useSearchParams, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -28,14 +28,14 @@ import {
   type SortOrder,
   type SortRange,
 } from "@/shared/stream/filters";
-import { MdFillSearch, MdFillClose, MdFillCreate } from "solid-icons/md";
+import { MdFillCreate } from "solid-icons/md";
 import { useAuth, isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { openComposer } from "@/shared/views/modal-host";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { Button, IconButton } from "@ui/Button";
-import { Input } from "@ui/Field";
 import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
 import { EmptyState } from "@ui/EmptyState";
+import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
 // Toolbar/search/pagination/composer chrome shared by `channel.feed` and its
 // alternate-layout widgets (newspaper/timeline/scrapbook) — only the post
@@ -58,9 +58,6 @@ export default function ChannelFeedShell(props: {
   };
 
   const currentSearch = () => str("search") ?? "";
-
-  const [searchOpen, setSearchOpen] = createSignal(untrack(() => !!searchParams.search));
-  const [searchInput, setSearchInput] = createSignal(untrack(currentSearch));
   const auth = useAuth();
   const viewerRole = useViewerRole();
   // profileUid() (from the loaded-posts stream) is 0 until a post loads, so an
@@ -98,27 +95,20 @@ export default function ChannelFeedShell(props: {
       },
     });
   };
-
-  // `query` is passed by callers that just set searchInput: Solid 2 batches
-  // the write, so reading the signal back here would still see the old text.
-  const submitSearch = (e?: Event, query = searchInput()) => {
-    e?.preventDefault();
+  const submitSearch = (query: string) => {
     const q = query.trim();
     setSearchParams({ search: q || undefined });
-    if (!q) setSearchOpen(false);
   };
 
   const clearSearch = () => {
-    setSearchInput("");
     setSearchParams({ search: undefined });
-    setSearchOpen(false);
   };
   // On mobile the search is the floating search button instead.
   const mobileActions = useMobileActions();
   usePageSearch(() => ({
     value: currentSearch(),
     placeholder: t("channel.search_placeholder"),
-    onSearch: (q) => { setSearchInput(q); submitSearch(undefined, q); },
+    onSearch: (q) => { submitSearch(q); },
     onClear: clearSearch,
   }));
 
@@ -207,37 +197,7 @@ export default function ChannelFeedShell(props: {
             </IconButton>
           </Show>
           <Show when={!mobileActions()}>
-            <Show
-              when={searchOpen()}
-              fallback={
-                <IconButton
-                  label={t("channel.search")}
-                  variant="outline"
-                  pressed={!!currentSearch()}
-                  onClick={() => { setSearchInput(currentSearch()); setSearchOpen(true); }}
-                >
-                  <MdFillSearch size={15} />
-                </IconButton>
-              }
-            >
-              <form onSubmit={submitSearch} class="flex items-center gap-1">
-                <Input
-                  class="w-36"
-                  type="search"
-                  value={searchInput()}
-                  onInput={(e) => setSearchInput(e.currentTarget.value)}
-                  placeholder={t("channel.search_placeholder")}
-                  autofocus
-                  onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
-                />
-                <IconButton label={t("channel.search")} variant="outline" type="submit">
-                  <MdFillSearch size={15} />
-                </IconButton>
-                <IconButton label={t("ui.cancel_btn")} size="sm" onClick={clearSearch}>
-                  <MdFillClose size={15} />
-                </IconButton>
-              </form>
-            </Show>
+            <PageSearchButton label={t("channel.search")} active={!!currentSearch()} />
           </Show>
         </div>
       </div>

@@ -9,8 +9,11 @@ export interface Entry {
   group: string;
   title: string;
   subtitle?: string;
-  href: string;
+  /** Absent for an `action` row. */
+  href?: string;
   external?: boolean;
+  /** Runs instead of following a link ("Filter this page"). */
+  action?: () => void;
   icon: JSX.Element;
 }
 

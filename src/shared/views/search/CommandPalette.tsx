@@ -1,9 +1,11 @@
 // Ctrl/Cmd+K: jump to any app or app section, or search wiki, articles, cards, notes, posts,
 // files and bookmarks at once — your own, or on another channel's page what
-// you may see of theirs (useSearchScope). Mounted once in Layout. The
-// mobile app drawer reuses the same search pieces in its own sheet.
-import { createMemo, createSignal, Show, type Accessor } from "solid-js";
-import { useNavigate } from "@solidjs/router";
+// you may see of theirs (useSearchScope). `@name` finds people, `#tag` a tag,
+// `?topic` help (parseTerm). Opens scoped to the current module's
+// `ModuleDef.search`. Mounted once in Layout. The mobile app drawer reuses the
+// same search pieces in its own sheet.
+import { createMemo, createSignal, onCleanup, onSettled, Show, untrack, type Accessor } from "solid-js";
+import { useLocation, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { NavContext, NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { getModules, isAppInstalled, isModuleActive, moduleIdForPath } from "@utsukta/spa-core/module-registry";
@@ -16,14 +18,19 @@ import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-fronte
 import { Modal, modalPanelClass } from "@ui/Modal";
 import { SearchField } from "@ui/SearchField";
 import { Spinner } from "@ui/Spinner";
-import { MdOutlineTune } from "solid-icons/md";
+import { MdFillSearch, MdOutlineClose, MdOutlineTune } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
+import { Avatar } from "@ui/Avatar";
+import { RemovableChip } from "@ui/Chip";
+import type { HelpSearchResult } from "@/modules/help/api";
 import { getNavIcon } from "../NavItem";
 import ResultList, { entryId, type Entry } from "./ResultList";
 import SearchFilters from "./SearchFilters";
 import {
-  emptyFilters, FIND_ICON, paletteOpen, setPaletteOpen, useContentSearch, useSearchScope, type FindResult,
+  emptyFilters, FIND_ICON, openPageSearch, pageMode, paletteOpen, parseTerm, setPageMode, setPaletteOpen, useContentSearch, usePrefixSearch,
+  useSearchScope, type FindResult, type FindType, type Person,
 } from "./search";
+import { pageSearch } from "../layout/PageActions";
 
 const label = (i: { label: NavItemDef["label"] }) => (typeof i.label === "function" ? i.label() : i.label);
 const href = (i: NavItemDef) => (typeof i.href === "function" ? i.href() : i.href);
@@ -91,9 +98,58 @@ export function contentEntries(results: FindResult[], groupOf: (r: FindResult) =
   }));
 }
 
+const MODE_KEY = { "@": "people", "#": "tags", "?": "help" } as const;
+
+type T = ReturnType<typeof useI18n>["t"];
+
+/** Rows for an `@`/`#`/`?` term. `can(path)`: whether a jump target is open
+ *  to this viewer (the jump list holds it). */
+export function prefixEntries(
+  term: string, people: Person[], help: HelpSearchResult[], t: T, can: (path: string) => boolean,
+): Entry[] {
+  const { mode, q } = parseTerm(term);
+  if (!q) return [];
+  if (mode === "@") {
+    const group = t("layout.palette_people");
+    const own = `${location.origin}/`;
+    return [
+      ...people.map((p) => {
+        // A channel on this hub opens in the SPA; anyone else on their own site.
+        const local = p.url.startsWith(own);
+        return {
+          key: `person:${p.id}`, group, title: p.name, subtitle: p.address,
+          href: local ? p.url.slice(own.length - 1) : p.url, external: !local,
+          icon: <Avatar src={p.photo} name={p.name} size={5} />,
+        };
+      }),
+      ...(can("/directory") ? [{
+        key: "person:dir", group, title: t("layout.palette_search_directory", { q }),
+        href: `/directory/people?search=${encodeURIComponent(q)}`, icon: getNavIcon("directory", 18),
+      }] : []),
+    ];
+  }
+  if (mode === "#") {
+    const tag = q.split(/\s+/)[0];
+    const group = t("layout.palette_tags");
+    return (["network", "pubstream"] as const).filter((m) => can(`/${m}`)).map((m) => ({
+      key: `tag:${m}`, group, title: t(`layout.palette_tag_${m}`, { tag }),
+      href: `/${m}?tag=${encodeURIComponent(tag)}`, icon: getNavIcon(m, 18),
+    }));
+  }
+  if (mode === "?") {
+    const group = t("layout.palette_help");
+    return help.map((r) => ({
+      key: `help:${r.path}`, group, title: r.title, subtitle: r.snippet || undefined,
+      href: `/help/user/${r.path}`, icon: getNavIcon("help", 18),
+    }));
+  }
+  return [];
+}
+
 export default function CommandPalette(props: { navItems: Accessor<NavItemDef[]> }) {
   // Opened by Ctrl/⌘+K: the "palette.toggle" binding (keymap.json), bound
-  // in shared/views/layout/KeyShortcuts.tsx.
+  // in shared/views/layout/KeyShortcuts.tsx; or by a module header's
+  // PageSearchButton (openPageSearch).
   return (
     <Show when={paletteOpen()}>
       <Palette navItems={props.navItems} onClose={() => setPaletteOpen(false)} />
@@ -101,30 +157,88 @@ export default function CommandPalette(props: { navItems: Accessor<NavItemDef[]>
   );
 }
 
+/** A module header's search icon: the palette, scoped to the module, with
+ *  the page's own filter (usePageSearch) on top. */
+export function PageSearchButton(props: { label: string; active?: boolean }) {
+  return (
+    <IconButton label={props.label} variant="outline" pressed={!!props.active} onClick={openPageSearch}>
+      <MdFillSearch size={15} />
+    </IconButton>
+  );
+}
+
 function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
-  const [term, setTerm] = createSignal("");
-  const [filters, setFilters] = createSignal(emptyFilters());
+  const location = useLocation();
+  const scope = useSearchScope();
+  // Opened on a module's page: start in its mode / on its content kinds
+  // (ModuleDef.search). One-time seed, read once at open.
+  const ctx = untrack(() => getModules().find((m) => m.id === moduleIdForPath(location.pathname))?.search);
+  // From a header icon, the active page filter is the starting term (selected,
+  // so typing replaces it). Read once; the flag resets for the next Ctrl+K.
+  const fromPage = untrack(pageMode);
+  const seed = fromPage ? untrack(() => pageSearch()?.value ?? "") : "";
+  const [term, setTerm] = createSignal((ctx?.prefix ?? "") + seed);
+  onCleanup(() => setPageMode(false));
+  const [filters, setFilters] = createSignal({
+    ...emptyFilters(),
+    types: untrack(() => (ctx?.types ?? []).filter((ty): ty is FindType => scope.types().includes(ty as FindType))),
+  });
   const [showFilters, setShowFilters] = createSignal(false);
   const [active, setActive] = createSignal(0);
-  const scope = useSearchScope();
   const jumpItems = useJumpItems(props.navItems);
   loadJumpLabels();
   const { results } = useContentSearch(term, filters, scope.canSearch, scope.channel);
-
-  const entries = createMemo(() => {
-    const nav = navEntries(jumpItems(), term(), t("layout.palette_jump"));
-    const content = contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`));
-    return [...nav, ...content];
+  const prefix = usePrefixSearch(term, locale);
+  const mode = () => parseTerm(term()).mode;
+  let panel: HTMLDivElement | undefined;
+  // A seeded "@" would leave the caret before it.
+  onSettled(() => {
+    const id = requestAnimationFrame(() => {
+      const input = panel?.querySelector<HTMLInputElement>("input[type=search]");
+      input?.setSelectionRange(seed ? (ctx?.prefix ?? "").length : input.value.length, input.value.length);
+    });
+    return () => cancelAnimationFrame(id);
   });
+
+  // The page's own filter, for a plain term or the module's own prefix
+  // (pubstream's tag filter under "#").
+  const pageEntries = (): Entry[] => {
+    const ps = pageSearch();
+    if (!ps) return [];
+    const { mode: m, q } = parseTerm(term());
+    const group = t("layout.palette_this_page");
+    const out: Entry[] = [];
+    if (q && (!m || m === ctx?.prefix) && q !== ps.value) {
+      out.push({ key: "page:filter", group, title: t("layout.palette_filter_page", { q }),
+        action: () => ps.onSearch(q), icon: <MdFillSearch size={18} /> });
+    }
+    if (ps.value && ps.onClear) {
+      out.push({ key: "page:clear", group, title: t("layout.palette_clear_filter", { q: ps.value }),
+        action: ps.onClear, icon: <MdOutlineClose size={18} /> });
+    }
+    return out;
+  };
+  const entries = createMemo(() => {
+    // Not the page you're on: "This page" covers that.
+    const can = (path: string) => path !== location.pathname && jumpItems().some((i) => i.path === path);
+    const nav = mode() ? [] : navEntries(jumpItems(), term(), t("layout.palette_jump"));
+    const pre = prefixEntries(term(), prefix.people() ?? [], prefix.help() ?? [], t, can);
+    const content = contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`));
+    const page = pageEntries();
+    return fromPage ? [...page, ...nav, ...pre, ...content] : [...nav, ...pre, ...page, ...content];
+  });
+  const loading = () => results.loading || prefix.loading();
+  const typeLabel = () => filters().types.map((ty) => t(`layout.palette_type_${ty}`)).join(", ");
   // Keep the highlight in range as results stream in.
   const activeIdx = () => Math.min(active(), Math.max(0, entries().length - 1));
 
   const open = (e: Entry) => {
     props.onClose();
-    if (e.external) window.open(e.href, "_blank", "noopener");
-    else navigate(e.href);
+    if (e.action) e.action();
+    else if (e.external) window.open(e.href, "_blank", "noopener");
+    else if (e.href) navigate(e.href);
   };
 
   const onKeyDown = (ev: KeyboardEvent) => {
@@ -135,6 +249,9 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
       const next = (activeIdx() + (ev.key === "ArrowDown" ? 1 : -1) + n) % n;
       setActive(next);
       document.getElementById(entryId("hz-palette", next))?.scrollIntoView({ block: "nearest" });
+    } else if (ev.key === "Backspace" && term() === "" && filters().types.length) {
+      // Backspace past the start drops the module scope, as in a chip input.
+      setFilters({ ...filters(), types: [] });
     } else if (ev.key === "Enter" && n && (ev.target as HTMLElement).tagName === "INPUT"
       && (ev.target as HTMLInputElement).type === "search") {
       ev.preventDefault();
@@ -145,8 +262,14 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
   return (
     <Modal onClose={props.onClose} label={t("layout.palette_title")}
       class="!items-start pt-[12vh]">
-      <div class={`${modalPanelClass("xl")} flex flex-col max-h-[70vh] overflow-clip`} onKeyDown={onKeyDown}>
-        <div class="flex items-center gap-2 p-3 border-b border-rim">
+      <div ref={panel} class={`${modalPanelClass("xl")} flex flex-col max-h-[70vh] overflow-clip`} onKeyDown={onKeyDown}>
+        <div class="flex flex-wrap items-center gap-2 p-3 border-b border-rim">
+          <Show when={filters().types.length && !mode()}>
+            <RemovableChip size="sm" removeLabel={t("layout.palette_unscope")}
+              onRemove={() => setFilters({ ...filters(), types: [] })}>
+              {t("layout.palette_in", { what: typeLabel() })}
+            </RemovableChip>
+          </Show>
           <SearchField
             class="flex-1"
             value={term()}
@@ -179,11 +302,13 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
               ev.preventDefault();
               open(e);
             }} />
-          <Show when={results.loading}>
+          <Show when={loading()}>
             <div class="flex items-center gap-2 px-4 py-3 text-sm text-muted"><Spinner size="sm" /> {t("layout.palette_searching")}</div>
           </Show>
-          <Show when={!results.loading && entries().length === 0}>
-            <p class="px-4 py-6 text-center text-sm text-muted">{t("layout.palette_no_results")}</p>
+          <Show when={!loading() && entries().length === 0}>
+            <p class="px-4 py-6 text-center text-sm text-muted">
+              {mode() && !parseTerm(term()).q ? t(`layout.palette_prompt_${MODE_KEY[mode() as keyof typeof MODE_KEY]}`) : t("layout.palette_no_results")}
+            </p>
           </Show>
         </div>
         <p class="hidden sm:block px-4 py-2 border-t border-rim text-[0.6875rem] text-muted">{t("layout.palette_hint")}</p>

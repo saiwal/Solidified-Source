@@ -5,6 +5,7 @@ import { currentPageTemplateId, currentPageChrome } from './store';
 
 registerModule({
   id: 'webpages',
+  search: { types: ["webpage"] },
   pageTemplate: () => currentPageTemplateId() ?? undefined,
   pageChrome: () => currentPageChrome() ?? undefined,
   routes: [

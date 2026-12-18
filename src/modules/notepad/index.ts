@@ -3,6 +3,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 registerModule({
   id: "notepad",
+  search: { types: ["note"] },
   routes: [
     { path: "/notepad", component: () => import("./views/NotepadView") },
   ],

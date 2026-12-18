@@ -14,8 +14,8 @@ import { Spinner } from "@ui/Spinner";
 import { MdOutlineTune } from "solid-icons/md";
 import ResultList from "../search/ResultList";
 import SearchFilters from "../search/SearchFilters";
-import { contentEntries, loadJumpLabels, useJumpItems } from "../search/CommandPalette";
-import { emptyFilters, useContentSearch, useSearchScope } from "../search/search";
+import { contentEntries, loadJumpLabels, prefixEntries, useJumpItems } from "../search/CommandPalette";
+import { emptyFilters, parseTerm, useContentSearch, usePrefixSearch, useSearchScope } from "../search/search";
 import { getNavIcon } from "../NavItem";
 import { NavUtilityIcons } from "../NavUtilities";
 import BrandBlock from "./BrandBlock";
@@ -133,7 +133,7 @@ function GroupHeading(props: { label: string }) {
  * so they aren't repeated here — but still appear in their category.
  */
 export default function AppDrawer(props: { chrome: LayoutChrome }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const {
     moreOpen,
     setMorePanelRef,
@@ -154,7 +154,8 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
   const jumpItems = useJumpItems(navItems);
   const matches = createMemo(() => {
     const term = searchTerm();
-    if (!term) return [];
+    // "@"/"#"/"?" terms search people, tags or help, not app names.
+    if (!term || parseTerm(term).mode) return [];
     return jumpItems().filter((item) =>
       labelOf(item).toLowerCase().includes(term),
     );
@@ -167,9 +168,12 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
   const scope = useSearchScope();
   const canSearch = scope.canSearch;
   const { results } = useContentSearch(query, filters, () => moreOpen() && canSearch(), scope.channel);
-  const content = createMemo(() =>
-    contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`)),
-  );
+  const prefix = usePrefixSearch(() => (moreOpen() ? query() : ""), locale);
+  const content = createMemo(() => [
+    ...prefixEntries(query(), prefix.people() ?? [], prefix.help() ?? [], t,
+      (path) => jumpItems().some((i) => i.path === path)),
+    ...contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`)),
+  ]);
 
   const groups = createMemo(() =>
     groupNavItems(navItems(), categoryApps(navData())),
@@ -241,7 +245,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
               <Show
                 when={matches().length > 0}
                 fallback={
-                  <Show when={!canSearch()}>
+                  <Show when={!canSearch() && !parseTerm(query()).mode}>
                     <p class="px-1 py-6 text-center text-sm text-muted">
                       {t("layout.no_app_matches")}
                     </p>
@@ -257,19 +261,19 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                   />
                 </section>
               </Show>
-              <Show when={canSearch()}>
+              <Show when={canSearch() || !!parseTerm(query()).mode}>
                 <section class="-mx-3">
                   <ResultList
                     entries={content()}
                     idPrefix="hz-drawer"
                     onPick={(e) => !e.external && closeAll()}
                   />
-                  <Show when={results.loading}>
+                  <Show when={results.loading || prefix.loading()}>
                     <div class="flex items-center gap-2 px-4 py-3 text-sm text-muted">
                       <Spinner size="sm" /> {t("layout.palette_searching")}
                     </div>
                   </Show>
-                  <Show when={!results.loading && !content().length && !matches().length}>
+                  <Show when={!results.loading && !prefix.loading() && !content().length && !matches().length}>
                     <p class="px-1 py-6 text-center text-sm text-muted">
                       {t("layout.palette_no_results")}
                     </p>

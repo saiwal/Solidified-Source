@@ -5,6 +5,7 @@ import "./tours";
 
 registerModule({
   id: "help",
+  search: { prefix: "?" },
   routes: [
       {
       // Wildcard captures any depth: /help/about, /help/admin/toc, etc.

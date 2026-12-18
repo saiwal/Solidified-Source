@@ -146,6 +146,11 @@ export interface ModuleDef {
   navItem?: NavItemDef;
   /** Sub-sections listed in the Ctrl+K palette under this module. */
   searchItems?: SearchItemDef[];
+  /** How the Ctrl+K palette opens on this module's pages: `types` preselects
+   *  content kinds (/spa/find `types`: post, article, card, webpage, wiki,
+   *  note, file, bookmark), `prefix` starts the term in a mode ("@" people,
+   *  "#" tags, "?" help). */
+  search?: { types?: string[]; prefix?: "@" | "#" | "?" };
   /** @deprecated Use widgets instead. Ignored by the registry. */
   slots?: SlotsDef;
   widgets?: WidgetDef[];

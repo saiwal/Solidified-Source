@@ -4,6 +4,7 @@ import { usePageNick } from "@utsukta/spa-core/store/site-config";
 
 registerModule({
   id: "cards",
+  search: { types: ["card"] },
   routes: [
     { path: "/cards", component: () => import("./views/CardsView") },
     {

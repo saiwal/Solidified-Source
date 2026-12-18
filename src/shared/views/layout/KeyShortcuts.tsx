@@ -23,7 +23,7 @@ import { useHelpMode } from "@utsukta/spa-core/store/help-mode";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { installShortcuts, keyLabel, nextKeys, pendingKey, useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 import { openComposer, openPost } from "@/shared/views/modal-host";
-import { paletteOpen, setPaletteOpen } from "@/shared/views/search/search";
+import { openPageSearch, paletteOpen, setPaletteOpen } from "@/shared/views/search/search";
 import { pagePrimary, pageSearch, setPageSearchOpen } from "./PageActions";
 
 // The primary nav's links as the eye sees them: a rail group folded shut or
@@ -196,7 +196,12 @@ export default function KeyShortcuts() {
       if (field) {
         field.focus();
         field.select();
-      } else if (pageSearch()) setPageSearchOpen(true);
+      } else if (pageSearch()) {
+        // Desktop: the palette, with the page's filter on top; mobile keeps
+        // the docked bar the floating search button opens.
+        if (matchMedia("(min-width: 1024px)").matches) openPageSearch();
+        else setPageSearchOpen(true);
+      }
       else return false;
     },
     "nav.tab": (digit) => {
