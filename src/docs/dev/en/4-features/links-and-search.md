@@ -157,7 +157,8 @@ open from `moduleIdForPath(location.pathname)`.
 "Filter this page for '…'" (a plain term, or one in the module's own
 prefix — pubstream's tag) and "Clear the filter" rows, which call its
 `onSearch`/`onClear` (`Entry.action`). Ctrl+K lists them after the jumps;
-a module header's `PageSearchButton` (`openPageSearch()`) and the `s` key
+a module header's `PageSearchButton` (`openPageSearch()`), the mobile
+search bar's "Full search" (`openPageSearch(term)`) and the `s` key
 put them first and seed the term with the active filter, selected.
 
 Checks: `Handlers/Links.test.php` (`npm run test:php -- Links`),

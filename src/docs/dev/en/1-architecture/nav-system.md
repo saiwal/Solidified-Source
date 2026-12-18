@@ -241,6 +241,8 @@ own way. Tabs are navigation, not actions — they stay in the header.
   feeds the Ctrl+K palette's "This page" rows (filter / clear): a header's
   `PageSearchButton` (`search/CommandPalette.tsx`) opens the palette with
   those rows first and the active filter as the term, and so does `s`.
+  The docked bar's "Full search" button does the same with what it holds
+  (`openPageSearch(term)`). There is no separate nav search icon.
   Hide the button while `useMobileActions()`. Registered by articles, cards,
   notepad, jellyfin, the channel feed, pubstream (tag) and network (its
   filters panel is a drawer on mobile; a pasted post URL imports, as in the

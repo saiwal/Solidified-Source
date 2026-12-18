@@ -8,8 +8,8 @@ One search box finds everything you've written or saved: wiki pages, articles, c
 
 | Where | How |
 |-------|-----|
-| **Desktop** | Press **Ctrl+K** (**⌘K** on a Mac), or click the magnifier in the icon row under the left menu. Press the same keys again, or **Esc**, to close it. |
-| **Phone or tablet** | Open the app drawer from the bottom bar and type in the search box at the bottom of the sheet. |
+| **Desktop** | Press **Ctrl+K** (**⌘K** on a Mac), or press **s** or the magnifier at the top of an app's page. Press the same keys again, or **Esc**, to close it. |
+| **Phone or tablet** | Open the app drawer from the bottom bar and type in the search box at the bottom of the sheet. In an app's own search bar (the 🔍 in the floating menu), the **Full search** button opens this search with what you typed. |
 
 ## What you get
 

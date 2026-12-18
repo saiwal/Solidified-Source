@@ -221,7 +221,7 @@ export type RawDictionary = {
     palette_type_file: string;
     palette_type_bookmark: string;
     palette_hint: string;
-    palette_open: string;
+    palette_full: string;
     palette_content: string;
     search_results:     string;
     clear_search:       string;

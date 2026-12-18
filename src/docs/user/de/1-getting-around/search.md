@@ -9,8 +9,8 @@ Ein Suchfeld findet alles, was du geschrieben oder gespeichert hast: Wiki-Seiten
 
 | Wo | Wie |
 |-------|-----|
-| **Desktop** | Drücke **Strg+K** (**⌘K** am Mac) oder klick auf die Lupe in der Symbolzeile unter dem linken Menü. Dieselben Tasten noch einmal oder **Esc** schließen es. |
-| **Handy oder Tablet** | Öffne die App-Schublade über die untere Leiste und tippe ins Suchfeld unten in der Schublade. |
+| **Desktop** | Drücke **Strg+K** (**⌘K** am Mac) oder drück **s** bzw. die Lupe oben auf der Seite einer App. Dieselben Tasten noch einmal oder **Esc** schließen es. |
+| **Handy oder Tablet** | Öffne die App-Schublade über die untere Leiste und tippe ins Suchfeld unten in der Schublade. In der eigenen Suchleiste einer App (die 🔍 im schwebenden Menü) öffnet **Vollständige Suche** diese Suche mit deiner Eingabe. |
 
 <!-- what_you_get -->
 ## Was du bekommst

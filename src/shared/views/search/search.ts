@@ -39,12 +39,13 @@ export function parseTerm(raw: string): { mode: SearchMode; q: string } {
 
 const [paletteOpen, setPaletteOpen] = createSignal(false);
 export { paletteOpen, setPaletteOpen };
-// Opened from a module header's search icon: the page's own filter
-// (usePageSearch) leads the results and seeds the term.
-const [pageMode, setPageMode] = createSignal(false);
+// Opened from a module header's search icon or the mobile search bar: the
+// page's own filter (usePageSearch) leads the results; `term` (what the bar
+// held) or else the active filter seeds the search.
+const [pageMode, setPageMode] = createSignal<{ term?: string } | null>(null);
 export { pageMode, setPageMode };
-export function openPageSearch() {
-  setPageMode(true);
+export function openPageSearch(term?: string) {
+  setPageMode({ term });
   setPaletteOpen(true);
 }
 

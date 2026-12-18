@@ -161,7 +161,7 @@ export default function CommandPalette(props: { navItems: Accessor<NavItemDef[]>
  *  the page's own filter (usePageSearch) on top. */
 export function PageSearchButton(props: { label: string; active?: boolean }) {
   return (
-    <IconButton label={props.label} variant="outline" pressed={!!props.active} onClick={openPageSearch}>
+    <IconButton label={props.label} variant="outline" pressed={!!props.active} onClick={() => openPageSearch()}>
       <MdFillSearch size={15} />
     </IconButton>
   );
@@ -178,9 +178,9 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
   // From a header icon, the active page filter is the starting term (selected,
   // so typing replaces it). Read once; the flag resets for the next Ctrl+K.
   const fromPage = untrack(pageMode);
-  const seed = fromPage ? untrack(() => pageSearch()?.value ?? "") : "";
+  const seed = fromPage ? untrack(() => fromPage.term ?? pageSearch()?.value ?? "") : "";
   const [term, setTerm] = createSignal((ctx?.prefix ?? "") + seed);
-  onCleanup(() => setPageMode(false));
+  onCleanup(() => setPageMode(null));
   const [filters, setFilters] = createSignal({
     ...emptyFilters(),
     types: untrack(() => (ctx?.types ?? []).filter((ty): ty is FindType => scope.types().includes(ty as FindType))),

@@ -1,7 +1,7 @@
-import { createEffect, createSignal, For, lazy, onSettled, Show, Loading } from "solid-js";
+import { createEffect, createSignal, For, lazy, onSettled, Show, Loading, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation } from "@solidjs/router";
-import { MdFillEdit, MdFillMore_vert, MdOutlineClose, MdOutlineExpand_less, MdOutlineSearch } from "solid-icons/md";
+import { MdFillEdit, MdFillMore_vert, MdOutlineClose, MdOutlineExpand_less, MdOutlineManage_search, MdOutlineSearch } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { panelCollapsed } from "@utsukta/spa-core/lib/useLayoutChrome";
 import type { ViewerRole } from "@utsukta/spa-core/store/site-config";
@@ -13,6 +13,7 @@ import {
   useMobileActions, type PageAction, type PageSearch,
 } from "./PageActions";
 import { hasMinimized } from "@/shared/views/modal-host";
+import { openPageSearch } from "@/shared/views/search/search";
 
 // Loaded only when Compose is picked, so the create actions (and what they
 // import) stay out of the shell bundle.
@@ -230,7 +231,8 @@ function MainButton(props: { action: PageAction }) {
  * query to the page and closes. */
 function SearchBar(props: { search: PageSearch; onClose: () => void }) {
   const { t } = useI18n();
-  const [q, setQ] = createSignal(props.search.value);
+  // One-time seed: the field is local once the bar opens.
+  const [q, setQ] = createSignal(untrack(() => props.search.value));
 
   return (
     <form
@@ -263,6 +265,12 @@ function SearchBar(props: { search: PageSearch; onClose: () => void }) {
           <MdOutlineClose size={16} />
         </IconButton>
       </Show>
+      {/* The Ctrl+K palette — people, tags, help, all content — carrying
+          what's typed; its "This page" row still filters here. */}
+      <IconButton label={t("layout.palette_full")} size="sm"
+        onClick={() => { props.onClose(); openPageSearch(q().trim()); }}>
+        <MdOutlineManage_search size={16} />
+      </IconButton>
       <IconButton label={t("layout.close")} size="sm" onClick={props.onClose}>
         <MdOutlineExpand_less size={16} class="rotate-180" />
       </IconButton>
