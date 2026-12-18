@@ -247,7 +247,7 @@ export default function InboxView() {
       contentClass="flex-1 min-w-0 flex flex-col"
     >
       <PageActions mobileOnly label={sectionLabel()} actions={[
-        { label: t("hq.new_dm"), icon: MdOutlineMail, onClick: () => compose("dm"), primary: true },
+        { label: t("hq.new_dm"), icon: MdOutlineMail, onClick: () => compose("dm"), primary: true, iconOnly: true },
         { label: t("hq.new_post"), icon: MdOutlineEdit, onClick: () => compose("post"), show: isAppInstalled(installedApps(), "/rpost") },
         { label: emptying() ? t("hq.emptying") : t("hq.empty_trash"), icon: MdOutlineDelete, onClick: () => void doEmptyTrash(),
           disabled: emptying() || trashCount() === 0, show: selection().file === TRASH },

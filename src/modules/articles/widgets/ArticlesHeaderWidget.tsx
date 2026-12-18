@@ -2,8 +2,8 @@
 // the middle, search + New article on the right. Shown on the list and on the
 // series index; the filter line only on the list.
 import { createSignal, Show, createEffect, untrack } from "solid-js";
-import { MdFillSearch, MdFillClose } from "solid-icons/md";
-import { BiRegularEdit } from "solid-icons/bi";
+import { MdFillSearch, MdFillClose, MdOutlineAdd, MdOutlineSettings } from "solid-icons/md";
+import AppConfigModal from "@/modules/settings/views/sections/AppConfigModal";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageOwnerName } from "@/shared/lib/pageOwnerName";
@@ -50,6 +50,7 @@ export default function ArticlesHeaderWidget() {
         },
       },
     });
+  const [configOpen, setConfigOpen] = createSignal(false);
   const [searchOpen, setSearchOpen] = createSignal(untrack(() => !!activeSearch()));
   const [searchInput, setSearchInput] = createSignal(untrack(activeSearch));
 
@@ -145,7 +146,8 @@ export default function ArticlesHeaderWidget() {
             </Show>
 
             <PageActions actions={[
-              { label: t("articles.new_article"), icon: BiRegularEdit, onClick: openArticle, primary: true, show: role() === "owner" || canCreate() },
+              { label: t("articles.new_article"), icon: MdOutlineAdd, onClick: openArticle, primary: true, iconOnly: true, show: role() === "owner" || canCreate() },
+              { label: t("settings.integ_configure"), icon: MdOutlineSettings, onClick: () => setConfigOpen(true), overflow: true, show: role() === "owner" },
             ]} />
           </div>
         </div>
@@ -172,6 +174,9 @@ export default function ArticlesHeaderWidget() {
               {t("articles.clear")}
             </Button>
           </div>
+        </Show>
+        <Show when={configOpen()}>
+          <AppConfigModal app="articles" onClose={() => setConfigOpen(false)} />
         </Show>
       </div>
     </Show>

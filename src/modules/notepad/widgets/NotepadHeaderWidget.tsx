@@ -100,6 +100,7 @@ export default function NotepadHeaderWidget() {
             label: t("notepad.new_note"),
             icon: MdOutlineAdd,
             primary: true,
+            iconOnly: true,
             show: role() === "owner",
             onClick: () => openNoteComposer(auth()?.nick ?? "", t("notepad.new_note")),
           }]} />

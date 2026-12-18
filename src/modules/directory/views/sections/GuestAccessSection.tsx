@@ -42,7 +42,7 @@ export default function GuestAccessSection() {
       title={t("guest_access.title") as string}
       description={t("guest_access.description") as string}
       actions={[
-        { label: t("guest_access.new_token"), icon: MdOutlineAdd, onClick: () => setEditing(0), primary: true },
+        { label: t("guest_access.new_token"), icon: MdOutlineAdd, onClick: () => setEditing(0), primary: true, iconOnly: true },
       ]}
     >
       <Show when={quota()?.limit != null}>

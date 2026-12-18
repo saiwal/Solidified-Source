@@ -107,7 +107,7 @@ export default function BlocksView() {
           </a>
         </div>
         <PageActions class="shrink-0" label={t("webpages.manage_blocks")} actions={[
-          { label: t("webpages.new_block"), icon: MdFillAdd, href: `/webpages/${nick()}/blocks/new`, primary: true },
+          { label: t("webpages.new_block"), icon: MdFillAdd, href: `/webpages/${nick()}/blocks/new`, primary: true, iconOnly: true },
         ]} />
       </div>
 

@@ -111,7 +111,7 @@ export default function LayoutTemplatesView() {
           </a>
         </div>
         <PageActions class="shrink-0" label={t("webpages.layout_templates_title")} actions={[
-          { label: t("webpages.new_template"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true },
+          { label: t("webpages.new_template"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true, iconOnly: true },
         ]} />
       </div>
 

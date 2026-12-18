@@ -63,7 +63,7 @@ export default function CalendarHeaderWidget() {
         />
 
         <PageActions actions={[
-          { label: t("calendar.new_event"), icon: MdOutlineAdd, onClick: () => openEvent({ onCreated: bumpCalendarRefresh }), primary: true, show: canCreate() },
+          { label: t("calendar.new_event"), icon: MdOutlineAdd, onClick: () => openEvent({ onCreated: bumpCalendarRefresh }), primary: true, iconOnly: true, show: canCreate() },
           { label: t("calendar.export_ical"), icon: MdOutlineFile_download, href: `/spa/cal/${encodeURIComponent(nick())}?export=ical`, download: `${nick()}-calendar.ics`, overflow: true },
           // Import lands in the viewer's own channel calendar, so only offer it there
           { label: importing() ? t("calendar.importing") : t("calendar.import_ical"), icon: MdOutlineFile_upload, onClick: () => fileInput.click(), disabled: importing(), overflow: true, show: role() === "owner" },

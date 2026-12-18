@@ -20,7 +20,7 @@ export default function WebpagesHeaderWidget() {
         <div class="flex items-center justify-between gap-4">
           <h1 class="hz-module-title text-lg font-semibold text-txt">{owner() === null ? t("webpages.title_mine") : t("webpages.title_of", { name: owner()! })}</h1>
           <PageActions actions={[
-            { label: t('webpages.new_page'), icon: MdOutlineAdd, href: `/webpages/${nick()}/new`, primary: true, show: isOwner() },
+            { label: t('webpages.new_page'), icon: MdOutlineAdd, href: `/webpages/${nick()}/new`, primary: true, iconOnly: true, show: isOwner() },
             { label: t('webpages.manage_menus'), icon: MdOutlineMenu, href: `/webpages/${nick()}/menus`, overflow: true, show: isOwner() },
             { label: t('webpages.manage_layouts'), icon: MdOutlineDashboard, href: `/webpages/${nick()}/layouts`, overflow: true, show: isOwner() },
             { label: t('webpages.manage_blocks'), icon: MdOutlineWidgets, href: `/webpages/${nick()}/blocks`, overflow: true, show: isOwner() },

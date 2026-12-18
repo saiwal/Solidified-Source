@@ -13,6 +13,7 @@ import { appNavigable } from "@utsukta/spa-core/lib/useNav";
 import NsfwConfigModal from "./NsfwConfigModal";
 import CardsConfigModal from "./CardsConfigModal";
 import ArticlesConfigModal from "./ArticlesConfigModal";
+import { fetchIntegrations, type IntegrationApp } from "./AppConfigModal";
 import StartpageConfigModal from "./StartpageConfigModal";
 import { getFrontendToggleableModules, frontendFeatureEnabled } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules, setFrontendModuleEnabled } from "@utsukta/spa-core/store/disabled-frontend-modules";
@@ -24,16 +25,7 @@ import { EmptyState } from "@ui/EmptyState";
 import { Tabs } from "@ui/Tabs";
 import { Card } from "@ui/Card";
 
-interface AppEntry {
-  name: string;
-  description: string;
-  photo: string;
-  url: string;
-  installed: boolean;
-  pinned: boolean;
-  featured: boolean;
-  requires: string;
-}
+type AppEntry = IntegrationApp;
 
 /** Installed apps that get a gear on their row (lowercased app names). */
 const CONFIGURABLE_APPS = new Set(["nsfw", "cards", "startpage", "articles"]);
@@ -53,12 +45,6 @@ interface Row {
   app?: AppEntry;
 }
 
-async function fetchIntegrations(): Promise<{ apps: AppEntry[]; kanban: boolean; startpage: string; articleReviewers: string }> {
-  const res = await apiFetch("/spa/settings/integrations");
-  if (!res.ok) throw new Error(`Failed to load apps: ${res.status}`);
-  const { data } = await res.json();
-  return { apps: data.apps as AppEntry[], kanban: data.kanban === 1, startpage: data.startpage ?? "", articleReviewers: data.article_reviewers ?? "" };
-}
 
 async function appAction(name: string, action: AppAction, enabled?: boolean): Promise<void> {
   const res = await apiFetch("/spa/settings/integrations", {

@@ -32,6 +32,7 @@ import { setNotifCount } from "@utsukta/spa-core/lib/notificationCount";
 import { markNotifySeen, markItemSeen, markAllSeen } from "@utsukta/spa-core/lib/markSeen";
 import { showDesktopNotification } from "@utsukta/spa-core/lib/desktopNotify";
 import { apiFetch, apiError } from "@utsukta/spa-core/lib/fetch";
+import { toast, toasts } from "@utsukta/spa-core/store/toast";
 
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { resolveNotifyPath, connectionRequestId } from "@utsukta/spa-core/lib/notifyLink";
@@ -52,7 +53,6 @@ import { Field, Input, Textarea } from "@ui/Field";
 import { SearchField } from "@ui/SearchField";
 import { Skeleton } from "@ui/Skeleton";
 import { LoadMore } from "@ui/LoadMore";
-import { Banner } from "@ui/Banner";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Avatar } from "@ui/Avatar";
 import { Collapsible } from "@ui/Collapsible";
@@ -1052,10 +1052,6 @@ export default function NotificationsAside() {
     key.startsWith("forum_")
       ? `/network?cid=${key.slice("forum_".length)}${startersOnly ? "" : "&order=unthreaded"}`
       : KNOWN_META[key]?.href;
-  // Transient notice/info rows carried on the counts payload — rendered as
-  // status banners above the groups, not as a notification category.
-  // Core's notice()/info() (boot.php) queue plain strings, not rows.
-  const [systemNotices, setSystemNotices] = createSignal<string[]>([]);
   const [connStatus, setConnStatus] = createSignal<ConnStatus>("connecting");
   const [booted, setBooted] = createSignal(false);
   const [refreshing, setRefreshing] = createSignal(false);
@@ -1217,13 +1213,16 @@ export default function NotificationsAside() {
       }
     }
     bootApplied = true;
-    const nn = raw["notice"] as { notifications?: unknown[] } | undefined;
-    const ni = raw["info"] as { notifications?: unknown[] } | undefined;
-    setSystemNotices(
-      [...(nn?.notifications ?? []), ...(ni?.notifications ?? [])]
-        .map((n) => (typeof n === "string" ? n : (n as HzNotification)?.message ?? ""))
-        .filter((m) => m.trim() !== ""),
-    );
+    // Core's notice()/info() (boot.php) queue HTML strings (`… . EOL`) as
+    // feedback on the action just taken; core empties the queue on read, so
+    // each arrives once. Skip one the SPA is already toasting itself.
+    for (const [kind, show] of [["notice", toast.error], ["info", toast.info]] as const) {
+      const rows = (raw[kind] as { notifications?: unknown[] } | undefined)?.notifications ?? [];
+      for (const n of rows) {
+        const msg = stripHtml(typeof n === "string" ? n : (n as HzNotification)?.message);
+        if (msg && !untrack(toasts).some((x) => x.message === msg)) show(msg);
+      }
+    }
   };
 
   let lastCounts = 0;
@@ -1554,13 +1553,6 @@ export default function NotificationsAside() {
 
       <Show when={booted() && auth()?.isLoggedIn}>
         <div class="px-1.5 pb-1.5">
-          <Show when={systemNotices().length > 0}>
-            <div class="space-y-1 px-1 pb-1.5">
-              <For each={systemNotices()}>
-                {(m) => <Banner tone="info">{m}</Banner>}
-              </For>
-            </div>
-          </Show>
 
           <Show when={activeBuckets().length > 0}>
             <For each={activeBuckets()}>

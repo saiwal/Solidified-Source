@@ -278,7 +278,7 @@ export default function MenusView() {
           </a>
         </div>
         <PageActions class="shrink-0" label={t("webpages.manage_menus")} actions={[
-          { label: t("webpages.new_menu"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true },
+          { label: t("webpages.new_menu"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true, iconOnly: true },
         ]} />
       </div>
 

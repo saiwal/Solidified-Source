@@ -73,7 +73,7 @@ export default function CardsSection(props: Props) {
       wide
       action={
         <PageActions actions={[
-          { label: t("addressbook.new_contact"), icon: MdOutlineAdd, onClick: () => setCreating(true), primary: true },
+          { label: t("addressbook.new_contact"), icon: MdOutlineAdd, onClick: () => setCreating(true), primary: true, iconOnly: true },
         ]} />
       }
     >

@@ -1,6 +1,6 @@
 import { createSignal, Show, createEffect, untrack } from "solid-js";
-import { MdFillSearch, MdFillClose } from "solid-icons/md";
-import { BiRegularEdit } from "solid-icons/bi";
+import { MdFillSearch, MdFillClose, MdOutlineAdd, MdOutlineSettings } from "solid-icons/md";
+import AppConfigModal from "@/modules/settings/views/sections/AppConfigModal";
 import { useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageOwnerName } from "@/shared/lib/pageOwnerName";
@@ -48,6 +48,7 @@ export default function CardsHeaderWidget() {
         },
       },
     });
+  const [configOpen, setConfigOpen] = createSignal(false);
   const [searchOpen, setSearchOpen] = createSignal(untrack(() => !!activeSearch()));
   const [searchInput, setSearchInput] = createSignal(untrack(activeSearch));
 
@@ -141,7 +142,8 @@ export default function CardsHeaderWidget() {
             </Show>
 
             <PageActions actions={[
-              { label: t("cards.new_card"), icon: BiRegularEdit, onClick: openCard, primary: true, show: role() === "owner" },
+              { label: t("cards.new_card"), icon: MdOutlineAdd, onClick: openCard, primary: true, iconOnly: true, show: role() === "owner" },
+              { label: t("settings.integ_configure"), icon: MdOutlineSettings, onClick: () => setConfigOpen(true), overflow: true, show: role() === "owner" },
             ]} />
           </div>
         </div>
@@ -171,6 +173,9 @@ export default function CardsHeaderWidget() {
               {t("cards.clear")}
             </button>
           </div>
+        </Show>
+        <Show when={configOpen()}>
+          <AppConfigModal app="cards" onClose={() => setConfigOpen(false)} />
         </Show>
       </div>
     </Show>

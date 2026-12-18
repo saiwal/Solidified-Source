@@ -19,6 +19,9 @@ export interface PageAction {
   /** The view's main action: a filled button on desktop, the floating
    *  button on mobile. */
   primary?: boolean;
+  /** Desktop: just the icon, the label as tooltip/aria-label ("New …"
+   *  buttons). Mobile menus still show the label. */
+  iconOnly?: boolean;
   /** Behind the "More" menu on desktop. On mobile every non-primary action
    *  is in the page's ⋮ menu anyway. */
   overflow?: boolean;
@@ -210,18 +213,21 @@ export default function PageActions(props: {
           <For each={main()}>
             {(a) => {
               const variant = a.primary ? "primary" : "ghost";
+              const iconOnly = !!(a.iconOnly && a.icon);
+              const cls = iconOnly ? "w-8 px-0!" : "gap-1.5";
+              const title = a.title ?? (iconOnly ? a.label : undefined);
               const body = (
                 <>
                   {a.icon?.({ size: 16 })}
-                  {a.label}
+                  {!iconOnly && a.label}
                 </>
               );
               return a.href ? (
-                <a href={a.href} download={a.download} title={a.title} class={`${buttonClass(variant, "sm")} gap-1.5`}>
+                <a href={a.href} download={a.download} title={title} aria-label={iconOnly ? a.label : undefined} class={`${buttonClass(variant, "sm")} ${cls}`}>
                   {body}
                 </a>
               ) : (
-                <Button variant={variant} size="sm" class="gap-1.5" title={a.title} disabled={a.disabled} onClick={() => a.onClick?.()}>
+                <Button variant={variant} size="sm" class={cls} title={title} aria-label={iconOnly ? a.label : undefined} disabled={a.disabled} onClick={() => a.onClick?.()}>
                   {body}
                 </Button>
               );
