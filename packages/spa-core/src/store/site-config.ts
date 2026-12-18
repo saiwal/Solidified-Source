@@ -29,12 +29,16 @@ export function useSubjectNick(): () => string {
   const location = useLocation();
   return createMemo(() => {
     const s = pathSubject();
-    return subjectNickFromPath(location.pathname) || (s && s.path === location.pathname ? s.nick : "");
+    // A view's claim wins over the url's nick (Messenger keeps a pinned room on
+    // another channel yours); it lapses with the path.
+    return (s && s.path === location.pathname ? s.nick : "") || subjectNickFromPath(location.pathname);
   });
 }
 
 // A page whose URL carries no nick but which belongs to a channel all the same
-// (/display/<uuid> of a wall post): the view reports the owner once it knows.
+// (/display/<uuid> of a wall post), or one whose url nick isn't the page's
+// subject (a pinned room on another channel, in your Messenger): the view
+// reports the owner once it knows.
 // Keyed by path, so it lapses by itself on navigation.
 const [pathSubject, setPathSubjectSignal] = createSignal<{ path: string; nick: string } | null>(null);
 export function setPathSubject(path: string, nick: string) {

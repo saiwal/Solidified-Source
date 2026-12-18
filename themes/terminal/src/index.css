@@ -257,6 +257,12 @@ dialog:modal::after {
   outline: 1px solid var(--color-txt);
   outline-offset: 2px;
 }
+/* …except on text you type into: the caret, the field's underline or the
+   composer's frame (focus-within) already says so, and the offset outline drew a
+   second box over the frame's edge (chat composer). */
+:is(textarea, [contenteditable]:not([contenteditable="false"]), input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=button], [type=submit])):focus-visible {
+  outline: none;
+}
 
 @keyframes term-blink { 50% { opacity: 0; } }
 /* ── Jellyfin mini-player (hz-np-* hooks in MiniPlayer.tsx) ─────────

@@ -25,10 +25,11 @@ import { fetchMessages } from "@utsukta/spa-core/lib/message-store";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { currentNick, useAuth } from "@utsukta/spa-core/store/auth-store";
+import { setPathSubject } from "@utsukta/spa-core/store/site-config";
 import { MdFillChat, MdFillPeople, MdOutlineAdd, MdOutlineDelete, MdOutlinePublic, MdOutlineSearch } from "solid-icons/md";
 import { fetchRooms, setRoomPush } from "@/modules/chat/api";
 import PushToggle from "@/modules/chat/PushToggle";
-import { addChatBookmark, bookmarkIdForRoom, bookmarks, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
+import { addChatBookmark, bookmarkIdForRoom, bookmarks, loaded as bookmarksLoaded, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
 import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "@/modules/chat/unread";
 import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/widgets/BookmarkedRoomsWidget";
 import type { ChatBookmark } from "@/modules/chat/bookmarks";
@@ -136,7 +137,19 @@ export default function MessengerView() {
   const auth = useAuth();
 
   const path = createMemo(() => location.pathname.split("/").filter(Boolean).map(decodeURIComponent));
-  const nick = () => path()[1] ?? "";
+  // The url's channel: whose room is open.
+  const urlNick = () => path()[1] ?? "";
+  // Whose lists the sidebar shows. A room you pinned on another channel here
+  // opens at /chat/<their nick>/<id>, but the sidebar stays yours (as for a
+  // room on another hub); browsing their /chat pages still shows theirs.
+  const nick = () => {
+    const p = path(), me = currentNick();
+    return auth()?.isLocal && me && p[0] === "chat" && p[1] !== me && Number(p[2]) && isRoomBookmarked(p[1], Number(p[2]))
+      ? me : urlNick();
+  };
+  // …and so does the rest of the page (theme, widget layout, nav): yours.
+  createEffect(() => [location.pathname, nick() !== urlNick() ? nick() : ""] as const,
+    ([p, n]) => { setPathSubject(p, n); });
   // Bare /messenger: your own.
   createEffect(() => (nick() ? null : currentNick()), (n) => { if (n) navigate(`/messenger/${n}`, { replace: true }); });
   const base = () => `/messenger/${encodeURIComponent(nick())}`;
@@ -209,7 +222,8 @@ export default function MessengerView() {
   // same gate core's /chat uses. Unknown (loading) or an error counts as off,
   // so the switcher never flashes in and out. `tab()` folds the gate in, so
   // every caller below stays DMs-only while rooms are off.
-  const roomsOn = () => !own.error && own()?.chatrooms_installed === true;
+  // Your pinned rooms count too: joining someone's room needs no app of your own.
+  const roomsOn = () => (!own.error && own()?.chatrooms_installed === true) || (isOwner() && bookmarks().length > 0);
   // Matrix: your own mailbox only (the login lives in this browser, per
   // channel), and only with the Matrix app on in Settings → Integrations.
   const matrixOn = () => isOwner() && matrixEnabled();
@@ -220,7 +234,7 @@ export default function MessengerView() {
   };
   // A /rooms url on a channel without the app: back to its DMs. Waits for this
   // nick's own answer (`loading` covers a previous channel's placeholder data).
-  createEffect(() => !own.loading && !roomsOn() && segs()[0] === "rooms", (off) => {
+  createEffect(() => !own.loading && (!auth()?.isLocal || bookmarksLoaded()) && !roomsOn() && segs()[0] === "rooms", (off) => {
     if (off) navigate(base(), { replace: true });
   });
   const canCreateRoom = () => isOwner() && !own.error && own()?.is_owner && own()?.chatrooms_installed !== false;
@@ -278,7 +292,7 @@ export default function MessengerView() {
     } : {}),
   }));
 
-  const roomActive = (n: string, id: number) => path()[0] === "chat" && n === nick() && segs()[1] === String(id);
+  const roomActive = (n: string, id: number) => path()[0] === "chat" && n === urlNick() && segs()[1] === String(id);
   // A bookmarked room on another hub, opened in the pane: /messenger/<you>/remote/<bookmark id>.
   const remoteTarget = createMemo(() => {
     if (segs()[0] !== "remote") return null;
@@ -516,9 +530,9 @@ export default function MessengerView() {
               return <RoomPane back={base()} nick={r.nick} roomId={r.roomId} remote={r.remote} title={title} />;
             }}
           </Match>
-          <Match when={segs()[0] === "rooms" && Number(segs()[1]) && `${nick()}/${segs()[1]}`} keyed>
+          <Match when={segs()[0] === "rooms" && Number(segs()[1]) && `${urlNick()}/${segs()[1]}`} keyed>
             {/* Keyed: a different room is a new session (leave old, join new). */}
-            {(_key) => <RoomPane back={chatBase()} nick={nick()} roomId={Number(segs()[1])} />}
+            {(_key) => <RoomPane back={chatBase()} nick={urlNick()} roomId={Number(segs()[1])} />}
           </Match>
         </Switch>
       </main>
