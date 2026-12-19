@@ -11,6 +11,7 @@ import { isModuleActive } from "@utsukta/spa-core/module-registry";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { openChat, openPost } from "@/shared/views/modal-host";
+import { openConnectionRequestModal } from "@utsukta/spa-core/store/connection-request-modal";
 import { TileFace, tileClass } from "@/shared/views/layout/AppDrawer";
 import AddConnectionModal from "@/modules/directory/views/AddConnectionModal";
 import NewRoomForm from "@/modules/chat/NewRoomForm";
@@ -106,7 +107,7 @@ export default function QuickActionsWidget() {
       <Show when={dialog() === "connect"}>
         <AddConnectionModal
           onClose={close}
-          onAdded={(conn) => { close(); if (conn) navigate(`/directory/connections?open=${conn.id}`); }}
+          onAdded={(conn) => { close(); if (conn) openConnectionRequestModal(conn.id); }}
         />
       </Show>
 

@@ -26,7 +26,10 @@ export default function AddConnectionModal(props: {
     setError(null);
     try {
       await addConnection(a);
-      props.onAdded(await fetchConnectionByAddress(a));
+      // core's /follow returns no abook id; look it up by the stored xchan_addr,
+      // which never carries the "@"/"acct:" people paste.
+      // ponytail: a profile URL still won't match — needs an id back from the server.
+      props.onAdded(await fetchConnectionByAddress(a.replace(/^(acct:|@)/i, "")));
     } catch {
       setError(t("directory.add_connection_error"));
     } finally {
