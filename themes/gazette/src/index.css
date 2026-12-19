@@ -151,6 +151,9 @@ main h1 { font-weight: 900; }
   border-color: var(--color-txt);
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-txt) 18%, transparent);
 }
+/* Menu's frame is a ring (a box-shadow), which the rule above replaces —
+   so it needs a real border to stay visible. */
+.hz-menu { border: 1px solid var(--color-txt); }
 
 /* Segmented controls — Tabs' segmented variant, the stream sort tabs, the
    view switcher: no filled pill; the chosen one is a section head in the
@@ -972,7 +975,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
   top: 0.5rem !important;
   border-radius: 0 !important;
   background: var(--color-txt) !important;
-  transform: translateX(-50%) rotate(45deg) !important;
+  transform: rotate(45deg) !important; /* centring comes from -translate-x-1/2 (the `translate` property) */
   box-shadow: 0 0 0 3px var(--color-surface) !important;
 }
 .hz-tl-day { gap: 0.75rem !important; }

@@ -24,7 +24,7 @@ export default function PollCard(props: PollCardProps) {
             const isSelected = () => selected().includes(option.name);
             const isVotedFor = () => voted() && isSelected();
             return (
-              <li class="border-b border-rim">
+              <li>
                 <button
                   type="button"
                   disabled={!canVote()}

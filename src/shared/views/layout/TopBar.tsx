@@ -124,7 +124,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
             <Menu
               label={t("layout.apps")}
               placement="bottom-start"
-              class="w-[min(52rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto"
+              class="w-max max-w-[min(52rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto"
               trigger={(trigger, open) => (
                 <button type="button" {...trigger} class="hz-topbar-tab flex shrink-0 items-center gap-1 px-4">
                   {t("layout.apps")}
@@ -132,11 +132,11 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                 </button>
               )}
             >
-              {/* One column per category, wrapping to the panel's width. */}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] items-start gap-x-2 gap-y-1">
+              {/* One column per category; the panel shrinks to fit them and wraps past its max width. */}
+              <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
                 <For each={groups()}>
                   {(group) => (
-                    <div>
+                    <div class="w-44">
                       <div aria-hidden="true" class="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-muted">
                         {t(group.labelKey)}
                       </div>
