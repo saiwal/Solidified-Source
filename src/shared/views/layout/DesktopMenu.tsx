@@ -21,14 +21,16 @@ import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { FavoriteStar } from "../FavoriteStar";
 import { categoryApps, favoriteTarget, groupNavItems, pinnedNavItems } from "./app-categories";
 
-// Which rail groups are expanded — a per-browser convenience, so best-effort.
+// Which rail group is expanded (at most one: opening another closes it) —
+// a per-browser convenience, so best-effort.
 const GROUPS_KEY = "hz-nav-groups";
 // Depth of the scroll region's edge fade, in px (see the mask in DesktopMenu).
 const NAV_SCROLL_FADE = 12;
 function readOpenGroups(): Set<string> {
   try {
     const v = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "[]");
-    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+    // Older saves may hold several; keep the last one.
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-1) : []);
   } catch {
     return new Set();
   }
@@ -130,9 +132,8 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
   // openGroups() would be an untracked read.
   const setGroupOpen = (id: string, open: boolean) =>
     setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (open) next.add(id);
-      else next.delete(id);
+      // Accordion: opening a group closes the others.
+      const next = open ? new Set([id]) : new Set([...prev].filter((g) => g !== id));
       writeOpenGroups(next);
       return next;
     });
