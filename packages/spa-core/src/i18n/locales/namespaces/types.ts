@@ -3164,6 +3164,8 @@ export type RawDictionary = {
     write_message:    string;
     typing:    string;
     online_count:     string;
+    status_online:    string;
+    status_away:      string;
     bookmarked_rooms: string;
     bookmark:         string;
     unbookmark:       string;

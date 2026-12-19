@@ -6,7 +6,7 @@
 import { createEffect, createSignal, For, Show, createMemo, onSettled, useContext, untrack } from "solid-js";
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import type { createRoomSession } from "../store";
+import { chooseChatStatus, myStatus, type createRoomSession } from "../store";
 import {
 	loadChatBookmarks,
 	isRoomBookmarked,
@@ -439,6 +439,17 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 					</Button>
 				</Show>
 
+				{/* Own presence status: saved on the hub, applied to every room. */}
+				<Show when={isLocalUser()}>
+					<IconButton
+						label={t(myStatus() === "away" ? "chat.status_away" : "chat.status_online") as string}
+						size="sm"
+						pressed={myStatus() === "away"}
+						onClick={() => void chooseChatStatus(myStatus() === "away" ? "online" : "away").catch((e) => toast.error((e as Error).message))}
+					>
+						<span class={["block w-2.5 h-2.5 rounded-full", myStatus() === "away" ? "bg-warning" : "bg-success"]} />
+					</IconButton>
+				</Show>
 				{/* Click cycles sound → push → silent */}
 				<IconButton
       label={t(`chat.notify_${notifyMode()}`) as string}

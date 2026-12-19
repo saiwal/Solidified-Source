@@ -148,11 +148,24 @@ export async function setRoomPush(nick: string, roomId: number, on: boolean): Pr
 
 // ── Presence ──────────────────────────────────────────────────────────────────
 
-export async function joinRoom(nick: string, roomId: number): Promise<void> {
-  await apiFetch(`/spa/chat/${nick}/${roomId}/join`, {
+export type ChatStatus = "online" | "away";
+
+/** Resolves to the status the hub entered us with (the saved one; older hubs: undefined). */
+export async function joinRoom(nick: string, roomId: number): Promise<ChatStatus | undefined> {
+  const res = await apiFetch(`/spa/chat/${nick}/${roomId}/join`, {
     method: "POST",
     body: JSON.stringify({}),
   });
+  return (await res.json().catch(() => null))?.data?.status;
+}
+
+/** Own presence status, saved on the hub and applied to every room we're in. */
+export async function setChatStatus(nick: string, status: ChatStatus): Promise<void> {
+  const res = await apiFetch(`/spa/chat/${nick}/status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(`Status failed: ${res.status}`);
 }
 
 export async function leaveRoom(nick: string, roomId: number): Promise<void> {
@@ -293,7 +306,7 @@ export function chatApi(nick: string, roomId: number, remote?: RemoteRoom) {
       proxy<ChatMessagesResponse>(url, "messages", { after_id: afterId || undefined, limit, presence: presence ? undefined : false }),
     send: async (body: string, mimetype: string) =>
       (await proxy<{ message?: ChatMessage | null }>(url, "send", { body, mimetype }))?.message ?? null,
-    join: () => proxy<void>(url, "join"),
+    join: async (): Promise<ChatStatus | undefined> => { await proxy<void>(url, "join"); return undefined; },
     leave: () => proxy<void>(url, "leave", {}, { keepalive: true }), // also from pagehide
   };
 }

@@ -1,8 +1,8 @@
 // src/modules/chat/store.ts
-import { createSignal, onCleanup, untrack } from "solid-js";
+import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import * as ownLive from "@utsukta/spa-core/lib/live";
 import { createLiveClient, type LiveFrame } from "@utsukta/spa-core/lib/live";
-import { chatApi, remoteLiveMint, type ChatRoom, type ChatMessage, type PresenceMember, type ChatRoomAcl, type RemoteRoom } from "./api";
+import { chatApi, remoteLiveMint, type ChatRoom, type ChatMessage, type PresenceMember, type ChatRoomAcl, type RemoteRoom, type ChatStatus } from "./api";
 import { markChatSeen, markRemoteChatSeenAt } from "./unread";
 import type { MimeType } from "@utsukta/spa-core/lib/mimetypes";
 import { aclIsRestricted, type aclPayload } from "@/shared/editor/components/acl-mode";
@@ -18,7 +18,9 @@ import {
   createRoom as apiCreate,
   dropRoom as apiDrop,
   updateRoom as apiUpdate,
+  setChatStatus,
 } from "./api";
+import { currentNick } from "@utsukta/spa-core/store/auth-store";
 
 // ── Room list state (persists across navigation) ───────────────────────────────
 
@@ -43,6 +45,15 @@ export async function loadRooms(nick: string): Promise<void> {
 }
 
 // ── Room sessions ─────────────────────────────────────────────────────────────
+
+/** Our chosen presence status, one per tab: every open room's heartbeat follows it.
+ *  Seeded by a local join (the hub's saved pconfig spa/chat_status). */
+const [myStatus, setMyStatus] = createSignal<ChatStatus>("online");
+export { myStatus };
+export async function chooseChatStatus(status: ChatStatus): Promise<void> {
+  await setChatStatus(currentNick(), status);
+  setMyStatus(status);
+}
 
 const LIVE_SAFETY_POLL_MS = 60_000;
 const TYPING_SIGNAL_MS = 3_000; // send "typing" at most this often
@@ -128,7 +139,8 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
   void (async () => {
     let unreachable = false; // not failed(): a write isn't readable back until the flush
     try {
-      await api.join();
+      const st = await api.join();
+      if (st) setMyStatus(st);
       const data = await api.messages(0, 50, true);
       if (disposed) return;
       { setMessages(data.messages);
@@ -176,8 +188,9 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
     }
   }
   const offLive = liveSubscribe(topic, onLive);
-  const here = () => liveSticky(topic, { here: true, away: document.visibilityState !== "visible" });
-  here();
+  // Away when the tab is hidden, or when we chose away (then visibility can't flip it back).
+  const here = () => liveSticky(topic, { here: true, away: document.visibilityState !== "visible" || untrack(myStatus) === "away" });
+  createEffect(myStatus, () => { here(); });
   document.addEventListener("visibilitychange", here);
 
   // Closing the tab never runs onCleanup, and a stale presence row makes the

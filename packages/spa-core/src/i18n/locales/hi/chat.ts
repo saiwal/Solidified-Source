@@ -38,6 +38,8 @@ export const chat: RawDictionary["chat"] = {
   write_message:    "संदेश लिखें… (भेजने के लिए Enter दबाएँ)",
   typing:           "{{names}} लिख रहे हैं…",
   online_count:     "ऑनलाइन",
+  status_online:    "ऑनलाइन (दूर होने के लिए क्लिक करें)",
+  status_away:      "दूर (ऑनलाइन होने के लिए क्लिक करें)",
   bookmarked_rooms: "बुकमार्क किए गए कक्ष",
   bookmark:         "बुकमार्क करें",
   unbookmark:       "बुकमार्क हटाएँ",
