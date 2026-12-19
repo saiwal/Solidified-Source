@@ -124,7 +124,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
             <Menu
               label={t("layout.apps")}
               placement="bottom-start"
-              class="w-64 max-h-[70vh] overflow-y-auto"
+              class="w-[min(52rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto"
               trigger={(trigger, open) => (
                 <button type="button" {...trigger} class="hz-topbar-tab flex shrink-0 items-center gap-1 px-4">
                   {t("layout.apps")}
@@ -132,23 +132,25 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                 </button>
               )}
             >
-              <For each={groups()}>
-                {(group, i) => (
-                  <>
-                    <Show when={i() > 0}><MenuSeparator /></Show>
-                    <div aria-hidden="true" class="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-muted">
-                      {t(group.labelKey)}
+              {/* One column per category, wrapping to the panel's width. */}
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] items-start gap-x-2 gap-y-1">
+                <For each={groups()}>
+                  {(group) => (
+                    <div>
+                      <div aria-hidden="true" class="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-muted">
+                        {t(group.labelKey)}
+                      </div>
+                      <For each={group.items}>
+                        {(item) => (
+                          <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
+                            {str(item.label)}
+                          </MenuItem>
+                        )}
+                      </For>
                     </div>
-                    <For each={group.items}>
-                      {(item) => (
-                        <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
-                          {str(item.label)}
-                        </MenuItem>
-                      )}
-                    </For>
-                  </>
-                )}
-              </For>
+                  )}
+                </For>
+              </div>
             </Menu>
           </Show>
         </nav>
