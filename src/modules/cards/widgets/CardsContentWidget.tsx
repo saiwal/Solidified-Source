@@ -27,7 +27,7 @@ import { posts, loading, hasMore, loadCards, resetPosts, loadMore } from "../sto
 import CardFace from "../components/CardFace";
 import KanbanBoard from "../components/KanbanBoard";
 import { useIsCardsList } from "../lib/isCardsList";
-import { boardView } from "../lib/kanban";
+import { boardView, setBoardView } from "../lib/kanban";
 import { fetchKanban } from "../api";
 import CardShell from "@/shared/stream/CardShell";
 import { Button } from "@ui/Button";
@@ -76,6 +76,10 @@ export default function CardsContentWidget() {
     const v = searchParams[k];
     return (Array.isArray(v) ? v[0] : v) || undefined;
   };
+
+  // A ?board= link names a kanban board, so it opens the kanban view even on a
+  // device whose saved choice is the masonry pinboard.
+  createEffect(() => str("board"), (b) => { if (b) setBoardView("kanban"); });
 
   // Classic Hubzilla filter params (?cat=, ?tag=, ?dbegin=/?dend=, ?search=)
   // are the source of truth, so those URLs keep working when pasted or linked.
