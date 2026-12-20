@@ -16,6 +16,7 @@ import { useLocation, useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useOnlineStatus } from "@utsukta/spa-core/lib/useOnlineStatus";
 import { syncInbox, setInboxActive, syncProgress } from "@utsukta/spa-core/lib/message-store";
+import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useAuth, isFeedContactsEnabled } from "@utsukta/spa-core/store/auth-store";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
@@ -111,6 +112,15 @@ export default function InboxView() {
   // counts=1 also carries the per-feed unread totals in `meta`, so the whole
   // sidebar - folders and feeds - is one request, shared with HQ's Folders tab.
   const [folderData, { refetch: refetchFolders }] = createFolderCounts();
+  // Live layer: a DM (unread direct) or an arriving item (filing rules may put
+  // it in a folder) refreshes the counts, debounced so a burst is one request.
+  let liveSoon: ReturnType<typeof setTimeout> | undefined;
+  const offLive = liveSubscribeUser((f) => {
+    if (f.type !== "dm" && f.type !== "item") return;
+    clearTimeout(liveSoon);
+    liveSoon = setTimeout(() => void refetchFolders(), 1500);
+  });
+  onCleanup(() => { offLive(); clearTimeout(liveSoon); });
 
   const folderNames = createMemo(() => (folderData()?.folders ?? []).map((f) => f.name));
 

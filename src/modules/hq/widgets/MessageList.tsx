@@ -1,5 +1,5 @@
 import { markItemSeen } from '@utsukta/spa-core/lib/markSeen';
-import { liveSubscribeUser } from '@utsukta/spa-core/lib/live';
+import { liveJoinedUser, liveSubscribeUser } from '@utsukta/spa-core/lib/live';
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineChevron_left, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineMenu, MdOutlineSearch, MdOutlineWarning } from "solid-icons/md";
 import { createSignal, createMemo, onCleanup, lazy, For, Show, Loading, type Component, createEffect, createOptimisticStore, deep, untrack } from "solid-js";
@@ -32,6 +32,8 @@ export type { MessageType, FeedType };
 
 // Background auto-refresh so new messages show up without a manual click.
 const POLL_INTERVAL = 30_000;
+const LIVE_DEBOUNCE_MS = 1500;  // a burst of live frames is one reload
+const LIVE_SAFETY_MS = 5 * 60_000; // poll this slowly while the live socket is up
 
 // ── Time grouping ──────────────────────────────────────────────────────────
 
@@ -897,15 +899,30 @@ export const MessageList: Component<{
   // forever costs a full request set every tick, and loadPage(true) replaces
   // the entry objects wholesale, so every row — and every <img> in it — is
   // recreated and refetched each time.
+  // While live, a tick only polls once the safety interval has passed (as
+  // livePoll does), so a sidecar dying drops us back within one tick.
+  let lastPoll = Date.now();
+  const refresh = () => { lastPoll = Date.now(); loadPage(true, true); };
   const pollTimer = setInterval(() => {
-    if (document.visibilityState === "visible") loadPage(true, true);
+    if (document.visibilityState !== "visible") return;
+    // Slow only while our own topic is joined: an open socket alone sends us nothing.
+    if (liveJoinedUser() && Date.now() - lastPoll < LIVE_SAFETY_MS) return;
+    refresh();
   }, POLL_INTERVAL);
-  // Live layer: a DM sent or received refreshes the list now, not at the next tick.
+  // Live layer: a DM (Direct), an arriving post/comment (All) or a notification
+  // (Notifications) refreshes the list now, not at the next tick. Debounced: a
+  // delivery burst sends several frames, which should be one reload.
+  let liveSoon: ReturnType<typeof setTimeout> | undefined;
   const offLive = liveSubscribeUser((f) => {
-    if (f.type === "dm" && document.visibilityState === "visible") loadPage(true, true);
+    if (f.type !== "dm" && f.type !== "item" && f.type !== "notify") return;
+    // Hidden: let the first visible tick poll instead of waiting out the safety interval.
+    if (document.visibilityState !== "visible") return void (lastPoll = 0);
+    clearTimeout(liveSoon);
+    liveSoon = setTimeout(refresh, LIVE_DEBOUNCE_MS);
   });
   onCleanup(() => {
     offLive();
+    clearTimeout(liveSoon);
     clearInterval(pollTimer);
     resetController?.abort();
   });

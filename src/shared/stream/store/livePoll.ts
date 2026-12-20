@@ -5,7 +5,7 @@
 // event on `topic`, polling only as a slow safety net while the socket is up.
 // Hidden tabs don't check; an event missed while hidden is checked on return.
 import { updateInterval } from "@utsukta/spa-core/store/auth-store";
-import { liveOpen, liveSubscribe } from "@utsukta/spa-core/lib/live";
+import { liveJoined, liveSubscribe } from "@utsukta/spa-core/lib/live";
 
 const DEBOUNCE_MS = 1500;      // a delivery burst is one check
 const SAFETY_MS = 5 * 60_000;  // poll this slowly while live
@@ -21,10 +21,13 @@ export function livePoll(check: () => unknown, topic: string | null): () => void
   // Ticks at the normal interval always; while live, a tick only checks once
   // the safety interval has passed. So a sidecar dying mid-session drops us
   // back to normal polling within one interval, not after a 5-minute wait.
+  // "Live" means our topic is joined, not just an open socket: with no topic,
+  // or one the token refused, nothing would nudge us, so keep the full rate.
+  const live = () => topic !== null && liveJoined(topic);
   let last = Date.now();
   const schedule = () => {
     timer = setTimeout(async () => {
-      if (visible() && (!liveOpen() || Date.now() - last >= SAFETY_MS)) {
+      if (visible() && (!live() || Date.now() - last >= SAFETY_MS)) {
         last = Date.now();
         await check();
       }

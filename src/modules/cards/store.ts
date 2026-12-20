@@ -30,7 +30,8 @@ async function cardsFetcher(params: CardParams): Promise<StreamResult> {
 }
 
 // ── store instance ────────────────────────────────────────────────────────────
-const store = createStreamStore<CardParams>(cardsFetcher);
+// channel:<nick> carries public wall items, cards included (Api/Live.php streamEvents).
+const store = createStreamStore<CardParams>(cardsFetcher, () => (nick() ? `channel:${nick()}` : null));
 export const {
   posts, loading, loadingMore, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling,

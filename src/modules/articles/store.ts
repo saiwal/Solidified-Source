@@ -46,7 +46,8 @@ export function changeView(v: ViewMode) {
 export { viewMode };
 
 // ── store instance ────────────────────────────────────────────────────────────
-const store = createStreamStore<ArticleParams>(articlesFetcher);
+// channel:<nick> carries public wall items, articles included (Api/Live.php streamEvents).
+const store = createStreamStore<ArticleParams>(articlesFetcher, () => (nick() ? `channel:${nick()}` : null));
 export const {
   posts, loading, loadingMore, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling,

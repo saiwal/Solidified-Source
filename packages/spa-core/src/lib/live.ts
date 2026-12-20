@@ -171,6 +171,11 @@ export function createLiveClient(mint: LiveMint, opts: {
     };
   }
 
+  /** Is the socket up and the sidecar sending us `topic`? False for a topic the token refused. */
+  function liveJoined(topic: string): boolean {
+    return ws?.readyState === WebSocket.OPEN && joined.has(topic);
+  }
+
   /** Send an ephemeral signal to a joined topic's other members. False when not live. */
   function liveSignal(topic: string, data: unknown): boolean {
     if (!ws || ws.readyState !== WebSocket.OPEN || !joined.has(topic)) return false;
@@ -190,7 +195,7 @@ export function createLiveClient(mint: LiveMint, opts: {
     liveSignal(topic, data);
   }
 
-  return { liveOpen, liveSubscribe, liveSignal, liveSticky, liveOnBinary, liveSendBinary };
+  return { liveOpen, liveJoined, liveSubscribe, liveSignal, liveSticky, liveOnBinary, liveSendBinary };
 }
 
 export type LiveClient = ReturnType<typeof createLiveClient>;
@@ -208,7 +213,7 @@ const own = createLiveClient(async (topics) => {
   }
 });
 
-export const { liveOpen, liveSubscribe, liveSignal, liveSticky, liveOnBinary, liveSendBinary } = own;
+export const { liveOpen, liveJoined, liveSubscribe, liveSignal, liveSticky, liveOnBinary, liveSendBinary } = own;
 
 /**
  * The local viewer's own topic: DMs (`dm`), notifications (`notify`), messages
@@ -219,4 +224,10 @@ export function liveSubscribeUser(handler: Handler): () => void {
   // Read once: the hash doesn't change within a session.
   const hash = untrack(currentHash);
   return hash ? own.liveSubscribe(`user:${hash}`, handler) : () => {};
+}
+
+/** liveJoined for the viewer's own topic: false for visitors and until it's joined. */
+export function liveJoinedUser(): boolean {
+  const hash = untrack(currentHash);
+  return !!hash && own.liveJoined(`user:${hash}`);
 }

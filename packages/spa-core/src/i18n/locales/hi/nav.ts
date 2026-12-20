@@ -24,6 +24,7 @@ export const nav: RawDictionary["nav"] = {
   graph_desc:    "आपके विकि पेज, लेख, कार्ड, नोट्स और पोस्ट एक-दूसरे से कैसे जुड़े हैं इसका नक्शा, आपके चैनल पर ग्राफ़ टैब और हर पेज पर “यहाँ से लिंक” विजेट के साथ।",
   notepad:       "नोटपैड",
   tools:         "टूल्स",
+  search:        "खोज",
   games:         "गेम्स",
   excalidraw:    "Excalidraw",
   openstreetmap: "OpenStreetMap",

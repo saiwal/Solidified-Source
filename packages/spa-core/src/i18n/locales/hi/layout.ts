@@ -37,6 +37,7 @@ export const layout: RawDictionary["layout"] = {
   palette_type_file: "फ़ाइलें",
   palette_type_bookmark: "बुकमार्क",
   palette_hint: "@ लोग · # टैग · ? सहायता · ↑↓ चलें · Enter खोलें · Esc बंद करें",
+  search_hint: "@ लोग · # टैग · ? सहायता",
   palette_full: "पूरी खोज",
   palette_content: "आपकी सामग्री",
   palette_this_page: "यह पेज",

@@ -43,6 +43,7 @@ import {
   MdFillPoll,
   MdFillHub,
   MdFillMode_comment,
+  MdFillSearch,
 } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
 import { CountBadge } from "@ui/Badge";
@@ -92,6 +93,7 @@ const ICON_MAP: Record<string, (size: number) => JSX.Element> = {
   notepad: (s) => <MdFillNote size={s} />,
   graph: (s) => <MdFillHub size={s} />,
   tools: (s) => <MdFillHardware size={s} />,
+  search: (s) => <MdFillSearch size={s} />,
 	games: (s) => <MdFillVideogame_asset size={s}/>,
   jellyfin: (s) => <MdFillLibrary_music size={s} />,
   matrix: (s) => <MdFillForum size={s} />,

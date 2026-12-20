@@ -5,7 +5,7 @@
 // newest matches. A row opens the post modal; the header links to /network
 // with the same params for the full stream.
 
-import { For, Show } from "solid-js";
+import { For, Show, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { MdOutlineOpen_in_new, MdOutlineRefresh, MdOutlineInbox } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -19,6 +19,7 @@ import { EmptyState } from "@ui/EmptyState";
 import { Skeleton } from "@ui/Skeleton";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
+import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 
 export type CardConfig = { count?: number; unseen?: boolean };
@@ -60,6 +61,16 @@ export function FilteredPostsList(props: {
   }));
   const shown = () => q.data.slice(0, props.count ?? 5);
   const refetch = () => invalidate(key());
+  // Live layer: a post or comment landing in our stream refetches the card,
+  // debounced so a delivery burst is one request. Without live, focus refetch.
+  let liveSoon: ReturnType<typeof setTimeout> | undefined;
+  const offLive = liveSubscribeUser((f) => {
+    if (f.type !== "item") return;
+    clearTimeout(liveSoon);
+    // Timer callback: a one-off read of the current params.
+    liveSoon = setTimeout(() => { if (untrack(() => props.params)) void invalidate(untrack(key)); }, 1500);
+  });
+  onCleanup(() => { offLive(); clearTimeout(liveSoon); });
   const fetching = () => q.fetchStatus === "fetching";
 
   return (

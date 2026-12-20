@@ -133,6 +133,7 @@ export type RawDictionary = {
     graph:         string;
     graph_desc:    string;
     tools:         string;
+    search:        string;
     games:         string;
     excalidraw:    string;
     openstreetmap: string;
@@ -221,6 +222,7 @@ export type RawDictionary = {
     palette_type_file: string;
     palette_type_bookmark: string;
     palette_hint: string;
+    search_hint: string;
     palette_full: string;
     palette_content: string;
     search_results:     string;

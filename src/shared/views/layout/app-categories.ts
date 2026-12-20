@@ -48,6 +48,7 @@ const BY_MODULE: Record<string, AppCategory> = {
   help: "system",
   siteinfo: "system",
   tools: "system",
+  search: "system",
   admin: "system",
   moderate: "system",
   manage: "system",
