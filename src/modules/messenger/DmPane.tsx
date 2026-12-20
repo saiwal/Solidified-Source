@@ -3,7 +3,7 @@
 // from, and the picked thread as chat bubbles with a reply box.
 import { For, Show, createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { useQuery } from "@utsukta/spa-core/lib/query";
+import { useQuery, useInfiniteQuery } from "@utsukta/spa-core/lib/query";
 import { liveOpen, liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { fetchMessages } from "@utsukta/spa-core/lib/message-store";
@@ -89,16 +89,17 @@ export default function DmPane(props: { base: string; channel?: string; groupKey
   // grouping keeps only the ones with exactly this set. A visitor's list is
   // already only their threads with the channel, and the channel's received
   // copies carry no ACL for `xchan` to match, so it's skipped there.
-  // ponytail: first page (30 threads) per person; page it if anyone has more.
-  const person = useQuery(() => ({
+  const person = useInfiniteQuery(() => ({
     queryKey: ["messenger-person", props.channel ?? "", props.groupKey],
-    queryFn: ({ queryKey: [, channel, groupKey] }) => fetchMessages({
-      offset: 0, type: "direct", file: "", search: "",
+    queryFn: ({ queryKey: [, channel, groupKey], pageParam }) => fetchMessages({
+      offset: pageParam, type: "direct", file: "", search: "",
       ...(channel ? { channel: channel as string } : { xchan: groupKey as string }),
     }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.offset >= 0 ? last.offset : undefined),
   }));
   const group = createMemo<DmGroup | undefined>(() =>
-    groupThreads(person.data?.entries ?? []).find((g) => g.key === props.groupKey),
+    groupThreads(person.data?.pages.flatMap((p) => p.entries) ?? []).find((g) => g.key === props.groupKey),
   );
 
   const pins = usePins(() => props.base);
@@ -178,6 +179,16 @@ export default function DmPane(props: { base: string; channel?: string; groupKey
                 </a>
               )}
             </For>
+            <Show when={person.hasNextPage}>
+              <button
+                type="button"
+                onClick={() => void person.fetchNextPage()}
+                disabled={person.isFetchingNextPage}
+                class="w-full py-3 text-xs text-muted hover:text-txt disabled:opacity-50"
+              >
+                {t("messenger.load_more")}
+              </button>
+            </Show>
           </div>
         </div>
       }
