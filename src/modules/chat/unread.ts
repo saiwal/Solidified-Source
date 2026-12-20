@@ -96,7 +96,8 @@ function startPolling(nick: string): void {
   // Live layer: a message in one of our rooms, or a ChatFed notice for a
   // bookmarked remote room, updates the badge now instead of at the next tick.
   liveSubscribeUser((f) => {
-    if (f.type === "chat") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
+    // presence: someone joined/left one of our rooms — the lists' member counts.
+    if (f.type === "chat" || f.type === "presence") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", nick] });
     else if (f.type === "chat_remote") void refreshChatBookmarks();
   });
 
@@ -117,7 +118,7 @@ function startPolling(nick: string): void {
         if (watched.has(k)) continue;
         const [owner, id] = k.split("/");
         watched.set(k, liveSubscribe(`room:${id}`, (f) => {
-          if (f.type === "chat") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", owner] });
+          if (f.type === "chat" || f.type === "presence") void queryClient.invalidateQueries({ queryKey: ["chat-rooms", owner] });
         }));
       }
     },

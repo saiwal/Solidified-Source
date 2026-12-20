@@ -2,7 +2,7 @@
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import * as ownLive from "@utsukta/spa-core/lib/live";
 import { createLiveClient, type LiveFrame } from "@utsukta/spa-core/lib/live";
-import { chatApi, remoteLiveMint, type ChatRoom, type ChatMessage, type PresenceMember, type ChatRoomAcl, type RemoteRoom, type ChatStatus } from "./api";
+import { chatApi, remoteLiveMint, type ChatRoomListResponse, type ChatRoom, type ChatMessage, type PresenceMember, type ChatRoomAcl, type RemoteRoom, type ChatStatus } from "./api";
 import { markChatSeen, markRemoteChatSeenAt } from "./unread";
 import type { MimeType } from "@utsukta/spa-core/lib/mimetypes";
 import { aclIsRestricted, type aclPayload } from "@/shared/editor/components/acl-mode";
@@ -83,7 +83,13 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
     ? createLiveClient(remoteLiveMint(remote.url), { closeWhenIdle: true })
     : ownLive;
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
-  const [presence, setPresence] = createSignal<PresenceMember[]>([]);
+  const [presence, setPresenceSignal] = createSignal<PresenceMember[]>([]);
+  // Room lists cache the member count (in_room); keep it in step with what this window sees.
+  const setPresence = (p: PresenceMember[]) => {
+    setPresenceSignal(p);
+    if (!remote) queryClient.setQueryData<ChatRoomListResponse>(["chat-rooms", nick], (d) =>
+      d && { ...d, rooms: d.rooms.map((r) => (r.id === roomId && r.in_room !== p.length ? { ...r, in_room: p.length } : r)) });
+  };
   const [loading, setLoading] = createSignal(true);
   const [viewerHash, setViewerHash] = createSignal("");
   const [name, setName] = createSignal("");
