@@ -91,8 +91,8 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Inverse of escapeHtml, for attribute values that arrive entity-encoded. */
-function decodeEntities(s: string): string {
+/** Inverse of escapeHtml, for stored bodies and attribute values that arrive entity-encoded. */
+export function decodeEntities(s: string): string {
   return s
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -1430,13 +1430,14 @@ export default bbcode;
 /**
  * Strip bbcode down to a plain-text teaser. Media tags lose their *contents*
  * too — an [img] body is a URL, not prose — while everything that isn't a
- * well-formed tag (prose brackets, "[see note]") is left alone.
+ * well-formed tag (prose brackets, "[see note]") is left alone. Stored bodies
+ * are entity-encoded, so the result is decoded for plain-text rendering.
  */
 export function bbcodeExcerpt(src: string, max = 220): string {
-  const text = src
+  const text = decodeEntities(src
     .replace(/\[(img|zmg|audio|video|attachment)[^\]]*\][\s\S]*?\[\/\1\]/gi, " ")
-    .replace(/\[\/?[a-z0-9]+(?:=[^\]]*)?\]/gi, "")
+    .replace(/\[\*\]|\[\/?[a-z0-9]+(?:=[^\]]*|\s+[a-z_]+=[^\]]*)?\]/gi, "")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim());
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }

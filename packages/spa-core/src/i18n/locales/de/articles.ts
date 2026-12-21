@@ -73,7 +73,7 @@ export const articles: RawDictionary["articles"] = {
   review_changes: "Änderungen anfordern",
   review_decline: "Ablehnen",
   review_approve: "Freigeben und veröffentlichen",
-  review_decline_confirm: "Diesen Artikel ablehnen? Die Autorin oder der Autor behält ihn, aber er verlässt die Prüfung.",
+  review_decline_confirm: "Diesen Artikel ablehnen? Er verlässt die Prüfung; die Autorin oder der Autor behält ihn und kann ihn überarbeitet erneut einreichen.",
   review_failed: "Die Prüfaktion ist fehlgeschlagen.",
   review_via_thread: "im Prüfungs-Thread",
   review_threads: "Im Text",

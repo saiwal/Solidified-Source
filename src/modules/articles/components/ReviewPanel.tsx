@@ -3,7 +3,7 @@
 // decisions and general comments, the threads on words of the text, and what
 // this viewer may do next. Reviewers comment, ask for changes, approve or
 // decline (the note box doubles as the reason); the author comments and, once
-// changes were asked, resubmits. A thread starts from a text selection
+// changes were asked or it was declined, resubmits. A thread starts from a text selection
 // (ArticleView passes it in as `draft`); its words are highlighted in the
 // text, and selecting either side brings the other into view.
 import { For, Show, createMemo, createSignal } from "solid-js";
@@ -178,9 +178,12 @@ export default function ReviewPanel(props: {
         </div>
       </Show>
 
-      <Show when={props.review.can_comment}>
+      {/* A declined article takes no comments, but its author may send it back in. */}
+      <Show when={props.review.can_comment || props.review.can_resubmit}>
         <Show when={props.draft} fallback={
-          <p class="text-xs text-muted">{t("articles.review_select_hint")}</p>
+          <Show when={props.review.can_comment}>
+            <p class="text-xs text-muted">{t("articles.review_select_hint")}</p>
+          </Show>
         }>
           {(d) => (
             <div class="flex items-start gap-2 text-sm">
@@ -195,9 +198,11 @@ export default function ReviewPanel(props: {
           <Textarea id="hz-review-note" class="w-full" rows={3} value={note()} onInput={(e) => setNote(e.currentTarget.value)} />
         </Field>
         <div class="flex flex-wrap gap-2">
-          <Button size="sm" variant="ghost" disabled={busy() || !note().trim()} onClick={() => act("comment")}>
-            {t("articles.review_comment")}
-          </Button>
+          <Show when={props.review.can_comment}>
+            <Button size="sm" variant="ghost" disabled={busy() || !note().trim()} onClick={() => act("comment")}>
+              {t("articles.review_comment")}
+            </Button>
+          </Show>
           <Show when={props.review.can_resubmit}>
             <Button size="sm" disabled={busy()} onClick={() => act("resubmit")}>{t("articles.review_resubmit")}</Button>
           </Show>

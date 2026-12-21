@@ -12,4 +12,8 @@ assert.equal(bbcodeExcerpt("[quote=me]hi[/quote]"), "hi");
 // Prose brackets are not tags.
 assert.equal(bbcodeExcerpt("see [note 1] below"), "see [note 1] below");
 assert.equal(bbcodeExcerpt("abcdef", 3), "abc…");
+// Stored bodies are entity-encoded; attribute tags are markup too.
+assert.equal(bbcodeExcerpt("&quot;Tom &amp; Jerry&quot; &lt;3"), '"Tom & Jerry" <3');
+assert.equal(bbcodeExcerpt("[share author='A' link='https://x.org']hi[/share]"), "hi");
+assert.equal(bbcodeExcerpt("[list][*]one [*]two[/list]"), "one two");
 console.log("ok");

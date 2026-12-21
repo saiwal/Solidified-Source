@@ -70,7 +70,7 @@ export const articles: RawDictionary["articles"] = {
   review_changes: "बदलाव माँगें",
   review_decline: "अस्वीकार करें",
   review_approve: "स्वीकृत करें और प्रकाशित करें",
-  review_decline_confirm: "यह लेख अस्वीकार करें? लेखक के पास यह रहेगा, पर यह समीक्षा से हट जाएगा।",
+  review_decline_confirm: "यह लेख अस्वीकार करें? यह समीक्षा से हट जाएगा; लेखक के पास यह रहेगा और वे इसे सुधारकर फिर से भेज सकते हैं।",
   review_failed: "समीक्षा की कार्रवाई विफल रही।",
   review_via_thread: "समीक्षा थ्रेड में",
   review_threads: "पाठ पर",

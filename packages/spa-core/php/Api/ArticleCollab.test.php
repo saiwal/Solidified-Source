@@ -234,6 +234,24 @@ try {
         // The audience is the channel's default ACL (as core), so no "stranger can read" here.
         check('published: the collection Add was stored for delivery', (bool) q("SELECT id FROM item WHERE uid = %d AND verb = 'Add' AND parent_mid = '%s'",
             $ouid, dbesc($a['mid'] ?? '')), true);
+        // Published: old revisions and stale editors can't bring the markers back, and the owner hears of the author's edits.
+        $liveNotes = fn() => intval(q("SELECT count(*) AS n FROM notify WHERE uid = %d AND otype = 'spa_article' AND seen = 0 AND msg LIKE '%s'",
+            $ouid, dbesc('%edited the published article%'))[0]['n']);
+        $marked = 'Contributed, [comment=' . $an['data']['anchor'] . ']revised[/comment].';
+        step(OWNER, 'post', ['post_id' => $ciid, 'title' => TITLE, 'body' => $marked . ' Owner.', 'lang' => 'en']);
+        check('owner\'s stale save: markers stripped', $single(OWNER, $cuuid)['body'] ?? null, 'Contributed, revised. Owner.');
+        check('owner\'s own edit: no notice', $liveNotes(), 0);
+        step(EDITOR, 'post', ['post_id' => $ciid, 'title' => TITLE, 'body' => $marked . ' Author.']);
+        check('author\'s stale save: markers stripped', $single(OWNER, $cuuid)['body'] ?? null, 'Contributed, revised. Author.');
+        check('author edits a published article: owner told', $liveNotes(), 1);
+        step(EDITOR, 'post', ['post_id' => $ciid, 'title' => TITLE, 'body' => 'Contributed, revised.']);
+        check('again while unread: still one notice', $liveNotes(), 1);
+        $hist = q("SELECT id, v FROM pconfig WHERE uid = %d AND cat = 'spa_article_history' AND k = '%s'", $ouid, dbesc($cuuid))[0];
+        $hv = json_decode($hist['v'], true);
+        $hv[0] = ['body' => $marked . ' Old.', 'at' => '2020-01-01 00:00:00'] + $hv[0];
+        q("UPDATE pconfig SET v = '%s' WHERE id = %d", dbesc(json_encode($hv)), intval($hist['id']));
+        step(EDITOR, 'post', ['uuid' => $cuuid, 'at' => '2020-01-01 00:00:00'], 'restore');
+        check('restored revision: markers stripped', $single(OWNER, $cuuid)['body'] ?? null, 'Contributed, revised. Old.');
         check('approval logged', end($single(OWNER, $cuuid)['review']['log'])['action'] ?? null, 'approved');
 
         // ── Review: a reviewers group, changes asked, resubmitted, declined ──
@@ -311,6 +329,15 @@ try {
         check('declined: no more review actions', $a['review']['can_comment'] ?? null, false);
         check('declined: reviewers no longer see it', step(STRANGER, 'get', [], $ruuid)['error']['status'] ?? null, 404);
         check('declined: out of the Moderate queue', (bool) q("SELECT id FROM item WHERE uuid = '%s' AND item_blocked = %d", dbesc($ruuid), intval(ITEM_MODERATED)), false);
+
+        check('declined: the author may resubmit', $a['review']['can_resubmit'] ?? null, true);
+        check('declined: a reviewer may not', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'resubmit'], 'review')['error']['status'] ?? null, 403);
+        del_abconfig($ouid, $ch[EDITOR]['channel_hash'], 'my_perms', 'write_articles');
+        check('declined: not without write_articles', step(EDITOR, 'post', ['uuid' => $ruuid, 'action' => 'resubmit'], 'review')['error']['status'] ?? null, 403);
+        set_abconfig($ouid, $ch[EDITOR]['channel_hash'], 'my_perms', 'write_articles', 1);
+        check('declined: resubmitted', step(EDITOR, 'post', ['uuid' => $ruuid, 'action' => 'resubmit', 'text' => 'Reworked.'], 'review')['data']['state'] ?? null, 'resubmitted');
+        $rv = $single(STRANGER, $ruuid);
+        check('back under review', [$rv['pending'] ?? null, $rv['review']['can_review'] ?? null], [true, true]);
 
         del_abconfig($ouid, $ch[EDITOR]['channel_hash'], 'my_perms', 'write_articles');
         check('without write_articles the contributor may no longer edit', $single(EDITOR, $cuuid)['can_edit'] ?? null, false);

@@ -96,7 +96,7 @@ States are the item's flag plus a **review log**:
 | State | `item_blocked` | Who sees the article |
 |---|---|---|
 | submitted / changes / resubmitted | `ITEM_MODERATED` | owner, author, reviewers — whatever its ACL: the owner named them (`Articles::get` ORs these rows in, article rows only, so held *comments* stay hidden; `mayViewHeld()` gates the single view) |
-| declined | `ITEM_BLOCKED` | the author only (and the owner): out of the Moderate queue, still the author's to read and delete |
+| declined | `ITEM_BLOCKED` | the author only (and the owner): out of the Moderate queue, still the author's to rework, resubmit and delete |
 | approved | 0 | its audience, as any article |
 
 The log is the owner's pconfig `spa_article_review`/`<uuid>` (direct SQL, as
@@ -106,14 +106,15 @@ changes, resubmitted, approved, declined, resolved; the state is the last
 entry that is neither a comment nor a resolve.
 
 `POST /spa/articles/:nick/review { uuid, action, text?, anchor?, quote?, nth? }` (session or OWA
-visitor, CSRF) — every action needs the article held under review:
+visitor, CSRF) — every action needs the article held under review, except
+`resubmit`, which also takes a declined one back in:
 
 | action | who | effect | notice to |
 |---|---|---|---|
 | `comment` (text required) | author or reviewer | log; with `quote`+`nth` a new thread on the text, with `anchor` a reply in one | the other side (author → all reviewers, reviewer → author) |
 | `resolve` (`anchor`) | author or reviewer | log; the thread's highlight goes | — |
 | `changes` | reviewer | log, state changes | author |
-| `resubmit` | author, only after `changes` | log | reviewers |
+| `resubmit` | author, after `changes`, or after a decline while they hold `write_articles` | `ITEM_MODERATED` again, log | reviewers |
 | `approve` | reviewer | publish (above), log | author |
 | `decline` | reviewer | `ITEM_BLOCKED`, log | author |
 
@@ -187,11 +188,21 @@ reviewers need no edit rights.
   thread in the panel and back. A selection in the body offers a Comment
   button that hands the words to the panel's note box.
 - **Publishing**: `ArticleReview::approve()` strips every marker before it
-  publishes, so nothing of the review reaches the audience. A declined
-  article keeps them.
+  publishes, so nothing of the review reaches the audience. Later saves of
+  the published article strip them too (`Articles::publishableBody()`): a
+  restored revision, or an editor left open across the approval, still
+  carries them. A declined article keeps them.
 - A reply is open while the thread is; resolved threads hide behind a
   toggle and lose their highlight. The author deleting the words leaves the
   thread in the panel with its quote.
+
+### After publication
+
+The author may keep editing their published article directly; nothing goes
+back through review. This is a trusted desk, not a journal: any reviewer can
+approve alone, their own piece included. Each text change by the author gives
+the owner an in-app notice (`ArticleReview::noticeLiveEdit()`), one unread at
+a time per article, and the history holds the way back.
 
 ## Two save paths
 

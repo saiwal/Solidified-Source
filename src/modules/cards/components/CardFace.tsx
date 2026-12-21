@@ -16,7 +16,9 @@ import type { Post } from "@utsukta/spa-core/types/post.types";
 import { cardPath, shareTargetForCard } from "@/shared/lib/shareLinks";
 import { openShare } from "@utsukta/spa-core/store/share";
 import { parseTemplate, sniffTemplate, type CardTemplate } from "@/shared/editor/lib/cardTemplates";
-import { bbcodeExcerpt as excerpt } from "@utsukta/spa-core/lib/bbcode";
+import { bbcodeExcerpt as excerpt, decodeEntities } from "@utsukta/spa-core/lib/bbcode";
+import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
+import { excerptOf } from "@/shared/stream/feedviews/postExcerpt";
 import { IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Badge } from "@ui/Badge";
@@ -47,7 +49,12 @@ function prettyUrl(url: string, max = 42): string {
 export default function CardFace(props: { card: Post; nick: string }) {
   const { t } = useI18n();
 
-  const raw = () => props.card.rawBody ?? props.card.body ?? "";
+  // Stored bbcode is entity-encoded. Other formats have no bbcode to parse, so
+  // they tease the text of the rendered body.
+  const raw = () =>
+    normalizeMime(props.card.mimetype) === "text/bbcode"
+      ? decodeEntities(props.card.rawBody ?? props.card.body ?? "")
+      : excerptOf(props.card, 600);
   const template = (): CardTemplate =>
     (props.card.template as CardTemplate) || sniffTemplate(raw()) || "freeform";
   const fields = () => parseTemplate(raw());
@@ -93,16 +100,17 @@ export default function CardFace(props: { card: Post; nick: string }) {
 
         <Show when={template() === "definition"}>
           <h3 class="hz-catcard-term text-base font-semibold leading-snug text-txt">
-            {fields().defTerm || title() || t("cards.untitled")}
+            {excerpt(fields().defTerm ?? "") || title() || t("cards.untitled")}
           </h3>
           <p class="hz-catcard-def text-sm text-txt leading-relaxed whitespace-pre-line">
-            {fields().defBody || excerpt(raw(), 600)}
+            {/* Line by line: excerpt() folds whitespace, a definition keeps its breaks. */}
+            {fields().defBody?.split("\n").map((l) => excerpt(l, Infinity)).join("\n") || excerpt(raw(), 600)}
           </p>
         </Show>
 
         <Show when={template() === "link"}>
           <h3 class="hz-catcard-title text-base font-semibold leading-snug text-txt line-clamp-2">
-            {title() || fields().linkTitle || t("cards.untitled")}
+            {title() || excerpt(fields().linkTitle ?? "") || t("cards.untitled")}
           </h3>
           <a
             href={fields().linkUrl}

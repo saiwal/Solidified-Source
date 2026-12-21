@@ -73,7 +73,7 @@ export const articles: RawDictionary["articles"] = {
   review_changes: "Request changes",
   review_decline: "Decline",
   review_approve: "Approve and publish",
-  review_decline_confirm: "Decline this article? Its author keeps it, but it leaves the review.",
+  review_decline_confirm: "Decline this article? It leaves the review; its author keeps it and may rework and resubmit it.",
   review_failed: "The review action failed.",
   review_via_thread: "in the review thread",
   review_threads: "On the text",
