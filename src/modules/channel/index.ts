@@ -28,6 +28,22 @@ registerModule({
   },
   widgets: [
     {
+      // Registered first so it tops the default right sidebar on /channel.
+      id: "channel.activity_heatmap",
+      label: () => useI18n().t("widgets.activity_heatmap"),
+      loader: () => import("./widgets/ActivityHeatmapWidget"),
+      // Two views of the same data: the heatmap, or an ASCII bonsai
+      // (config.view). Placed by default (channel, HQ) as the bonsai.
+      configComponent: () => import("./widgets/ActivityConfig"),
+      slot: ["right", "contentTop"],
+      defaultSlot: "right",
+      defaultSpan: 3,
+      defaultModules: ["channel", "hq"],
+      defaultConfig: { view: "bonsai" },
+      contexts: ["channel", "profile", "viewconnections", "hq"],
+      helpTarget: "widgets.activity_heatmap",
+    },
+    {
       id: "channel.details",
       helpTarget: "channel.profile_detail",
       label: () => useI18n().t("widgets.channel_details"),
@@ -97,23 +113,6 @@ registerModule({
       defaultSlot: "right",
       configComponent: () => import("@/shared/stream/components/ArchiveStyleConfig"),
       helpTarget: "widgets.archive",
-    },
-    {
-      // Opt-in GitHub-style posting activity graph — picker only, no default
-      // placement. Also placeable on /hq (see channel.contact_card above).
-      id: "channel.activity_heatmap",
-      label: () => useI18n().t("widgets.activity_heatmap"),
-      loader: () => import("./widgets/ActivityHeatmapWidget"),
-      // Two views of the same data: the heatmap, or an ASCII bonsai
-      // (config.view). HQ places it by default as the bonsai.
-      configComponent: () => import("./widgets/ActivityConfig"),
-      slot: ["right", "contentTop"],
-      defaultSlot: "right",
-      defaultSpan: 3,
-      defaultModules: ["hq"],
-      defaultConfig: { view: "bonsai" },
-      contexts: ["channel", "profile", "viewconnections", "hq"],
-      helpTarget: "widgets.activity_heatmap",
     },
     {
       // Opt-in map of geotagged wall posts — picker only, no default placement.
