@@ -346,7 +346,7 @@ export const settings: RawDictionary["settings"] = {
   articles_config: "Articles settings",
   articles_config_desc: "Options for the Articles app",
   articles_reviewers: "Reviewers",
-  articles_reviewers_hint: "Members of this privacy group review contributors' articles with you: they can comment, ask for changes, approve or decline.",
+  articles_reviewers_hint: "Members of this privacy group review contributors' articles with you: they can comment and ask for changes. Only you can publish or decline.",
   articles_reviewers_none: "Only me",
   integ_kanban:      "Kanban board",
   integ_kanban_desc: "Adds a kanban view to your cards page. Cards with the “kanban” category are laid out in columns by deck.",

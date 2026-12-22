@@ -45,12 +45,12 @@ and menus, so the SPA uses its own permission instead:
   `permissions_list` hook. It is stored like any core permission — abconfig
   `my_perms` per connection, `autoperms` for new connections, pconfig
   `perm_limits` per channel — and both connection editors list it.
-- **Migration**: `ArticlePerms::migrate()` runs on every theme enable
-  (`SpaTheme::set`). It copies each `write_pages` row (`my_perms`,
+- **Migration**: `ArticlePerms::migrate()` runs whenever the
+  hooks are registered (`SpaTheme::set`). It copies each `write_pages` row (`my_perms`,
   `autoperms`) to `write_articles` and gives every channel a `perm_limits`
   row (its `write_pages` limit, else "specific connections" — a missing row
   reads as 0 = nobody). Insert-only: it never overwrites a value set since,
-  so re-enabling is safe. Undo = delete the `write_articles` rows. After it,
+  so running it again is safe. Undo = delete the `write_articles` rows. After it,
   the two are separate: a later `write_pages` grant doesn't carry over.
 - **Classic gap**: core's `/article_edit` still checks `write_pages` and
   publishes at once. Not fixable from the theme; documented.
@@ -113,10 +113,10 @@ visitor, CSRF) — every action needs the article held under review, except
 |---|---|---|---|
 | `comment` (text required) | author or reviewer | log; with `quote`+`nth` a new thread on the text, with `anchor` a reply in one | the other side (author → all reviewers, reviewer → author) |
 | `resolve` (`anchor`) | author or reviewer | log; the thread's highlight goes | — |
-| `changes` | reviewer | log, state changes | author |
+| `changes` | reviewer | log, state changes; `quote`+`nth` / `anchor` as for `comment` | author |
 | `resubmit` | author, after `changes`, or after a decline while they hold `write_articles` | `ITEM_MODERATED` again, log | reviewers |
-| `approve` | reviewer | publish (above), log | author |
-| `decline` | reviewer | `ITEM_BLOCKED`, log | author |
+| `approve` | the owner only | publish (above), log | author |
+| `decline` | the owner only | `ITEM_BLOCKED`, log | author |
 
 `text` is the note (the reason, for changes/decline).
 
@@ -154,9 +154,10 @@ those who already took part in the thread, which would miss everyone here.
   their hub never got.
 
 Single `GET` adds `review` for the author and reviewers: `{state,
-can_review, can_resubmit, can_comment, is_author, log: [{at, by: {hash,
+can_review, can_decide (approve/decline: owner only), can_resubmit, can_comment, is_author, log: [{at, by: {hash,
 name, …}, action, text}]}`. Articles carry `declined`. UI:
-`articles/components/ReviewPanel.tsx` above the body (state banner, log,
+`articles/components/ReviewPanel.tsx` above the body (state banner, one
+chronological log with each text thread placed at its first comment,
 note box, the actions this viewer has); the public comments section is
 hidden while the article is held.
 

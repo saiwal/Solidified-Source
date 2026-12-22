@@ -146,6 +146,8 @@ export type ArticleReviewAction = "submitted" | "comment" | "changes" | "resubmi
 export interface ArticleReviewInfo {
   state: ArticleReviewAction;
   can_review: boolean;
+  /** Approve or decline: the channel owner only. */
+  can_decide: boolean;
   can_resubmit: boolean;
   can_comment: boolean;
   is_author: boolean;

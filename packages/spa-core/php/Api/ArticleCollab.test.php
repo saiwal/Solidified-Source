@@ -277,6 +277,11 @@ try {
         $rv = $single(STRANGER, $ruuid);
         check('group reviewer sees the pending article', $rv['uuid'] ?? null, $ruuid);
         check('group reviewer may review', $rv['review']['can_review'] ?? null, true);
+        check('group reviewer may not decide', $rv['review']['can_decide'] ?? null, false);
+        check('owner may decide', $single(OWNER, $ruuid)['review']['can_decide'] ?? null, true);
+        check('group reviewer\'s approve refused', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'approve'], 'review')['error']['status'] ?? null, 403);
+        check('group reviewer\'s decline refused', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'decline'], 'review')['error']['status'] ?? null, 403);
+        check('still held after it', $single(OWNER, $ruuid)['pending'] ?? null, true);
         check('the author may not review', $single(EDITOR, $ruuid)['review']['can_review'] ?? null, false);
         check('reviewer\'s list holds it', in_array($ruuid, array_column(step(STRANGER, 'get')['data'] ?? [], 'uuid'), true), true);
 
@@ -319,11 +324,11 @@ try {
         check('log keeps the note', $own[5]['text'] ?? null, 'Needs sources.');
 
         q("DELETE FROM pgrp_member WHERE gid = %d", $rgid);
-        check('out of the group: may not review', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'approve'], 'review')['error']['status'] ?? null, 403);
+        check('out of the group: may not review', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'changes'], 'review')['error']['status'] ?? null, 403);
         check('out of the group: may not see it', step(STRANGER, 'get', [], $ruuid)['error']['status'] ?? null, 404);
         q("INSERT INTO pgrp_member (uid, gid, xchan) VALUES (%d, %d, '%s')", $ouid, $rgid, dbesc($ch[STRANGER]['channel_hash']));
 
-        check('reviewer declines', step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'decline', 'text' => 'Not for us.'], 'review')['data']['state'] ?? null, 'declined');
+        check('owner declines', step(OWNER, 'post', ['uuid' => $ruuid, 'action' => 'decline', 'text' => 'Not for us.'], 'review')['data']['state'] ?? null, 'declined');
         $a = $single(EDITOR, $ruuid);
         check('declined: the author still has it', $a['declined'] ?? null, true);
         check('declined: no more review actions', $a['review']['can_comment'] ?? null, false);
@@ -338,6 +343,12 @@ try {
         check('declined: resubmitted', step(EDITOR, 'post', ['uuid' => $ruuid, 'action' => 'resubmit', 'text' => 'Reworked.'], 'review')['data']['state'] ?? null, 'resubmitted');
         $rv = $single(STRANGER, $ruuid);
         check('back under review', [$rv['pending'] ?? null, $rv['review']['can_review'] ?? null], [true, true]);
+        $cr = step(STRANGER, 'post', ['uuid' => $ruuid, 'action' => 'changes', 'text' => 'Reword.', 'quote' => 'Second', 'nth' => 0], 'review')['data'] ?? [];
+        check('changes asked on words of the text', [$cr['state'] ?? null, (bool) preg_match('/^c[0-9a-f]+$/', $cr['anchor'] ?? '')], ['changes', true]);
+        $a = $single(EDITOR, $ruuid);
+        check('those words are marked', str_contains($a['body'] ?? '', '[comment=' . ($cr['anchor'] ?? '') . ']Second[/comment]'), true);
+        $e = array_values(array_filter($a['review']['log'] ?? [], fn($e) => $e['anchor'] === ($cr['anchor'] ?? '')))[0] ?? [];
+        check('the request keeps its words', [$e['action'] ?? null, $e['quote'] ?? null, $e['text'] ?? null], ['changes', 'Second', 'Reword.']);
 
         del_abconfig($ouid, $ch[EDITOR]['channel_hash'], 'my_perms', 'write_articles');
         check('without write_articles the contributor may no longer edit', $single(EDITOR, $cuuid)['can_edit'] ?? null, false);

@@ -10,6 +10,7 @@ namespace Utsukta\SpaCore\Api;
  * editor groups. A held article is item_blocked ITEM_MODERATED while under
  * review and ITEM_BLOCKED once declined (it leaves the Moderate queue but
  * stays with its author, who can still read, rework, resubmit and delete it).
+ * Only the owner approves or declines; the group comments and asks for changes.
  *
  * The log is one pconfig row of the owner per article (cat CAT, k = uuid),
  * direct SQL for the reason ArticleCollab keeps history there: iconfig would
@@ -149,7 +150,7 @@ final class ArticleReview
         return (string) preg_replace(self::MARKER_RE, '', $body);
     }
 
-    /** Publish a held article: the owner or a reviewer said yes. */
+    /** Publish a held article: the owner said yes (only they may). */
     public static function approve(array $item, string $by, string $text = ''): void
     {
         // The review's anchors never reach the published text.

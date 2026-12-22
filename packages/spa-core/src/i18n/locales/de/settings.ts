@@ -346,7 +346,7 @@ export const settings: RawDictionary["settings"] = {
   articles_config: "Artikel-Einstellungen",
   articles_config_desc: "Optionen für die Artikel-App",
   articles_reviewers: "Prüfer",
-  articles_reviewers_hint: "Mitglieder dieser Gruppe prüfen eingereichte Artikel mit dir: Sie können kommentieren, Änderungen anfordern, freigeben oder ablehnen.",
+  articles_reviewers_hint: "Mitglieder dieser Gruppe prüfen eingereichte Artikel mit dir: Sie können kommentieren und Änderungen anfordern. Veröffentlichen oder ablehnen kannst nur du.",
   articles_reviewers_none: "Nur ich",
   integ_kanban:      "Kanban-Tafel",
   integ_kanban_desc: "Fügt deiner Kartenseite eine Kanban-Ansicht hinzu. Karten mit der Kategorie „kanban“ werden nach Stapel in Spalten angeordnet.",

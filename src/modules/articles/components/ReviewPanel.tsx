@@ -1,8 +1,8 @@
 // The review of a contributor's article (Api/ArticleReview.php), shown on the
 // article page to its author and the reviewers: where it stands, the log of
 // decisions and general comments, the threads on words of the text, and what
-// this viewer may do next. Reviewers comment, ask for changes, approve or
-// decline (the note box doubles as the reason); the author comments and, once
+// this viewer may do next. Reviewers comment or ask for changes, only the
+// owner approves or declines (the note box doubles as the reason); the author comments and, once
 // changes were asked or it was declined, resubmits. A thread starts from a text selection
 // (ArticleView passes it in as `draft`); its words are highlighted in the
 // text, and selecting either side brings the other into view.
@@ -57,14 +57,23 @@ export default function ReviewPanel(props: {
 
   const fmt = (at: string) =>
     new Date(at.replace(" ", "T") + "Z").toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
-  const general = () => props.review.log.filter((e) => !e.anchor);
   const threads = createMemo(() => reviewThreads(props.review.log));
+  // One chronological list: a thread sits where its first comment falls.
+  const timeline = createMemo(() => {
+    const byId = new Map(threads().map((th) => [th.id, th]));
+    const out: (Entry | Thread)[] = [];
+    for (const e of props.review.log) {
+      if (!e.anchor) { out.push(e); continue; }
+      const th = byId.get(e.anchor);
+      if (!th) continue;
+      byId.delete(e.anchor);
+      if (showResolved() || !th.resolved) out.push(th);
+    }
+    return out;
+  });
   // The decision's own note (changes asked, declined): shown in the banner.
-  const lastNote = () => {
-    const log = general();
-    for (let i = log.length - 1; i >= 0; i--) if (log[i].action !== "comment") return log[i].text;
-    return "";
-  };
+  const decision = createMemo(() =>
+    props.review.log.filter((e) => e.action !== "comment" && e.action !== "resolved").at(-1));
 
   async function send(a: ReviewAct, extra: { text?: string; anchor?: string; quote?: string; nth?: number } = {}) {
     if (a === "decline" && !confirm(t("articles.review_decline_confirm"))) return false;
@@ -81,10 +90,11 @@ export default function ReviewPanel(props: {
     }
   }
   // The note box: a thread on the selected words when there is one, else a general comment / decision note.
+  // Asking for changes takes the selected words too.
   async function act(a: ReviewAct) {
     const text = note().trim();
     if (a === "comment" && !text) return;
-    const d = a === "comment" ? props.draft : null;
+    const d = a === "comment" || a === "changes" ? props.draft : null;
     if (await send(a, d ? { text, quote: d.quote, nth: d.nth } : { text })) {
       setNote("");
       if (d) props.onClearDraft();
@@ -114,29 +124,26 @@ export default function ReviewPanel(props: {
       <h2 id="hz-review-title" class="text-base font-semibold text-txt">{t("articles.review_title")}</h2>
 
       <Banner tone={TONE[props.review.state] ?? "info"} title={t(`articles.review_state_${props.review.state}`)}>
-        <Show when={lastNote()}>
-          <p class="whitespace-pre-wrap">{lastNote()}</p>
+        <Show when={decision()?.quote}>
+          <blockquote class="border-l-2 border-current pl-2 italic line-clamp-3">{decision()?.quote}</blockquote>
+        </Show>
+        <Show when={decision()?.text}>
+          <p class="whitespace-pre-wrap">{decision()?.text}</p>
         </Show>
       </Banner>
 
+      <Show when={threads().some((th) => th.resolved)}>
+        <button type="button" class="text-xs text-accent-txt hover:underline" onClick={() => setShowResolved((v) => !v)}>
+          {showResolved() ? t("articles.review_hide_resolved") : t("articles.review_show_resolved")}
+        </button>
+      </Show>
       <ol class="space-y-3">
-        <For each={general()}>{(e) => <Line e={e} />}</For>
-      </ol>
-
-      {/* Threads on the text */}
-      <Show when={threads().length > 0}>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-semibold text-txt">{t("articles.review_threads")}</h3>
-            <Show when={threads().some((th) => th.resolved)}>
-              <button type="button" class="text-xs text-accent-txt hover:underline" onClick={() => setShowResolved((v) => !v)}>
-                {showResolved() ? t("articles.review_hide_resolved") : t("articles.review_show_resolved")}
-              </button>
-            </Show>
-          </div>
-          <For each={threads().filter((th) => showResolved() || !th.resolved)}>
-            {(th) => (
-              <div
+        <For each={timeline()}>
+          {(it) => {
+            if (!("entries" in it)) return <Line e={it} />;
+            const th = it;
+            return (
+              <li
                 id={`hz-thread-${th.id}`}
                 class={`rounded-lg border p-3 space-y-2 ${props.active === th.id ? "border-accent" : "border-rim"} ${th.resolved ? "opacity-70" : ""}`}
               >
@@ -172,11 +179,11 @@ export default function ReviewPanel(props: {
                     </Button>
                   </div>
                 </Show>
-              </div>
-            )}
-          </For>
-        </div>
-      </Show>
+              </li>
+            );
+          }}
+        </For>
+      </ol>
 
       {/* A declined article takes no comments, but its author may send it back in. */}
       <Show when={props.review.can_comment || props.review.can_resubmit}>
@@ -208,6 +215,8 @@ export default function ReviewPanel(props: {
           </Show>
           <Show when={props.review.can_review}>
             <Button size="sm" variant="ghost" disabled={busy()} onClick={() => act("changes")}>{t("articles.review_changes")}</Button>
+          </Show>
+          <Show when={props.review.can_decide}>
             <Button size="sm" variant="danger" disabled={busy()} onClick={() => act("decline")}>{t("articles.review_decline")}</Button>
             <Button size="sm" disabled={busy()} onClick={() => act("approve")}>{t("articles.review_approve")}</Button>
           </Show>

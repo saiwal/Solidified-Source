@@ -571,8 +571,8 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
 
 - [x] Hooks (`hooks/live.php`, three `SpaTheme::HOOKS` rows): `chat_post` → `room:<id>` + owner's
       `user:`, sent at request shutdown because core fires the hook before inserting the row;
-      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. Saving Admin → Live
-      re-registers the hook table, so existing hubs need no theme re-enable.
+      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. `SpaTheme::sync()`
+      registers them after an update, so existing hubs need no theme re-enable.
 - [x] `Chat.php`: `after_id` on messages (closes SERVER-GAPS G3 item 3); `presence` published on
       join/leave; the poll now refreshes `chatpresence.cp_last` (before, core's cron dropped an SPA
       chatter after 3 minutes — a pre-existing bug).
@@ -1033,7 +1033,7 @@ other direction: fediverse users posting *into* a Hubzilla group.
   (default 2).
 - The relayed copy keeps the group's own `view_stream` scope, so a public forum stays public —
   Lemmy needs that.
-- New hook row in `SpaTheme::HOOKS` → re-enable the theme on every hub.
+- New hook row in `SpaTheme::HOOKS`: registers itself after an update (`SpaTheme::sync()`).
 
 **Better place: pubcrawl, not a spa-core hook.** spa-core has no hook before `Activity::store`,
 so a post the group has no `send_stream` for is gone before any theme code sees it. pubcrawl's
@@ -1205,7 +1205,7 @@ Each is a new row in `SpaTheme::HOOKS` + a `src/hooks/<file>.php`.
 
 ### Known ceilings (deliberate — mark with `ponytail:` comments when built)
 
-- New hook rows need the theme re-enabled on every hub.
+- New hook rows only register on the first SPA request after an update.
 - An already-delivered post served from pubcrawl's `ObjCache` keeps its old shape until edited.
 - `encode_item` also runs for Zot6: extra fields are harmless there, but check unlisted
   (`as:Public` in `cc`) against a second Hubzilla hub.

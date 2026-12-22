@@ -56,14 +56,14 @@ An article can have more than one author. While editing your article, open **Edi
 
 ## Running a Magazine
 
-Your channel can publish other people's articles, like a magazine: contributors write, you and your reviewers decide what goes out. The writer is named as the author, "in" your channel.
+Your channel can publish other people's articles, like a magazine: contributors write, your reviewers help you check them, and you decide what goes out. The writer is named as the author, "in" your channel.
 
 **Set it up**
 
 1. **Choose who may submit.** Give them the permission **Can submit articles to my channel**, for example through a role under **Contact Roles**.
 2. **Choose your reviewers** (optional). Put them in a privacy group, then pick it under **Settings → Integrations → Articles** (gear icon) → **Reviewers**. Without a group, only you review.
 
-> **Note:** Every reviewer can publish an article on their own, including one they wrote. Only add people you trust with that.
+> **Note:** Reviewers can comment and ask for changes. Only you, the channel's owner, can publish or decline.
 
 **Submit an article** (contributors)
 
@@ -74,9 +74,9 @@ Open the magazine's Articles page, press **New article** and save. The article w
 Open it from your Articles page; the owner also finds it in the **Moderation Queue**. In the **Review** panel, reviewers can:
 
 - **Comment** on the whole article, or select words in the text to comment on just those. The author can answer.
-- **Request changes**, with a note. The author edits and presses **Resubmit**.
-- **Approve and publish**. The review stays private: readers never see its comments.
-- **Decline**. The author keeps the article, and can rework it and press **Resubmit**.
+- **Request changes**, with a note, on the whole article or on words you selected. The author edits and presses **Resubmit**.
+- **Approve and publish** (the channel's owner only). The review stays private: readers never see its comments.
+- **Decline** (the channel's owner only). The author keeps the article, and can rework it and press **Resubmit**.
 
 The author and the reviewers are also told in a private post called "Review: …", and can answer there from their own stream.
 

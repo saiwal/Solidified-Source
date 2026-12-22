@@ -138,12 +138,14 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
       return next;
     });
   // Navigating into an app opens its group, so the active item is never
-  // hidden; closing it again afterwards is up to the user.
-  createEffect(() => {
+  // hidden; closing it again afterwards is up to the user. So this must not
+  // track openGroups(), or it would undo every toggle; the memo keeps a nav
+  // refetch that yields the same group from re-opening it.
+  const activeGroup = createMemo(() => {
     const id = activeModuleId();
-    const group = groups().find((g) => g.items.some((i) => moduleIdForPath(i.path) === id));
-    return group && !openGroups().has(group.id) ? group.id : null;
-  }, (gid) => {
+    return groups().find((g) => g.items.some((i) => moduleIdForPath(i.path) === id))?.id;
+  });
+  createEffect(() => [activeModuleId(), activeGroup()] as const, ([, gid]) => {
     if (gid) setGroupOpen(gid, true);
   });
 

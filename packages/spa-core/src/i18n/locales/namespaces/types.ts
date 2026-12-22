@@ -2837,7 +2837,6 @@ export type RawDictionary = {
     review_decline_confirm: string;
     review_failed: string;
     review_via_thread: string;
-    review_threads: string;
     review_show_resolved: string;
     review_hide_resolved: string;
     review_resolved: string;

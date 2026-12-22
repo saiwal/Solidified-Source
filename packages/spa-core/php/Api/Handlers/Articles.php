@@ -465,6 +465,8 @@ class Articles
         return [
             'state'         => $state,
             'can_review'    => $isReviewer && $open,
+            // Approving and declining are the owner's alone.
+            'can_decide'    => $open && $observer === (channelx_by_n($uid)['channel_hash'] ?? ''),
             // After a decline too, while they may still submit to the channel.
             'can_resubmit'  => $isAuthor && (($open && $state === 'changes')
                 || (!empty($root['declined']) && perm_is_allowed($uid, $observer, ArticlePerms::PERM))),
@@ -486,8 +488,8 @@ class Articles
      * POST /spa/articles/:nick/review { uuid, action, text?, anchor?, quote?, nth? }
      * — the author or a reviewer acts on a held article: comment (either;
      * `quote` + `nth` starts a thread on those words, `anchor` replies in
-     * one), resolve (either, `anchor`), changes / approve / decline
-     * (reviewers), resubmit (the author, after changes were asked or a decline).
+     * one; `changes` takes them too), resolve (either, `anchor`), changes (reviewers),
+     * approve / decline (the owner only), resubmit (the author, after changes were asked or a decline).
      */
     private function review(): never
     {
@@ -521,7 +523,8 @@ class Articles
             'comment'                        => $open && ($isAuthor || $isReviewer) && $text !== ''
                                                 && ($anchor === '' || $known),
             'resolve'                        => $open && ($isAuthor || $isReviewer) && $known,
-            'changes', 'approve', 'decline'  => $open && $isReviewer,
+            'changes'                        => $open && $isReviewer && ($anchor === '' || $known),
+            'approve', 'decline'             => $open && $observer === $channel['channel_hash'],
             'resubmit'                       => $isAuthor && (($open && $state === 'changes')
                 || ($declined && perm_is_allowed($uid, $observer, ArticlePerms::PERM))),
             default                          => false,
@@ -531,7 +534,7 @@ class Articles
         }
 
         $extra = [];
-        if ($action === 'comment' && $quote !== '') {
+        if (in_array($action, ['comment', 'changes'], true) && $quote !== '') {
             // A new thread on those words: mark them in the text first.
             if (mb_strlen($quote) < 2 || mb_strlen($quote) > 500 || str_contains($quote, "\n")) {
                 Response::error(400, 'Select a few words within one paragraph');
@@ -553,8 +556,8 @@ class Articles
             'resolve'  => ArticleReview::add($uid, $item['uuid'], $observer, 'resolved', '', $extra),
             'approve'  => ArticleReview::approve($item, $observer, $text),
             'decline'  => ArticleReview::decline($item, $observer, $text),
-            'changes'  => [ArticleReview::add($uid, $item['uuid'], $observer, 'changes', $text),
-                           ArticleReview::notifyAuthor($item, $observer, t('%1$s requested changes to %2$s'), $text)],
+            'changes'  => [ArticleReview::add($uid, $item['uuid'], $observer, 'changes', $text, $extra),
+                           ArticleReview::notifyAuthor($item, $observer, t('%1$s requested changes to %2$s'), $said)],
             'resubmit' => ArticleReview::resubmit($item, $observer, $text),
             'comment'  => [ArticleReview::add($uid, $item['uuid'], $observer, 'comment', $text, $extra),
                            $isAuthor
