@@ -114,6 +114,8 @@ export const widgets: RawDictionary["widgets"] = {
   cfg_too_large:      "सहेजने के लिए सामग्री बहुत अधिक है।",
   cfg_article:        "लेख",
   cfg_card:           "कार्ड",
+  cfg_feed_views:     "शामिल लेआउट",
+  cfg_feed_views_hint: "केवल एक चुनने पर लेआउट बदलने वाला स्विचर नहीं दिखता।",
   cfg_newspaper_sections: "अनुभाग",
   cfg_newspaper_sections_hint: "दिखाने के लिए श्रेणियाँ, चुनने के क्रम में। कोई नहीं चुनी = कोई अनुभाग नहीं।",
   cfg_no_categories: "इस चैनल में अभी कोई श्रेणी नहीं है।",
@@ -255,12 +257,6 @@ export const widgets: RawDictionary["widgets"] = {
   // Channel details card (channel.details) / post feed (channel.feed)
   channel_details: "चैनल विवरण",
   channel_feed:    "चैनल फ़ीड",
-  channel_feed_chronological: "फ़ीड (कालक्रमानुसार)",
-  channel_feed_masonry: "फ़ीड (ग्रिड)",
-  channel_feed_list: "फ़ीड (सूची)",
-  channel_feed_newspaper: "फ़ीड (समाचार पत्र)",
-  channel_feed_timeline:  "फ़ीड (टाइमलाइन)",
-  channel_feed_scrapbook: "फ़ीड (स्क्रैपबुक)",
   // Network header (network.header) / feed (network.content)
   network_header:  "नेटवर्क हेडर",
   network_content: "नेटवर्क फ़ीड",

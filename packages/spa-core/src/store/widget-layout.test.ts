@@ -67,4 +67,15 @@ assert.deepEqual(parseSlots({ gridTop: ["a.g"] })!.contentTop, ["a.g"]);
   assert.deepEqual(m.contentTop, ["a.g"]);
 }
 
+// Retired feed widgets become channel.feed with that one layout, keeping their
+// categories and width; two variants in a slot collapse to the first.
+assert.deepEqual(
+  slot(wrap([{ id: "channel.feed_newspaper", key: "channel.feed_newspaper", config: { categories: ["a"] }, span: 6 }])),
+  [{ id: "channel.feed", key: "channel.feed", config: { categories: ["a"], views: ["newspaper"] }, span: 6 }],
+);
+assert.deepEqual(
+  slot(wrap(["channel.feed_chronological", "a.b", "channel.feed"])),
+  [{ id: "channel.feed", key: "channel.feed", config: { views: ["feed"] } }, "a.b"],
+);
+
 console.log("widget-layout: ok");

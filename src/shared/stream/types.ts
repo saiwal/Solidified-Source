@@ -39,4 +39,4 @@ export interface StreamHandlers {
   onReject?: (iid: number) => Promise<void>;
 }
 
-export type ViewMode = "feed" | "masonry" | "list" | "timeline";
+export type ViewMode = "feed" | "masonry" | "list" | "timeline" | "newspaper" | "scrapbook";

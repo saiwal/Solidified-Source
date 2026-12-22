@@ -14,7 +14,7 @@ const channelWidgetPlacement: Pick<WidgetDef, "slot" | "defaultModules" | "conte
 registerModule({
   id: "channel",
   search: { types: ["post"] },
-  i18n: ["directory"],
+  i18n: ["directory", "network"],
   routes: [
     { path: "/channel", component: () => import("./views/ChannelView") },
     { path: "/channel/:nick", component: () => import("./views/ChannelView") },
@@ -37,73 +37,16 @@ registerModule({
       contexts: ["channel"],
     },
     {
+      // Which layouts it includes comes from the widget config. Retired
+      // channel.feed_<layout> ids map here (RETIRED_WIDGETS, widget-layout.ts).
       id: "channel.feed",
       label: () => useI18n().t("widgets.channel_feed"),
       loader: () => import("./widgets/ChannelFeedWidget"),
+      configComponent: () => import("./widgets/ChannelFeedConfig"),
       slot: "contentTop",
       defaultModules: ["channel"],
       contexts: ["channel"],
-      helpTarget: "widgets.chronological_feed",
-    },
-    {
-      // Opt-in single-layout variants of channel.feed (no view switcher) —
-      // picker only, no default placement
-      id: "channel.feed_chronological",
-      label: () => useI18n().t("widgets.channel_feed_chronological"),
-      loader: () => import("./widgets/ChannelFixedFeedWidgets").then((m) => ({ default: m.FeedOnly })),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.chronological_feed",
-    },
-    {
-      id: "channel.feed_masonry",
-      label: () => useI18n().t("widgets.channel_feed_masonry"),
-      loader: () => import("./widgets/ChannelFixedFeedWidgets").then((m) => ({ default: m.MasonryOnly })),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.chronological_feed",
-    },
-    {
-      id: "channel.feed_list",
-      label: () => useI18n().t("widgets.channel_feed_list"),
-      loader: () => import("./widgets/ChannelFixedFeedWidgets").then((m) => ({ default: m.ListOnly })),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.chronological_feed",
-    },
-    {
-      // Opt-in alternate layout for channel.feed — picker only, no default placement
-      id: "channel.feed_newspaper",
-      label: () => useI18n().t("widgets.channel_feed_newspaper"),
-      loader: () => import("./widgets/ChannelNewspaperWidget"),
-      configComponent: () => import("./widgets/ChannelNewspaperConfig"),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.newspaper_feed",
-    },
-    {
-      // Opt-in alternate layout for channel.feed — picker only, no default placement
-      id: "channel.feed_timeline",
-      label: () => useI18n().t("widgets.channel_feed_timeline"),
-      loader: () => import("./widgets/ChannelTimelineWidget"),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.timeline_feed",
-    },
-    {
-      // Opt-in alternate layout for channel.feed — picker only, no default placement
-      id: "channel.feed_scrapbook",
-      label: () => useI18n().t("widgets.channel_feed_scrapbook"),
-      loader: () => import("./widgets/ChannelScrapbookWidget"),
-      slot: "contentTop",
-      defaultModules: [],
-      contexts: ["channel"],
-      helpTarget: "widgets.scrapbook_feed",
+      helpTarget: "widgets.channel_feed",
     },
     {
       id: "channel.connections",

@@ -70,7 +70,33 @@ const RETIRED_SLOTS: Record<string, WidgetSlotName> = {
 /** Fold order, so a merged slot keeps its old top-to-bottom reading order. */
 const SLOT_ORDER = ["header", "gridTop", "contentTop"];
 
+/** Widgets folded into another one: old id → its replacement and the config
+ * that keeps the old behaviour. Applied on parse, like RETIRED_SLOTS. The TUI
+ * mirrors this map (hz-rust-tui, tui/widgets.rs `retired`). */
+const feedView = (view: string) => ({ id: "channel.feed", config: { views: [view] } });
+const RETIRED_WIDGETS = new Map<string, { id: string; config: Record<string, unknown> }>([
+  ["channel.feed_chronological", feedView("feed")],
+  ["channel.feed_masonry", feedView("masonry")],
+  ["channel.feed_list", feedView("list")],
+  ["channel.feed_timeline", feedView("timeline")],
+  ["channel.feed_newspaper", feedView("newspaper")],
+  ["channel.feed_scrapbook", feedView("scrapbook")],
+]);
+
 function parseEntry(raw: unknown): LayoutEntry | null {
+  const entry = parseRawEntry(raw);
+  const to = entry && RETIRED_WIDGETS.get(entryId(entry));
+  if (!entry || !to) return entry;
+  const span = entrySpan(entry);
+  return {
+    id: to.id,
+    key: to.id,
+    config: { ...entryConfig(entry), ...to.config },
+    ...(span !== undefined ? { span } : {}),
+  };
+}
+
+function parseRawEntry(raw: unknown): LayoutEntry | null {
   if (typeof raw === "string") return raw;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;

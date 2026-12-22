@@ -1,13 +1,12 @@
-// src/modules/channel/widgets/ChannelScrapbookWidget.tsx
+// The scrapbook layout of channel.feed.
 import { For, Show } from "solid-js";
 import { posts, loading, loadingMore, streamHandlers } from "../store";
 import ScrapbookView, {
   ScrapbookCardPlaceholder,
   ScrapbookPlaceholder,
 } from "@/shared/stream/feedviews/ScrapbookView";
-import ChannelFeedShell from "./ChannelFeedShell";
 
-function ScrapbookBody() {
+export default function ScrapbookBody() {
   return (
     <Show when={!loading()} fallback={<ScrapbookPlaceholder />}>
       <ScrapbookView posts={posts()} handlers={streamHandlers} />
@@ -18,8 +17,4 @@ function ScrapbookBody() {
       </Show>
     </Show>
   );
-}
-
-export default function ChannelScrapbookWidget() {
-  return <ChannelFeedShell body={ScrapbookBody} />;
 }

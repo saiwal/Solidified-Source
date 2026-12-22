@@ -18,6 +18,8 @@ export const network: RawDictionary["network"] = {
   grid:                 "ग्रिड",
   list:                 "सूची",
   timeline:             "टाइमलाइन",
+  newspaper:            "समाचार पत्र",
+  scrapbook:            "स्क्रैपबुक",
   inbox:                "इनबॉक्स",
   refresh:              "ताज़ा करें",
   starred:              "स्टार किए गए",

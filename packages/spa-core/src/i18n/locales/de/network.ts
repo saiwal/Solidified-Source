@@ -20,6 +20,8 @@ export const network: RawDictionary["network"] = {
   grid:                 "Raster",
   list:                 "Liste",
   timeline:             "Zeitstrahl",
+  newspaper:            "Zeitung",
+  scrapbook:            "Sammelalbum",
   inbox:                "Posteingang",
   // Filter toggle buttons
   refresh:              "Aktualisieren",

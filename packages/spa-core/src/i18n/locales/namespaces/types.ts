@@ -714,6 +714,8 @@ export type RawDictionary = {
     cfg_too_large:      string;
     cfg_article:        string;
     cfg_card:           string;
+    cfg_feed_views: string;
+    cfg_feed_views_hint: string;
     cfg_newspaper_sections: string;
     cfg_newspaper_sections_hint: string;
     cfg_no_categories: string;
@@ -855,13 +857,6 @@ export type RawDictionary = {
     // Channel details card (channel.details) / post feed (channel.feed)
     channel_details: string;
     channel_feed:    string;
-    // Opt-in alternate layouts for channel.feed
-    channel_feed_chronological: string;
-    channel_feed_masonry: string;
-    channel_feed_list: string;
-    channel_feed_newspaper: string;
-    channel_feed_timeline:  string;
-    channel_feed_scrapbook: string;
     // Network header (network.header) / feed (network.content)
     network_header:  string;
     network_content: string;
@@ -2180,6 +2175,8 @@ export type RawDictionary = {
     grid:                 string;
     list:                 string;
     timeline:             string;
+    newspaper:            string;
+    scrapbook:            string;
     inbox:                string;
     refresh:              string;
     starred:              string;

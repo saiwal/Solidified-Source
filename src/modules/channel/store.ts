@@ -99,8 +99,8 @@ window.addEventListener("hz:pin-changed", () => {
   if (nick()) void store.load();
 });
 
-// ── shared handlers object — one instance reused by channel.feed and its
-// alternate-layout widgets (newspaper/timeline/scrapbook) ────────────────────
+// ── shared handlers object — one instance reused by every
+// channel.feed layout ────────────────────────────────────────────────────────
 export const streamHandlers: StreamHandlers = {
   onLike:          handleLike,
   onDislike:       handleDislike,

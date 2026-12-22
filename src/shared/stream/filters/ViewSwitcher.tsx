@@ -5,7 +5,7 @@ import { createMediaQuery } from "@solid-primitives/media";
 import {
   MdFillApps,
   MdFillFormat_list_bulleted, MdFillShort_text, MdFillTimeline,
-  MdFillKeyboard_arrow_down,
+  MdFillKeyboard_arrow_down, MdFillNewspaper, MdFillPhoto_album,
 } from "solid-icons/md";
 import type { ViewMode } from "@/shared/stream/types";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -16,12 +16,26 @@ import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 
 type IconType = Component<{ size?: number; class?: string }>;
 
-const ALL_VIEWS: { id: ViewMode; key: string; icon: IconType }[] = [
-  { id: "feed",    key: "feed", icon: MdFillShort_text },
-  { id: "masonry", key: "grid", icon: MdFillApps },
-  { id: "list",    key: "list", icon: MdFillFormat_list_bulleted },
-  { id: "timeline", key: "timeline", icon: MdFillTimeline },
+export const VIEW_LABELS = {
+  feed: "network.feed",
+  masonry: "network.grid",
+  list: "network.list",
+  timeline: "network.timeline",
+  newspaper: "network.newspaper",
+  scrapbook: "network.scrapbook",
+} as const satisfies Record<ViewMode, string>;
+
+const ALL_VIEWS: { id: ViewMode; icon: IconType }[] = [
+  { id: "feed", icon: MdFillShort_text },
+  { id: "masonry", icon: MdFillApps },
+  { id: "list", icon: MdFillFormat_list_bulleted },
+  { id: "timeline", icon: MdFillTimeline },
+  { id: "newspaper", icon: MdFillNewspaper },
+  { id: "scrapbook", icon: MdFillPhoto_album },
 ];
+
+// Newspaper and scrapbook only exist on the channel page, which asks for them.
+const STREAM_VIEWS: ViewMode[] = ["feed", "masonry", "list", "timeline"];
 
 export default function ViewSwitcher(props: {
   viewMode: ViewMode;
@@ -34,10 +48,10 @@ export default function ViewSwitcher(props: {
   // compose/DM/search buttons, so the whole group collapses into one button.
   const wide = createMediaQuery("(min-width: 640px)");
 
-  const views = () =>
-    props.available
-      ? ALL_VIEWS.filter((v) => props.available!.includes(v.id))
-      : ALL_VIEWS;
+  const views = () => {
+    const available = props.available ?? STREAM_VIEWS;
+    return ALL_VIEWS.filter((v) => available.includes(v.id));
+  };
 
   const current = () => views().find((v) => v.id === props.viewMode) ?? views()[0];
   // Dynamic: the icon follows the picked view.
@@ -61,7 +75,7 @@ export default function ViewSwitcher(props: {
             <Button
               variant="ghost"
               size="sm"
-              title={t(`network.${current().key}` as any)}
+              title={t(VIEW_LABELS[current().id])}
               aria-expanded={(open()) ? "true" : "false"}
               aria-haspopup="listbox"
               onClick={() => setOpen(!open())}
@@ -92,7 +106,7 @@ export default function ViewSwitcher(props: {
                             : "text-txt hover:bg-elevated"}`}
                       >
                         <v.icon size={14} />
-                        <span>{t(`network.${v.key}` as any)}</span>
+                        <span>{t(VIEW_LABELS[v.id])}</span>
                       </button>
                     )}
                   </For>
@@ -107,7 +121,7 @@ export default function ViewSwitcher(props: {
           <For each={views()}>
             {(v) => (
               <button
-                title={t(`network.${v.key}` as any)}
+                title={t(VIEW_LABELS[v.id])}
                 aria-pressed={(props.viewMode === v.id) ? "true" : "false"}
                 onClick={() => props.onChange(v.id)}
                 class={`px-2 py-1.5 transition-colors

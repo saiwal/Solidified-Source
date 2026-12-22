@@ -37,9 +37,8 @@ import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActio
 import { EmptyState } from "@ui/EmptyState";
 import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
-// Toolbar/search/pagination/composer chrome shared by `channel.feed` and its
-// alternate-layout widgets (newspaper/timeline/scrapbook) — only the post
-// list rendering (`body`) differs between them.
+// Toolbar/search/pagination/composer chrome shared by every
+// `channel.feed` layout — only the post list rendering (`body`) differs.
 export default function ChannelFeedShell(props: {
   body: Component;
   viewSwitcher?: JSX.Element;

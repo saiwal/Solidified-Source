@@ -1,4 +1,4 @@
-// src/modules/channel/widgets/ChannelNewspaperWidget.tsx
+// The newspaper layout of channel.feed: masthead (above the toolbar) and paper.
 import { For, Show } from "solid-js";
 import { nick, channelCreated, posts, loading, loadingMore, streamHandlers } from "../store";
 import { fetchChannelPosts, fetchProfile } from "../api";
@@ -10,7 +10,6 @@ import NewspaperView, {
   NewspaperPlaceholder,
   WireItemPlaceholder,
 } from "@/shared/stream/feedviews/NewspaperView";
-import ChannelFeedShell from "./ChannelFeedShell";
 
 const POSTS_PER_SECTION = 4;
 
@@ -35,7 +34,7 @@ async function fetchCategoryGroups([channelNick, picked]: [string, string[]]): P
   return groups.filter((g) => g.posts.length > 0);
 }
 
-function NewspaperBody(props: { categories: string[] }) {
+export function NewspaperBody(props: { categories: string[] }) {
   const [categoryGroups] = createQueryResource(
     "channel-newspaper-sections",
     // No categories picked in the widget config = no sections, no fetch.
@@ -59,26 +58,17 @@ function NewspaperBody(props: { categories: string[] }) {
   );
 }
 
-export default function ChannelNewspaperWidget(props: { config?: Record<string, unknown> }) {
-  const categories = () => (Array.isArray(props.config?.categories) ? props.config.categories.map(String) : []);
+export function NewspaperMasthead() {
   // Masthead name + emblem; shares ContactCardWidget's cache.
   const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile);
-  // Page-width column for masthead, toolbar and paper alike.
   return (
-    <div class="max-w-6xl mx-auto">
-      <ChannelFeedShell
-        header={
-          <Masthead
-            title={profile()?.channel_name}
-            emblem={profile()?.channel_photo_l}
-            founded={channelCreated()}
-            address={profile()?.xchan_addr}
-            tagline={profile()?.pdesc}
-            pinned={posts().filter((p) => p.pinned)}
-          />
-        }
-        body={() => <NewspaperBody categories={categories()} />}
-      />
-    </div>
+    <Masthead
+      title={profile()?.channel_name}
+      emblem={profile()?.channel_photo_l}
+      founded={channelCreated()}
+      address={profile()?.xchan_addr}
+      tagline={profile()?.pdesc}
+      pinned={posts().filter((p) => p.pinned)}
+    />
   );
 }

@@ -1,5 +1,5 @@
 // src/modules/channel/widgets/ChannelFeedWidget.tsx
-import { For, Show, Switch, Match } from "solid-js";
+import { createMemo, For, lazy, Loading, Show, Switch, Match } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useSearchParams } from "@solidjs/router";
 import {
@@ -18,9 +18,15 @@ import { MasonryPlaceholder } from "@/shared/stream/feedviews/MasonryView";
 import { FeedPlaceholder } from "@/shared/stream/feedviews/FeedView";
 import { TimelinePlaceholder } from "@/shared/stream/feedviews/TimelineView";
 import { ViewSwitcher } from "@/shared/stream/filters";
+import { activeView, includedViews } from "../feed-views";
 import ChannelFeedShell from "./ChannelFeedShell";
 
-export function ChannelFeedBody(props: { mode: ViewMode }) {
+// Only fetched on channels that include these layouts.
+const NewspaperMasthead = lazy(() => import("./NewspaperFeed").then((m) => ({ default: m.NewspaperMasthead })));
+const NewspaperBody = lazy(() => import("./NewspaperFeed").then((m) => ({ default: m.NewspaperBody })));
+const ScrapbookBody = lazy(() => import("./ScrapbookFeed"));
+
+function ChannelFeedBody(props: { mode: ViewMode }) {
   const { t } = useI18n();
   const [searchParams] = useSearchParams();
 
@@ -98,17 +104,39 @@ export function ChannelFeedBody(props: { mode: ViewMode }) {
   );
 }
 
-export default function ChannelFeedWidget() {
+// config.views: the layouts the page owner included. One = no switcher.
+export default function ChannelFeedWidget(props: { config?: Record<string, unknown> }) {
+  const views = createMemo(() => includedViews(props.config));
+  const view = createMemo(() => activeView(viewMode(), views()));
+  const categories = createMemo(() =>
+    Array.isArray(props.config?.categories) ? props.config.categories.map(String) : [],
+  );
+
   return (
-    <ChannelFeedShell
-      viewSwitcher={
-        <ViewSwitcher
-          viewMode={viewMode()}
-          onChange={changeView}
-          available={["feed", "masonry", "list", "timeline"]}
-        />
-      }
-      body={() => <ChannelFeedBody mode={viewMode()} />}
-    />
+    // The newspaper is one page-width column: masthead, toolbar and paper alike.
+    <div class={view() === "newspaper" ? "max-w-6xl mx-auto" : ""}>
+      <ChannelFeedShell
+        header={
+          <Show when={view() === "newspaper"}>
+            <Loading><NewspaperMasthead /></Loading>
+          </Show>
+        }
+        viewSwitcher={
+          <Show when={views().length > 1}>
+            <ViewSwitcher viewMode={view()} onChange={changeView} available={views()} />
+          </Show>
+        }
+        body={() => (
+          <Switch fallback={<ChannelFeedBody mode={view()} />}>
+            <Match when={view() === "newspaper"}>
+              <Loading fallback={<FeedPlaceholder />}><NewspaperBody categories={categories()} /></Loading>
+            </Match>
+            <Match when={view() === "scrapbook"}>
+              <Loading fallback={<FeedPlaceholder />}><ScrapbookBody /></Loading>
+            </Match>
+          </Switch>
+        )}
+      />
+    </div>
   );
 }

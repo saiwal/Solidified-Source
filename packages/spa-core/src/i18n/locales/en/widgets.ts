@@ -114,6 +114,8 @@ export const widgets: RawDictionary["widgets"] = {
   cfg_too_large:      "Too much content to save.",
   cfg_article:        "Article",
   cfg_card:           "Card",
+  cfg_feed_views:     "Layouts to include",
+  cfg_feed_views_hint: "With only one ticked, the view switcher is hidden.",
   cfg_newspaper_sections: "Sections",
   cfg_newspaper_sections_hint: "Categories to show, in the order ticked. None ticked = no sections.",
   cfg_no_categories: "No categories on this channel yet.",
@@ -255,12 +257,6 @@ export const widgets: RawDictionary["widgets"] = {
   // Channel details card (channel.details) / post feed (channel.feed)
   channel_details: "Channel Details",
   channel_feed:    "Channel Feed",
-  channel_feed_chronological: "Feed (Chronological)",
-  channel_feed_masonry: "Feed (Grid)",
-  channel_feed_list: "Feed (List)",
-  channel_feed_newspaper: "Feed (Newspaper)",
-  channel_feed_timeline:  "Feed (Timeline)",
-  channel_feed_scrapbook: "Feed (Scrapbook)",
   // Network header (network.header) / feed (network.content)
   network_header:  "Network Header",
   network_content: "Network Feed",
