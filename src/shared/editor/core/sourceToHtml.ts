@@ -23,7 +23,8 @@ export function sourceToHtml(body: string, mimetype: MimeType): string {
 }
 
 /**
- * A body ending in a block you type into (a list, table, plain quote, code)
+ * A body ending in a block you type into (a list, table, plain quote, code) or
+ * in a bare player (no caret position after it)
  * leaves the caret nowhere to go but inside it: bbcodeToHtml swallows the
  * newline after it and turndown trims it. An empty paragraph after it gives
  * the caret a line to land on, and serializes back to nothing, so the round
@@ -31,7 +32,7 @@ export function sourceToHtml(body: string, mimetype: MimeType): string {
  * Whole-document renders only — a single re-rendered line must not grow one.
  */
 export const padTrailingBlock = (html: string) =>
-  /(?:<\/(?:blockquote|pre|ul|ol|dl|table|h[1-6]|details|div|center)>|<hr\s*\/?>)\s*$/i.test(html)
+  /(?:<\/(?:blockquote|pre|ul|ol|dl|table|h[1-6]|details|div|center)>|<\/(?:video|audio)>(?:<\/p>)?|<hr\s*\/?>)\s*$/i.test(html)
     ? `${html}<p><br></p>`
     : html;
 
@@ -72,7 +73,9 @@ function markdownToEditorHtml(body: string, inline = false): string {
       const tag = editableBbcodeTag(raws[Number(i)] ?? "");
       if (!tag || !isBlockEditable(tag)) return m;
       ownLine.add(i);
-      return `\n\n${m}\n\n`;
+      // The indentation keeps a nested one inside its list item.
+      const pad = /^\s*/.exec(line)![0];
+      return `\n\n${pad}${m}\n\n${pad}`;
     }));
   // breaks: a single newline is a line break, not a soft wrap. Markdown's own
   // rule (a blank line to end a paragraph) is wrong for this composer: the body
@@ -101,23 +104,48 @@ function markdownToEditorHtml(body: string, inline = false): string {
 }
 
 /**
- * Underline, colour, size, font, highlight, center, spoiler and a sized image
+ * Underline, colour, size, font, highlight, center, spoiler, [open] and a sized image
  * as ordinary editable formatting — the shape the toolbar itself inserts, so
  * markdownTurndown spells it back as the same bbcode. The content between the
  * tags is markdown again (and may hold more bbcode), rendered recursively.
  */
 function editableBbcodeHtml(raw: string, tag: string): string {
   if (tag === "img" || tag === "zmg") return bbcodeToHtml(raw);
+  if (tag === "list") return listHtml(raw);
   const open = /^\[[^\]]*\]/.exec(raw)![0];
   const inner = raw.slice(open.length, raw.length - `[/${tag}]`.length);
-  if (tag === "spoiler") {
+  if (tag === "spoiler" || tag === "open") {
     // bbcode.ts wraps a spoiler body in a <blockquote>, which turndown would
     // read back as "> "; the toolbar's <div> shape is the one that round-trips.
-    const label = /^\[spoiler=["']?(.*?)["']?\]$/i.exec(open)?.[1] || "Spoiler";
-    return `<details><summary>${escHtml(label)}</summary><div>${markdownToEditorHtml(inner)}</div></details>`;
+    const label = /^\[\w+=["']?(.*?)["']?\]$/i.exec(open)?.[1] || (tag === "open" ? "Click to open/close" : "Spoiler");
+    return `<details${tag === "open" ? ' class="bb-open"' : ""}><summary>${escHtml(label)}</summary><div>${markdownToEditorHtml(inner)}</div></details>`;
   }
   return bbcodeToHtml(`${open}\x02[/${tag}]`)
     .replace("\x02", markdownToEditorHtml(inner, tag !== "center"));
+}
+
+/** [list=a][li]…[/li][/list] (sub-lists inside the items) as an editable list, its text Markdown. */
+function listHtml(raw: string): string {
+  const open = /^\[list(?:=([^\]]*))?\]/i.exec(raw)!;
+  const body = raw.slice(open[0].length, raw.length - "[/list]".length);
+  let items = "";
+  for (let at = body.indexOf("[li]"); at >= 0; at = body.indexOf("[li]", at)) {
+    const end = findTagEnd(body, at, "li");
+    if (end < 0) break;
+    let text = body.slice(at + 4, end - "[/li]".length);
+    let subs = "";
+    for (let s = text.search(/\[list[=\]]/i); s >= 0; s = text.search(/\[list[=\]]/i)) {
+      const e = findTagEnd(text, s, "list");
+      if (e < 0) break;
+      subs += listHtml(text.slice(s, e));
+      text = text.slice(0, s) + text.slice(e);
+    }
+    items += `<li>${markdownToEditorHtml(text, true)}${subs}</li>`;
+    at = end;
+  }
+  // bbcode.ts's own tag for the marker, whatever it stamps on it.
+  const shell = bbcodeToHtml(`${open[0]}[*]\x02[/list]`);
+  return shell.replace(/<li>\s*\x02\s*(<\/li>)?/, () => items);
 }
 
 // ---------------------------------------------------------------------------

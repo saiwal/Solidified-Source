@@ -22,38 +22,42 @@ export function readAlt(attrs: string): string {
 
 // Matches [img]url[/img] and [img <attrs>]url[/img]
 const IMG_RE = /\[img(?:\s+([^\]]*))?\](.+?)\[\/img\]/gi;
-const ATTACH_RE = /\[attachment\](.+?)\[\/attachment\]/gi;
+// The photo and media forms insertBBCode() emits.
+const PHOTO_RE = /\[zrl=([^\]]+)\]\[zmg=([^\]]+)\](.*?)\[\/zmg\]\[\/zrl\]/gi;
+const MEDIA_RE = /\[z?(video|audio)(?:\s+poster='([^']*)')?\](.+?)\[\/z?\1\]/gi;
+
+const htmlAttr = (s: string) => s.replace(/&(?!\w+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const mdAlt = (s: string) => s.replace(/[[\]]/g, "");
+const htmlImg = (url: string, alt: string) => `<img src="${url}"${alt ? ` alt="${htmlAttr(alt)}"` : ""} />`;
 
 /**
- * Converts a BBCode attachment tag to the appropriate format for the current mimetype.
- * Input is always BBCode ([img]...[/img] or [img alt="..."]...[/img]).
+ * Converts an attachment's bbcode to the body's format. `bbcodeFallback`
+ * (EditorCapabilities) false: a Markdown body stored as typed (article, wiki…),
+ * where bbcode would be published as literal text, so photos and media become
+ * Markdown/HTML. [attachment] tags stay: the server reads them in any format.
  */
-export function bbcodeToInsert(bbcode: string, mime: MimeType): string {
+export function bbcodeToInsert(bbcode: string, mime: MimeType, bbcodeFallback = true): string {
   if (mime === "text/bbcode") return bbcode;
-
-  if (mime === "text/markdown") {
-    return bbcode
-      .replace(IMG_RE, (_, attrs: string | undefined, url: string) =>
-        `![${readAlt(attrs ?? "")}](${url})`,
-      )
-      .replace(ATTACH_RE, (_, url: string) => `[attachment](${url})`);
-  }
 
   // text/plain has no markup at all — anything else would be inserted
   // literally, so fall back to the bare URL.
   if (mime === "text/plain") {
     return bbcode
-      .replace(IMG_RE, (_m, _attrs: string | undefined, url: string) => url)
-      .replace(ATTACH_RE, (_m, url: string) => url);
+      .replace(PHOTO_RE, (_m, _page, url: string) => url)
+      .replace(MEDIA_RE, (_m, _tag, _poster, url: string) => url)
+      .replace(IMG_RE, (_m, _attrs, url: string) => url);
   }
 
-  // text/html
-  return bbcode
-    .replace(IMG_RE, (_, attrs: string | undefined, url: string) => {
-      const alt = readAlt(attrs ?? "");
-      return alt ? `<img src="${url}" alt="${alt}" />` : `<img src="${url}" />`;
-    })
-    .replace(ATTACH_RE, (_, url: string) => `<a href="${url}">${url}</a>`);
+  const md = mime === "text/markdown";
+  const img = (url: string, alt: string) => md ? `![${mdAlt(alt)}](${url})` : htmlImg(url, alt);
+  if (!md || !bbcodeFallback) {
+    bbcode = bbcode
+      .replace(PHOTO_RE, (_m, page: string, url: string, alt: string) =>
+        md ? `[${img(url, alt)}](${page})` : `<a href="${page}">${img(url, alt)}</a>`)
+      .replace(MEDIA_RE, (_m, tag: string, poster: string | undefined, url: string) =>
+        `<${tag} src="${url}"${poster ? ` poster="${poster}"` : ""} controls="" preload="none" style="max-width:100%"></${tag}>`);
+  }
+  return bbcode.replace(IMG_RE, (_m, attrs: string | undefined, url: string) => img(url, readAlt(attrs ?? "")));
 }
 
 /**
@@ -76,28 +80,27 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * must patch the body too). The image is located by its unique insertUrl; a
  * body without a match is returned unchanged.
  */
-export function patchInsertedAlt(body: string, att: Attachment, mime: MimeType): string {
+export function patchInsertedAlt(body: string, att: Attachment): string {
   const url = att.insertUrl;
   if (!url) return body;
   const esc = escapeRe(url);
   // '[' and ']' would terminate the bbcode tag; '"' would terminate the attr.
   const alt = (att.altText ?? "").trim().replace(/[[\]"]/g, "");
 
-  if (mime === "text/markdown") {
-    return body.replace(new RegExp(`!\\[[^\\]]*\\]\\(${esc}\\)`, "g"), `![${alt}](${url})`);
-  }
-  if (mime === "text/html") {
-    return body.replace(
-      new RegExp(`<img[^>]*src="${esc}"[^>]*/?>`, "gi"),
-      alt ? `<img src="${url}" alt="${alt}" />` : `<img src="${url}" />`,
-    );
-  }
+  // Every form, whatever the format: a Markdown body can hold all three. The
+  // URL is unique to this attachment, so only its own image matches.
+  body = body
+    .replace(new RegExp(`!\\[[^\\]]*\\]\\(${esc}\\)`, "g"), () => `![${alt}](${url})`)
+    .replace(new RegExp(`<img\\b[^>]*\\ssrc="${esc}"[^>]*>`, "gi"), (tag) => {
+      const bare = tag.replace(/\s+alt="[^"]*"/i, "");
+      return alt ? bare.replace(/^<img/i, () => `<img alt="${htmlAttr(alt)}"`) : bare;
+    });
 
   // bbcode — photo form: [zmg=url]label[/zmg]; the label doubles as alt text
   // and falls back to the filename, mirroring insertBBCode.
   body = body.replace(
-    new RegExp(`\\[zmg=${esc}\\][^[]*\\[/zmg\\]`, "gi"),
-    `[zmg=${url}]${alt || att.filename}[/zmg]`,
+    new RegExp(`\\[zmg=${esc}\\].*?\\[/zmg\\]`, "gi"),
+    () => `[zmg=${url}]${alt || att.filename}[/zmg]`,
   );
   // bbcode — upload form: [img]url[/img] with optional attributes (width from
   // the resize popup must survive, so only the alt attribute is swapped out).
@@ -130,9 +133,8 @@ export function missingVideoEmbeds(
 }
 
 /**
- * Swaps the poster on an already-inserted [zvideo] of this attachment. Every
- * source format carries the tag as bbcode (bbcodeToInsert passes it through),
- * so there is one form to patch.
+ * Swaps the poster on an already-inserted video of this attachment: the
+ * [zvideo] tag, or the <video> bbcodeToInsert wrote for an HTML/stored-Markdown body.
  */
 export function patchInsertedPoster(body: string, att: Attachment): string {
   const url = att.insertUrl;
@@ -140,5 +142,9 @@ export function patchInsertedPoster(body: string, att: Attachment): string {
   const tag = att.posterUrl
     ? `[zvideo poster='${att.posterUrl}']${url}[/zvideo]`
     : `[zvideo]${url}[/zvideo]`;
-  return body.replace(new RegExp(`\\[zvideo[^\\]]*\\]${escapeRe(url)}\\[/zvideo\\]`, "gi"), () => tag);
+  return body.replace(new RegExp(`\\[zvideo[^\\]]*\\]${escapeRe(url)}\\[/zvideo\\]`, "gi"), () => tag)
+    .replace(new RegExp(`<video\\b[^>]*\\ssrc="${escapeRe(url)}"[^>]*>`, "gi"), (open) => {
+      const bare = open.replace(/\s+poster="[^"]*"/i, "");
+      return att.posterUrl ? bare.replace(/^<video/i, () => `<video poster="${att.posterUrl}"`) : bare;
+    });
 }

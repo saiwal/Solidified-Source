@@ -41,6 +41,11 @@ function bbAlt(alt: string): string {
   return `alt=&quot;${clean}&quot;`;
 }
 
+/** Chrome rewrites a picked "#ef4444" as "rgb(239, 68, 68)"; store what was picked. */
+const hex = (c: string) =>
+  c.replace(/^rgb\((\d+), (\d+), (\d+)\)$/, (_m, ...v) =>
+    "#" + v.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join(""));
+
 // execCommand's legacy 1-7 scale, the same vocabulary SIZE_OPTIONS offers.
 const FONT_SIZES: Record<string, string> = {
   "1": "xx-small", "2": "small", "3": "medium",
@@ -58,10 +63,10 @@ export function styleBBCode(el: Element, content: string): string | null {
   const tag = el.tagName?.toLowerCase();
   if (tag !== "span" && tag !== "font" && tag !== "mark") return null;
 
-  const bg = getStyle(el, "background-color");
+  const bg = hex(getStyle(el, "background-color"));
   const size = getStyle(el, "font-size") || FONT_SIZES[el.getAttribute("size") ?? ""];
   const family = getStyle(el, "font-family") || el.getAttribute("face");
-  const color = getStyle(el, "color") || el.getAttribute("color");
+  const color = hex(getStyle(el, "color")) || el.getAttribute("color");
 
   let out = content;
   // A <mark> is a highlight even with no colour on it — that is what it means.
@@ -172,4 +177,17 @@ export function isQuoteLabel(el: Element): boolean {
     el.classList.contains("bb-quote") &&
     el.nextElementSibling?.tagName?.toLowerCase() === "blockquote"
   );
+}
+
+/** A <pre>'s text with its <br>/<div> line breaks kept as "\n". */
+export function preText(el: Node): string {
+  let s = "";
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === 3) { s += (n.textContent ?? "").replace(/\u200B/g, ""); continue; }
+    const tag = (n as Element).tagName?.toLowerCase();
+    if (tag === "br") s += "\n";
+    else if (tag === "div" || tag === "p") s += (s && !s.endsWith("\n") ? "\n" : "") + preText(n);
+    else s += preText(n);
+  }
+  return s;
 }

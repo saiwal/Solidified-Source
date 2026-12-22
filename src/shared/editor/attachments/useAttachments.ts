@@ -277,7 +277,7 @@ export function createAttachmentStore(nick: string, scope: string): AttachmentSt
       // to the generic [img options] handler and renders the label as the src.
       insertUrl: f.is_photo
         ? `${window.location.origin}/photo/${f.hash}-1`
-        : `/cloud/${nick}/${f.display_path
+        : `${window.location.origin}/cloud/${nick}/${f.display_path
             .split("/")
             .map(encodeURIComponent)
             .join("/")}`,

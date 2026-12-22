@@ -32,6 +32,14 @@ function parseValue(v: string): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
+/**
+ * A picked value as the UTC instant to send. The picker speaks the browser's
+ * timezone; the server reads a bare time in the channel's, which may differ.
+ */
+export function pickedToUtc(v: string): string {
+  return parseValue(v)?.toISOString() ?? "";
+}
+
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&

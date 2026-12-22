@@ -148,6 +148,8 @@ export function PromptPanel(props: {
   submitLabel: string;
   disabled?: boolean;
   onSubmit: (values: Record<string, string>) => void;
+  /** Runs on the button press; true = it did something else, don't open. */
+  instead?: () => boolean;
   /** Receives an "open this panel" function — the toolbar's Ctrl+K. */
   opener?: (open: (() => void) | undefined) => void;
 }) {
@@ -173,7 +175,7 @@ export function PromptPanel(props: {
         title={props.title}
         disabled={props.disabled}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => { if (!props.disabled) toggle(); }}
+        onClick={() => { if (!props.disabled && (open() || !props.instead?.())) toggle(); }}
         class={
           props.disabled
             ? "px-1.5 py-0.5 rounded text-muted/40 cursor-not-allowed"

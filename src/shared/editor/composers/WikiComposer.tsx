@@ -97,8 +97,8 @@ export default function WikiComposer(props: Props) {
             actions={attachActions}
             nick={props.nick}
             accept="both"
-            onInsert={(bbcode) => setBody(appendInsert(body(), bbcodeToInsert(bbcode, mime())))}
-            onAltChange={(att) => setBody(patchInsertedAlt(body(), att, mime()))}
+            onInsert={(bbcode) => setBody(appendInsert(body(), bbcodeToInsert(bbcode, mime(), false)))}
+            onAltChange={(att) => setBody(patchInsertedAlt(body(), att))}
             onPosterChange={(att) => setBody(patchInsertedPoster(body(), att))}
           />
         </>

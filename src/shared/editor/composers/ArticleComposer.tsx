@@ -36,7 +36,7 @@ import SeriesField from "../components/SeriesField";
 import { ToggleButton } from "../components/buttons";
 import ComposerActionBar from "../components/ComposerActionBar";
 import { MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
-import DateTimePicker from "../components/DateTimePicker";
+import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import ComposerShell from "../components/ComposerShell";
 import OptionalFields from "../components/OptionalFields";
 import { underlineFieldClass } from "../lib/fieldStyles";
@@ -275,8 +275,8 @@ export default function ArticleComposer(props: Props) {
         translation_of: (!isEditing() && props.translationOf) ? props.translationOf.uuid : undefined,
         // Create-only. `undefined` drops out of JSON.stringify, so an
         // immediate publish sends no `created` key at all.
-        expire:    !isEditing() && expiry()    ? expiry()    : undefined,
-        created:   !isEditing() && publishAt() ? publishAt() : undefined,
+        expire:    !isEditing() && expiry()    ? pickedToUtc(expiry())    : undefined,
+        created:   !isEditing() && publishAt() ? pickedToUtc(publishAt()) : undefined,
         nocomment: !isEditing() && noComment() ? 1           : undefined,
         ...aclPayload(),
       }),
@@ -502,10 +502,10 @@ export default function ArticleComposer(props: Props) {
             nick={props.nick}
             accept="both"
             onInsert={(bbcode) => {
-              store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype())));
+              store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype(), false)));
             }}
             onAltChange={(att) => {
-              store.setBody(patchInsertedAlt(store.body(), att, store.mimetype()));
+              store.setBody(patchInsertedAlt(store.body(), att));
             }}
             onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
           />

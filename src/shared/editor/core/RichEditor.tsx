@@ -1,5 +1,5 @@
 import { POST_PROSE } from "@/shared/lib/prose";
-import { createEffect, createMemo, createSignal, onCleanup, useContext, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, onCleanup, useContext, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import EditorStats, { ZenToggleButton } from "../components/EditorStats";
 import { ZenHostContext } from "../components/ComposerShell";
@@ -21,6 +21,7 @@ import { mapSelection, splice } from "@utsukta/spa-core/lib/collab-text";
 import type { CoEdit } from "@utsukta/spa-core/lib/coedit";
 import { cleanPastedHtml, isInternalPaste } from "./pasteClean";
 import { autoFormatRule, autoFormatTyped } from "./autoFormat";
+import { isEmpty, quoteAt, setBox } from "./blockOps";
 import LinkPopover, { normalizeUrl } from "./LinkPopover";
 import TableTools, { addRow } from "./TableTools";
 import FindReplace from "./FindReplace";
@@ -120,6 +121,8 @@ export default function RichEditor(props: Props) {
   let remoteBody = false;
 
   const mime = (): MimeType => props.mimetype ?? "text/bbcode";
+  /** Whether bbcode in a Markdown body still gets expanded (EditorCapabilities.bbcodeFallback). */
+  const bbOk = () => props.capabilities.bbcodeFallback ?? true;
   // Which formats may use the WYSIWYG surface. It round-trips the whole body
   // through htmlToSource() on every keystroke, so a format is only safe here
   // if that round trip is lossless: bbcode always, and markdown on the
@@ -135,7 +138,7 @@ export default function RichEditor(props: Props) {
   // so it's offered only while the shared text survives that trip unchanged —
   // otherwise its normalisation would rewrite the others' text. No "rewrite
   // anyway": that would be everyone's text.
-  const sharedTripClean = createMemo(() => coediting() && roundTripsCleanly(props.body, mime()));
+  const sharedTripClean = createMemo(() => coediting() && roundTripsCleanly(props.body, mime(), bbOk()));
   const wysiwygAllowed = () =>
     (!coediting() || sharedTripClean()) &&
     (props.wysiwygGate?.available() ?? canUseWysiwyg(mime(), props.capabilities.nonBbcodeWysiwyg));
@@ -230,7 +233,14 @@ export default function RichEditor(props: Props) {
   // blur pass (opening a picker blurs the editor) replaces every node, so a
   // saved Range is detached by the time the insert lands.
   let caretOffset: number | null = null;
+  // The same for the source tab: its text and cursor as last seen, so an
+  // appended insert can be told apart from typing and moved to the cursor.
+  let sourceSeen: { body: string; at: number } | null = null;
   const trackCaret = () => {
+    if (textareaRef && document.activeElement === textareaRef) {
+      sourceSeen = { body: textareaRef.value, at: textareaRef.selectionEnd };
+      return;
+    }
     const sel = window.getSelection();
     if (!editorRef || !sel?.rangeCount) return;
     // Only while the surface has focus: the blur pass's innerHTML swap
@@ -244,9 +254,42 @@ export default function RichEditor(props: Props) {
     pre.selectNodeContents(editorRef);
     pre.setEnd(r.endContainer, r.endOffset);
     caretOffset = pre.toString().length;
+    if (!heldRange) lastRange = r.cloneRange();
+  };
+  // Closing a dialog refocuses the surface with the caret at the start, so an
+  // insert from one (photo picker, card, map…) landed there. Hold the selection
+  // from the blur and put it back on that focus.
+  let lastRange: Range | null = null;
+  let heldRange: Range | null = null;
+  const onEditorFocus = () => {
+    const held = heldRange;
+    heldRange = null;
+    if (!held || !editorRef?.contains(held.startContainer)) return;
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(held);
   };
   document.addEventListener("selectionchange", trackCaret);
   onCleanup(() => document.removeEventListener("selectionchange", trackCaret));
+
+  createEffect(() => ({ source: tab() === "source", body: props.body }), ({ source, body }) => {
+    const seen = sourceSeen;
+    if (!source || !seen || seen.body === body) return;
+    sourceSeen = null;
+    // "\n" + suffix is appendInsert's shape; typing went through onTextareaInput.
+    if (restoring || remoteBody || !seen.body || seen.at >= seen.body.length || !body.startsWith(seen.body)) return;
+    const suffix = body.slice(seen.body.length);
+    const before = seen.body.slice(0, seen.at), after = seen.body.slice(seen.at);
+    const block = suffix.startsWith("\n");
+    const text = (block && before.endsWith("\n") ? suffix.slice(1) : suffix) + (block && !after.startsWith("\n") ? "\n" : "");
+    const at = seen.at + text.length;
+    props.onInput(before + text + after);
+    requestAnimationFrame(() => {
+      if (tab() !== "source") return;
+      textareaRef?.setSelectionRange(at, at);
+      sourceSeen = { body: before + text + after, at };
+    });
+  });
 
   const rangeAtOffset = (root: HTMLElement, offset: number): Range => {
     const r = document.createRange();
@@ -284,8 +327,16 @@ export default function RichEditor(props: Props) {
     if (inline && html.startsWith("<p>") && html.endsWith("</p>") && !html.includes("<p", 1)) {
       html = html.slice(3, -4) + (/\s$/.test(suffix) ? " " : "");
     }
-    const range = rangeAtOffset(editorRef, caretOffset);
+    // The live caret where there is one: media has no text, so by offset a
+    // second insert would land before the first.
+    const live = window.getSelection();
+    const focused = editorRef.contains(document.activeElement) && live?.rangeCount && editorRef.contains(live.anchorNode);
+    const range = focused ? live.getRangeAt(0).cloneRange() : rangeAtOffset(editorRef, caretOffset);
+    range.collapse(false);
     const frag = range.createContextualFragment(html);
+    // Chrome has no caret position after a bare player, and silently moves to
+    // the start of the text; a zero-width space (stripped on save) gives it one.
+    if (/<\/(?:video|audio)>(?:<\/p>)?$/.test(html)) frag.append("\u200B");
     const last = frag.lastChild;
     range.insertNode(frag);
     // Caret after the insert, so the next one (or typing) follows it — same
@@ -299,7 +350,7 @@ export default function RichEditor(props: Props) {
       sel?.addRange(range);
     }
     cancelEcho();
-    const next = htmlToSource(editorRef.innerHTML, mime());
+    const next = htmlToSource(editorRef.innerHTML, mime(), bbOk());
     domSig = `${mime()} ${next}`;
     hydrateEmbeds(editorRef);
     if (props.capabilities.latexMode === "live") hydrateLatexEmbeds(editorRef);
@@ -418,7 +469,7 @@ export default function RichEditor(props: Props) {
     // gains nothing either.
     if (done.querySelector("[data-bb-raw],[data-share-id],[data-card-id],[data-latex-raw]")) return;
 
-    const line = htmlToSource(done.outerHTML, mime()).trim();
+    const line = htmlToSource(done.outerHTML, mime(), bbOk()).trim();
 
     // Everything above it, so completesMarkdownBlock() can see an unclosed
     // ``` fence — inside one, nothing is markup.
@@ -427,7 +478,7 @@ export default function RichEditor(props: Props) {
       .map((el) => el.outerHTML)
       .join("");
 
-    if (!completesMarkdownBlock(line, htmlToSource(before, mime()))) return;
+    if (!completesMarkdownBlock(line, htmlToSource(before, mime(), bbOk()))) return;
 
     const rendered = sourceToHtml(line, mime());
     if (!rendered.trim()) return;
@@ -455,7 +506,7 @@ export default function RichEditor(props: Props) {
   const echoDom = () => {
     cancelEcho();
     if (!editorRef) return;
-    const next = htmlToSource(editorRef.innerHTML, mime());
+    const next = htmlToSource(editorRef.innerHTML, mime(), bbOk());
     domSig = `${mime()} ${next}`;
     props.collab?.local(next);
     props.onInput(next);
@@ -483,7 +534,12 @@ export default function RichEditor(props: Props) {
       if (files.length) props.onPasteFiles?.(files);
     }
     // Enter (not Shift+Enter, which is insertLineBreak) finished a block.
-    if (e?.inputType === "insertParagraph") { boxNewItem(); renderCompletedBlock(); }
+    if (e?.inputType === "insertParagraph") {
+      boxNewItem();
+      // Chrome starts a plain line after <h1>–<h5> but repeats an <h6>.
+      if (document.queryCommandValue("formatBlock") === "h6" && isEmptyLine()) document.execCommand("formatBlock", false, "div");
+      renderCompletedBlock();
+    }
     typed = isTyping(e);
     clearTimeout(pendingEcho);
     // Co-editing: into the shared text now, before someone else's change can
@@ -499,7 +555,9 @@ export default function RichEditor(props: Props) {
 
   const onTextareaInput = (e: InputEvent) => {
     typed = isTyping(e);
-    const v = (e.target as HTMLTextAreaElement).value;
+    const el = e.target as HTMLTextAreaElement;
+    const v = el.value;
+    sourceSeen = { body: v, at: el.selectionEnd };
     // Into the shared text at once, before a remote change can land in between.
     props.collab?.local(v);
     props.onInput(v);
@@ -598,12 +656,14 @@ export default function RichEditor(props: Props) {
   const undo = () => {
     if (props.collab?.active()) return props.collab.undo();
     flushEcho();
+    flush(); // recorded before it is undone — writes are batched, so the last edit wasn't yet
     const s = history.undo(snap(props.body));
     if (s) restoreSnapshot(s);
   };
   const redo = () => {
     if (props.collab?.active()) return props.collab.redo();
     flushEcho();
+    flush(); // recorded before it is undone — writes are batched, so the last edit wasn't yet
     const s = history.redo(snap(props.body));
     if (s) restoreSnapshot(s);
   };
@@ -681,15 +741,18 @@ export default function RichEditor(props: Props) {
     // drawing): @ui/Modal portals to <body>, outside wrapperEl, so the check
     // above missed them and every insert landed at the start. A dialog that
     // holds the editor itself (ComposerModal) is ordinary focus movement.
-    const dialog = (e.relatedTarget as Element | null)?.closest?.("dialog");
-    if (dialog && !dialog.contains(editorRef)) return;
+    // Looked up, not read off relatedTarget: showModal() blurs with none.
+    if (Array.from(document.querySelectorAll("dialog:modal")).some((d) => !d.contains(editorRef!))) {
+      heldRange = lastRange;
+      return;
+    }
     // The window lost focus (alt-tab), not the editor: it stays the
     // activeElement, and re-rendering would drop the caret to the start.
     if (document.activeElement === editorRef) return;
     setLinkEl(null);
     setTableCell(null);
     if (wysiwygAllowed()) {
-      const next = htmlToSource(editorRef.innerHTML, mime());
+      const next = htmlToSource(editorRef.innerHTML, mime(), bbOk());
       editorRef.innerHTML = padTrailingBlock(sourceToHtml(next, mime()));
       domSig = `${mime()} ${next}`;
       hydrateEmbeds(editorRef);
@@ -827,15 +890,70 @@ export default function RichEditor(props: Props) {
     onEditorInput();
     return true;
   };
+  const caretEl = (): Element | null => {
+    const sel = window.getSelection();
+    const n = sel?.rangeCount && sel.isCollapsed ? sel.getRangeAt(0).startContainer : null;
+    const el = n?.nodeType === Node.TEXT_NODE ? n.parentElement : (n as Element | null);
+    return el && editorRef?.contains(el) ? el : null;
+  };
+  const isEmptyLine = () => { const h = caretEl()?.closest("h6"); return !!h && isEmpty(h); };
+  /**
+   * Enter in a quote or spoiler: stay in it (Chrome splits a quote whose text
+   * sits directly inside, making two), and leave it from an empty last line.
+   */
+  const quoteEnter = (): boolean => {
+    const el = caretEl();
+    const box = el?.closest("blockquote, details > div");
+    if (!el || !box || !editorRef!.contains(box) || el.closest("li, pre, td, th, summary, h1, h2, h3, h4, h5, h6, [contenteditable=false]")) return false;
+    const line = el.closest("p, div");
+    const own = line && line !== box && box.contains(line) ? line : null;
+    if (own) {
+      if (!isEmpty(own) || own.nextElementSibling) return false;
+    } else {
+      const r = window.getSelection()!.getRangeAt(0);
+      const [head, tail] = [document.createRange(), document.createRange()];
+      head.selectNodeContents(box);
+      head.setEnd(r.startContainer, r.startOffset);
+      tail.selectNodeContents(box);
+      tail.setStart(r.startContainer, r.startOffset);
+      const before = head.cloneContents(), after = tail.cloneContents();
+      const lastBefore = Array.from(before.childNodes).filter((n) => n.textContent || n.nodeName !== "#text").pop();
+      const atEmptyEnd = (!lastBefore || lastBefore.nodeName === "BR") && isEmpty(after) && after.querySelectorAll("br").length <= 1;
+      if (!atEmptyEnd) { document.execCommand("insertLineBreak"); return true; }
+      // The line itself: its filler <br>, and the break that started it.
+      for (const want of ["filler", "break"]) {
+        const l = Array.from(box.childNodes).filter((n) => n.textContent || n.nodeName !== "#text").pop();
+        if (l?.nodeName === "BR" && (want === "break" || tail.intersectsNode(l))) l.remove();
+      }
+    }
+    own?.remove();
+    if (isEmpty(box) && quoteAt(box, editorRef!)) {
+      const div = document.createElement("div");
+      div.appendChild(document.createElement("br"));
+      box.replaceWith(div);
+      caretInto(div);
+      onEditorInput();
+      return true;
+    }
+    const outer = box.parentElement!.nodeName === "DETAILS" ? box.parentElement! : box;
+    const div = document.createElement("div");
+    div.appendChild(document.createElement("br"));
+    // The spare line kept after a last block (padTrailingBlock) is this one.
+    const next = outer.nextElementSibling;
+    if (next?.nodeName === "P" && !next.nextSibling && isEmpty(next)) next.remove();
+    outer.after(div);
+    caretInto(div);
+    onEditorInput();
+    return true;
+  };
   /** After a native Enter split a checklist item, give the new one its box. */
   const boxNewItem = () => {
     const sel = window.getSelection();
     const n = sel?.rangeCount ? sel.getRangeAt(0).startContainer : null;
     const li = (n?.nodeType === Node.TEXT_NODE ? n.parentElement : (n as Element | null))?.closest("li");
     if (!li || checkItem(li) || !checkItem(li.previousElementSibling) || !editorRef?.contains(li)) return;
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    li.prepend(box, document.createTextNode(" "));
+    setBox(li, true);
+    if (!li.textContent!.trim()) sel!.collapse(li.childNodes[1], 1); // the caret was before the box
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -865,6 +983,7 @@ export default function RichEditor(props: Props) {
     }
     if (editorRef?.contains(e.target as Node) && handleListTab(e)) return;
     if (e.key === "Enter" && !e.shiftKey && !mod && editorRef?.contains(e.target as Node) && checklistEnter(e)) return;
+    if (e.key === "Enter" && !e.shiftKey && !mod && editorRef?.contains(e.target as Node) && !props.onEnter && quoteEnter()) { e.preventDefault(); return; }
     if (
       e.key === "Enter" && !e.shiftKey && !mod && editorRef?.contains(e.target as Node) &&
       isFeatureEnabled("spa_autoformat") && autoFormatRule(editorRef, flushEcho)
@@ -1043,7 +1162,7 @@ export default function RichEditor(props: Props) {
       e.preventDefault();
       document.execCommand("insertText", false, text);
       cancelEcho();
-      const next = htmlToSource(editorRef.innerHTML, mime());
+      const next = htmlToSource(editorRef.innerHTML, mime(), bbOk());
       editorRef.innerHTML = padTrailingBlock(sourceToHtml(next, mime()));
       domSig = `${mime()} ${next}`;
       hydrateEmbeds(editorRef);
@@ -1089,7 +1208,7 @@ export default function RichEditor(props: Props) {
     const cleaned = cleanPastedHtml(html);
     if (!/<[a-z]/i.test(cleaned)) return; // nothing but text: default paste is the same
     e.preventDefault();
-    const insert = htmlToSource(cleaned, mime()).trim();
+    const insert = htmlToSource(cleaned, mime(), bbOk()).trim();
     const { selectionStart: a, selectionEnd: b, value } = ta;
     props.onInput(value.slice(0, a) + insert + value.slice(b));
     ta.setSelectionRange(a + insert.length, a + insert.length);
@@ -1156,6 +1275,7 @@ export default function RichEditor(props: Props) {
           onDrop={handleDrop}
           onClick={onEditorClick}
           onBlur={onEditorBlur}
+          onFocus={onEditorFocus}
           data-placeholder={props.placeholder ?? t("editor.write_placeholder")}
           style={{ "min-height": surfaceMinH(), "max-height": maxH() }}
           class={`${surfaceGrowClass()} min-w-0 overflow-y-auto ${surfaceSkin()} p-3 outline-none text-sm text-txt

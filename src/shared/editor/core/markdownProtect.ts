@@ -32,7 +32,7 @@
 export const BB_TAGS = [
   "b", "i", "u", "s", "hl", "mark", "code", "quote", "url", "zrl", "img", "zmg",
   "list", "table", "tr", "th", "td", "h1", "h2", "h3", "h4", "h5", "h6",
-  "center", "color", "size", "font", "spoiler", "summary", "share", "card",
+  "center", "color", "size", "font", "spoiler", "open", "summary", "share", "card",
   "crypt", "embed", "observer", "noparse", "nobb", "pre", "map", "video",
   "audio", "zvideo", "zaudio", "attachment", "sub", "sup", "dl", "checklist", "hr", "footer",
   // Resolved rather than rendered by bbcodeToHtml — see sourceToHtml's
@@ -134,7 +134,7 @@ export function protectBbcode(md: string): Protected {
  * image without attributes (it would come back as ![Image/photo](…), the
  * renderer's placeholder alt).
  */
-const EDITABLE_TAGS = new Set(["u", "color", "size", "font", "mark", "center", "spoiler"]);
+const EDITABLE_TAGS = new Set(["u", "color", "size", "font", "mark", "center", "spoiler", "open", "sub", "sup"]);
 
 /** The tag name when `raw` is one of those, else null. */
 export function editableBbcodeTag(raw: string): string | null {
@@ -142,11 +142,13 @@ export function editableBbcodeTag(raw: string): string | null {
   if (!m) return null;
   const tag = m[1].toLowerCase();
   if (EDITABLE_TAGS.has(tag)) return tag;
+  // A lettered/roman list in the [li] spelling markdownTurndown gives it.
+  if (tag === "list" && /^\[list=[aAiI]\]\s*\[li\]/.test(raw)) return tag;
   return (tag === "img" || tag === "zmg") && m[2] === " " ? tag : null;
 }
 
 /** Block-level editable tags need a paragraph of their own (see sourceToHtml). */
-export const isBlockEditable = (tag: string) => tag === "center" || tag === "spoiler";
+export const isBlockEditable = (tag: string) => tag === "center" || tag === "spoiler" || tag === "open" || tag === "list";
 
 /** True when this block should be wrapped in a <div> rather than a <span>. */
 export function isBlockBbcode(raw: string): boolean {

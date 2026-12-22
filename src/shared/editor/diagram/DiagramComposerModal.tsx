@@ -138,7 +138,6 @@ const DiagramComposerModal: Component<Props> = (props) => {
               ref={textareaRef}
               value={source()}
               onInput={(e) => setSource(e.currentTarget.value)}
-              onKeyDown={(e) => e.stopPropagation()}
               placeholder={SAMPLE}
               rows={7}
               spellcheck={false}

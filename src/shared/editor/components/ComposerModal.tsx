@@ -94,6 +94,17 @@ export interface ComposerModalProps {
   children: JSX.Element;
 }
 
+/**
+ * A key pressed in a dialog opened *from* the composer (picker, LaTeX, map…)
+ * is that dialog's: the composers listen on document, so Escape would minimize
+ * the composer behind it and Ctrl+Enter would post.
+ */
+export const inNestedDialog = (e: KeyboardEvent): boolean => {
+  const dialog = (e.target as Element | null)?.closest?.("dialog")
+    ?? Array.from(document.querySelectorAll("dialog:modal")).pop();
+  return !!dialog && !dialog.querySelector(".hz-composer");
+};
+
 export default function ComposerModal(props: ComposerModalProps) {
   const { t } = useI18n();
   const frame = useContext(ComposerFrameContext);
@@ -135,7 +146,7 @@ export default function ComposerModal(props: ComposerModalProps) {
         // Modal and page modes are a real <dialog showModal()>, where the
         // browser already closes on Escape — this listener is what covers the
         // docked mode, which is deliberately non-modal.
-        if (e.key === "Escape" && mode() !== "min" && !isModalLike()) dismiss();
+        if (e.key === "Escape" && mode() !== "min" && !isModalLike() && !inNestedDialog(e)) dismiss();
       };
       document.addEventListener("keydown", onKey);
       return () => document.removeEventListener("keydown", onKey);

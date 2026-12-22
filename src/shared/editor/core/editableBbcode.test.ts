@@ -50,6 +50,10 @@ const EDITABLE: Record<string, string> = {
   nested:    "[color=red][u]x[/u][/color]",
   center:    "a\n\n[center]x[/center]\n\nb",
   spoiler:   "[spoiler=S]hidden **b**[/spoiler]",
+  supPhrase: "a [sup]two words[/sup] ^one^ [sub]x y[/sub]",
+  open:      "[open=Diagram source]\n```\na\n```\n[/open]",
+  lettered:  "[list=a][li]x **b**[/li][li]y[list=1][li]z[/li][/list][/li][/list]",
+  subList:   "1. a\n\n   [list=a][li]b[/li][/list]\n2. c",
   sizedImg:  "[img width='100']https://e/x.png[/img]",
 };
 for (const [name, md] of Object.entries(EDITABLE)) {
@@ -65,9 +69,30 @@ for (const md of ["[quote=Jane]hi[/quote]", "[img]https://e/x.png[/img]", "[hl]h
   assert.ok(sourceToHtml(md, "text/markdown").includes('contenteditable="false"'), `${md} should stay locked`);
 }
 
+// bbcode: a locked block embed keeps the lines around it as they are.
+const { htmlToSource } = await import("./htmlToSource.ts");
+for (const bb of ["a\n[quote=Jo]x[/quote]\nb", "a\n\n[quote=Jo]x[/quote]\n\nb", "[quote=Jo]x[/quote]\n[quote=Al]y[/quote]",
+  "a\n[card=5][/card]\nb", "a\n\n[share=5][/share]\n\nb", "a\n[map=52.5 13.4]\nb"]) {
+  assert.equal(htmlToSource(sourceToHtml(bb, "text/bbcode"), "text/bbcode"), bb);
+}
+
+// A body stored as typed (articles, wiki…): HTML or plain Markdown, never bbcode.
+for (const [html, md] of [
+  ["<p><u>x</u></p>", "<u>x</u>"],
+  ['<p><font color="#ef4444">x <b>y</b></font></p>', '<font color="#ef4444">x **y**</font>'],
+  ["<p><sup>a b</sup></p>", "<sup>a b</sup>"],
+  ['<span class="bb-quote">Jo wrote:</span><blockquote><p>q</p></blockquote>', "Jo wrote:\n\n> q"],
+  ["<details open><summary>S</summary><div>x</div></details>", "<details><summary>S</summary><div>x</div></details>"],
+]) {
+  assert.equal(htmlToMarkdown(html, false), md);
+  assert.equal(htmlToMarkdown(sourceToHtml(md, "text/markdown"), false), md, `${md} drifts`);
+}
+
 // A trailing block gets a caret line that serializes back to nothing.
 assert.equal(padTrailingBlock("<ul><li>x</li></ul>"), "<ul><li>x</li></ul><p><br></p>");
 assert.equal(padTrailingBlock("a<br>"), "a<br>");
 assert.equal(htmlToMarkdown(padTrailingBlock("<blockquote>q</blockquote>")), "> q");
 
+// a Markdown body ending in a player gets a line after it
+assert.match(padTrailingBlock(sourceToHtml('a\n\n<video src="https://x/v" controls=""></video>', "text/markdown")), /<p><br><\/p>$/);
 console.log("editableBbcode: ok");

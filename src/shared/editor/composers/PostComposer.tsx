@@ -19,14 +19,14 @@ const MapPickerModal = lazy(() => import("../map/MapPickerModal"));
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { createComposerStore, resumeEdit } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
-import ComposerModal from "../components/ComposerModal";
+import ComposerModal, { inNestedDialog } from "../components/ComposerModal";
 import { ComposerFrameContext } from "@/shared/views/modal-host";
 import ComposerShell from "../components/ComposerShell";
 import OptionalFields from "../components/OptionalFields";
 import { CAPABILITIES, type MimeType } from "../types/editor.types";
 import type { EditPayload } from "@utsukta/spa-core/lib/item-api";
 import AclPicker from "../components/AclPicker";
-import DateTimePicker from "../components/DateTimePicker";
+import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import type { AclMode } from "../components/AclPicker";
 import type { AclEntry } from "@/modules/network/api";
 import { useAclState, useDefaultAclMode } from "../components/useAclState";
@@ -283,11 +283,11 @@ const PostComposer: Component<ComposerProps> = (props) => {
       if (meta.title) payload.title = meta.title;
       if (meta.summary) payload.summary = meta.summary;
       if (meta.category) payload.category = meta.category;
-      if (expiry()) payload.expire = expiry();
+      if (expiry()) payload.expire = pickedToUtc(expiry());
       if (location().trim()) payload.location = location().trim();
       if (coord()) payload.coord = coord();
       if (publishAt()) {
-        payload.created = publishAt();
+        payload.created = pickedToUtc(publishAt());
         payload.delayed = 1;
       }
       if (noComment()) payload.nocomment = 1;
@@ -477,6 +477,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
   const frame = useContext(ComposerFrameContext);
 
   function onKey(e: KeyboardEvent) {
+    if (inNestedDialog(e)) return;
     if (wiring.onKeyDown(e)) return;
     if (e.key === "Escape") {
       if (frame) frame.setMode("min");
@@ -615,7 +616,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
                 store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype())));
               }}
               onAltChange={(att) => {
-                store.setBody(patchInsertedAlt(store.body(), att, store.mimetype()));
+                store.setBody(patchInsertedAlt(store.body(), att));
               }}
               onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
             />

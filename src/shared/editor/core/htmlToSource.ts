@@ -1,19 +1,35 @@
 import type { MimeType } from "../types/editor.types";
 import {
   getStyle, styleBBCode, imgBBCode, mediaBBCode, listMarker, spoilerOpen,
-  quoteAuthor, isQuoteLabel,
+  quoteAuthor, isQuoteLabel, preText,
 } from "./elementBBCode";
 import { htmlToMarkdown } from "./markdownTurndown";
 
-/** Convert WYSIWYG HTML to the chosen source format. */
-export function htmlToSource(html: string, mimetype: MimeType): string {
+/**
+ * Convert WYSIWYG HTML to the chosen source format. `bbcodeFallback` false: a
+ * Markdown body that is stored as typed, where bbcode would show literally —
+ * what Markdown can't say is written as HTML instead (core/markup.ts's rule).
+ */
+export function htmlToSource(html: string, mimetype: MimeType, bbcodeFallback = true): string {
   const clean = unwrapLatexEmbeds(html);
   if (mimetype === "text/html") return clean;
   // The configured service restores protected bbcode verbatim and serializes
   // tables — a bare TurndownService destroys both. See markdownTurndown.ts.
-  if (mimetype === "text/markdown") return htmlToMarkdown(clean);
-  return htmlToBBCode(clean);
+  if (mimetype === "text/markdown") return htmlToMarkdown(plainSpaces(clean), bbcodeFallback);
+  return htmlToBBCode(plainSpaces(clean));
 }
+
+/**
+ * Contenteditable writes a space next to a tag, a line end or another space as
+ * U+00A0, only to keep it visible. Those are ordinary spaces; one between two
+ * words of the same text was typed on purpose and stays.
+ */
+const plainSpaces = (html: string) =>
+  html.replace(/(?:&nbsp;|[ \u00a0])+/g, (run, at: number) => {
+    const n = run.replace(/&nbsp;/g, " ").length;
+    const edge = at === 0 || html[at - 1] === ">" || at + run.length === html.length || html[at + run.length] === "<";
+    return n > 1 || edge ? " ".repeat(n) : run;
+  });
 
 // Rendered KaTeX chips (see hydrateLatexEmbeds in sourceToHtml.ts) can't be
 // serialized by walking their children — katex.renderToString()'s internal
@@ -59,6 +75,20 @@ const isBrNode = (n: Node) =>
 const isBlockNode = (n: Node | undefined) =>
   n?.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.test((n as Element).tagName.toLowerCase());
 
+const isRawBlock = (n: Node | undefined) =>
+  n?.nodeType === Node.ELEMENT_NODE && /^(?:bb-raw-embed bb-raw-block|bb-share-embed|bb-card-embed-wrap)$/.test((n as Element).className);
+
+/**
+ * A locked block embed (named quote, map, share, card…) sits between two zero-width caret anchors, with the
+ * line breaks around it as plain <br>s. Drop the anchors and the <br> that ends
+ * the embed's own line, or every edit adds a blank line on each side.
+ */
+function withoutAnchors(nodes: Node[]): Node[] {
+  const out = nodes.filter((n, i) =>
+    !(n.nodeType === Node.TEXT_NODE && n.textContent === "\u200B" && (isRawBlock(nodes[i - 1]) || isRawBlock(nodes[i + 1]))));
+  return out.filter((n, i) => !(isBrNode(n) && isRawBlock(out[i - 1])));
+}
+
 /**
  * Serialize an element's children, giving every block child its own line.
  *
@@ -76,24 +106,26 @@ const isBlockNode = (n: Node | undefined) =>
  * dropped rather than counted as a second break.
  */
 function joinChildren(el: Element): string {
-  const nodes = Array.from(el.childNodes);
+  // A quote's label is spelled by the quote itself; here it would only hide
+  // that the <br> before it is next to a block.
+  const nodes = withoutAnchors(Array.from(el.childNodes).filter((n) => n.nodeType !== Node.ELEMENT_NODE || !isQuoteLabel(n as Element)));
   if ((nodes[nodes.length - 1] as Element | undefined)?.tagName?.toLowerCase() === "br") nodes.pop();
 
   const lines: string[] = [];
   let inline = "";
   for (const [i, child] of nodes.entries()) {
-    // A <br> against a block is the line's terminator, not a blank line — the
+    // A <br> before a block is the line's terminator, not a blank line — the
     // block boundary is already the break, and Chrome writes exactly this
     // shape when you turn a line into a heading below an unwrapped first line.
     // An authored blank line there is <br class="bb-blank"> (bbcodeToHtml's
     // newline pass marks it), which is the only way to tell the two apart:
     // the HTML is otherwise identical, and counting the plain one grew a blank
-    // line above the block on every Enter.
-    if (
-      isBrNode(child) &&
-      !(child as Element).classList?.contains("bb-blank") &&
-      (isBlockNode(nodes[i - 1]) || isBlockNode(nodes[i + 1]))
-    ) continue;
+    // line above the block on every Enter. Straight *after* a block there is
+    // no line for it to end: that one is a blank line.
+    if (isBrNode(child) && isBlockNode(nodes[i + 1])) {
+      if (isBlockNode(nodes[i - 1])) { lines.push(""); continue; }
+      if (!(child as Element).classList?.contains("bb-blank")) continue;
+    }
     if (isBlockNode(child)) {
       if (inline !== "") { lines.push(inline); inline = ""; }
       lines.push(nodeTobbcode(child));
@@ -162,6 +194,7 @@ function nodeTobbcode(node: Node): string {
     case "strong":      return `[b]${children()}[/b]`;
     case "i":
     case "em":          return `[i]${children()}[/i]`;
+    case "ins":
     case "u":           return `[u]${children()}[/u]`;
     case "sub":         return `[sub]${children()}[/sub]`;
     case "sup":         return `[sup]${children()}[/sup]`;
@@ -311,17 +344,4 @@ function nodeTobbcode(node: Node): string {
     case "body": return children();
     default:     return children();
   }
-}
-
-/** A <pre>'s text with its <br>/<div> line breaks kept as "\n". */
-function preText(el: Node): string {
-  let s = "";
-  for (const n of Array.from(el.childNodes)) {
-    if (n.nodeType === Node.TEXT_NODE) { s += n.textContent ?? ""; continue; }
-    const tag = (n as Element).tagName?.toLowerCase();
-    if (tag === "br") s += "\n";
-    else if (tag === "div" || tag === "p") s += (s && !s.endsWith("\n") ? "\n" : "") + preText(n);
-    else s += preText(n);
-  }
-  return s;
 }

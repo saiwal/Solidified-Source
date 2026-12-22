@@ -10,6 +10,7 @@
  */
 
 import { escapeHtml } from "../lib/linkMeta";
+import { editSurface, insertBlock, toggleCodeBlock, toggleList, wrapBlock } from "./blockOps";
 
 export type BlockFormat =
   | { cmd: "insertUnorderedList" | "insertOrderedList" | "checklist" }
@@ -69,7 +70,9 @@ export function lineBefore(surface: HTMLElement, r: Range): string {
   for (const n of Array.from(pre.cloneContents().childNodes)) {
     text = /^(BR|P|DIV)$/.test(n.nodeName) ? "" : text + (n.textContent ?? "");
   }
-  return text.replace(/\u200B/g, "");
+  // A space typed at the end of a line is a non-breaking one in Chrome, until
+  // the next character arrives.
+  return text.replace(/\u200B/g, "").replace(/\u00a0/g, " ");
 }
 
 /** Select `n` characters back from the caret, so execCommand("delete") eats the marker. */
@@ -98,9 +101,15 @@ export function autoFormatTyped(surface: HTMLElement, data: string | null, befor
       beforeChange();
       selectBack(line.length);
       document.execCommand("delete");
-      if (fmt.cmd === "formatBlock") document.execCommand("formatBlock", false, fmt.value);
-      else if (fmt.cmd === "checklist") insertChecklist(surface);
-      else document.execCommand(fmt.cmd);
+      const tag = fmt.cmd === "formatBlock" ? fmt.value : "";
+      if (tag[0] === "h") document.execCommand("formatBlock", false, tag);
+      else editSurface(surface, (m) => {
+        if (fmt.cmd === "insertUnorderedList") toggleList(surface, m, "bullet");
+        else if (fmt.cmd === "insertOrderedList") toggleList(surface, m, "number");
+        else if (fmt.cmd === "checklist") toggleList(surface, m, "check");
+        else if (tag === "pre") toggleCodeBlock(surface, m);
+        else wrapBlock(surface, m, document.createElement("blockquote"));
+      });
       return true;
     }
   }
@@ -121,23 +130,6 @@ export function autoFormatTyped(surface: HTMLElement, data: string | null, befor
   return true;
 }
 
-/** An empty checklist (bbcode.ts bbChecklist's markup) with the caret in its item. */
-export function insertChecklist(surface: HTMLElement) {
-  document.execCommand(
-    "insertHTML", false,
-    '<ul class="checklist" style="list-style-type: none;"><li data-hz-new><input type="checkbox"> <br></li></ul>',
-  );
-  const li = surface.querySelector("li[data-hz-new]");
-  if (!li) return;
-  li.removeAttribute("data-hz-new");
-  const r = document.createRange();
-  r.selectNodeContents(li);
-  r.collapse(false);
-  const sel = window.getSelection()!;
-  sel.removeAllRanges();
-  sel.addRange(r);
-}
-
 /** Enter on a line reading exactly "---": a horizontal rule instead of a new line. */
 export function autoFormatRule(surface: HTMLElement, beforeChange: () => void): boolean {
   const sel = window.getSelection();
@@ -150,6 +142,7 @@ export function autoFormatRule(surface: HTMLElement, beforeChange: () => void): 
   if (r.startContainer.nodeType === Node.TEXT_NODE && r.startOffset < (r.startContainer.textContent ?? "").length) return false;
   beforeChange();
   selectBack(3);
-  document.execCommand("insertHTML", false, `<hr>${ZWSP}`);
+  document.execCommand("delete");
+  editSurface(surface, (m) => insertBlock(surface, m, document.createElement("hr")));
   return true;
 }

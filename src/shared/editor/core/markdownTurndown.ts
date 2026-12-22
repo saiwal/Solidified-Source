@@ -111,8 +111,8 @@ markdownTurndown.addRule("listItem", {
     // width: CommonMark nests under "1. " only at three spaces, not two.
     const body = content
       .replace(/^\n+/, "")
-      .replace(/\n+$/, "\n")
-      .replace(/\n/gm, "\n" + " ".repeat(marker.length));
+      .replace(/\n+$/, "") // an item's filler <br>, or a loose item's paragraph gap
+      .replace(/\n(?=[^\n]|$)/g, "\n" + " ".repeat(marker.length));
 
     // GFM task item: marked renders the checkbox as an <input>, which turndown
     // drops entirely, so the "[ ]"/"[x]" has to be put back from its state.
@@ -135,7 +135,7 @@ markdownTurndown.addRule("listItem", {
  * press Enter, and the tildes were gone.
  */
 markdownTurndown.addRule("strikethrough", {
-  filter: ["del", "s"],
+  filter: ["del", "s", "strike" as "s"],
   replacement: (content) => (content.trim() ? `~~${content}~~` : ""),
 });
 
@@ -148,14 +148,23 @@ markdownTurndown.addRule("strikethrough", {
  * colour, which has no markdown spelling, so it goes through bbStyle below and
  * comes back as [mark=…] — and a plain one follows it for consistency.
  */
+/** One word takes the mark; Markdown allows no space inside it, so a phrase needs the tag. */
+const word = (tag: string, mark: string) => (content: string) =>
+  content.split("\n").map((l) => {
+    const text = l.trim();
+    if (!text) return l;
+    if (!/[\s~^[\]]/.test(text)) return mark + text + mark;
+    return asHtml ? `<${tag}>${text}</${tag}>` : `[${tag}]${text}[/${tag}]`;
+  }).join("\n");
+
 markdownTurndown.addRule("subscript", {
   filter: "sub",
-  replacement: (content) => (content.trim() ? `~${content}~` : ""),
+  replacement: word("sub", "~"),
 });
 
 markdownTurndown.addRule("superscript", {
   filter: "sup",
-  replacement: (content) => (content.trim() ? `^${content}^` : ""),
+  replacement: word("sup", "^"),
 });
 
 /**
@@ -176,17 +185,31 @@ markdownTurndown.addRule("superscript", {
  */
 import {
   getStyle, styleBBCode, imgBBCode, mediaBBCode, listMarker, spoilerOpen,
-  quoteAuthor, isQuoteLabel,
+  quoteAuthor, isQuoteLabel, preText,
 } from "./elementBBCode";
+
+/**
+ * Set for a body stored as typed (htmlToMarkdown's `bbcode` false): nothing
+ * expands bbcode there, so these rules write the element itself — raw HTML
+ * passes through both marked and MarkdownExtra.
+ */
+let asHtml = false;
+/** The element's own tags around already converted content. */
+const shell = (node: unknown, content: string) => {
+  const [open, close] = ((node as Element).cloneNode(false) as Element).outerHTML.split(/(?=<\/[^<]*$)/);
+  return open + content + (close ?? "");
+};
+/** A whole block verbatim; a blank line would end the HTML block. */
+const block = (node: unknown) => `\n\n${(node as Element).outerHTML.replace(/\u200B/g, "").replace(/\n\s*\n/g, "\n")}\n\n`;
 
 markdownTurndown.addRule("bbStyle", {
   filter: (node) => styleBBCode(node as unknown as Element, "") !== null,
-  replacement: (content, node) => styleBBCode(node as unknown as Element, content) ?? content,
+  replacement: (content, node) => asHtml ? shell(node, content) : styleBBCode(node as unknown as Element, content) ?? content,
 });
 
 markdownTurndown.addRule("bbUnderline", {
-  filter: "u",
-  replacement: (content) => (content.trim() ? `[u]${content}[/u]` : ""),
+  filter: ["u", "ins"],
+  replacement: (content) => (!content.trim() ? "" : asHtml ? `<u>${content}</u>` : `[u]${content}[/u]`),
 });
 
 /**
@@ -207,23 +230,27 @@ markdownTurndown.addRule("bbImage", {
       !!el.getAttribute("width")
     );
   },
-  replacement: (_content, node) => imgBBCode(node as unknown as Element),
+  replacement: (_content, node) =>
+    asHtml && !(node as HTMLElement).classList.contains("emoji") ? (node as HTMLElement).outerHTML : imgBBCode(node as unknown as Element),
 });
 
 markdownTurndown.addRule("bbMedia", {
   filter: ["video", "audio"],
   replacement: (_content, node) =>
-    (node as HTMLElement).getAttribute("src") ? `\n\n${mediaBBCode(node as unknown as Element)}\n\n` : "",
+    asHtml ? block(node) : (node as HTMLElement).getAttribute("src") ? `\n\n${mediaBBCode(node as unknown as Element)}\n\n` : "",
 });
 
 markdownTurndown.addRule("bbSpoiler", {
   filter: "details",
   replacement: (_content, node) => {
     const el = node as HTMLElement;
+    el.removeAttribute("open"); // only so it can be typed in
+    if (asHtml) return block(el);
     const open = spoilerOpen(el as unknown as Element);
     const summary = el.querySelector("summary");
     summary?.parentNode?.removeChild(summary);
-    const body = markdownTurndown.turndown(el.innerHTML).trim();
+    const text = markdownTurndown.turndown(el.innerHTML).trim();
+    const body = text.includes("```") ? `\n${text}\n` : text; // a fence must start its line
     return `\n\n${open}${body}[/${open.slice(1).replace(/[=\]].*$/, "")}]\n\n`;
   },
 });
@@ -232,8 +259,19 @@ markdownTurndown.addRule("bbSpoiler", {
 markdownTurndown.addRule("bbCenter", {
   filter: (node) =>
     node.nodeName === "DIV" && /^center$/i.test(getStyle(node as unknown as Element, "text-align")),
-  replacement: (content) => `\n\n[center]${content.trim()}[/center]\n\n`,
+  replacement: (content, node) => asHtml ? block(node) : `\n\n[center]${content.trim()}[/center]\n\n`,
 });
+
+/** A list as bbcode, its sub-lists with it: Markdown can't be nested inside [li]. */
+function bbList(el: Element): string {
+  const items = Array.from(el.children).filter((c) => c.nodeName === "LI").map((li) => {
+    const text = li.cloneNode(true) as HTMLElement;
+    const subs = Array.from(text.children).filter((c) => c.nodeName === "UL" || c.nodeName === "OL");
+    subs.forEach((l) => l.parentNode!.removeChild(l));
+    return `[li]${markdownTurndown.turndown(text.innerHTML).replace(/\n+/g, " ").trim()}${subs.map(bbList).join("")}[/li]`;
+  });
+  return `[list${el.nodeName === "OL" ? `=${listMarker(el)}` : ""}]${items.join("")}[/list]`;
+}
 
 /**
  * Lettered and roman lists: markdown has decimal ordered lists and nothing else.
@@ -246,12 +284,7 @@ markdownTurndown.addRule("bbCenter", {
 markdownTurndown.addRule("bbList", {
   filter: (node) => node.nodeName === "OL" && listMarker(node as unknown as Element) !== "1",
   replacement: (_content, node) => {
-    const el = node as HTMLElement;
-    const items = Array.from(el.children)
-      .filter((c) => c.nodeName === "LI")
-      .map((li) => `[li]${markdownTurndown.turndown((li as HTMLElement).innerHTML).replace(/\n+/g, " ").trim()}[/li]`)
-      .join("");
-    return `\n\n[list=${listMarker(el as unknown as Element)}]${items}[/list]\n\n`;
+    return asHtml ? block(node) : `\n\n${bbList(node as HTMLElement)}\n\n`;
   },
 });
 
@@ -262,8 +295,9 @@ markdownTurndown.addRule("bbList", {
  */
 markdownTurndown.addRule("bbQuote", {
   filter: (node) => node.nodeName === "BLOCKQUOTE" && !!quoteAuthor(node as unknown as Element),
-  replacement: (content, node) =>
-    `\n\n[quote=${quoteAuthor(node as unknown as Element)}]${content.trim()}[/quote]\n\n`,
+  replacement: (content, node) => asHtml
+    ? `\n\n${quoteAuthor(node as unknown as Element)} wrote:\n\n${content.trim().replace(/^/gm, "> ")}\n\n`
+    : `\n\n[quote=${quoteAuthor(node as unknown as Element)}]${content.trim()}[/quote]\n\n`,
 });
 
 markdownTurndown.addRule("bbQuoteLabel", {
@@ -322,14 +356,12 @@ markdownTurndown.addRule("table", {
 markdownTurndown.addRule("fencedCodeBlock", {
   filter: (node, options) =>
     options.codeBlockStyle === "fenced" &&
-    node.nodeName === "PRE" &&
-    node.firstChild != null &&
-    node.firstChild.nodeName === "CODE",
+    node.nodeName === "PRE",
   replacement: (_content, node, options) => {
-    const code = (node as HTMLElement).firstChild as HTMLElement;
+    const code = (node as HTMLElement).querySelector("code") ?? (node as HTMLElement);
     const className = code.getAttribute("class") ?? "";
     const language = (className.match(/language-(\S+)/) ?? [null, ""])[1];
-    const body = code.textContent ?? "";
+    const body = preText(node as HTMLElement).replace(/\u00a0/g, " ");
 
     const stock = options.fence ?? "```";
     const fenceChar = stock.charAt(0);
@@ -349,8 +381,14 @@ markdownTurndown.addRule("fencedCodeBlock", {
  * this they accumulate invisibly in the source on each round trip — the bbcode
  * path drops them the same way (nodeTobbcode in htmlToSource.ts).
  */
-export function htmlToMarkdown(html: string): string {
-  return tightenFences(markdownTurndown.turndown(html).replace(/\u200B/g, ""));
+export function htmlToMarkdown(html: string, bbcode = true): string {
+  asHtml = !bbcode;
+  try {
+    // Before, not after: a line holding only an anchor is an empty line.
+    return tightenFences(markdownTurndown.turndown(html.replace(/\u200B/g, "")));
+  } finally {
+    asHtml = false;
+  }
 }
 
 /**

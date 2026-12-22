@@ -17,7 +17,7 @@
 import { createSignal, createEffect, onCleanup, useContext, Show, For, type Component, untrack } from "solid-js";
 import { createComposerStore } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
-import ComposerModal from "../components/ComposerModal";
+import ComposerModal, { inNestedDialog } from "../components/ComposerModal";
 import { ComposerFrameContext } from "@/shared/views/modal-host";
 import ComposerShell from "../components/ComposerShell";
 import { CAPABILITIES } from "../types/editor.types";
@@ -35,7 +35,7 @@ import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } f
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { MdOutlineSchedule } from "solid-icons/md";
-import DateTimePicker from "../components/DateTimePicker";
+import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { apiError, apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useEncrypt } from "../useEncrypt";
@@ -162,7 +162,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
           group_allow: [] as string[],
           contact_deny: [] as string[],
           group_deny: [] as string[],
-          created: publishAt() || undefined,
+          created: pickedToUtc(publishAt()) || undefined,
         }),
       });
 
@@ -249,6 +249,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
   const frame = useContext(ComposerFrameContext);
 
   function onKey(e: KeyboardEvent) {
+    if (inNestedDialog(e)) return;
     if (wiring.onKeyDown(e)) return;
     if (e.key === "Escape") {
       if (frame) frame.setMode("min");
@@ -367,7 +368,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
                   store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype())));
                 }}
                 onAltChange={(att) => {
-                  store.setBody(patchInsertedAlt(store.body(), att, store.mimetype()));
+                  store.setBody(patchInsertedAlt(store.body(), att));
                 }}
                 onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
               />

@@ -40,8 +40,20 @@ export function useDropdown(options: UseFloatingOptions = {}) {
       const t = e.target as Node;
       if (!triggerEl()?.contains(t) && !panelEl()?.contains(t)) setOpen(false);
     };
+    // Escape closes the dropdown and only that: capture + stop, or the same
+    // press also reaches the composer/modal around it, which minimizes.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
     document.addEventListener("click", onDocClick);
-    return () => document.removeEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey, true);
+    };
   });
 
   return {

@@ -94,9 +94,8 @@ const ExcalidrawComposerModal: Component<Props> = (props) => {
   return (
     <>
       <Modal onClose={props.onClose} labelledBy={titleId} class={`z-[80] ${maximized() ? "p-0!" : ""}`}>
-        <ModalPanel class={["flex flex-col text-txt overflow-hidden transition-all", maximized()
-              ? { "max-w-none": true, "h-full": true, "rounded-none": true }
-              : { "max-w-3xl": true, "h-[80vh]": true }]}>
+        <ModalPanel class={`flex flex-col text-txt overflow-hidden transition-all ${
+          maximized() ? "max-w-none h-full rounded-none!" : "max-w-3xl h-[80vh]"}`}>
           <header class="flex items-center justify-between px-4 py-3 border-b border-rim shrink-0">
             <span id={titleId} class="text-sm font-semibold">{t("editor.excalidraw_modal_title")}</span>
             <div class="flex items-center gap-1">

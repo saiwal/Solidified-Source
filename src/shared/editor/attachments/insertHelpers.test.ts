@@ -35,36 +35,55 @@ assert.equal(bbcodeToInsert(bb, "text/markdown"), "![a cat](https://x/1.jpg)");
 assert.equal(bbcodeToInsert(bb, "text/html"), '<img src="https://x/1.jpg" alt="a cat" />');
 assert.equal(bbcodeToInsert("[img]https://x/1.jpg[/img]", "text/markdown"), "![](https://x/1.jpg)");
 
+// Photos and media stay bbcode in a Markdown post (converted on save), but a
+// Markdown body stored as typed, and HTML, would publish the tags as text.
+const photo = "[zrl=https://x/p][zmg=https://x/1.jpg]odd [1] \"q\".jpg[/zmg][/zrl]";
+const video = "[zvideo poster='https://x/p.jpg']https://x/attach/h1[/zvideo]";
+assert.equal(bbcodeToInsert(photo, "text/markdown"), photo);
+assert.equal(bbcodeToInsert(photo, "text/markdown", false), '[![odd 1 "q".jpg](https://x/1.jpg)](https://x/p)');
+assert.equal(bbcodeToInsert(photo, "text/html"), '<a href="https://x/p"><img src="https://x/1.jpg" alt="odd [1] &quot;q&quot;.jpg" /></a>');
+assert.equal(bbcodeToInsert(photo, "text/plain"), "https://x/1.jpg");
+for (const m of ["text/markdown", "text/html"] as const) {
+  assert.match(bbcodeToInsert(video, m, false), /^<video src="https:\/\/x\/attach\/h1" poster="https:\/\/x\/p.jpg" controls/);
+  assert.match(bbcodeToInsert("[zaudio]https://x/a[/zaudio]", m, false), /^<audio src="https:\/\/x\/a" controls/);
+}
+assert.equal(bbcodeToInsert("[attachment]h,0[/attachment]", "text/markdown"), "[attachment]h,0[/attachment]");
+
 // ── editing the alt after insert patches the body in place ───────────────────
 // width from the resize popup must survive; only alt is swapped.
 assert.equal(
-  patchInsertedAlt(`hi\n[img width='400' ${bbAlt("old")}]https://x/1.jpg[/img]`, att("new"), "text/bbcode"),
+  patchInsertedAlt(`hi\n[img width='400' ${bbAlt("old")}]https://x/1.jpg[/img]`, att("new")),
   "hi\n[img width='400' alt=&quot;new&quot;]https://x/1.jpg[/img]",
 );
 // a body still carrying the old raw-quoted form is upgraded, not duplicated
 assert.equal(
-  patchInsertedAlt(`[img alt="old"]https://x/1.jpg[/img]`, att("new"), "text/bbcode"),
+  patchInsertedAlt(`[img alt="old"]https://x/1.jpg[/img]`, att("new")),
   "[img alt=&quot;new&quot;]https://x/1.jpg[/img]",
 );
 // photo form: the [zmg] label doubles as alt text
 assert.equal(
-  patchInsertedAlt("[zrl=https://x/p][zmg=https://x/1.jpg]cat.jpg[/zmg][/zrl]", att("new"), "text/bbcode"),
+  patchInsertedAlt("[zrl=https://x/p][zmg=https://x/1.jpg]cat.jpg[/zmg][/zrl]", att("new")),
   "[zrl=https://x/p][zmg=https://x/1.jpg]new[/zmg][/zrl]",
 );
 // only the matching image of several is touched
 assert.equal(
   patchInsertedAlt(
     `[img ${bbAlt("one")}]https://x/1.jpg[/img]\n[img ${bbAlt("two")}]https://x/2.jpg[/img]`,
-    att("ONE"), "text/bbcode"),
+    att("ONE")),
   "[img alt=&quot;ONE&quot;]https://x/1.jpg[/img]\n[img alt=&quot;two&quot;]https://x/2.jpg[/img]",
 );
 // a photo that went through the WYSIWYG comes back as the [zmg <attrs>] form
 assert.equal(
   patchInsertedAlt(`[zrl=https://x/p][zmg width='400' ${bbAlt("old")}]https://x/1.jpg[/zmg][/zrl]`,
-    att("new"), "text/bbcode"),
+    att("new")),
   "[zrl=https://x/p][zmg width='400' alt=&quot;new&quot;]https://x/1.jpg[/zmg][/zrl]",
 );
-assert.equal(patchInsertedAlt("![old](https://x/1.jpg)", att("new"), "text/markdown"), "![new](https://x/1.jpg)");
+assert.equal(patchInsertedAlt("![old](https://x/1.jpg)", att("new")), "![new](https://x/1.jpg)");
+
+// every form is found in any format, brackets in the old label included
+assert.equal(patchInsertedAlt(photo, att("new")), "[zrl=https://x/p][zmg=https://x/1.jpg]new[/zmg][/zrl]");
+assert.equal(patchInsertedAlt(bbcodeToInsert(photo, "text/markdown", false), att("new")), "[![new](https://x/1.jpg)](https://x/p)");
+assert.equal(patchInsertedAlt('<img style="width:9px" src="https://x/1.jpg" alt="old" />', att("new")), '<img alt="new" style="width:9px" src="https://x/1.jpg" />');
 
 // ── the code button's block markup matches the renderer ─────────────────────
 // EditorToolbar's code() inserts <pre><code>…</code></pre> for a multi-line
@@ -118,5 +137,7 @@ assert.equal(
   patchInsertedPoster("[zvideo]https://x/attach/h1[/zvideo]", vid("https://x/photo/$1")),
   "[zvideo poster='https://x/photo/$1']https://x/attach/h1[/zvideo]",
 );
+
+assert.match(patchInsertedPoster(bbcodeToInsert(video, "text/html"), vid("https://x/photo/new")), /^<video poster="https:\/\/x\/photo\/new" src="https:\/\/x\/attach\/h1" controls/);
 
 console.log("insertHelpers: ok");

@@ -469,7 +469,7 @@ export default function EventCreatorModal(props: Props) {
             nick={currentNick()}
             accept="both"
             onInsert={(bbcode) => setDescription(description() + "\n" + bbcodeToInsert(bbcode, "text/bbcode"))}
-            onAltChange={(att) => setDescription(patchInsertedAlt(description(), att, "text/bbcode"))}
+            onAltChange={(att) => setDescription(patchInsertedAlt(description(), att))}
           />
         </div>
 

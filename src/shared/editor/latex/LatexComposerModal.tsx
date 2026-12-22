@@ -136,7 +136,6 @@ const LatexComposerModal: Component<Props> = (props) => {
               ref={textareaRef}
               value={source()}
               onInput={(e) => setSource(e.currentTarget.value)}
-              onKeyDown={(e) => e.stopPropagation()}
               placeholder={t("editor.latex_source_placeholder")}
               rows={3}
               />

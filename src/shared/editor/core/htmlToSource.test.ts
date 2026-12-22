@@ -81,6 +81,13 @@ const BLOCKS: Record<string, [string, string]> = {
   // An authored blank line there is marked (bbcodeToHtml's newline pass) and
   // does count: the HTML is otherwise identical to the shape above.
   "blank before block": ['a<br class="bb-blank" /><h3>t</h3>b', "a\n\n[h3]t[/h3]\nb"],
+  "br after block": ["<h3>t</h3><br>b", "[h3]t[/h3]\n\nb"],
+  "br between blocks": ["<h3>t</h3><br><hr>", "[h3]t[/h3]\n\n[hr]"],
+  "br before a quote's label": ['a<br><span class="bb-quote">Jo wrote:</span><blockquote>q</blockquote>', "a\n[quote=Jo]q[/quote]"],
+  // Spaces contenteditable wrote as U+00A0 to keep them visible.
+  "edge nbsp": ["one&nbsp;<b>two</b>&nbsp;three", "one [b]two[/b] three"],
+  "typed nbsp": ["10&nbsp;km", "10\u00a0km"],
+  "highlight": ['<span style="background-color: rgb(239, 68, 68);">x</span>', "[mark=#ef4444]x[/mark]"],
   "table":      ["<div>a</div><table><tr><td>x</td></tr></table><div>b</div>",
                  "a\n[table]\n[tr][td]x[/td][/tr]\n[/table]\nb"],
 };
@@ -139,6 +146,7 @@ const CORPUS = [
   // collapse (after a block) or double (before one) on each round trip.
   "a\n\n[h3]t[/h3]\n\nb",
   "a\n\n[hr]\n\nb",
+  "[list]\n[*]x\n[/list]\n\n[list]\n[*]y\n[/list]",
   "a\n\n[quote]q[/quote]\n\nb",
   "a\n\n[code]x\ny[/code]\n\nb",
   "a\n\n[list]\n[*]x\n[/list]\n\nb",

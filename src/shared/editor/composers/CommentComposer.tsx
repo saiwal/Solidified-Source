@@ -178,7 +178,7 @@ export default function CommentComposer(props: Props) {
                 store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype())));
               }}
               onAltChange={(att) => {
-                store.setBody(patchInsertedAlt(store.body(), att, store.mimetype()));
+                store.setBody(patchInsertedAlt(store.body(), att));
               }}
               onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
             />

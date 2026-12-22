@@ -49,6 +49,7 @@ const AttachmentPreview: Component<Props> = (props) => {
         }
       }
       document.addEventListener("pointerdown", onPointerDown);
+      popoverRef?.querySelector("textarea")?.focus();
       // Store cleanup reference so it can be removed if component unmounts
       cleanupPointerDown = () => document.removeEventListener("pointerdown", onPointerDown);
     });
@@ -131,6 +132,8 @@ const AttachmentPreview: Component<Props> = (props) => {
         <button
           type="button"
           title={t("editor.insert_into_editor")}
+          // Like the toolbar's buttons: the editor keeps focus and the caret.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => props.onInsert!(props.insertBBCode(a().id))}
           class="text-[0.625rem] px-1.5 py-0.5 rounded bg-accent/20 text-accent hover:bg-accent/30 transition-colors w-full truncate"
         >
@@ -183,7 +186,6 @@ const AttachmentPreview: Component<Props> = (props) => {
               placeholder={t("editor.alt_text_placeholder")}
               value={a().altText ?? ""}
               onInput={(e) => props.onAltTextChange(e.currentTarget.value)}
-              autofocus
             />
           </div>
         </Portal>

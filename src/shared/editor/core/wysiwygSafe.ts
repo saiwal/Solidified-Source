@@ -35,12 +35,12 @@ import type { MimeType } from "../types/editor.types";
  * *is* the whole rewrite — htmlToSource hands HTML straight back — so a
  * string-only check would call every HTML body safe and then mangle it.
  */
-export function roundTripsCleanly(body: string, mime: MimeType): boolean {
+export function roundTripsCleanly(body: string, mime: MimeType, bbcodeFallback = false): boolean {
   if (!body.trim()) return true;
   try {
     const probe = document.createElement("div");
     probe.innerHTML = sourceToHtml(body, mime);
-    return htmlToSource(probe.innerHTML, mime) === body;
+    return htmlToSource(probe.innerHTML, mime, bbcodeFallback) === body;
   } catch {
     // A body the round trip can't even complete is the clearest possible
     // "don't edit this visually".

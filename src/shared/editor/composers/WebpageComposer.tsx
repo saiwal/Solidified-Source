@@ -373,10 +373,10 @@ export default function WebpageComposer(props: Props) {
               nick={props.nick}
               accept="files"
               onInsert={(bbcode) => {
-                store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype())));
+                store.setBody(appendInsert(store.body(), bbcodeToInsert(bbcode, store.mimetype(), false)));
               }}
               onAltChange={(att) => {
-                store.setBody(patchInsertedAlt(store.body(), att, store.mimetype()));
+                store.setBody(patchInsertedAlt(store.body(), att));
               }}
               onPosterChange={(att) => store.setBody(patchInsertedPoster(store.body(), att))}
             />

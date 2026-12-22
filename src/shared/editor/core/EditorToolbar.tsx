@@ -24,6 +24,7 @@ import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
 import type { DiagramInsert } from "../diagram/DiagramComposerModal";
 import { diagramKind } from "../diagram/renderMermaidImage";
+import * as ops from "./blockOps";
 import { spell, bbcodeTokensWork, linkText, type Kind } from "./markup";
 import { Spinner } from "@ui/Spinner";
 import { IconButton } from "@ui/Button";
@@ -145,6 +146,9 @@ export default function EditorToolbar(props: Props) {
     italic:        "i,em",
     underline:     "u,ins",
     strikeThrough: "s,strike,del",
+    superscript:   "sup",
+    subscript:     "sub",
+    code:          "code:not(pre code)",
     // Not a toolbar toggle (the colour panel is), but it is a mark that lives
     // on an element, so clearing it is the same operation — see unwrapMark.
     highlight:     "mark",
@@ -159,6 +163,8 @@ export default function EditorToolbar(props: Props) {
     strikeThrough: (st) => st.textDecorationLine.includes("line-through"),
     highlight:     (st) => !!st.backgroundColor && st.backgroundColor !== "transparent",
   };
+  const hasMark = (el: Element, mark: string) =>
+    el.matches(MARK_TAGS[mark]) || !!MARK_CSS[mark]?.((el as HTMLElement).style);
 
   /** The nearest element carrying `mark`, or null — the thing a click clears. */
   const markElement = (from: Node, mark: string, stop: HTMLElement) => {
@@ -167,37 +173,78 @@ export default function EditorToolbar(props: Props) {
         ? (from as HTMLElement)
         : from.parentElement;
     while (el && stop.contains(el)) {
-      if (el.matches(MARK_TAGS[mark]) || MARK_CSS[mark](el.style)) return el;
+      if (hasMark(el, mark)) return el;
       el = el.parentElement;
     }
     return null;
   };
 
   /**
-   * Strip `mark` from the whole element it sits on.
-   *
-   * With a collapsed caret, execCommand only changes what you type *next* — so
-   * clicking a lit-up B with the caret in a bold word appeared to do nothing,
-   * which is the opposite of what the lit button suggests. Selecting the
-   * carrying element and replacing it with its own children clears the run the
-   * button is lit for. hiliteColor and strikeThrough additionally never toggled
-   * off natively, so they route through here whatever the selection is.
-   *
-   * Returns false when the caret isn't on that mark, so callers fall back to
-   * the normal apply-to-selection command.
+   * The node a selection's marks are read from. A selection dragged from the
+   * end of the text before a bold word starts *outside* it, so step to the
+   * first text the range actually covers.
    */
-  const unwrapMark = (mark: string) => {
-    const surface = focusEditor();
-    if (!surface) return false;
+  const probe = (r: Range): Node => {
+    const n = r.startContainer;
+    if (r.collapsed) return n;
+    const w = document.createTreeWalker(r.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      if (r.intersectsNode(t) && !(t === n && r.startOffset === t.textContent!.length) && t.textContent) return t;
+    }
+    return n;
+  };
+  const markAt = (mark: string) => {
+    const surface = props.editorRef();
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return false;
-    const holder = markElement(sel.getRangeAt(0).startContainer, mark, surface);
+    return surface && sel?.rangeCount ? markElement(probe(sel.getRangeAt(0)), mark, surface) : null;
+  };
+
+  /** Run a DOM edit (blockOps.ts) on the editor's selection. */
+  const edit = (fn: (m: ops.Markers, surface: HTMLElement) => void) => {
+    const surface = focusEditor();
+    if (!surface) return;
+    ops.editSurface(surface, (m) => fn(m, surface));
+    // selectionchange is async; a second action in the same tick needs this now.
+    const sel = window.getSelection();
+    if (sel?.rangeCount) lastRange = sel.getRangeAt(0).cloneRange();
+  };
+
+  /** Take one mark off the selection, keeping any other style its element carries. */
+  const strip = (m: ops.Markers, surface: HTMLElement, mark: string) =>
+    ops.stripMark(surface, m, (el) => hasMark(el, mark), (el) => {
+      if (mark !== "highlight" || el.matches(MARK_TAGS[mark])) return false;
+      el.style.removeProperty("background-color");
+      return !!el.getAttribute("style") || el.nodeName === "FONT";
+    });
+
+  /**
+   * With the caret in a mark and nothing selected: in the middle of it, clear
+   * the whole run the lit button stands for; at its end, stop — what is typed
+   * next is plain, and what was just typed stays marked (Ctrl+B, word, Ctrl+B).
+   * Returns false when the caret isn't on that mark.
+   */
+  const leaveMark = (mark: string, cmd?: string) => {
+    if (!focusEditor()) return false;
+    const holder = markAt(mark);
     if (!holder) return false;
-    const r = document.createRange();
-    r.selectNode(holder);
-    sel.removeAllRanges();
-    sel.addRange(r);
-    document.execCommand("insertHTML", false, holder.innerHTML);
+    const sel = window.getSelection()!;
+    const rest = document.createRange();
+    rest.selectNodeContents(holder);
+    rest.setStart(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset);
+    if (rest.toString().replace(/\u200B/g, "")) {
+      edit(() => holder.replaceWith(...Array.from(holder.childNodes)));
+      return true;
+    }
+    if (cmd) document.execCommand(cmd);
+    else {
+      // execCommand doesn't know this one is on (the stylesheet resets <sup>'s
+      // alignment, and <del>/<code> aren't its own tags): step out by hand.
+      const anchor = document.createTextNode(ZWSP);
+      holder.after(anchor);
+      sel.collapse(anchor, 1);
+      lastRange = sel.getRangeAt(0).cloneRange();
+    }
+    setMarks((m) => ({ ...m, [mark]: false }));
     return true;
   };
 
@@ -218,7 +265,7 @@ export default function EditorToolbar(props: Props) {
     if (!surface) return;
     setMarks(
       Object.fromEntries(
-        Object.keys(MARK_TAGS).map((m) => [m, !!markElement(r.startContainer, m, surface)]),
+        Object.keys(MARK_TAGS).map((m) => [m, !!markElement(probe(r), m, surface)]),
       ),
     );
     trackBubble(r);
@@ -262,7 +309,7 @@ export default function EditorToolbar(props: Props) {
     can("b") && { label: withKeys(t("editor.bold"), "Mod+B"), icon: <MdOutlineFormat_bold class="w-4 h-4" />, onPress: bold, active: marks().bold },
     can("i") && { label: withKeys(t("editor.italic"), "Mod+I"), icon: <MdOutlineFormat_italic class="w-4 h-4" />, onPress: italic, active: marks().italic },
     can("s") && { label: withKeys(t("editor.strikethrough"), "Mod+Shift+X"), icon: <MdOutlineFormat_strikethrough class="w-4 h-4" />, onPress: strike, active: marks().strikeThrough },
-    isFull() && can("code") && { label: withKeys(t("editor.code_block"), "Mod+E"), icon: <MdOutlineCode class="w-4 h-4" />, onPress: code },
+    isFull() && can("code") && { label: withKeys(t("editor.code_block"), "Mod+E"), icon: <MdOutlineCode class="w-4 h-4" />, onPress: code, active: marks().code },
     isFull() && can("h") && { label: withKeys(t("editor.heading"), "Mod+Alt+2"), icon: <MdOutlineTitle class="w-4 h-4" />, onPress: () => heading("h2") },
     !isCompact() && can("quote") && { label: withKeys(t("editor.blockquote"), "Mod+Shift+9"), icon: <MdOutlineFormat_quote class="w-4 h-4" />, onPress: () => quote("") },
     isFull() && can("b") && { label: withKeys(t("editor.clear_formatting"), "Mod+\\"), icon: <MdOutlineFormat_clear class="w-4 h-4" />, onPress: clearFormatting },
@@ -271,6 +318,11 @@ export default function EditorToolbar(props: Props) {
   const focusEditor = () => {
     const el = props.editorRef();
     if (!el) return undefined;
+    // Still editing: the live selection is the truth. lastRange trails it by a
+    // selectionchange, and re-adding it drops a style waiting for the next
+    // character (Ctrl+B then Ctrl+I kept only the italic).
+    const live = window.getSelection();
+    if (document.activeElement === el && live?.rangeCount && inEditor(live.getRangeAt(0))) return el;
     el.focus();
     // Always put lastRange back. Refocusing a contenteditable whose selection
     // a panel input took over gives it back collapsed at the *start* in
@@ -306,50 +358,25 @@ export default function EditorToolbar(props: Props) {
     document.execCommand(cmd, false, value);
   };
 
+  /**
+   * What a modal hands back, inserted once it is gone: while a <dialog> is
+   * open the editor behind it is inert, so it takes neither focus nor commands.
+   * RichEditor's onEditorFocus puts the caret back where it was.
+   */
+  const afterModal = <T,>(setOpen: (v: boolean) => void, insert: (v: T) => void) => (v: T) => {
+    setOpen(false);
+    setTimeout(() => insert(v));
+  };
+
   const ZWSP = "\u200B";
 
-  /**
-   * Insert a block-level element with a trailing caret anchor.
-   *
-   * insertHTML leaves the caret at the end of what it inserted, and with
-   * nothing after the block that position is still *inside* it — so every
-   * following keystroke stayed in the table/quote/code block with no way out.
-   * The zero-width space is a text node outside the element for the caret to
-   * land in. htmlToSource strips ZWSP from text nodes (htmlToSource.ts), so it
-   * never reaches the saved body — the same trick sourceToHtml uses to make
-   * its non-editable embeds escapable.
-   */
-  const insertBlock = (html: string) => {
-    if (!focusEditor()) return;
-    document.execCommand("insertHTML", false, html + ZWSP);
+  /** Markup as nodes, for ops.insertBlock. */
+  const fragment = (html: string) => {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    return document.importNode(tpl.content, true);
   };
-
-  /**
-   * formatBlock with insertBlock's trailing anchor: converting the last line
-   * into a <pre> or <blockquote> left nothing after it, so the caret could
-   * never leave the block.
-   */
-  const formatBlockEscapable = (tag: "pre" | "blockquote") => {
-    exec("formatBlock", tag);
-    const surface = props.editorRef();
-    const sel = window.getSelection();
-    let n: Node | null = sel?.rangeCount ? sel.getRangeAt(0).startContainer : null;
-    while (n && n.parentNode !== surface) n = n.parentNode;
-    if (n?.nodeName.toLowerCase() === tag && !n.nextSibling) n.parentNode!.appendChild(document.createTextNode(ZWSP));
-  };
-
-  const wrapHtml = (open: string, close: string) => {
-    if (!focusEditor()) return;
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
-      document.execCommand("insertHTML", false, `${open}${close}`);
-      return;
-    }
-    const frag = sel.getRangeAt(0).cloneContents();
-    const tmp  = document.createElement("div");
-    tmp.appendChild(frag);
-    document.execCommand("insertHTML", false, `${open}${tmp.innerHTML}${close}`);
-  };
+  const insertBlock = (html: string) => edit((m, s) => ops.insertBlock(s, m, fragment(html)));
 
   // ── Source helpers ───────────────────────────────────────────────────────
 
@@ -406,18 +433,44 @@ export default function EditorToolbar(props: Props) {
     else wrapSource(s.open, s.close);
   };
 
-  // Each: clear the whole marked run when the caret is inside one (see
-  // unwrapMark), otherwise the ordinary apply-to-the-selection command.
-  const toggleMark = (mark: string, cmd: string) => {
-    if (caretOnly() && unwrapMark(mark)) return;
-    exec(cmd);
+  // Each: on a mark, take it off (see leaveMark for a bare caret); otherwise
+  // the ordinary apply-to-the-selection command.
+  const toggleMark = (mark: string) => {
+    if (!focusEditor()) return;
+    const holder = markAt(mark);
+    const native = !holder || !/^(DEL|SUP|SUB)$/.test(holder.nodeName);
+    if (caretOnly()) {
+      if (leaveMark(mark, native ? mark : undefined)) return;
+      document.execCommand(mark);
+      // No selectionchange follows; light the button for what comes next.
+      setMarks((m) => ({ ...m, [mark]: !m[mark] }));
+      return;
+    }
+    if (holder) { edit((m, s) => strip(m, s, mark)); return; }
+    // Super- and subscript replace each other.
+    const other = mark === "superscript" ? "subscript" : mark === "subscript" ? "superscript" : "";
+    if (other && markAt(other)) edit((m, s) => strip(m, s, other));
+    exec(mark);
   };
 
-  const bold      = () => isSource() ? applySpell("b") : toggleMark("bold", "bold");
-  const italic    = () => isSource() ? applySpell("i") : toggleMark("italic", "italic");
-  const underline = () => isSource() ? applySpell("u") : toggleMark("underline", "underline");
+  const bold      = () => isSource() ? applySpell("b") : toggleMark("bold");
+  const italic    = () => isSource() ? applySpell("i") : toggleMark("italic");
+  const underline = () => isSource() ? applySpell("u") : toggleMark("underline");
+  const strike    = () => isSource() ? applySpell("s") : toggleMark("strikeThrough");
+  const supMark   = () => isSource() ? applySpell("sup") : toggleMark("superscript");
+  const subMark   = () => isSource() ? applySpell("sub") : toggleMark("subscript");
+
+  // hiliteColor nests a second colour inside a loaded <mark>, and never toggles
+  // off, so the old one goes first.
+  const dropHighlight = () => {
+    if (!focusEditor()) return;
+    if (caretOnly()) leaveMark("highlight");
+    else edit((m, s) => strip(m, s, "highlight"));
+  };
   const highlight = (c: string) => {
     if (isSource()) { applySpell("mark", c); return; }
+    if (!focusEditor()) return;
+    if (!caretOnly()) dropHighlight();
     // Firefox only honours hiliteColor with CSS styling on; the resulting
     // <span style="background-color:…"> round-trips through htmlToSource the
     // same as <font>, so it's safe to leave the flag set for this one command.
@@ -425,22 +478,8 @@ export default function EditorToolbar(props: Props) {
     exec("hiliteColor", c);
     document.execCommand("styleWithCSS", false, "false");
   };
-
-  // hiliteColor just re-applies the background colour instead of toggling it
-  // off, so clearing always means unwrapping the element — whatever the
-  // selection is. Reached from the colour panel's "None" row.
-  const clearHighlight = () => {
-    if (isSource()) { applySpell("markClear"); return; }
-    unwrapMark("highlight");
-  };
-
-  // Same gap: execCommand("strikeThrough") doesn't reliably toggle off inside
-  // <s>, so try the unwrap first and only then apply.
-  const strike = () => {
-    if (isSource()) { applySpell("s"); return; }
-    if (unwrapMark("strikeThrough")) return;
-    exec("strikeThrough");
-  };
+  /** The colour panel's "None" row. */
+  const clearHighlight = () => { isSource() ? applySpell("markClear") : dropHighlight(); };
 
   const color = (c: string) =>
     isSource() ? applySpell("color", c) : exec("foreColor", c);
@@ -463,20 +502,38 @@ export default function EditorToolbar(props: Props) {
     exec("fontSize", map[v] ?? "4");
   };
 
-  // An author gives [quote=Author]; an empty field gives a plain quote.
+  /** Dissolve the quote the caret is in; false when there is none. */
+  const unquote = () => {
+    const surface = !isSource() && focusEditor();
+    const start = surface && window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0).startContainer : null;
+    const el = start && (start.nodeType === Node.TEXT_NODE ? start.parentElement : (start as Element));
+    const q = surface && el ? ops.quoteAt(el, surface) : null;
+    if (!q) return false;
+    edit(() => ops.unwrapBlock(q));
+    return true;
+  };
+
+  // The selected lines, quoted. An author gives [quote=Author]; an empty field
+  // gives a plain quote.
   const quote = (author: string) => {
     if (isSource()) {
       applySpell(author ? "quoteAuthor" : "quote", author);
       return;
     }
-    // formatBlock converts the current line so the user can type straight into
-    // an empty quote — but it can't carry an author, so a named quote always
-    // wraps instead, leaving an anchor past the block either way.
-    if (!author && !editorHasSelection()) { formatBlockEscapable("blockquote"); return; }
-    const open = author ? `<span class="bb-quote">${escapeHtml(author)} wrote:</span><blockquote>` : "<blockquote>";
-    wrapHtml(open, `</blockquote>${ZWSP}`);
+    if (!author && unquote()) return;
+    edit((m, s) => {
+      const q = document.createElement("blockquote");
+      ops.wrapBlock(s, m, q);
+      if (!author) return;
+      const label = document.createElement("span");
+      label.className = "bb-quote";
+      label.textContent = `${author} wrote:`;
+      q.before(label);
+    });
   };
 
+  // Words within a line become inline code; a bare caret or several lines, a
+  // code block. Either one again undoes it.
   const code = () => {
     if (isSource()) {
       const ta = props.textareaRef();
@@ -484,141 +541,33 @@ export default function EditorToolbar(props: Props) {
       applySpell(multi ? "codeblock" : "code");
       return;
     }
-    // formatBlock always converts the whole current block, not just the
-    // selection — fine for starting a fresh code block, but wraps the
-    // entire line when the user only meant to mark a few selected words.
-    // Wrap just the selection inline in that case instead.
-    const sel = window.getSelection();
-    const selText = sel && sel.rangeCount > 0 && !sel.isCollapsed ? sel.toString() : "";
-
-    // A selection crossing a line boundary is a code *block*. It can't go
-    // through formatBlock: that converts each selected block separately, so
-    // three selected lines become three <pre> elements and save as
-    // [code]a[/code][code]b[/code][code]c[/code]. Build the one block from the
-    // selected text instead. <pre><code> is exactly what bbcodeToHtml emits
-    // for a [code] containing newlines, so a round trip lands on identical
-    // markup, and htmlToSource reads it back off textContent (:92) — the
-    // inner <code> is never visited, so there is no double wrap.
-    if (selText.includes("\n")) {
-      // textContent in, outerHTML out: the DOM escapes &, < and > for us.
-      const pre = document.createElement("pre");
-      const inner = document.createElement("code");
-      inner.textContent = selText;
-      pre.appendChild(inner);
-      insertBlock(pre.outerHTML);
+    if (!focusEditor()) return;
+    if (markAt("code")) {
+      if (caretOnly()) leaveMark("code");
+      else edit((m, s) => strip(m, s, "code"));
       return;
     }
-
-    if (selText) {
-      // Same trailing anchor as insertBlock, for an inline <code>.
-      wrapHtml("<code>", `</code>${ZWSP}`);
-    } else {
-      formatBlockEscapable("pre");
-    }
+    const text = caretOnly() ? "" : window.getSelection()!.toString();
+    edit((m, s) => {
+      if (!text || text.trim().includes("\n") || m.start.closest("pre")) { ops.toggleCodeBlock(s, m); return; }
+      const r = document.createRange();
+      r.setStartAfter(m.start);
+      r.setEndBefore(m.end);
+      r.deleteContents();
+      const c = document.createElement("code");
+      c.textContent = text;
+      r.insertNode(c);
+      c.prepend(m.start);
+      c.append(m.end);
+      if (!c.nextSibling) c.after(ZWSP); // somewhere to go on typing
+    });
   };
 
-  // insertBlock rather than execCommand("insertHorizontalRule"): that command
-  // leaves no node after the rule, so a rule at the end of the surface was a
-  // dead end.
   const hr = () => isSource() ? applySpell("hr") : insertBlock("<hr>");
 
-  // Lettered list (a. b. c.) — insertOrderedList gives a plain decimal <ol>,
-  // so re-tag it with the same class/style bbcode.ts's sourceToHtml stamps
-  // for [list=a] (see htmlToSource's "ol" case, which reads list-style-type
-  // back to pick the bbcode marker). Re-inserted via execCommand("insertHTML")
-  // rather than mutating the <ol> directly — a direct DOM mutation wouldn't
-  // fire the "input" event RichEditor relies on to pick up the change
-  // (same reason highlight()/strike() above unwrap-and-reinsert instead of
-  // just editing the matched element in place).
-  const listAlpha = () => {
-    exec("insertOrderedList");
-    const el = props.editorRef();
-    if (!el) return;
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-    const node = sel.getRangeAt(0).commonAncestorContainer;
-    const parentEl = node.nodeType === Node.TEXT_NODE ? node.parentElement : node as Element;
-    const ol = parentEl?.closest?.("ol");
-    if (!ol || !el.contains(ol)) return;
-    const r = document.createRange();
-    r.selectNode(ol);
-    sel.removeAllRanges();
-    sel.addRange(r);
-    document.execCommand(
-      "insertHTML", false,
-      `<ol class="listloweralpha" style="list-style-type: lower-alpha;">${ol.innerHTML}</ol>`,
-    );
-  };
-
-  const supMark = () => isSource() ? applySpell("sup") : exec("superscript");
-  const subMark = () => isSource() ? applySpell("sub") : exec("subscript");
-
-  // The selected lines (or an empty first item) as checklist items — the
-  // markup bbcode.ts's bbChecklist renders, which htmlToSource and turndown
-  // both read back. RichEditor makes the boxes clickable.
-  const checklist = () => {
-    if (isSource()) { applySpell("checklist"); return; }
-    const sel = window.getSelection();
-    const lines = sel && sel.rangeCount && !sel.isCollapsed ? sel.toString().split("\n").filter((l) => l.trim()) : [""];
-    const items = lines.map((l) => `<li><input type="checkbox" disabled> ${l ? escapeHtml(l) : "<br>"}</li>`).join("");
-    insertBlock(`<ul class="checklist" style="list-style-type: none;">${items}</ul>`);
-  };
-
-  type ListKind = "bullet" | "number" | "alpha" | "check";
-  const kindOf = (l: Element): ListKind =>
-    l.tagName === "UL"
-      ? (l.classList.contains("checklist") ? "check" : "bullet")
-      : (/lower-alpha/.test((l as HTMLElement).style.listStyleType) || l.classList.contains("listloweralpha") ? "alpha" : "number");
-
-  /**
-   * Re-style the list the caret is in, in place. execCommand can't: in an
-   * <ol>, insertOrderedList *toggles the list off* — so picking "Lettered"
-   * for an indented numbered sub-list (or "Numbered" under a lettered one)
-   * removed the sub-list instead. Only that one level changes; the levels
-   * around it keep their own style, which [list=1] / [list=a] nesting keeps.
-   */
-  const retype = (el: Element, kind: ListKind) => {
-    const sel = window.getSelection();
-    const r = sel?.rangeCount ? sel.getRangeAt(0) : null;
-    const saved = r && { sc: r.startContainer, so: r.startOffset, ec: r.endContainer, eo: r.endOffset };
-    const n = document.createElement(kind === "bullet" || kind === "check" ? "ul" : "ol");
-    if (kind === "alpha") { n.className = "listloweralpha"; n.style.listStyleType = "lower-alpha"; }
-    if (kind === "check") { n.className = "checklist"; n.style.listStyleType = "none"; }
-    n.append(...Array.from(el.childNodes));
-    for (const li of Array.from(n.children)) {
-      if (li.tagName !== "LI") continue;
-      const box = li.querySelector(":scope > input[type=checkbox]");
-      if (kind === "check" && !box) li.prepend(Object.assign(document.createElement("input"), { type: "checkbox" }), " ");
-      if (kind !== "check" && box) box.remove();
-    }
-    el.replaceWith(n);
-    if (saved && sel && saved.sc.isConnected) {
-      const back = document.createRange();
-      back.setStart(saved.sc, saved.so);
-      back.setEnd(saved.ec, saved.eo);
-      sel.removeAllRanges();
-      sel.addRange(back);
-    }
-    // A direct DOM edit fires no input event; RichEditor records on one.
-    props.editorRef()?.dispatchEvent(new Event("input", { bubbles: true }));
-  };
-
-  const list = (kind: ListKind) => {
-    const surface = focusEditor();
-    const node = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0).startContainer : null;
-    const el = node && (node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element));
-    const cur = el?.closest("ul, ol");
-    if (surface && cur && surface.contains(cur)) {
-      // Picking the style the list already has removes it, as before.
-      if (kindOf(cur) !== kind) { retype(cur, kind); return; }
-      if (kind === "check") return;
-      exec(kind === "bullet" ? "insertUnorderedList" : "insertOrderedList");
-      return;
-    }
-    if (kind === "check") checklist();
-    else if (kind === "bullet") exec("insertUnorderedList");
-    else if (kind === "number") exec("insertOrderedList");
-    else listAlpha();
+  const list = (kind: ops.ListKind) => {
+    if (isSource()) { if (kind === "check") applySpell("checklist"); return; }
+    edit((m, s) => ops.toggleList(s, m, kind));
   };
 
   const heading = (val: string) => {
@@ -633,7 +582,30 @@ export default function EditorToolbar(props: Props) {
     document.execCommand("formatBlock", false, cur === val ? "p" : val);
   };
 
-  const clearFormatting = () => { exec("formatBlock", "p"); exec("removeFormat"); };
+  // Inline marks come off the selection (or the run the caret is in), and a
+  // heading goes back to text. With a bare caret, so do the quote or code
+  // block around it. Plain lines and lists are left as they are.
+  const INLINE = "b,strong,i,em,u,ins,s,strike,del,sub,sup,mark,font,code:not(pre code),span[style]";
+  const clearFormatting = () => {
+    if (isSource() || !focusEditor()) return;
+    const bare = caretOnly();
+    edit((m, s) => {
+      if (bare) {
+        for (let el = m.start.parentElement; el && el !== s;) {
+          const up: HTMLElement | null = el.parentElement;
+          if (el.matches(INLINE)) el.replaceWith(...Array.from(el.childNodes));
+          el = up;
+        }
+        const q = ops.quoteAt(m.start, s);
+        if (m.start.closest("pre")) ops.toggleCodeBlock(s, m);
+        if (q) ops.unwrapBlock(q);
+      } else ops.stripMark(s, m, (el) => el.matches(INLINE));
+      const r = document.createRange();
+      r.setStartBefore(m.start);
+      r.setEndAfter(m.end);
+      s.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach((h) => { if (r.intersectsNode(h)) ops.unwrapBlock(h); });
+    });
+  };
 
   // Linking selected text is "make this a link" and stays literal. With no
   // selection the user is dropping in a bare URL, so we scrape it (see
@@ -683,13 +655,13 @@ export default function EditorToolbar(props: Props) {
     if (/^(mp4|webm|ogv|mov|m4v)$/.test(ext)) {
       isSource()
         ? applySpell("video", u)
-        : insertBlock(`<video src="${escapeHtml(u)}" controls preload="none" style="max-width:100%"></video>`);
+        : insertBlock(`<div><video src="${escapeHtml(u)}" controls preload="none" style="max-width:100%"></video></div>`);
       return;
     }
     if (/^(mp3|ogg|oga|wav|m4a|flac|opus|aac)$/.test(ext)) {
       isSource()
         ? applySpell("audio", u)
-        : insertBlock(`<audio src="${escapeHtml(u)}" controls preload="none"></audio>`);
+        : insertBlock(`<div><audio src="${escapeHtml(u)}" controls preload="none"></audio></div>`);
       return;
     }
     if (!/^(png|jpe?g|gif|webp|avif|svg|bmp)$/.test(ext)) {
@@ -819,14 +791,26 @@ export default function EditorToolbar(props: Props) {
     // table bar (TableTools.tsx) grows or trims it from there.
     const header   = "<tr>" + "<th><br></th>".repeat(cols) + "</tr>";
     const dataRows = ("<tr>" + "<td><br></td>".repeat(cols) + "</tr>").repeat(rows);
-    insertBlock(`<table border="1">${header}${dataRows}</table>`);
+    edit((m, s) => {
+      const t = fragment(`<table border="1">${header}${dataRows}</table>`);
+      ops.insertBlock(s, m, t, t.querySelector("th"));
+    });
   };
 
   const spoiler = (label: string) => {
     if (isSource()) {
       applySpell("spoiler", label);
     } else {
-      wrapHtml(`<details><summary>${escapeHtml(label || "Spoiler")}</summary><div>`, `</div></details>${ZWSP}`);
+      // Open, or the text being hidden can't be typed into.
+      edit((m, s) => {
+        const d = document.createElement("details");
+        d.open = true;
+        const body = document.createElement("div");
+        const summary = document.createElement("summary");
+        summary.textContent = label || "Spoiler";
+        d.append(summary, body);
+        ops.wrapBlock(s, m, d, body, true);
+      });
     }
   };
 
@@ -1212,10 +1196,10 @@ export default function EditorToolbar(props: Props) {
             />
           </Show>
           <Show when={can("sup")}>
-            <Btn title={withKeys(t("editor.superscript"), "Mod+.")} onPress={supMark}>
+            <Btn title={withKeys(t("editor.superscript"), "Mod+.")} onPress={supMark} active={!isSource() && marks().superscript}>
               <MdOutlineSuperscript class="w-4 h-4" />
             </Btn>
-            <Btn title={withKeys(t("editor.subscript"), "Mod+,")} onPress={subMark}>
+            <Btn title={withKeys(t("editor.subscript"), "Mod+,")} onPress={subMark} active={!isSource() && marks().subscript}>
               <MdOutlineSubscript class="w-4 h-4" />
             </Btn>
           </Show>
@@ -1237,11 +1221,12 @@ export default function EditorToolbar(props: Props) {
             fields={[{ key: "author", label: t("editor.quote_author") }]}
             submitLabel={t("editor.insert")}
             onSubmit={(v) => quote(v.author)}
+            instead={unquote}
           />
           </Show>
           <Show when={isFull() && can("code")}>
             <>
-              <Btn title={withKeys(t("editor.code_block"), "Mod+E")} onPress={code}>
+              <Btn title={withKeys(t("editor.code_block"), "Mod+E")} onPress={code} active={!isSource() && marks().code}>
                 <MdOutlineCode class="w-4 h-4" />
               </Btn>
             </>
@@ -1373,7 +1358,7 @@ export default function EditorToolbar(props: Props) {
         <LatexComposerModal
           mode={props.latexMode}
           onClose={() => setLatexOpen(false)}
-          onInsert={insertLatex}
+          onInsert={afterModal(setLatexOpen, insertLatex)}
         />
       </Loading>
     </Show>
@@ -1382,14 +1367,14 @@ export default function EditorToolbar(props: Props) {
       <Loading>
         <CardPickerModal
           onClose={() => setCardPickerOpen(false)}
-          onInsert={insertCard}
+          onInsert={afterModal(setCardPickerOpen, insertCard)}
         />
       </Loading>
     </Show>
 
     <Show when={mapOpen()}>
       <Loading>
-        <MapPickerModal onClose={() => setMapOpen(false)} onInsert={insertMap} />
+        <MapPickerModal onClose={() => setMapOpen(false)} onInsert={afterModal(setMapOpen, insertMap)} />
       </Loading>
     </Show>
 
@@ -1398,7 +1383,7 @@ export default function EditorToolbar(props: Props) {
         <DiagramComposerModal
           mode={props.latexMode}
           onClose={() => setDiagramOpen(false)}
-          onInsert={insertDiagram}
+          onInsert={afterModal(setDiagramOpen, insertDiagram)}
         />
       </Loading>
     </Show>
@@ -1415,7 +1400,7 @@ export default function EditorToolbar(props: Props) {
       >
         <ExcalidrawComposerModal
           onClose={() => setExcalidrawOpen(false)}
-          onInsert={insertExcalidraw}
+          onInsert={afterModal(setExcalidrawOpen, insertExcalidraw)}
         />
       </Loading>
     </Show>

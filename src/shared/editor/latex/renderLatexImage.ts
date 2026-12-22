@@ -228,32 +228,29 @@ export async function renderLatexToPngFile(
 ): Promise<{ file: File; width: number; height: number }> {
   const { svg, width, height } = await buildSvg(source, displayMode);
 
-  const svgBlob = new Blob([svg], { type: "image/svg+xml" });
-  const svgUrl = URL.createObjectURL(svgBlob);
-  try {
-    const img = new Image();
-    img.decoding = "sync";
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new LatexRenderError("Could not rasterize the equation."));
-      img.src = svgUrl;
-    });
+  // A data: URL, not a blob: one — Chrome taints a canvas drawn from a blob: SVG
+  // with a <foreignObject>, and toBlob() then refuses.
+  const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const img = new Image();
+  img.decoding = "sync";
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new LatexRenderError("Could not rasterize the equation."));
+    img.src = svgUrl;
+  });
 
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new LatexRenderError("Canvas is unavailable in this browser.");
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new LatexRenderError("Canvas is unavailable in this browser.");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob) throw new LatexRenderError("Could not export the rendered equation.");
-    // width/height are the un-scaled CSS-pixel dimensions the SVG was
-    // measured at — the canvas raster is `scale`x that for retina sharpness,
-    // so callers must constrain the inserted <img> to these to display it at
-    // the intended inline size instead of the raw (3x) pixel size.
-    return { file: new File([blob], `latex-${Date.now()}.png`, { type: "image/png" }), width, height };
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new LatexRenderError("Could not export the rendered equation.");
+  // width/height are the un-scaled CSS-pixel dimensions the SVG was
+  // measured at — the canvas raster is `scale`x that for retina sharpness,
+  // so callers must constrain the inserted <img> to these to display it at
+  // the intended inline size instead of the raw (3x) pixel size.
+  return { file: new File([blob], `latex-${Date.now()}.png`, { type: "image/png" }), width, height };
 }

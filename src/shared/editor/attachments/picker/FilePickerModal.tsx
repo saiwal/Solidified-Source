@@ -63,19 +63,15 @@ const FilePickerModal: Component<Props> = (props) => {
   }
 
   function confirm() {
-    if (tab() === "photos" && selectedPhotoIds().size > 0) {
-      props.onSelectPhotos(Array.from(photoMap().values()));
-    } else if (tab() === "files" && selectedFileHashes().size > 0) {
-      props.onSelectFiles(Array.from(fileMap().values()));
-    } else {
-      props.onClose();
-    }
+    // Both tabs: what was picked before switching is still picked.
+    const photos = Array.from(photoMap().values());
+    const files = Array.from(fileMap().values());
+    if (photos.length) props.onSelectPhotos(photos);
+    if (files.length) props.onSelectFiles(files);
+    if (!photos.length && !files.length) props.onClose();
   }
 
-  const selectionCount = () =>
-    tab() === "photos"
-      ? selectedPhotoIds().size
-      : selectedFileHashes().size;
+  const selectionCount = () => selectedPhotoIds().size + selectedFileHashes().size;
 
   return (
     <Modal onClose={props.onClose} class="z-[60]">
