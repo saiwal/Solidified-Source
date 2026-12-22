@@ -35,6 +35,7 @@ export const chat: RawDictionary["chat"] = {
   delete_room:      "कक्ष हटाएँ",
   chatroom:         "चैटरूम",
   no_messages:      "अभी तक कोई संदेश नहीं। हैलो कहें!",
+  load_earlier:     "पुराने संदेश लोड करें",
   write_message:    "संदेश लिखें… (भेजने के लिए Enter दबाएँ)",
   typing:           "{{names}} लिख रहे हैं…",
   online_count:     "ऑनलाइन",

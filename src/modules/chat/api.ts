@@ -105,10 +105,12 @@ export async function fetchMessages(
   limit = 50,
   /** false = messages only (a live `chat` event; presence has its own event). */
   presence = true,
+  /** Instead: the `limit` messages just before this chat id (scrollback). */
+  beforeId = 0,
 ): Promise<ChatMessagesResponse> {
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}/messages`, {
     method: "POST",
-    body: JSON.stringify({ after_id: afterId || undefined, limit, presence: presence ? undefined : false }),
+    body: JSON.stringify({ after_id: afterId || undefined, before_id: beforeId || undefined, limit, presence: presence ? undefined : false }),
   });
   if (!res.ok) throw new Error(`Failed to fetch messages: ${res.status}`);
   const json = await res.json();
@@ -296,6 +298,7 @@ async function proxy<T>(url: string, action: string, extra: Record<string, unkno
 export function chatApi(nick: string, roomId: number, remote?: RemoteRoom) {
   if (!remote) return {
     messages: (afterId: number, limit: number, presence: boolean) => fetchMessages(nick, roomId, afterId, limit, presence),
+    earlier: (beforeId: number, limit: number) => fetchMessages(nick, roomId, 0, limit, false, beforeId),
     send: (body: string, mimetype: string) => sendMessage(nick, roomId, body, mimetype),
     join: () => joinRoom(nick, roomId),
     leave: () => leaveRoom(nick, roomId),
@@ -304,6 +307,8 @@ export function chatApi(nick: string, roomId: number, remote?: RemoteRoom) {
   return {
     messages: (afterId: number, limit: number, presence: boolean) =>
       proxy<ChatMessagesResponse>(url, "messages", { after_id: afterId || undefined, limit, presence: presence ? undefined : false }),
+    earlier: (beforeId: number, limit: number) =>
+      proxy<ChatMessagesResponse>(url, "messages", { before_id: beforeId, limit, presence: false }),
     send: async (body: string, mimetype: string) =>
       (await proxy<{ message?: ChatMessage | null }>(url, "send", { body, mimetype }))?.message ?? null,
     join: async (): Promise<ChatStatus | undefined> => { await proxy<void>(url, "join"); return undefined; },

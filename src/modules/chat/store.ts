@@ -56,6 +56,7 @@ export async function chooseChatStatus(status: ChatStatus): Promise<void> {
 }
 
 const LIVE_SAFETY_POLL_MS = 60_000;
+const PAGE = 50;
 const TYPING_SIGNAL_MS = 3_000; // send "typing" at most this often
 const TYPING_SHOWN_MS = 5_000;  // show a typer this long after their last signal
 
@@ -103,6 +104,14 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
   // Typers by hash → until when they show. Live only: signals from the room's other members.
   const [typers, setTypers] = createSignal<Record<string, number>>({});
 
+  /** The room has messages older than the first one here. */
+  const [hasEarlier, setHasEarlier] = createSignal(false);
+  const [loadingEarlier, setLoadingEarlier] = createSignal(false);
+  let fetchingEarlier = false; // the guard: a signal isn't readable back until the flush
+  // ponytail: no cap once history is open (trimming would drop what's being
+  // read); it lasts until the window closes. Windowing if rooms get that long.
+  let cap = 200;
+
   let lastId = 0;
   let lastPoll = 0;
   let lastTypingSent = 0;
@@ -118,22 +127,50 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
    */
   function append(msgs: ChatMessage[], fetched = true) {
     if (!msgs.length) return;
+    let trimmed = false;
     setMessages((prev) => {
       const existingIds = new Set(prev.map((m) => m.id));
       const fresh = msgs.filter((m) => !existingIds.has(m.id));
       if (!fresh.length) return prev;
       const next = [...prev, ...fresh].sort((a, b) => a.id - b.id);
-      // Cap at 200 messages
-      return next.length > 200 ? next.slice(next.length - 200) : next;
+      trimmed = next.length > cap;
+      return trimmed ? next.slice(next.length - cap) : next;
     });
+    if (trimmed) setHasEarlier(true);
     if (fetched) lastId = Math.max(lastId, msgs[msgs.length - 1].id);
+  }
+
+  /**
+   * Prepend the page before the first message. `commit` wraps the list update,
+   * so the view can hold its scroll position across it. Throws on failure.
+   */
+  async function loadEarlier(commit: (update: () => void) => void): Promise<void> {
+    const first = untrack(messages)[0]?.id;
+    if (fetchingEarlier || !first || !untrack(hasEarlier)) return;
+    fetchingEarlier = true;
+    cap = Infinity;
+    setLoadingEarlier(true);
+    try {
+      const page = (await api.earlier(first, PAGE)).messages;
+      if (disposed) return;
+      // A remote hub without `before_id` answers with its latest page: nothing older in it.
+      const older = page.filter((m) => m.id < first);
+      commit(() => {
+        setMessages((prev) => [...older, ...prev]);
+        setHasEarlier(older.length === PAGE);
+        setLoadingEarlier(false);
+      });
+    } finally {
+      fetchingEarlier = false;
+      setLoadingEarlier(false);
+    }
   }
 
   /** `withPresence: false` for a live `chat` event: presence changes come as their own event. */
   async function poll(withPresence = true): Promise<void> {
     if (withPresence) lastPoll = Date.now();
     try {
-      const data = await api.messages(lastId, 50, withPresence);
+      const data = await api.messages(lastId, PAGE, withPresence);
       if (disposed) return;
       append(data.messages);
       if (data.presence) setPresence(data.presence);
@@ -147,9 +184,10 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
     try {
       const st = await api.join();
       if (st) setMyStatus(st);
-      const data = await api.messages(0, 50, true);
+      const data = await api.messages(0, PAGE, true);
       if (disposed) return;
       { setMessages(data.messages);
+        setHasEarlier(data.messages.length === PAGE);
         setPresence(data.presence ?? []);
         if (data.viewer_hash)           setViewerHash(data.viewer_hash);
         if (data.room_name)             setName(data.room_name);
@@ -233,6 +271,9 @@ export function createRoomSession(nick: string, roomId: number, remote?: RemoteR
       else markChatSeen(nick, roomId, created);
     },
     messages,
+    hasEarlier,
+    loadingEarlier,
+    loadEarlier,
     presence,
     loading,
     viewerHash,

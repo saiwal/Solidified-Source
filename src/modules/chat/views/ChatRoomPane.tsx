@@ -3,7 +3,7 @@
 // A joined room's body: toolbar, owner editors, messages and composer. Framed
 // by ChatWindow (a ModalHost window) or embedded inline by Messenger; the
 // caller owns the room session, so its header can show the room's name.
-import { createEffect, createSignal, For, Show, createMemo, onSettled, useContext, untrack } from "solid-js";
+import { createEffect, createSignal, For, Show, createMemo, onSettled, useContext, untrack, flush } from "solid-js";
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { chooseChatStatus, myStatus, type createRoomSession } from "../store";
@@ -37,6 +37,7 @@ import { alertNewMessage, chatNotifyMode, cycleChatNotify, setChatNotify, NEXT_M
 import { Button, IconButton, buttonClass } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
+import { LoadMore } from "@ui/LoadMore";
 import AuthorPopover from "@/shared/stream/components/AuthorPopover";
 
 /** The pane's width from which who's-here is a side column rather than a dropdown. */
@@ -97,7 +98,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 	}
 
 	// Unread = others' messages newer than the last one on screen. Ids, not a
-	// count: the session caps its list at 200, so its length stops growing.
+	// count: the session caps its list, and scrollback prepends to it.
 	const [seenId, setSeenId] = createSignal(0);
 	createEffect(() => (frame?.mode() === "min" ? null : { last: room.messages().at(-1) }), (at) => {
 		if (!at) return;
@@ -166,9 +167,24 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 	// the reader is already at the bottom: a poll must not yank them out of
 	// history.
 	let pinned = true;
+	let lastTop = 0;
 	const onScroll = () => {
-		if (messagesEl) pinned = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
+		if (!messagesEl) return;
+		const top = messagesEl.scrollTop;
+		pinned = messagesEl.scrollHeight - top - messagesEl.clientHeight < 80;
+		// Only on the way up: opening the room also starts at the top, gliding down.
+		if (top < lastTop && top < 200) void loadEarlier();
+		lastTop = top;
 	};
+	/** The older page goes in above without moving what's being read. A failure leaves the button to retry. */
+	const loadEarlier = () => room.loadEarlier((update) => {
+		const el = messagesEl;
+		const fromBottom = el ? el.scrollHeight - el.scrollTop : 0;
+		update();
+		flush();
+		// "instant": the list has scroll-smooth.
+		el?.scrollTo({ top: el.scrollHeight - fromBottom, behavior: "instant" });
+	}).catch(() => {});
 	createEffect(() => [room.messages(), (() => frame?.mode())()], () => {
 		requestAnimationFrame(() => { if (messagesEl && pinned) messagesEl.scrollTop = messagesEl.scrollHeight; });
 	});
@@ -670,6 +686,12 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							onScroll={onScroll}
 							class="hz-wire flex-1 overflow-y-auto px-4 py-3 space-y-0.5 scroll-smooth"
 						>
+							<LoadMore
+								hasMore={room.hasEarlier()}
+								loading={room.loadingEarlier()}
+								onClick={() => void loadEarlier()}
+								label={t("chat.load_earlier") as string}
+							/>
 							<For each={groupedMessages()}>
 								{(msg) => {
 									// Rough self-detection by name match
