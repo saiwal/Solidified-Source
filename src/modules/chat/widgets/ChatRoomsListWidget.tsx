@@ -9,9 +9,10 @@ import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { openChat } from "@/shared/views/modal-host";
-import { MdFillPeople, MdOutlinePublic } from "solid-icons/md";
+import { MdFillPeople } from "solid-icons/md";
 import { fetchRooms, setRoomPush } from "../api";
 import PushToggle from "../PushToggle";
+import RemoteHubIcon from "../RemoteHubIcon";
 import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { bookmarks, loadChatBookmarks, type ChatBookmark } from "../bookmarks";
 import { isChatUnread } from "../unread";
@@ -91,7 +92,7 @@ export default function ChatRoomsListWidget() {
                     <span class="flex-1 min-w-0 text-sm text-txt line-clamp-2 break-words" title={bm.title}>{bm.title}</span>
                     {parts.unread}
                     <Show when={!parts.room}>
-                      <MdOutlinePublic class="text-sm text-muted shrink-0" aria-hidden="true" />
+                      <RemoteHubIcon url={bm.url} />
                     </Show>
                   </button>
                   {parts.push}

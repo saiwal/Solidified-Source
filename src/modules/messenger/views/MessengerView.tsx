@@ -26,10 +26,11 @@ import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { currentNick, useAuth } from "@utsukta/spa-core/store/auth-store";
 import { setPathSubject } from "@utsukta/spa-core/store/site-config";
-import { MdFillChat, MdFillPeople, MdFillPush_pin, MdOutlineAdd, MdOutlineDelete, MdOutlinePublic, MdOutlinePush_pin, MdOutlineSearch } from "solid-icons/md";
+import { MdFillChat, MdFillPeople, MdFillPush_pin, MdOutlineAdd, MdOutlineDelete, MdOutlinePush_pin, MdOutlineSearch } from "solid-icons/md";
 import { Menu, MenuItem } from "@ui/Menu";
 import { fetchRooms, setRoomPush } from "@/modules/chat/api";
 import { PushMenuItem } from "@/modules/chat/PushToggle";
+import RemoteHubIcon from "@/modules/chat/RemoteHubIcon";
 import { addChatBookmark, setChatPush, bookmarkIdForRoom, bookmarks, loaded as bookmarksLoaded, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
 import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "@/modules/chat/unread";
 import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/widgets/BookmarkedRoomsWidget";
@@ -70,8 +71,8 @@ function RoomRow(props: {
   unread: boolean;
   /** People in the room now; absent for a room on another hub. */
   count?: number;
-  /** A room on another hub (no head count; marked with a globe). */
-  remote?: boolean;
+  /** Url of a room on another hub (no head count; marked with a server icon naming the hub). */
+  remoteUrl?: string;
   onOpen: () => void;
   /** The row's actions (push, pin, delete): MenuItems in a ⋯ menu, so the row keeps only the count. */
   menu?: JSX.Element;
@@ -93,8 +94,8 @@ function RoomRow(props: {
           <span class="hz-msgr-unread w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
         </Show>
         <Show
-          when={!props.remote}
-          fallback={<MdOutlinePublic size={14} class="text-muted shrink-0" />}
+          when={!props.remoteUrl}
+          fallback={<RemoteHubIcon url={props.remoteUrl!} />}
         >
           <span class="hz-msgr-time flex items-center gap-1 text-xs text-muted tabular-nums shrink-0">
             <MdFillPeople size={14} />
@@ -120,7 +121,7 @@ function PinnedRoomRow(props: { bm: ChatBookmark; parts: BookmarkRowParts; activ
     <RoomRow
       active={props.active}
       name={props.bm.title}
-      remote={!props.parts.room}
+      remoteUrl={props.parts.room ? undefined : props.bm.url}
       unread={props.parts.room ? !!room() && isChatUnread(props.parts.room.nick, room()!) : isRemoteChatUnread(props.bm)}
       count={room()?.in_room}
       onOpen={props.onOpen ?? props.parts.open}
