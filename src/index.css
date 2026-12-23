@@ -372,8 +372,10 @@
 }
 /* Fill layers *inside* a translucent frame (the post window's content area,
    the seamless PostCard in it) — without this they cover the frame's glass
-   with an opaque sheet. Opt in per element; don't widen to every bg-base. */
-:root[data-glass] .hz-glass-clear {
+   with an opaque sheet. Opt in per element; don't widen to every bg-base.
+   A full-page post/composer window is always frosted, whatever the setting. */
+:root[data-glass] .hz-glass-clear,
+.hz-composer-page .hz-glass-clear {
   background-color: transparent;
 }
 /* A hover rail that inherits a cleared row's fill would be see-through over

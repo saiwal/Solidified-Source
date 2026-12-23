@@ -175,7 +175,9 @@ export default function ComposerModal(props: ComposerModalProps) {
           "flex items-end justify-end pointer-events-none"
         );
       case "page":
-        return "fixed inset-0 z-50 flex items-stretch justify-center bg-base";
+        // The blurred page shows through the whole screen; the 80% wash is what
+        // keeps text on it readable.
+        return "fixed inset-0 z-50 flex items-stretch justify-center bg-base/80 backdrop-blur-xl";
       default:
         return "fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60";
     }
@@ -208,10 +210,11 @@ export default function ComposerModal(props: ComposerModalProps) {
             : "h-[min(37.5rem,calc(100dvh_-_8rem))]")
         );
       case "page":
-        // Same bg as the wrapper, so the column has no visible edge at all.
+        // No bg of its own: the wrapper's frost runs under it, so the column has
+        // no visible edge at all (index.css clears the post viewer's fills too).
         // As wide as the post viewer: a composer here goes two-column
         // (ComposerShell), and the side column takes ~18rem of it.
-        return base + `bg-base w-full ${props.pageWidthClass ?? "max-w-7xl"} h-full`;
+        return base + `w-full ${props.pageWidthClass ?? "max-w-7xl"} h-full`;
       default:
         return base + card + `rounded-xl w-full ${props.widthClass ?? "max-w-2xl"} ${props.fitContent ? "max-h-[85dvh]" : "h-[85dvh]"}`;
     }
