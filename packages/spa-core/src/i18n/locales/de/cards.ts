@@ -16,19 +16,10 @@ export const cards: RawDictionary["cards"] = {
   // CardView
   all_cards:        "← Alle Karten",
   edit_card:        "Karte bearbeiten",
-  delete_card:      "Karte löschen",
-  by:               "von",
   comments:         "Kommentare",
-  no_comments:      "Noch keine Kommentare.",
-  comment:          "Kommentar",
   read_full_card:   "Ganze Karte lesen",
   // Delete confirm
-  delete_confirm:   "Diese Karte löschen? Dies kann nicht rückgängig gemacht werden.",
-  cancel:           "Abbrechen",
-  delete:           "Löschen",
-  deleting:         "Wird gelöscht…",
   // Delete failed
-  delete_failed:    "Löschen fehlgeschlagen",
   // Embedding
   insert_card:      "Karte einfügen",
   card_picker_search: "Eigene Karten durchsuchen…",
@@ -61,7 +52,6 @@ export const cards: RawDictionary["cards"] = {
   // Backlinks
   mentioned_in:       "Erwähnt in",
   // Decks
-  part_of_deck:      "Karte {{order}} des Stapels „{{name}}“",
   view_full_deck:    "Ganzen Stapel ansehen",
   deck_index_title:  "Stapel",
   deck_no_decks:     "Noch keine Stapel.",

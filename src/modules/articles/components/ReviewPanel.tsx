@@ -12,9 +12,12 @@ import { toast } from "@utsukta/spa-core/store/toast";
 import type { ArticleReviewInfo, ArticleReviewAction } from "@utsukta/spa-core/types/post.types";
 import { cardClass } from "@ui/Card";
 import { Banner } from "@ui/Banner";
+import { Badge } from "@ui/Badge";
 import { Button } from "@ui/Button";
+import { Collapsible } from "@ui/Collapsible";
 import { Field, Textarea } from "@ui/Field";
 import { RemovableChip } from "@ui/Chip";
+import { MdFillKeyboard_arrow_down } from "solid-icons/md";
 import { reviewArticle, type ReviewAct } from "../api";
 
 type Entry = ArticleReviewInfo["log"][number];
@@ -54,6 +57,9 @@ export default function ReviewPanel(props: {
   const [reply, setReply] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const [showResolved, setShowResolved] = createSignal(false);
+  // Once published the review is history: folded, one line above the text.
+  const approved = () => props.review.state === "approved";
+  const [open, setOpen] = createSignal(() => !approved());
 
   const fmt = (at: string) =>
     new Date(at.replace(" ", "T") + "Z").toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
@@ -120,8 +126,26 @@ export default function ReviewPanel(props: {
   );
 
   return (
-    <section class={`${cardClass()} hz-article-review p-4 space-y-4`} aria-labelledby="hz-review-title">
-      <h2 id="hz-review-title" class="text-base font-semibold text-txt">{t("articles.review_title")}</h2>
+    <section class={`${cardClass()} hz-article-review ${approved() ? "px-4 py-2" : "p-4"}`} aria-labelledby="hz-review-title">
+      <Collapsible
+        open={open()}
+        onOpenChange={setOpen}
+        panelClass="pt-4 pb-2 space-y-4"
+        header={(trigger) => (
+          <Show
+            when={approved()}
+            fallback={<h2 id="hz-review-title" class="text-base font-semibold text-txt">{t("articles.review_title")}</h2>}
+          >
+            <h2 class="text-sm font-semibold text-txt">
+              <button type="button" {...trigger} class="flex w-full items-center gap-2 py-1 text-left">
+                <span id="hz-review-title">{t("articles.review_title")}</span>
+                <Badge tone="success" size="sm">{t("articles.review_state_approved")}</Badge>
+                <MdFillKeyboard_arrow_down size={18} class={["ml-auto shrink-0 text-muted transition-transform duration-200", { "rotate-180": open() }]} />
+              </button>
+            </h2>
+          </Show>
+        )}
+      >
 
       <Banner tone={TONE[props.review.state] ?? "info"} title={t(`articles.review_state_${props.review.state}`)}>
         <Show when={decision()?.quote}>
@@ -222,6 +246,7 @@ export default function ReviewPanel(props: {
           </Show>
         </div>
       </Show>
+      </Collapsible>
     </section>
   );
 }

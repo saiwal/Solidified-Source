@@ -1246,7 +1246,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
   font-size: 0.75rem;
   color: var(--color-accent);
 }
-:is(.hz-article-comments-title, .hz-card-comments > h2, .hz-card-mentions > h2) {
+.hz-card-mentions > h2 {
   font-family: var(--gz-sans);
   font-size: 0.75rem !important;
   font-weight: 700 !important;
@@ -1422,7 +1422,30 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
   border: 1px solid var(--color-rim);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
 }
-.hz-card-head { border-bottom: 2px solid var(--color-accent) !important; }
+/* The red catalogue rule sits under the headline; a quote and a link have their own frame. */
+.hz-card-content:not([data-template="quote"], [data-template="link"]) .hz-card-head { border-bottom: 2px solid var(--color-accent); padding-bottom: 0.75rem; }
+.hz-card-kind, .hz-card-url {
+  font-family: var(--gz-sans);
+  font-size: 0.6875rem !important;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.hz-card-kind { text-transform: uppercase; color: var(--color-accent-txt) !important; }
+.hz-card-overline { font-family: var(--gz-text); font-style: italic; font-weight: 400 !important; }
+/* Link: a pasted-in clipping, square and ruled */
+.hz-card-link { border-radius: 0 !important; background: transparent !important; border: 1px solid var(--color-rim); }
+.hz-card-link .hz-card-headline { font-size: 1.625rem !important; }
+/* Quote: a centred pull quote between ink rules */
+.hz-card-quote { padding: 1.5rem 0.5rem !important; border-block: 2px solid var(--color-txt); text-align: center; }
+.hz-card-qmark { display: none; }
+.hz-card-body.hz-card-quote-text {
+  font-family: var(--gz-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.375rem, 3.5vw, 1.875rem);
+  line-height: 1.35;
+}
+.hz-card-attr { font-family: var(--gz-text); font-style: italic; }
 .hz-card-headline {
   font-family: var(--gz-display);
   font-weight: 900 !important;

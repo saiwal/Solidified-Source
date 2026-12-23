@@ -19,9 +19,6 @@ export const articles: RawDictionary["articles"] = {
   delete_article:   "Delete article",
   by:               "by",
   on_this_page:     "On this page",
-  comments:         "Comments",
-  no_comments:      "No comments yet.",
-  comment:          "Comment",
   // Delete confirm
   delete_confirm:   "Delete this article? This cannot be undone.",
   cancel:           "Cancel",
@@ -105,8 +102,6 @@ export const articles: RawDictionary["articles"] = {
   close: "Close",
   back: "Back",
   more: "More",
-  like: "Like",
-  dislike: "Dislike",
   move_up: "Move up",
   move_down: "Move down",
   rename: "Rename",

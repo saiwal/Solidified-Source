@@ -55,7 +55,7 @@ export default function ActionBtn(props: {
       pressed={props.active}
       title={props.label}
       aria-label={props.label}
-      class="select-none"
+      class="select-none max-sm:px-2!"
       data-key={props.dataKey}
       onClick={(e) => { pop(e.currentTarget.firstElementChild); props.onClick(); }}
     >

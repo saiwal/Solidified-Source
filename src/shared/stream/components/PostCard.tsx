@@ -171,6 +171,14 @@ function InlineEditForm(props: {
   );
 }
 
+export interface PostCardHost {
+  onShare: () => void;
+  /** Absent = the viewer may not. */
+  onEdit?: () => void;
+  onDelete?: () => Promise<void>;
+  menu?: JSX.Element;
+}
+
 export default function PostCard(props: {
   post: ThreadNode;
   handlers: StreamHandlers;
@@ -209,6 +217,11 @@ export default function PostCard(props: {
   // List (flat) comment mode only: the comment this one answers, when it
   // isn't the root — shown as a quote that jumps to it, like DmPane does.
   quoted?: ThreadNode;
+  // Root layout only: the page draws the item itself (an article, a card) and
+  // this renders just what follows it — action row, panels, reply box and
+  // comments. Share/edit/delete are the page's own; `menu` adds ⋮ entries.
+  // Use through shared/views/ItemDiscussion.
+  host?: PostCardHost;
 }) {
   const [replyOpen, setReplyOpen] = createSignal(false);
   const [replyQuote, setReplyQuote] = createSignal("");
@@ -406,7 +419,7 @@ export default function PostCard(props: {
         : (props.post.commentsTotal ?? props.post.commentCount ?? 0);
 
   // Folder: local users only, post must be in their stream (iid present)
-  const canFolder = () => auth()?.isLocal === true && !!props.post.iid;
+  const canFolder = () => auth()?.isLocal === true && !!props.post.iid && !props.handlers.localThread;
   const hasFolders = () => itemFolders().length > 0;
 
   // Star: only meaningful for local authenticated users
@@ -519,6 +532,7 @@ export default function PostCard(props: {
   // Follow: local users on thread-top posts only — core attaches the
   // Follow/Ignore state to the thread top (mirrors thread_action_menu()).
   const canFollow = () =>
+    !props.handlers.localThread &&
     auth()?.isLocal === true &&
     !!props.post.uuid &&
     (props.post.item_thread_top === 1 || props.post.mid === props.post.top_mid);
@@ -535,7 +549,7 @@ export default function PostCard(props: {
 
   const canViewSource = () => auth()?.isLocal === true && !!props.post.iid;
 
-  const canDeliveryReport = isOwn;
+  const canDeliveryReport = () => isOwn() && !props.handlers.localThread;
 
   // True authorship: viewer's own channel address matches the post's author.
   const isTrueAuthor = isOwn;
@@ -552,6 +566,7 @@ export default function PostCard(props: {
   // merely own this stream copy, or a site admin (see isLocalOnlyDelete /
   // isAdminOnlyDelete for the label split).
   const canDelete = () => {
+    if (props.host) return !!props.host.onDelete;
     if (!props.handlers.onDelete) return false;
     return isTrueAuthor() || isVisitorAuthor() || ownsStreamCopy() || auth()?.isAdmin === true;
   };
@@ -567,14 +582,14 @@ export default function PostCard(props: {
     !isTrueAuthor() && !ownsStreamCopy() && auth()?.isAdmin === true;
 
   const deleteLabel = () =>
-    isAdminOnlyDelete()
+    props.host ? t("post.delete") : isAdminOnlyDelete()
       ? t("post.admin_delete")
       : isLocalOnlyDelete()
         ? t("post.remove_from_feed")
         : t("post.delete");
 
   const deleteConfirmLabel = () =>
-    isAdminOnlyDelete()
+    props.host ? t("post.confirm_delete") : isAdminOnlyDelete()
       ? t("post.confirm_admin_delete")
       : isLocalOnlyDelete()
         ? t("post.confirm_remove_from_feed")
@@ -650,10 +665,12 @@ export default function PostCard(props: {
 
   // Edit: same author-address gate as delete
   const canEdit = () => {
+    if (props.host) return !!props.host.onEdit;
     return !!props.handlers.onEdit && !!props.post.authorAddress && isOwn();
   };
 
   async function startEdit() {
+    if (props.host) return props.host.onEdit?.();
     // Event posts carry structured date/time/location in the `event` table,
     // which the generic body/title editor below never touches — route to
     // the calendar's real edit form instead so those fields stay in sync.
@@ -1061,7 +1078,7 @@ export default function PostCard(props: {
     } else {
       if (deleteTimer) clearTimeout(deleteTimer);
       setDeleteConfirming(false);
-      Promise.resolve(props.handlers.onDelete?.(props.post.mid))
+      Promise.resolve(props.host ? props.host.onDelete?.() : props.handlers.onDelete?.(props.post.mid))
         .catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
     }
   }
@@ -1382,7 +1399,7 @@ export default function PostCard(props: {
               active={props.post.viewerDisliked}
             />
           </Show>
-          <Show when={!isPrivate() && canInteract()}>
+          <Show when={!isPrivate() && canInteract() && !props.handlers.localThread}>
             <CompactActionBtn
               icon={
                 repeatArmed() ? (
@@ -1593,7 +1610,7 @@ export default function PostCard(props: {
                 created,
               );
               setReplyOpen(false);
-              setShowComments(true);
+              persistShow(true);
             }}
           />
           </div>
@@ -1678,7 +1695,9 @@ export default function PostCard(props: {
       // data-uuid: lets a theme's keyboard shortcuts open the focused post.
       data-uuid={props.post.uuid}
       class={
-        (props.seamless
+        (props.host
+          ? "hz-discussion relative"
+          : props.seamless
           ? "hz-post-detail hz-glass-clear relative bg-surface p-3 wide-md:p-5"
           : "hz-post relative bg-surface border border-rim rounded-2xl p-3 wide-md:p-5 mb-4 shadow-sm hover:shadow-md transition-shadow duration-200") +
         // Flat (unthreaded) reply: same card, with an accent rail down its left edge.
@@ -1692,6 +1711,7 @@ export default function PostCard(props: {
         tabindex={props.split ? -1 : undefined}
         class={props.split ? "min-h-0 overflow-y-auto p-5 focus:outline-none" : undefined}
       >
+      <Show when={!props.host}>
       {/* Header. hz-post-*: hooks for overlay themes (gazette's byline). */}
       <div class="hz-post-head flex items-start gap-3">
         <AuthorPopover
@@ -1972,6 +1992,8 @@ export default function PostCard(props: {
         </div>
       </Show>
 
+      </Show>
+
       {/* Action bar */}
       <div class="hz-post-actions mt-4 pt-3 border-t border-rim flex flex-wrap items-center gap-0.5 wide:gap-1" ref={helpable(() => "composing-posts.reacting_to_posts")}>
         {/* ── Like / Dislike / Star / Repeat ── */}
@@ -2007,7 +2029,7 @@ export default function PostCard(props: {
             activeClass="text-accent"
           />
         </Show>
-        <Show when={!isPrivate() && canInteract()}>
+        <Show when={!isPrivate() && canInteract() && !props.handlers.localThread}>
           <ActionBtn
             icon={
               repeatArmed() ? (
@@ -2025,6 +2047,14 @@ export default function PostCard(props: {
             active={props.post.viewerRepeated || repeatArmed()}
             activeClass="text-accent"
           />
+        </Show>
+        {/* An article's or card's own way to spread it, where a post has repeat. */}
+        <Show when={props.host}>
+          {(host) => (
+            <IconButton label={t("share.action")} onClick={() => host().onShare()}>
+              <MdOutlineShare size={17} />
+            </IconButton>
+          )}
         </Show>
         <Show when={canStar()}>
           <IconButton
@@ -2117,13 +2147,15 @@ export default function PostCard(props: {
             </IconButton>
           )}
         >
-          {/* Share — the only entry every viewer gets */}
-          <MenuItem
-            icon={<MdOutlineShare size={15} />}
-            onClick={() => openShare(shareTargetForPost(props.post))}
-          >
-            {t("share.action")}
-          </MenuItem>
+          {/* Share — the only entry every viewer gets (a host shows it in the row) */}
+          <Show when={!props.host}>
+            <MenuItem
+              icon={<MdOutlineShare size={15} />}
+              onClick={() => openShare(shareTargetForPost(props.post))}
+            >
+              {t("share.action")}
+            </MenuItem>
+          </Show>
           <Show when={canFollow()}>
             <MenuItem
               icon={<Show when={following()} fallback={<MdOutlineNotifications_none size={15} />}><MdFillNotifications size={15} /></Show>}
@@ -2215,6 +2247,7 @@ export default function PostCard(props: {
           <Show when={canEdit()}>
             <MenuItem icon={<MdOutlineEdit size={15} />} onClick={startEdit}>{t("post.edit")}</MenuItem>
           </Show>
+          {props.host?.menu}
           <Show when={canDelete()}>
             <MenuItem
               icon={<MdOutlineDelete size={15} />}
@@ -2286,7 +2319,7 @@ export default function PostCard(props: {
               created,
             );
             setReplyOpen(false);
-            setShowComments(true);
+            persistShow(true);
           }}
         />
         </div>

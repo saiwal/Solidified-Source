@@ -16,19 +16,10 @@ export const cards: RawDictionary["cards"] = {
   // CardView
   all_cards:        "← सभी कार्ड",
   edit_card:        "कार्ड संपादित करें",
-  delete_card:      "कार्ड हटाएँ",
-  by:               "द्वारा",
   comments:         "टिप्पणियाँ",
-  no_comments:      "अभी तक कोई टिप्पणी नहीं।",
-  comment:          "टिप्पणी",
   read_full_card:   "पूरा कार्ड पढ़ें",
   // Delete confirm
-  delete_confirm:   "यह कार्ड हटाएँ? इसे पूर्ववत नहीं किया जा सकता।",
-  cancel:           "रद्द करें",
-  delete:           "हटाएँ",
-  deleting:         "हटाया जा रहा है…",
   // Delete failed
-  delete_failed:    "हटाना विफल",
   // Embedding
   insert_card:      "कार्ड डालें",
   card_picker_search: "अपने कार्ड खोजें…",
@@ -61,7 +52,6 @@ export const cards: RawDictionary["cards"] = {
   // Backlinks
   mentioned_in:       "इनमें उल्लिखित",
   // Decks
-  part_of_deck:      "डेक “{{name}}” का कार्ड {{order}}",
   view_full_deck:    "पूरा डेक देखें",
   deck_index_title:  "डेक",
   deck_no_decks:     "अभी तक कोई डेक नहीं।",

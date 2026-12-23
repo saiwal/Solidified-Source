@@ -21,7 +21,7 @@ import { Card } from "@ui/Card";
 import { Badge } from "@ui/Badge";
 import { cardSource, cardTemplate, coverOf, prettyUrl } from "../lib/cardFace";
 
-const TEMPLATE_ICON: Record<string, (s: number) => ReturnType<typeof MdOutlineNotes>> = {
+export const TEMPLATE_ICON: Record<string, (s: number) => ReturnType<typeof MdOutlineNotes>> = {
   quote:      (s) => <MdOutlineFormat_quote size={s} />,
   definition: (s) => <MdOutlineMenu_book size={s} />,
   link:       (s) => <MdOutlineLink size={s} />,

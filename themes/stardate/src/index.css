@@ -495,6 +495,12 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 .hz-post-detail { background: var(--color-base); }
 .hz-post-detail .font-semibold.text-txt { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
 .hz-post-detail .border-t.border-rim { border-top: 4px solid var(--lcars-violet); }
+/* The same action row and headings on an article's or card's own page. */
+.hz-discussion > [data-col] > .hz-post-actions { border-top: 4px solid var(--lcars-violet); }
+:is(.hz-card-headline, .hz-article-headline) { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
+:is(.hz-card-kind, .hz-card-overline) { color: var(--lcars-lavender); text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-card-link { border-left: 6px solid var(--lcars-orange); border-radius: 1.25rem 0.25rem 0.25rem 1.25rem; }
+.hz-card-qmark { color: var(--lcars-orange); }
 /* Thread lines become lavender rails; the highlighted comment's goes orange. */
 .hz-comment.border-l-2 { border-left-width: 4px; border-left-color: var(--lcars-lavender); }
 .hz-comment.border-accent { border-left-color: var(--lcars-orange); background: color-mix(in oklab, var(--lcars-orange) 8%, transparent); }

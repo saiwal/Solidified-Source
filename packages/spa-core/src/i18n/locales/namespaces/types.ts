@@ -2785,9 +2785,6 @@ export type RawDictionary = {
     delete_article:   string;
     by:               string;
     on_this_page:     string;
-    comments:         string;
-    no_comments:      string;
-    comment:          string;
     delete_confirm:   string;
     cancel:           string;
     delete:           string;
@@ -2868,8 +2865,6 @@ export type RawDictionary = {
     close: string;
     back: string;
     more: string;
-    like: string;
-    dislike: string;
     move_up: string;
     move_down: string;
     rename: string;
@@ -2890,19 +2885,10 @@ export type RawDictionary = {
     // CardView
     all_cards:            string;
     edit_card:            string;
-    delete_card:          string;
-    by:                   string;
     comments:             string;
-    no_comments:          string;
-    comment:              string;
     read_full_card:       string;
     // Delete confirm
-    delete_confirm:       string;
-    cancel:               string;
-    delete:               string;
-    deleting:             string;
     // Delete failed
-    delete_failed:        string;
     // Embedding
     insert_card:          string;
     card_picker_search:   string;
@@ -2934,7 +2920,6 @@ export type RawDictionary = {
     link_include_image:   string;
     // Decks
     mentioned_in:         string;
-    part_of_deck:         string;
     view_full_deck:       string;
     deck_index_title:     string;
     deck_no_decks:        string;

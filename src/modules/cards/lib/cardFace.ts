@@ -6,7 +6,7 @@
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { decodeEntities } from "@utsukta/spa-core/lib/bbcode";
 import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
-import { sniffTemplate, type CardTemplate } from "@/shared/editor/lib/cardTemplates";
+import { parseTemplate, sniffTemplate, type CardTemplate, type TemplateFields } from "@/shared/editor/lib/cardTemplates";
 import { excerptOf } from "@/shared/stream/feedviews/postExcerpt";
 
 /** The card's source text. Stored bbcode is entity-encoded; other formats have
@@ -19,6 +19,24 @@ export function cardSource(card: Post): string {
 
 export function cardTemplate(card: Post, source: string): CardTemplate {
   return (card.template as CardTemplate) || sniffTemplate(source) || "freeform";
+}
+
+/** The card's type and its unpacked parts, for a full-size layout. Freeform
+ *  unless the body really holds what the type needs — an edit elsewhere (classic
+ *  UI, the source view) can break that — or when a content warning covers the
+ *  rendered body, which showing the parts would step around. */
+export function typedFields(card: Post): { template: CardTemplate; fields: Partial<TemplateFields> } {
+  const freeform = { template: "freeform" as const, fields: {} };
+  if (card.bodyNsfw || normalizeMime(card.mimetype) !== "text/bbcode") return freeform;
+  const source = cardSource(card);
+  const template = cardTemplate(card, source);
+  const f = parseTemplate(source);
+  const fits =
+    template === "quote" ? !!f.quoteText
+    : template === "definition" ? !!f.defTerm && !!f.defBody
+    : template === "link" ? /^https?:\/\//i.test(f.linkUrl ?? "")
+    : false;
+  return fits ? { template, fields: f } : freeform;
 }
 
 /** First [img]/[zmg] URL in a bbcode body, if any. */

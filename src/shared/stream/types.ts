@@ -27,6 +27,10 @@ export interface StreamHandlers {
     rootUuid: string, attachMid: string, isRoot: boolean, offset: number, order: CommentOrder,
   ) => Promise<void>;
   onStar?: (mid: string) => void;
+  /** An article's or card's thread: like, dislike, reply and share only. It never
+   *  federates, so a repeat is refused everywhere ("comment parent not found")
+   *  and just moves a counter; follow, folders and delivery reports are for posts. */
+  localThread?: boolean;
   onPin?: (mid: string) => void;
   onDelete?: (mid: string) => Promise<void>;
   // Posts send the composer's full field set; the inline comment editor sends
