@@ -17,7 +17,8 @@ import {
 import { useIsWebpagesList } from '../lib/isWebpagesList';
 import { MdOutlineOpen_in_new } from "solid-icons/md";
 import CardShell from "@/shared/stream/CardShell";
-import { IconButton, buttonClass } from "@ui/Button";
+import { buttonClass, iconButtonClass } from "@ui/Button";
+import { Menu, MenuItem } from "@ui/Menu";
 import { EmptyState } from "@ui/EmptyState";
 
 import { cardClass } from "@ui/Card";
@@ -59,6 +60,11 @@ function PageRow(props: {
         <span class="hz-imp-folio text-[0.6875rem] text-muted font-mono truncate block">
           /{props.page.pagelink}
         </span>
+        {/* The two columns a phone has no room for. */}
+        <span class="sm:hidden block text-[0.6875rem] text-muted truncate">
+          {props.page.is_private ? t('webpages.private_label') : t('webpages.public_label')}
+          {' · '}{formatDate(props.page.edited || props.page.created)}
+        </span>
       </div>
 
       {/* Access badge */}
@@ -76,48 +82,31 @@ function PageRow(props: {
         {formatDate(props.page.edited || props.page.created)}
       </span>
 
-      {/* Actions — fade in on hover */}
-      <div class="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
-        {/* View */}
-        <a
-          href={props.page.view_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="p-1.5 rounded text-muted hover:text-txt hover:bg-overlay transition-colors"
-          title={t('webpages.view') as string}
-        >
-          <MdOutlineOpen_in_new class="w-3.5 h-3.5" />
-        </a>
-
-        {/* Share */}
-        <IconButton
-          label={t('share.action') as string}
-          size="sm"
-          onClick={() => openShare(shareTargetForWebpage(props.nick, props.page))}
-        >
-          <MdOutlineShare size={14} />
-        </IconButton>
-
+      <div class="flex items-center justify-end gap-1 w-20 shrink-0">
         <Show when={props.isOwner}>
-          {/* Edit */}
           <a
             href={`/webpages/${props.nick}/edit/${props.page.iid}`}
-            class="p-1.5 rounded text-muted hover:text-txt hover:bg-overlay transition-colors"
+            data-key="item.edit"
+            class={iconButtonClass()}
             title={t('webpages.edit') as string}
+            aria-label={t('webpages.edit') as string}
           >
-            <MdOutlineEdit_note size={14} />
+            <MdOutlineEdit_note size={16} />
           </a>
-
-          {/* Delete */}
-          <IconButton
-            label={t('webpages.delete') as string}
-            variant="danger"
-            size="sm"
-            onClick={() => props.onDelete(props.page.iid)}
-          >
-            <MdFillDelete size={14} />
-          </IconButton>
         </Show>
+        <Menu label={t('post.more_actions')} class="w-44">
+          <MenuItem icon={<MdOutlineOpen_in_new size={16} />} href={props.page.view_url} target="_blank" rel="noopener noreferrer">
+            {t('webpages.view')}
+          </MenuItem>
+          <MenuItem icon={<MdOutlineShare size={16} />} onClick={() => openShare(shareTargetForWebpage(props.nick, props.page))}>
+            {t('share.action')}
+          </MenuItem>
+          <Show when={props.isOwner}>
+            <MenuItem danger icon={<MdFillDelete size={16} />} onClick={() => props.onDelete(props.page.iid)}>
+              {t('webpages.delete')}
+            </MenuItem>
+          </Show>
+        </Menu>
       </div>
     </div>
   );

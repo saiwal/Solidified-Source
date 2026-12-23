@@ -666,22 +666,44 @@ trait ItemCollection
         return $datarray;
     }
 
+    /** One past the highest order in use in a group (1 for a new group). */
+    private function nextGroupOrder(int $uid, string $group): int
+    {
+        $rows = q("SELECT o.v FROM iconfig g
+            JOIN iconfig o ON o.iid = g.iid AND o.cat = g.cat AND o.k = '%s'
+            JOIN item i ON i.id = g.iid
+            WHERE g.cat = '%s' AND g.k = '%s' AND g.v = '%s'
+            AND i.uid = %d AND i.item_type = %d AND i.item_deleted = 0",
+            dbesc(static::COLL_GROUP . '_order'), dbesc(static::COLL_NAME),
+            dbesc(static::COLL_GROUP), dbesc($group),
+            intval($uid), intval(static::COLL_ITEM_TYPE));
+
+        return max([0, ...array_map('intval', array_column($rows ?: [], 'v'))]) + 1;
+    }
+
     /**
      * Set (or clear) the group name + order on a datarray or item id.
+     *
+     * No order given: an item already in the group keeps its place, any other
+     * goes to the end.
      *
      * $target is by reference because IConfig::Set()/Delete() take it that
      * way: given a datarray they append to its 'iconfig' key for item_store()
      * to write, and by value the caller would keep an unmodified copy and
      * store an item with no slug and no group at all.
      */
-    private function setGroupIconfig(&$target, string $group, ?int $order): void
+    private function setGroupIconfig(&$target, int $uid, string $group, ?int $order): void
     {
         $cat = static::COLL_NAME;
         $key = static::COLL_GROUP;
 
         if ($group) {
+            if ($order === null && \Zotlabs\Lib\IConfig::Get($target, $cat, $key) === $group) {
+                $order = intval(\Zotlabs\Lib\IConfig::Get($target, $cat, $key . '_order')) ?: null;
+            }
+            $order ??= $this->nextGroupOrder($uid, $group);
             \Zotlabs\Lib\IConfig::Set($target, $cat, $key, $group);
-            \Zotlabs\Lib\IConfig::Set($target, $cat, $key . '_order', $order ?? 0);
+            \Zotlabs\Lib\IConfig::Set($target, $cat, $key . '_order', $order);
         } else {
             \Zotlabs\Lib\IConfig::Delete($target, $cat, $key);
             \Zotlabs\Lib\IConfig::Delete($target, $cat, $key . '_order');

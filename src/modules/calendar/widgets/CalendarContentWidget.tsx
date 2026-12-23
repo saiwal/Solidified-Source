@@ -120,6 +120,13 @@ export default function CalendarContentWidget() {
     if (c && !all.includes(c)) setCatFilter(null);
   });
 
+  // The grid's range includes the neighbouring months' days; the list doesn't.
+  const monthEvents = createMemo<CalEvent[]>(() => {
+    const y = anchor().getFullYear(), m = anchor().getMonth();
+    const days = Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => isoDateStr(new Date(y, m, i + 1)));
+    return visibleEvents().filter(ev => days.some(d => eventOnDay(ev, d)));
+  });
+
   const activeDayEvs = createMemo<CalEvent[]>(() => {
     const d = activeDay();
     if (!d) return [];
@@ -181,6 +188,12 @@ export default function CalendarContentWidget() {
                     onDayClick={setActiveDay}
                   />
                 </div>
+                {/* The grid only shows dots on a phone (see MonthView). */}
+                <Show when={monthEvents().length > 0}>
+                  <div class="sm:hidden mt-4">
+                    <ListView events={monthEvents()} />
+                  </div>
+                </Show>
               </Match>
               <Match when={v === "week"}>
                 <div class={gridBox}>

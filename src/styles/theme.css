@@ -13,7 +13,7 @@
   --color-rim: #ccccc5;
   --color-rim-strong: #b0b0a8;
 
-  --color-accent: #4f6ef7;
+  --color-accent: #4865f0;
   --color-accent-muted: #dde2fd;
   --color-accent-txt: #2a3ebf;
   --color-accent-fg: #ffffff;
@@ -52,7 +52,7 @@
   --color-accent: #7c8ff5;
   --color-accent-muted: #1e2352;
   --color-accent-txt: #b0baff;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #f87171;
@@ -88,7 +88,7 @@
   --color-accent: #88c0d0;
   --color-accent-muted: #2d3f4f;
   --color-accent-txt: #81a1c1;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
 	/* --radius-xl: 4px; */
 
@@ -126,7 +126,7 @@
   --color-accent: #bd93f9;
   --color-accent-muted: #2e1f4a;
   --color-accent-txt: #caa9fa;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #ff5555;
@@ -198,7 +198,7 @@
   --color-accent: #d79921;
   --color-accent-muted: #3a2e0a;
   --color-accent-txt: #fabd2f;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #fb4934;
@@ -306,7 +306,7 @@
   --color-accent: #89b4fa;
   --color-accent-muted: #1a2550;
   --color-accent-txt: #b4befe;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #f38ba8;
@@ -342,7 +342,7 @@
   --color-accent: #268bd2;
   --color-accent-muted: #d4eaf8;
   --color-accent-txt: #1a6fa8;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #dc322f;
@@ -378,7 +378,7 @@
   --color-accent: #2aa198;
   --color-accent-muted: #0a2e2c;
   --color-accent-txt: #3dd6cb;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #dc322f;
@@ -414,7 +414,7 @@
   --color-accent: #7aa2f7;
   --color-accent-muted: #1a2050;
   --color-accent-txt: #a9b8f8;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #f7768e;
@@ -450,7 +450,7 @@
   --color-accent: #61afef;
   --color-accent-muted: #1c2a3a;
   --color-accent-txt: #8fc7ff;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #e06c75;
@@ -486,7 +486,7 @@
   --color-accent: #ff00cc;
   --color-accent-muted: #2a0030;
   --color-accent-txt: #ff66e0;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #ff003c;
@@ -522,7 +522,7 @@
   --color-accent: #eb6f92;
   --color-accent-muted: #3a1f2a;
   --color-accent-txt: #f6a6c1;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #eb6f92;
@@ -557,7 +557,7 @@
   --color-accent: #7c8cff;
   --color-accent-muted: #e4e8ff;
   --color-accent-txt: #4a5af0;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #e05f6f;
@@ -589,9 +589,9 @@
   --color-rim: #e2d6c8;
   --color-rim-strong: #d2c2b2;
 
-  --color-accent: #c97b63;
+  --color-accent: #a65a45;
   --color-accent-muted: #f3ddd6;
-  --color-accent-txt: #a65a45;
+  --color-accent-txt: #96503d;
   --color-accent-fg: #ffffff;
 
   /* danger */
@@ -627,7 +627,7 @@
   --color-accent: #2bbf9c;
   --color-accent-muted: #d5f5ec;
   --color-accent-txt: #1d9e80;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #d64545;
@@ -662,7 +662,7 @@
   --color-accent: #ff6f91;
   --color-accent-muted: #ffdbe4;
   --color-accent-txt: #e05578;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #d1495b;
@@ -697,7 +697,7 @@
   --color-accent: #c89b5a;
   --color-accent-muted: #f2e6d2;
   --color-accent-txt: #a67c3d;
-  --color-accent-fg: #ffffff;
+  --color-accent-fg: #111111;
 
   /* danger */
   --color-danger: #b84a3a;

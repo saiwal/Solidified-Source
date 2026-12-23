@@ -301,6 +301,9 @@ export type RawDictionary = {
     not_found_title:         string;
     not_found_desc:          string;
     go_home:                 string;
+    module_off_own:          string;
+    module_off:              string;
+    module_off_settings:     string;
     error_title:             string;
     error_desc:              string;
     try_again:               string;

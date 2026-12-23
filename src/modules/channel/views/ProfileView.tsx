@@ -370,7 +370,7 @@ function FullCard(props: { p: ChannelProfile; isOwner: boolean; isVisitor: boole
           >
             <div
               class="hz-profile-about text-sm text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none
-                     prose-a:text-accent prose-a:no-underline prose-a:hover:underline"
+                     prose-a:text-accent-txt prose-a:no-underline prose-a:hover:underline"
               innerHTML={renderBbcode(p.about)}
             />
           </Show>
@@ -552,7 +552,7 @@ function Field(props: { label: string; value: string; bbcode?: boolean; tags?: b
             >
               <div
                 class="hz-profile-fact-value text-xs text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none prose-p:my-0
-                       prose-a:text-accent prose-a:no-underline prose-a:hover:underline"
+                       prose-a:text-accent-txt prose-a:no-underline prose-a:hover:underline"
                 innerHTML={renderBbcode(props.value)}
               />
             </Show>

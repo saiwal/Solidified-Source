@@ -134,7 +134,7 @@ export default function PageView() {
                 <p class="text-sm text-muted">
                   {t("editor.format_php_unsupported")}{" "}
                   <a
-                    class="text-accent hover:underline"
+                    class="text-accent-txt hover:underline"
                     href={`/page/${nick()}/${pagelink()}`}
                   >
                     {t("webpages.view")}

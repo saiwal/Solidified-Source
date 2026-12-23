@@ -78,4 +78,26 @@ assert(!("dangerMuted" in redder));
 assert.equal(redder.dangerFg, "#000000");
 assert(buildCustomThemeCSS(redder).includes("--color-danger-txt: color-mix(in srgb, #ff0000, white 15%);"));
 
-console.log("theme-colors: ok");
+// Every preset's button text must be readable on its accent (WCAG AA, 4.5:1).
+const { readFileSync } = await import("node:fs");
+const presets = readFileSync(new URL("../../../../src/styles/theme.css", import.meta.url), "utf8");
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+let checked = 0;
+for (const [, id, block] of presets.matchAll(/data-theme="([\w-]+)"\]\s*\{([^}]*)\}/g)) {
+  const hex = (name: string) => block.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+  const accent = hex("accent"), fg = hex("accent-fg");
+  if (!accent || !fg) continue;
+  const [hi, lo] = [lum(accent), lum(fg)].sort((a, b) => b - a);
+  const ratio = (hi + 0.05) / (lo + 0.05);
+  assert(ratio >= 4.5, `${id}: accent-fg on accent is ${ratio.toFixed(2)}:1`);
+  checked++;
+}
+assert(checked >= 25, `only ${checked} presets found in theme.css`);
+
+console.log(`theme-colors: ok (${checked} presets)`);

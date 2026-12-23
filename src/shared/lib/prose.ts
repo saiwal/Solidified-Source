@@ -5,7 +5,7 @@
 // (".rich-editor [contenteditable] pre" and friends) which drifted from these.
 export const POST_PROSE =
   "prose prose-sm dark:prose-invert max-w-none " +
-  "prose-a:text-accent prose-a:no-underline prose-a:hover:underline " +
+  "prose-a:text-accent-txt prose-a:no-underline prose-a:hover:underline " +
   "prose-blockquote:not-italic prose-blockquote:border-accent " +
   "prose-code:bg-overlay prose-code:px-1 prose-code:rounded prose-code:text-sm prose-code:text-txt " +
   "prose-code:before:content-none prose-code:after:content-none " +

@@ -271,7 +271,8 @@ export default function ArticleComposer(props: Props) {
         mimetype: meta.mimetype ?? "text/bbcode",
         lang:     lang(),
         series:   series(),
-        series_order: series() ? (seriesOrder() ?? 1) : undefined,
+        // Left empty: the server puts it at the end of the series.
+        series_order: series() ? (seriesOrder() ?? undefined) : undefined,
         translation_of: (!isEditing() && props.translationOf) ? props.translationOf.uuid : undefined,
         // Create-only. `undefined` drops out of JSON.stringify, so an
         // immediate publish sends no `created` key at all.

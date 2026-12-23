@@ -38,6 +38,8 @@ require_once $autoload;
 const SLUG_A = 'itemcollection-test-article';
 const SLUG_C = 'itemcollection-test-card';
 const TITLE_A = 'ItemCollection probe article';
+const SLUG_B = 'itemcollection-test-article-two';
+const TITLE_B = 'ItemCollection probe article two';
 const TITLE_C = 'ItemCollection probe card';
 
 // ---------------------------------------------------------------------------
@@ -121,7 +123,7 @@ function step(string $cls, string $nick, string $verb, string $a3, array $payloa
  */
 function cleanup(): void
 {
-    $r = q("SELECT id FROM item WHERE title IN ('%s', '%s', '%s', '%s')",
+    $r = q("SELECT id FROM item WHERE title IN ('%s', '%s', '%s', '%s', '%s')", dbesc(TITLE_B),
         dbesc(TITLE_A), dbesc(TITLE_A . ' edited'),
         dbesc(TITLE_C), dbesc(TITLE_C . ' edited'));
 
@@ -189,6 +191,20 @@ check('edit kept categories', $got['categories'] ?? null, ['probe-one', 'probe-t
 check('edit kept tags',       $got['tags']       ?? null, ['itemcollectiontag']);
 check('edit applied title',   $got['title']      ?? null, TITLE_A . ' edited');
 check('edit applied lang',    $got['lang']       ?? null, 'de');
+
+// No order: the same group keeps its place, a group joined later is appended to.
+step('Articles', $nick, 'post', '', [
+    'body' => 'A body.', 'title' => TITLE_A . ' edited', 'lang' => 'de', 'mimetype' => 'text/bbcode',
+    'post_id' => $iid, 'series' => 'probe series', 'slug' => SLUG_A,
+]);
+$got = step('Articles', $nick, 'get', SLUG_A)['data']['article'] ?? [];
+check('no order keeps the place', $got['series'] ?? null, ['name' => 'probe series', 'order' => 3]);
+step('Articles', $nick, 'post', '', [
+    'body' => 'A body.', 'title' => TITLE_B, 'lang' => 'en', 'mimetype' => 'text/bbcode',
+    'series' => 'probe series', 'slug' => SLUG_B,
+]);
+$got = step('Articles', $nick, 'get', SLUG_B)['data']['article'] ?? [];
+check('no order appends to the series', $got['series'] ?? null, ['name' => 'probe series', 'order' => 4]);
 
 // Edit with category='': categories cleared, hashtags still not collateral.
 step('Articles', $nick, 'post', '', [

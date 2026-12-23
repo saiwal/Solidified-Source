@@ -14,11 +14,12 @@ import {
   type BookmarkItem,
 } from "../api";
 import { resetChatBookmarks } from "@/modules/chat/bookmarks";
-import { MdOutlineBookmark_border, MdOutlineDelete, MdOutlineExpand_less, MdOutlineExpand_more } from "solid-icons/md";
+import { MdOutlineBookmark_border, MdOutlineDelete, MdOutlineEdit, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineOpen_in_new } from "solid-icons/md";
 import { Button, IconButton } from "@ui/Button";
 import { Input, Select } from "@ui/Field";
 import { Card, CardHeader } from "@ui/Card";
 import { Badge } from "@ui/Badge";
+import { Menu, MenuItem } from "@ui/Menu";
 
 export default function BookmarksContentWidget() {
   const { t } = useI18n();
@@ -193,31 +194,32 @@ export default function BookmarksContentWidget() {
 
                       <span class="hz-bm-count ml-auto text-xs text-muted tabular-nums">{menu.items.length}</span>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => { setRenaming(menu.id); setRenameValue(menu.label); }}
-                        title={t("bookmarks.rename_folder") as string}
+                      <Menu
+                        label={t("post.more_actions")}
+                        class="w-56"
+                        onOpenChange={(open) => { if (!open) setConfirmFolder(null); }}
                       >
-                        {t("bookmarks.rename_folder")}
-                      </Button>
-                      <Button
-                        variant={confirmFolder() === menu.id ? "danger" : "ghost"}
-                        size="sm"
-                        onClick={() => {
-                          if (confirmFolder() === menu.id) {
-                            void run(() => deleteFolder(menu.id));
-                            setConfirmFolder(null);
-                          } else {
-                            setConfirmFolder(menu.id);
-                          }
-                        }}
-                        title={t("bookmarks.delete_folder") as string}
-                      >
-                        {confirmFolder() === menu.id
-                          ? t("bookmarks.delete_folder_confirm")
-                          : t("bookmarks.delete_folder")}
-                      </Button>
+                        <MenuItem
+                          icon={<MdOutlineEdit size={16} />}
+                          onClick={() => { setRenaming(menu.id); setRenameValue(menu.label); }}
+                        >
+                          {t("bookmarks.rename_folder")}
+                        </MenuItem>
+                        {/* The first click only asks; the menu stays open for the second. */}
+                        <MenuItem
+                          danger
+                          keepOpen={confirmFolder() !== menu.id}
+                          icon={<MdOutlineDelete size={16} />}
+                          onClick={() => {
+                            if (confirmFolder() === menu.id) void run(() => deleteFolder(menu.id));
+                            else setConfirmFolder(menu.id);
+                          }}
+                        >
+                          {confirmFolder() === menu.id
+                            ? t("bookmarks.delete_folder_confirm")
+                            : t("bookmarks.delete_folder")}
+                        </MenuItem>
+                      </Menu>
                     </CardHeader>
 
                     <div class="hz-bm-list divide-y divide-rim">
@@ -244,41 +246,40 @@ export default function BookmarksContentWidget() {
                                     onClick={() => visit(item)}
                                   >
                                     <span class="hz-bm-link block text-sm text-txt truncate">{item.title}</span>
-                                    <span class="hz-bm-url block text-[0.6875rem] text-subtle truncate">{item.url}</span>
+                                    <span class="hz-bm-url block text-[0.6875rem] text-muted truncate">{item.url}</span>
                                     <span class="hz-bm-domain hidden">{hostOf(item.url)}</span>
                                   </button>
 
-                                  <div class="flex items-center gap-1 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                                  <div class="flex items-center gap-1 shrink-0">
                                     <IconButton
-                                      label={t("bookmarks.move_up") as string}
-                                      size="sm"
-                                      onClick={() => void nudge(menu, index(), -1)}
-                                      disabled={busy() || index() === 0}
+                                      label={t("bookmarks.edit") as string}
+                                      data-key="item.edit"
+                                      onClick={() => startEdit(item, menu)}
                                     >
-                                      <MdOutlineExpand_less class="w-3 h-3" />
+                                      <MdOutlineEdit size={16} />
                                     </IconButton>
-                                    <IconButton
-                                      label={t("bookmarks.move_down") as string}
-                                      size="sm"
-                                      onClick={() => void nudge(menu, index(), 1)}
-                                      disabled={busy() || index() === menu.items.length - 1}
-                                    >
-                                      <MdOutlineExpand_more class="w-3 h-3" />
-                                    </IconButton>
-                                    <Button variant="ghost" size="sm" onClick={() => visit(item)}>
-                                      {t("bookmarks.visit")}
-                                    </Button>
-                                    <Button variant="ghost" size="sm" data-key="item.edit" onClick={() => startEdit(item, menu)}>
-                                      {t("bookmarks.edit")}
-                                    </Button>
-                                    <IconButton
-                                      label={t("bookmarks.remove") as string}
-                                      variant="danger"
-                                      size="sm"
-                                      onClick={() => void remove(item)}
-                                    >
-                                      <MdOutlineDelete class="w-3.5 h-3.5" />
-                                    </IconButton>
+                                    <Menu label={t("post.more_actions")} class="w-44">
+                                      <MenuItem icon={<MdOutlineOpen_in_new size={16} />} onClick={() => visit(item)}>
+                                        {t("bookmarks.visit")}
+                                      </MenuItem>
+                                      <MenuItem
+                                        icon={<MdOutlineExpand_less size={16} />}
+                                        disabled={busy() || index() === 0}
+                                        onClick={() => void nudge(menu, index(), -1)}
+                                      >
+                                        {t("bookmarks.move_up")}
+                                      </MenuItem>
+                                      <MenuItem
+                                        icon={<MdOutlineExpand_more size={16} />}
+                                        disabled={busy() || index() === menu.items.length - 1}
+                                        onClick={() => void nudge(menu, index(), 1)}
+                                      >
+                                        {t("bookmarks.move_down")}
+                                      </MenuItem>
+                                      <MenuItem danger icon={<MdOutlineDelete size={16} />} onClick={() => void remove(item)}>
+                                        {t("bookmarks.remove")}
+                                      </MenuItem>
+                                    </Menu>
                                   </div>
                                 </div>
                               }

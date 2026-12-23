@@ -308,7 +308,8 @@ export default function CardComposer(props: Props) {
         category: meta.category ?? "",
         mimetype: meta.mimetype ?? "text/bbcode",
         deck:   deck(),
-        deck_order: deck() ? (deckOrder() ?? 1) : undefined,
+        // Left empty: the server puts it at the end of the deck.
+        deck_order: deck() ? (deckOrder() ?? undefined) : undefined,
         template: template(),
         ...aclPayload(),
       }),

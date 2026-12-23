@@ -391,6 +391,10 @@ class Cal
         $post = event_store_item($datarray, $event);
 
         if (!empty($post['item_id'])) {
+            // event_store_item() has no way to pass item_unseen, so item_store()
+            // files your own new event as unread.
+            q("UPDATE item SET item_unseen = 0 WHERE id = %d AND uid = %d",
+                intval($post['item_id']), intval($uid));
             \Zotlabs\Daemon\Master::Summon(['Notifier', 'event', $post['item_id']]);
         }
         if (!empty($post['approval_id'])) {

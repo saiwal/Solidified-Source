@@ -5,6 +5,7 @@ import Layout from "./Layout";
 import { getRoutes } from "./router";
 import { I18nProvider, useI18n, hasStoredLocalePreference, resolveSupportedLocale } from "@utsukta/spa-core/i18n";
 import NotFound from "@/shared/views/NotFound";
+import ModuleOff from "@/shared/views/ModuleOff";
 import KeyShortcuts from "@/shared/views/layout/KeyShortcuts";
 import { getModule, isModuleActive } from "@utsukta/spa-core/module-registry";
 import { useInstalledApps, useNavData } from "@utsukta/spa-core/store/nav-store";
@@ -62,20 +63,21 @@ function RootRedirect() {
 
 const ModuleGuard: ParentComponent<{ moduleId: string }> = (props) => {
   const installedApps = useInstalledApps();
-  const navigate = useNavigate();
 
   const active = createMemo(() =>
     isModuleActive(props.moduleId, installedApps(), disabledFrontendModules()),
   );
 
-  // Redirect only once the user's module toggles are known (see
+  // Say so only once the user's module toggles are known (see
   // frontendModulesLoaded); until then an inactive module just renders nothing.
-  createEffect(
-    () => active() || !frontendModulesLoaded(),
-    (ok) => { if (!ok) navigate("/", { replace: true }); },
+  return (
+    <Show
+      when={active()}
+      fallback={<Show when={frontendModulesLoaded()}><ModuleOff moduleId={props.moduleId} /></Show>}
+    >
+      {props.children}
+    </Show>
   );
-
-  return <Show when={active()}>{props.children}</Show>;
 };
 
 // null = auth state not yet resolved (singleton resource still loading) — render

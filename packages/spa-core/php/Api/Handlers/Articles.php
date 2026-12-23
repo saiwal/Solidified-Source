@@ -228,7 +228,7 @@ class Articles
             if ($slug) {
                 $this->setSlugIconfig($datarray, $slug);
             }
-            $this->setGroupIconfig($datarray, $series, $seriesOrder);
+            $this->setGroupIconfig($datarray, $uid, $series, $seriesOrder);
             $this->setEditors($datarray, $input, $channel['channel_hash'], intval($channel['channel_id']));
 
             $result = item_store_update($datarray);
@@ -307,7 +307,7 @@ class Articles
             $this->setSlugIconfig($datarray, $slug);
         }
         if ($series) {
-            $this->setGroupIconfig($datarray, $series, $seriesOrder);
+            $this->setGroupIconfig($datarray, $uid, $series, $seriesOrder);
         }
         if ($translationGroup) {
             \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'translation_group', $translationGroup);

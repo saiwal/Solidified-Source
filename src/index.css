@@ -1021,6 +1021,26 @@
    surface-coloured code block vanished into it — the block only looked right
    in the composer, whose surface is --elevated. --overlay is what inline code
    already uses (prose-code:bg-overlay), and it contrasts against both. */
+/* The typography plugin ships its own greys; reading views follow the colour
+   scheme instead. Unlayered, so it also beats prose-neutral and
+   dark:prose-invert (a preset's tokens are already right for dark). */
+.prose {
+  --tw-prose-body: var(--color-txt);
+  --tw-prose-headings: var(--color-txt);
+  --tw-prose-lead: var(--color-muted);
+  --tw-prose-links: var(--color-accent-txt);
+  --tw-prose-bold: var(--color-txt);
+  --tw-prose-counters: var(--color-muted);
+  --tw-prose-bullets: var(--color-muted);
+  --tw-prose-hr: var(--color-rim);
+  --tw-prose-quotes: var(--color-txt);
+  --tw-prose-quote-borders: var(--color-rim-strong);
+  --tw-prose-captions: var(--color-muted);
+  --tw-prose-kbd: var(--color-txt);
+  --tw-prose-code: var(--color-txt);
+  --tw-prose-th-borders: var(--color-rim-strong);
+  --tw-prose-td-borders: var(--color-rim);
+}
 .prose pre {
   background-color: var(--color-overlay) !important;
   color: var(--color-txt) !important;

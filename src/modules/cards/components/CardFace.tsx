@@ -55,7 +55,7 @@ export default function CardFace(props: { card: Post; nick: string }) {
           <Show when={deck()}>
             <Badge tone="accent" size="sm" class="hz-catcard-deck">
               {deck()!.name}
-              <Show when={deck()!.order != null}> · {deck()!.order}</Show>
+              <Show when={deck()!.order}> · {deck()!.order}</Show>
             </Badge>
           </Show>
         </div>

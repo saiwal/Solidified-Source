@@ -64,7 +64,7 @@ export default function MonthView(props: Props) {
                         aria-label={fullDate(date)}
                         aria-current={isToday ? "date" : undefined}
                         data-out={inMonth() ? undefined : ""}
-                        class={`hz-month-cell block text-left p-1 min-h-[88px] rounded-xl transition-colors
+                        class={`hz-month-cell block text-left p-1 min-h-14 sm:min-h-[88px] rounded-xl transition-colors
                           hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-accent
                           ${isToday ? "bg-accent-muted/30" : ""}`}
                         onClick={() => props.onDayClick(date)}
@@ -80,12 +80,16 @@ export default function MonthView(props: Props) {
                         <Show when={spacerH() > 0}>
                           <span class="block" style={{ height: `${spacerH()}px` }} />
                         </Show>
-                        <For each={dayEvs().slice(0, 2)}>
-                          {(ev) => {
+                        {/* On a phone a chip has room for four letters, so it is a dot
+                            and the month's list below the grid carries the titles. */}
+                        <For each={dayEvs().slice(0, 4)}>
+                          {(ev, i) => {
                             const chip = eventChip(ev);
                             return (
                               <span
-                                class={`block text-[0.625rem] leading-[18px] rounded-md px-1.5 mb-0.5 font-medium truncate ${chip.class}`}
+                                class={`block text-[0.625rem] leading-[18px] rounded-md px-1.5 mb-0.5 font-medium truncate
+                                  max-sm:inline-block max-sm:size-1.5 max-sm:rounded-full max-sm:p-0 max-sm:mx-px max-sm:text-[0px]! max-sm:bg-current!
+                                  ${i() > 1 ? "sm:hidden" : ""} ${chip.class}`}
                                 style={chip.style}
                               >
                                 {evTitle(ev, t("calendar.no_title"))}
@@ -94,7 +98,7 @@ export default function MonthView(props: Props) {
                           }}
                         </For>
                         <Show when={dayEvs().length > 2}>
-                          <span class="hz-month-more block text-[0.625rem] text-muted pl-1.5">
+                          <span class="hz-month-more hidden sm:block text-[0.625rem] text-muted pl-1.5">
                             {t("calendar.more_events", { count: String(dayEvs().length - 2) })}
                           </span>
                         </Show>

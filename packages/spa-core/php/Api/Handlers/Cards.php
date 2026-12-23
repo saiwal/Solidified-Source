@@ -375,7 +375,7 @@ class Cards
             if ($slug) {
                 $this->setSlugIconfig($datarray, $slug);
             }
-            $this->setGroupIconfig($datarray, $deck, $deckOrder);
+            $this->setGroupIconfig($datarray, $uid, $deck, $deckOrder);
             \Zotlabs\Lib\IConfig::Set($datarray, 'card', 'template', $template);
 
             $result = item_store_update($datarray);
@@ -446,7 +446,7 @@ class Cards
             $this->setSlugIconfig($datarray, $slug);
         }
         if ($deck) {
-            $this->setGroupIconfig($datarray, $deck, $deckOrder);
+            $this->setGroupIconfig($datarray, $uid, $deck, $deckOrder);
         }
         \Zotlabs\Lib\IConfig::Set($datarray, 'card', 'template', $template);
         $this->setEmbedIconfig($datarray, $body);
@@ -492,7 +492,7 @@ class Cards
         }
 
         $iid = intval($r[0]['id']);
-        $this->setGroupIconfig($iid, $deck, $order);
+        $this->setGroupIconfig($iid, $uid, $deck, $order);
 
         Response::send(['uuid' => $uuid, 'deck' => $deck, 'order' => $order]);
     }
