@@ -432,8 +432,8 @@ export default function MessengerView() {
                     bm={bm}
                     parts={parts}
                     active={parts.room ? roomActive(parts.room.nick, parts.room.id) : segs()[0] === "remote" && segs()[1] === String(bm.id)}
-                    // Another hub's room opens here too (not in a window): the sidebar stays yours.
-                    onOpen={parts.room || !remoteRoomOf(bm) ? undefined : () => { markRemoteChatSeen(bm); navigate(`${base()}/remote/${bm.id}`); }}
+                    // Rooms open in the pane here (not in a window); another hub's too, so the sidebar stays yours.
+                    onOpen={parts.room ? () => navigate(`/chat/${encodeURIComponent(parts.room!.nick)}/${parts.room!.id}`) : !remoteRoomOf(bm) ? undefined : () => { markRemoteChatSeen(bm); navigate(`${base()}/remote/${bm.id}`); }}
                   />
                 )}
               />

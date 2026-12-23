@@ -18,6 +18,8 @@ type Stage = "initializing" | "streaming" | "captured" | "editing" | "editing-vi
 interface Props {
   onClose: () => void;
   onCapture: (files: File[], thumbnail?: File) => void;
+  /** The confirm button; default "Attach to post". */
+  attachLabel?: string;
 }
 
 const CameraCapture: Component<Props> = (props) => {
@@ -523,7 +525,7 @@ const CameraCapture: Component<Props> = (props) => {
                 <Show when={stage() === "captured"}>
                   <div class="flex flex-wrap items-center justify-center gap-2">
                     <button type="button" onClick={attach} class={btnPrimary}>
-                      {String(t("editor.cam_attach"))}
+                      {props.attachLabel ?? String(t("editor.cam_attach"))}
                     </button>
                     <Show when={mode() !== "audio"}>
                       <button

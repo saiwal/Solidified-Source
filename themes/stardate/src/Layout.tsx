@@ -171,11 +171,11 @@ const Layout: ParentComponent = (props) => {
           />
         </header>
 
-        {/* A hidden panel keeps a 10px strip of itself on screen from lg up
-            (the toggle tab attaches to it; the looks' collapsed `lg:right-*`
-            match). Docked (xl) it keeps 10px in the flow; as a drawer the
+        {/* A hidden panel keeps a 21px strip of itself on screen from lg up: the
+            rail and the toggle's outer part, so the toggle stays centred on
+            the rail. Docked (xl) it keeps 21px in the flow; as a drawer the
             row reserves the strip so it never covers <main>'s scrollbar. */}
-        <div class={["relative flex flex-1 min-h-0", { "lg:pr-[10px] xl:pr-0": !hidesRightSidebar() }]}>
+        <div class={["relative flex flex-1 min-h-0", { "lg:pr-[21px] xl:pr-0": !hidesRightSidebar() }]}>
           {/* ═══════════════════════════════════════════════════════
               DESKTOP LEFT SIDEBAR
               Markup lives in shared/views/layout/DesktopMenu.tsx
@@ -353,7 +353,7 @@ const Layout: ParentComponent = (props) => {
               bg-surface border-l border-rim
               transition-[translate,margin] duration-300 ease-in-out
               xl:relative xl:flex
-              ${panelShown() ? "translate-x-0" : "translate-x-full lg:translate-x-[calc(100%-10px)] xl:translate-x-0 xl:-mr-[278px]"}
+              ${panelShown() ? "translate-x-0" : "translate-x-full lg:translate-x-[calc(100%-21px)] xl:translate-x-0 xl:-mr-[267px]"}
             `}
           >
             <Slot

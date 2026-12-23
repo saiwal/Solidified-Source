@@ -150,11 +150,11 @@ const Layout: ParentComponent = (props) => {
         {/* Desktop nav bar (lg+) — replaces solidified's left rail. */}
         <TopBar chrome={chrome} />
 
-        {/* A hidden panel keeps a 10px strip of itself on screen from lg up
-            (the toggle tab attaches to it; the looks' collapsed `lg:right-*`
-            match). Docked (xl) it keeps 10px in the flow; as a drawer the
+        {/* A hidden panel keeps a 16px strip of itself on screen from lg up: half
+            the toggle's width, so the panel's edge still runs through its
+            middle. Docked (xl) it keeps 16px in the flow; as a drawer the
             row reserves the strip so it never covers <main>'s scrollbar. */}
-        <div class={["relative flex flex-1 min-h-0", { "lg:pr-[10px] xl:pr-0": !hidesRightSidebar() }]}>
+        <div class={["relative flex flex-1 min-h-0", { "lg:pr-4 xl:pr-0": !hidesRightSidebar() }]}>
 
           {/* ═══════════════════════════════════════════════════════
               MAIN CONTENT
@@ -273,7 +273,7 @@ const Layout: ParentComponent = (props) => {
               bg-surface border-l border-rim
               transition-[translate,margin] duration-300 ease-in-out
               xl:relative xl:flex
-              ${panelShown() ? "translate-x-0" : "translate-x-full lg:translate-x-[calc(100%-10px)] xl:translate-x-0 xl:-mr-[278px]"}
+              ${panelShown() ? "translate-x-0" : "translate-x-full lg:translate-x-[calc(100%-16px)] xl:translate-x-0 xl:-mr-[272px]"}
             `}
           >
             {/* No left rail here, so its leftBottom widgets lead the sidebar. */}

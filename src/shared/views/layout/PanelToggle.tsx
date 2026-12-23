@@ -22,7 +22,7 @@ import { look } from "./panel-toggle-look";
 export default function PanelToggle(props: { chrome: ReturnType<typeof useLayoutChrome> }) {
   const { t } = useI18n();
   const { panelShown, togglePanel, hidesRightSidebar, showsMobileSidebarFab } = props.chrome;
-  // The unread count stands in for the toggle's icon while the panel is
+  // The unread count shows on the toggle only while the panel is
   // hidden (that's when the notifications widget can't be seen).
   const count = () =>
     !panelShown() && notifCount() > 0 ? formatCount(notifCount(), notifyCountLimit()) : undefined;

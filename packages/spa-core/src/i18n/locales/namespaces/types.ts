@@ -815,6 +815,7 @@ export type RawDictionary = {
     quick_actions: string;
     qa_connect: string;
     qa_upload: string;
+    qa_camera: string;
     qa_uploaded: string;
     qa_bookmark: string;
     qa_bookmark_url: string;
@@ -2954,6 +2955,7 @@ export type RawDictionary = {
     kanban_remove_board:  string;
     kanban_remove_board_confirm: string;
     kanban_column_name:   string;
+    kanban_column_menu:   string;
     kanban_rename_column: string;
     kanban_remove_column: string;
     kanban_empty_column:  string;

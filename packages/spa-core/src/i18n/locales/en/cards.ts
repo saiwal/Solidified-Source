@@ -83,6 +83,7 @@ export const cards: RawDictionary["cards"] = {
   kanban_remove_board:  "Remove board",
   kanban_remove_board_confirm: "Remove this board? Its cards keep their category and come back if you re-add it.",
   kanban_column_name:   "Column name:",
+  kanban_column_menu:   "Column options",
   kanban_rename_column: "Rename column",
   kanban_remove_column: "Remove column",
   kanban_empty_column:  "Drop cards here",

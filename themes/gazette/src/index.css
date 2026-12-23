@@ -1299,7 +1299,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 }
 
 /* ══ Cards: the library catalogue ══════════════════════════════════
-   Hooks: hz-catcard* (CardFace: board, kanban, showcase), hz-card-*
+   Hooks: hz-catcard* (CardFace: board, showcase; KanbanCard), hz-card-*
    (CardView), hz-deck* (DeckView), hz-drawers and hz-drawer* (DeckIndexView),
    hz-tray* (KanbanBoard).
 
@@ -1544,9 +1544,12 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .hz-article-entry .hz-article-standfirst { max-width: none !important; }
 /* A body opening on a heading: the byline's hairline already rules it off. */
 .hz-article-body > :is(h2, h3):first-child { border-top: 0; padding-top: 0; margin-top: 0.5rem; }
-/* Kanban's drag handle sits in the card's top-right corner, over the deck
-   label; give the label room. */
-.hz-tray .hz-catcard-deck { margin-right: 1.25rem; }
+/* The board's compact card (KanbanCard): no punch hole, tighter, smaller type. */
+.hz-tray .hz-catcard::after { display: none; }
+.hz-tray .hz-catcard-inner { padding: 0.75rem !important; }
+.hz-tray .hz-catcard-cover { margin: 0.75rem 0.75rem 0; width: calc(100% - 1.5rem) !important; }
+.hz-tray .hz-catcard-title { font-size: 1.0625rem !important; }
+.hz-tray .hz-catcard-text { font-size: 0.875rem !important; }
 
 /* ══ Calendar: the almanac ═════════════════════════════════════════
    Hooks: hz-cal-period (CalendarContentWidget), hz-month* (MonthView),

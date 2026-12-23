@@ -1,7 +1,7 @@
 // src/modules/chat/widgets/BookmarkedRoomsWidget.tsx
 import { For, Show, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { openRemoteChat } from "@/shared/views/modal-host";
+import { openChat, openRemoteChat } from "@/shared/views/modal-host";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
@@ -85,9 +85,9 @@ export function BookmarkedRoomsList(props: {
 
   onSettled(() => { void (loadChatBookmarks)(); });
 
-  // A room on this hub opens in Messenger (/chat/:nick/:id). A room on
-  // another hub opens in a chat window here, through the ChatFed proxy; if
-  // its hub can't serve that, the window links there (logged in via zid).
+  // Rooms open in a docked chat window (Messenger passes its own open). One on
+  // another hub goes through the ChatFed proxy; if its hub can't serve that,
+  // the window links there (logged in via zid).
   function openBookmark(bm: ChatBookmark) {
     let u: URL;
     try {
@@ -95,8 +95,8 @@ export function BookmarkedRoomsList(props: {
     } catch {
       return;
     }
-    const room = u.pathname.match(/^\/chat\/([^/]+)\/(\d+)\/?$/);
-    if (u.origin === location.origin && room) navigate(`/chat/${room[1]}/${room[2]}`);
+    const room = localRoomOf(bm);
+    if (room) openChat(room.nick, room.id, bm.title);
     else if (u.origin === location.origin) navigate(u.pathname);
     else {
       markRemoteChatSeen(bm);

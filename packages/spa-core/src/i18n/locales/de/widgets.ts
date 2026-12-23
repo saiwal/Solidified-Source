@@ -215,6 +215,7 @@ export const widgets: RawDictionary["widgets"] = {
   quick_actions: "Schnellaktionen",
   qa_connect: "Verbinden",
   qa_upload: "Datei hochladen",
+  qa_camera: "Foto aufnehmen",
   qa_uploaded: "{{count}} Datei(en) in deine Cloud hochgeladen – öffnen",
   qa_bookmark: "Link merken",
   qa_bookmark_url: "Link-URL…",

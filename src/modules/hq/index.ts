@@ -81,17 +81,6 @@ registerModule({
       helpTarget: "widgets.quick_composer",
     },
 		{
-      id: "hq.messages",
-      label: () => useI18n().t("hq.messages"),
-      loader: () => import("./widgets/HqMessagesWidget"),
-      slot: "contentTop",
-      defaultSpan: 3,
-      defaultModules: ["hq"],
-      contexts: ["hq"],
-      configComponent: () => import("./widgets/HqMessagesConfig"),
-      helpTarget: "hq.messages_widget",
-    },
-    {
       // Import a post by URL, connect, upload, bookmark, new chatroom
       id: "hq.quick_actions",
       label: () => useI18n().t("widgets.quick_actions"),
@@ -102,6 +91,17 @@ registerModule({
       contexts: "any",
       visitorVisible: false,
       helpTarget: "widgets.quick_actions",
+    },
+		{
+      id: "hq.messages",
+      label: () => useI18n().t("hq.messages"),
+      loader: () => import("./widgets/HqMessagesWidget"),
+      slot: "contentTop",
+      defaultSpan: 3,
+      defaultModules: ["hq"],
+      contexts: ["hq"],
+      configComponent: () => import("./widgets/HqMessagesConfig"),
+      helpTarget: "hq.messages_widget",
     },
     {
       id: "hq.channel_activities",

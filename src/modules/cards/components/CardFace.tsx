@@ -4,9 +4,8 @@
 // freeform card as its title or, untitled, its own text. Everything below the
 // body — deck badge, terms, read-more, share — is shared.
 //
-// Bodies are parsed with the composer's own parseTemplate so the two can't
-// drift; `template` is only a hint, so we fall back to sniffTemplate for cards
-// authored before the field existed (and for federated ones that never had it).
+// Reading the body (template, cover, source text) is lib/cardFace.ts, shared
+// with the kanban board's compact KanbanCard.
 
 import { Show, For } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -15,13 +14,12 @@ import { MdOutlineShare, MdOutlineFormat_quote, MdOutlineMenu_book,
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { cardPath, shareTargetForCard } from "@/shared/lib/shareLinks";
 import { openShare } from "@utsukta/spa-core/store/share";
-import { parseTemplate, sniffTemplate, type CardTemplate } from "@/shared/editor/lib/cardTemplates";
-import { bbcodeExcerpt as excerpt, decodeEntities } from "@utsukta/spa-core/lib/bbcode";
-import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
-import { excerptOf } from "@/shared/stream/feedviews/postExcerpt";
+import { parseTemplate } from "@/shared/editor/lib/cardTemplates";
+import { bbcodeExcerpt as excerpt } from "@utsukta/spa-core/lib/bbcode";
 import { IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Badge } from "@ui/Badge";
+import { cardSource, cardTemplate, coverOf, prettyUrl } from "../lib/cardFace";
 
 const TEMPLATE_ICON: Record<string, (s: number) => ReturnType<typeof MdOutlineNotes>> = {
   quote:      (s) => <MdOutlineFormat_quote size={s} />,
@@ -30,33 +28,11 @@ const TEMPLATE_ICON: Record<string, (s: number) => ReturnType<typeof MdOutlineNo
   freeform:   (s) => <MdOutlineNotes size={s} />,
 };
 
-/** First [img]/[zmg] URL in a bbcode body, if any. */
-function coverOf(body: string): string {
-  return body.match(/\[z?img[^\]]*\](.*?)\[\/z?img\]/i)?.[1]?.trim() ?? "";
-}
-
-/** host + a shortened path, e.g. example.com/a/long/pa… — URL() so a malformed
- *  href degrades to the raw string rather than throwing. */
-function prettyUrl(url: string, max = 42): string {
-  let s = url;
-  try {
-    const u = new URL(url);
-    s = u.host.replace(/^www\./, "") + (u.pathname === "/" ? "" : u.pathname) + u.search;
-  } catch { /* not a parseable URL — show it as typed */ }
-  return s.length > max ? `${s.slice(0, max)}…` : s;
-}
-
 export default function CardFace(props: { card: Post; nick: string }) {
   const { t } = useI18n();
 
-  // Stored bbcode is entity-encoded. Other formats have no bbcode to parse, so
-  // they tease the text of the rendered body.
-  const raw = () =>
-    normalizeMime(props.card.mimetype) === "text/bbcode"
-      ? decodeEntities(props.card.rawBody ?? props.card.body ?? "")
-      : excerptOf(props.card, 600);
-  const template = (): CardTemplate =>
-    (props.card.template as CardTemplate) || sniffTemplate(raw()) || "freeform";
+  const raw = () => cardSource(props.card);
+  const template = () => cardTemplate(props.card, raw());
   const fields = () => parseTemplate(raw());
   const cover = () => coverOf(raw());
   const deck = () => props.card.deck;

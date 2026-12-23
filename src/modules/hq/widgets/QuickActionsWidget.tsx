@@ -1,8 +1,8 @@
-import { createSignal, For, Show, untrack, type JSX } from "solid-js";
+import { createSignal, For, lazy, Loading, Show, untrack, type JSX } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import {
   MdOutlineBookmark_add, MdOutlineCloud_upload, MdOutlineDownload,
-  MdOutlineForum, MdOutlinePerson_add,
+  MdOutlineForum, MdOutlinePerson_add, MdOutlinePhoto_camera,
 } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
@@ -23,10 +23,14 @@ import { Button } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Spinner } from "@ui/Spinner";
 
-type Dialog = "import" | "connect" | "bookmark" | "chat" | null;
+// Lazy: it brings the image and video editors along.
+const CameraCapture = lazy(() => import("@/shared/editor/attachments/CameraCapture"));
+
+type Dialog = "camera" | "import" | "connect" | "bookmark" | "chat" | null;
 
 // One-step actions that aren't composers (those are QuickComposeWidget):
-// import a post by URL, connect, upload to the cloud root, bookmark a link,
+// import a post by URL, connect, upload to the cloud root (a file or a photo
+// taken now), bookmark a link,
 // open a new chatroom. Each tile shows only while its app is installed.
 export default function QuickActionsWidget() {
   const { t } = useI18n();
@@ -39,9 +43,7 @@ export default function QuickActionsWidget() {
   const close = () => setDialog(null);
   let fileInput!: HTMLInputElement;
 
-  async function upload(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
+  async function upload(files: File[]) {
     if (!files.length) return;
     setUploading(true);
     let ok = 0;
@@ -50,7 +52,6 @@ export default function QuickActionsWidget() {
       catch (err) { toast.error(`${f.name}: ${(err as Error).message}`); }
     }
     setUploading(false);
-    input.value = "";
     if (ok) toast.success(t("widgets.qa_uploaded", { count: String(ok) }), 6000, () => navigate(`/cloud/${nick()}`));
   }
 
@@ -59,7 +60,8 @@ export default function QuickActionsWidget() {
     return [
       { key: "import", label: t("widgets.import_post"), icon: <MdOutlineDownload size={24} />, onClick: () => setDialog("import") },
       { key: "connect", label: t("widgets.qa_connect"), icon: <MdOutlinePerson_add size={24} />, onClick: () => setDialog("connect") },
-      ...(isModuleActive("cloud", a) ? [{ key: "upload", label: t("widgets.qa_upload"), icon: <MdOutlineCloud_upload size={24} />, onClick: () => fileInput.click() }] : []),
+      ...(isModuleActive("cloud", a) ? [{ key: "upload", label: t("widgets.qa_upload"), icon: <MdOutlineCloud_upload size={24} />, onClick: () => fileInput.click() },
+        { key: "camera", label: t("widgets.qa_camera"), icon: <MdOutlinePhoto_camera size={24} />, onClick: () => setDialog("camera") }] : []),
       ...(isModuleActive("bookmarks", a) ? [{ key: "bookmark", label: t("widgets.qa_bookmark"), icon: <MdOutlineBookmark_add size={24} />, onClick: () => setDialog("bookmark") }] : []),
       ...(isModuleActive("chat", a) ? [{ key: "chat", label: t("widgets.qa_chatroom"), icon: <MdOutlineForum size={24} />, onClick: () => setDialog("chat") }] : []),
     ];
@@ -73,7 +75,7 @@ export default function QuickActionsWidget() {
             <button
               type="button"
               class={`${tileClass} focus-visible:outline-2 focus-visible:outline-accent`}
-              disabled={tile.key === "upload" && uploading()}
+              disabled={(tile.key === "upload" || tile.key === "camera") && uploading()}
               onClick={tile.onClick}
             >
               <TileFace
@@ -84,7 +86,17 @@ export default function QuickActionsWidget() {
           )}
         </For>
       </div>
-      <input ref={fileInput} type="file" multiple class="hidden" onChange={upload} />
+      <input ref={fileInput} type="file" multiple class="hidden" onChange={(e) => {
+        const input = e.currentTarget;
+        void upload(Array.from(input.files ?? []));
+        input.value = "";
+      }} />
+
+      <Show when={dialog() === "camera"}>
+        <Loading>
+          <CameraCapture attachLabel={t("widgets.qa_save")} onClose={close} onCapture={(files) => void upload(files)} />
+        </Loading>
+      </Show>
 
       <Show when={dialog() === "import"}>
         <PromptModal

@@ -1,23 +1,32 @@
 // src/modules/chat/widgets/ChatRoomsListWidget.tsx
 // The page channel's chatrooms; a click joins the room in a hosted chat window
 // (openChat), so it works from HQ or any sidebar without leaving the page.
-import { For, Show } from "solid-js";
+// On your own pages your bookmarked rooms elsewhere (other channels, other
+// hubs) follow, with the Bookmarked Rooms widget's dots and push toggles.
+import { For, Show, onSettled } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { openChat } from "@/shared/views/modal-host";
-import { MdFillPeople } from "solid-icons/md";
+import { MdFillPeople, MdOutlinePublic } from "solid-icons/md";
 import { fetchRooms, setRoomPush } from "../api";
 import PushToggle from "../PushToggle";
-import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
+import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
+import { bookmarks, loadChatBookmarks, type ChatBookmark } from "../bookmarks";
 import { isChatUnread } from "../unread";
+import { BookmarkedRoomsList, localRoomOf } from "./BookmarkedRoomsWidget";
 import { WidgetShell } from "@ui/WidgetShell";
 
 export default function ChatRoomsListWidget() {
   const { t } = useI18n();
   const nick = usePageNick();
   const [data] = createAsyncResource("chat-rooms", () => nick() || null, fetchRooms);
+
+  onSettled(() => { void loadChatBookmarks(); });
+  // Your own rooms are already in the list above.
+  const elsewhere = (bm: ChatBookmark) => localRoomOf(bm)?.nick !== nick();
+  const hasElsewhere = () => isLocalUser() && nick() === currentNick() && bookmarks().some(elsewhere);
 
   const skeleton = () => (
     <div class="px-(--ws-px) pb-3 space-y-2 animate-pulse">
@@ -37,7 +46,7 @@ export default function ChatRoomsListWidget() {
           </a>
         }
       >
-        <Show when={data() && data()!.rooms.length === 0}>
+        <Show when={data() && data()!.rooms.length === 0 && !hasElsewhere()}>
           <p class="px-(--ws-px) pb-4 text-xs text-muted text-center">{t("chat.no_chatrooms")}</p>
         </Show>
 
@@ -67,6 +76,30 @@ export default function ChatRoomsListWidget() {
             )}
           </For>
         </div>
+
+        <Show when={hasElsewhere()}>
+          <div class="border-t border-rim">
+            <BookmarkedRoomsList
+              filter={elsewhere}
+              row={(bm, parts) => (
+                <div class="flex items-center gap-1 pr-2 hover:bg-elevated transition-colors">
+                  <button
+                    type="button"
+                    onClick={parts.open}
+                    class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
+                  >
+                    <span class="flex-1 min-w-0 text-sm text-txt truncate">{bm.title}</span>
+                    {parts.unread}
+                    <Show when={!parts.room}>
+                      <MdOutlinePublic class="text-sm text-muted shrink-0" aria-hidden="true" />
+                    </Show>
+                  </button>
+                  {parts.push}
+                </div>
+              )}
+            />
+          </div>
+        </Show>
       </WidgetShell>
     </Show>
     </AsyncBoundary>

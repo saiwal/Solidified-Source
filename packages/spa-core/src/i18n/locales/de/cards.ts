@@ -83,6 +83,7 @@ export const cards: RawDictionary["cards"] = {
   kanban_remove_board:  "Tafel entfernen",
   kanban_remove_board_confirm: "Diese Tafel entfernen? Die Karten behalten ihre Kategorie und erscheinen wieder, wenn du sie neu anlegst.",
   kanban_column_name:   "Spaltenname:",
+  kanban_column_menu:   "Spaltenoptionen",
   kanban_rename_column: "Spalte umbenennen",
   kanban_remove_column: "Spalte entfernen",
   kanban_empty_column:  "Karten hierher ziehen",

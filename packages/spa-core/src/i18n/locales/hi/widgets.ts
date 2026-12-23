@@ -215,6 +215,7 @@ export const widgets: RawDictionary["widgets"] = {
   quick_actions: "त्वरित कार्य",
   qa_connect: "कनेक्ट करें",
   qa_upload: "फ़ाइल अपलोड करें",
+  qa_camera: "फ़ोटो लें",
   qa_uploaded: "{{count}} फ़ाइल(ें) आपके क्लाउड में अपलोड हुईं — खोलें",
   qa_bookmark: "लिंक बुकमार्क करें",
   qa_bookmark_url: "लिंक URL…",

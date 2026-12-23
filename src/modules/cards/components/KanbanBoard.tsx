@@ -10,7 +10,7 @@
 
 import { createEffect, createMemo, createSignal, Show, For, createOptimistic, action, isPending } from "solid-js";
 import { MdOutlineStyle, MdOutlineAdd, MdOutlineEdit, MdOutlineClose,
-         MdOutlineDrag_indicator, MdOutlineView_kanban } from "solid-icons/md";
+         MdOutlineMore_horiz, MdOutlineView_kanban } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
@@ -22,13 +22,14 @@ import { liveSubscribe } from "@utsukta/spa-core/lib/live";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { toast } from "@utsukta/spa-core/store/toast";
 import type { Post } from "@utsukta/spa-core/types/post.types";
-import CardFace from "./CardFace";
+import KanbanCard from "./KanbanCard";
 import { useSearchParams } from "@solidjs/router";
 import { canCreate, fetchCards, fetchKanban, saveKanbanBoards, moveCard, renameDeck, renameBoard,
          type KanbanBoardDef } from "../api";
 import { UNFILED } from "../lib/kanban";
 import { createKanbanDrag, type Column } from "../lib/useKanbanDrag";
 import { Button, IconButton } from "@ui/Button";
+import { Menu, MenuItem } from "@ui/Menu";
 import { EmptyState } from "@ui/EmptyState";
 
 export default function KanbanBoard(props: { nick: string }) {
@@ -288,22 +289,21 @@ export default function KanbanBoard(props: { nick: string }) {
                     </div>
                   </Show>
                   <Show when={isOwner() && col.key}>
-                    <div class="flex items-center gap-0.5">
-                      <IconButton
-                        label={t("cards.kanban_rename_column")}
-                        size="sm"
-                        onClick={() => void doRenameColumn(col.key)}
-                      >
-                        <MdOutlineEdit size={14} />
-                      </IconButton>
-                      <IconButton
-                        label={t("cards.kanban_remove_column")}
-                        size="sm"
-                        onClick={() => removeColumn(col.key)}
-                      >
-                        <MdOutlineClose size={14} />
-                      </IconButton>
-                    </div>
+                    <Menu
+                      label={t("cards.kanban_column_menu")}
+                      trigger={(p) => (
+                        <IconButton label={t("cards.kanban_column_menu")} size="sm" {...p}>
+                          <MdOutlineMore_horiz size={16} />
+                        </IconButton>
+                      )}
+                    >
+                      <MenuItem icon={<MdOutlineEdit size={16} />} onClick={() => void doRenameColumn(col.key)}>
+                        {t("cards.kanban_rename_column")}
+                      </MenuItem>
+                      <MenuItem icon={<MdOutlineClose size={16} />} danger onClick={() => removeColumn(col.key)}>
+                        {t("cards.kanban_remove_column")}
+                      </MenuItem>
+                    </Menu>
                   </Show>
                 </div>
 
@@ -319,22 +319,14 @@ export default function KanbanBoard(props: { nick: string }) {
                     {(card) => (
                       <div
                         ref={drag.registerCard(card.uuid)}
-                        class={["relative transition-opacity", { "opacity-50": drag.draggingKey() === card.uuid }]}
+                        class={["group/card transition-opacity", { "opacity-50": drag.draggingKey() === card.uuid }]}
                       >
-                        <CardFace card={card} nick={props.nick} />
-                        <Show when={card.canEdit}>
-                          <button
-                            type="button"
-                            aria-label={t("cards.kanban_drag")}
-                            title={t("cards.kanban_drag")}
-                            onPointerDown={drag.onHandlePointerDown(card)}
-                            class="absolute top-1 right-1 p-1 rounded-lg bg-surface/80 text-muted
-                                   hover:text-txt hover:bg-elevated cursor-grab active:cursor-grabbing
-                                   touch-none transition-colors"
-                          >
-                            <MdOutlineDrag_indicator size={16} />
-                          </button>
-                        </Show>
+                        <KanbanCard
+                          card={card}
+                          nick={props.nick}
+                          board={activeBoard()}
+                          onGrip={card.canEdit ? drag.onHandlePointerDown(card) : undefined}
+                        />
                       </div>
                     )}
                   </For>
