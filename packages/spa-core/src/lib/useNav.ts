@@ -213,6 +213,13 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
   const { t } = useI18n();
   const tabT = t as (key: string) => string;
 
+  // With a front page set, /channel/:nick leads there (ChannelView), so the
+  // Channel tab asks for the posts outright.
+  const channelTabs = () => (channelNav()?.channel_tabs ?? []).map((tab) => {
+    const item = tabToNavItem(tab, tabT);
+    return tab.id === "stream" && channelNav()?.front_page ? { ...item, href: `${item.href}?stream=1` } : item;
+  });
+
   return createMemo((): NavItemDef[] => {
     const role = viewerRole();
     const nick = subjectNick();
@@ -223,13 +230,13 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
     // their URLs and are visually indistinguishable from personal pinned apps.
     if (nick && role === "local") {
       if (channelNav.loading) return [];
-      return (channelNav()?.channel_tabs ?? []).map((tab) => tabToNavItem(tab, tabT));
+      return channelTabs();
     }
 
     // Anonymous or remote visitor on a channel → channel tabs + system apps.
     if (nick && (role === "anonymous" || role === "remote")) {
       if (channelNav.loading) return [];
-      const tabs = (channelNav()?.channel_tabs ?? []).map((tab) => tabToNavItem(tab, tabT));
+      const tabs = channelTabs();
       const tabHrefs = new Set(tabs.map((i) => i.href));
       const sysApps = systemApps()
         .filter((a) => isSpaApp(a, spaRoots))

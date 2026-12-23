@@ -1,3 +1,4 @@
+import { UsedInHost, confirmFileDelete, openUsedIn } from "@/shared/views/UsedIn";
 import { createSignal, createMemo, createEffect, For, Show, untrack, type Component } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate, useSearchParams } from "@solidjs/router";
@@ -778,8 +779,7 @@ export default function FilesContentWidget() {
   const [permItems, setPermItems] = createSignal<FileMeta[] | null>(null);
 
   async function handleDelete(item: FileMeta) {
-    const label = item.is_dir ? `folder "${item.filename}"` : `"${item.filename}"`;
-    if (!confirm(`Delete ${label}?`)) return;
+    if (!(await confirmFileDelete([item.hash], item.filename))) return;
     setBulkBusy(true);
     try {
       await deleteItem(nick(), item.hash);
@@ -797,7 +797,7 @@ export default function FilesContentWidget() {
   async function handleBulkDelete() {
     const items = selectedItems();
     if (!items.length) return;
-    if (!confirm(t("files_mod.bulk_delete_confirm", { count: items.length }) as string)) return;
+    if (!(await confirmFileDelete(items.map((i) => i.hash), items[0].filename))) return;
 
     setBulkBusy(true);
     const failed: FileMeta[] = [];
@@ -913,6 +913,10 @@ export default function FilesContentWidget() {
       handleDelete(item);
       return;
     }
+    if (action === "usedIn") {
+      openUsedIn(item.hash, item.filename);
+      return;
+    }
     if (action === "share") {
       openShare(shareTargetForFile(nick(), item));
       return;
@@ -953,6 +957,7 @@ export default function FilesContentWidget() {
 
   return (
     <div class="@container max-w-6xl mx-auto px-4 md:px-6 pb-6 flex gap-6">
+      <UsedInHost />
 
       {/* ── Folder tree: shown only while the list beside it still fits every column (64 + gap + @2xl ≈ 60rem) ── */}
       <aside class="hidden @min-[60rem]:block w-64 shrink-0 self-start sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">

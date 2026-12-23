@@ -452,7 +452,7 @@ export default function EventCreatorModal(props: Props) {
             attach={attachActions}
             body={description()}
             onInput={setDescription}
-            capabilities={CAPABILITIES.comment}
+            capabilities={{ ...CAPABILITIES.comment, insertPicker: false }}
             tab={descriptionTab()}
             onTabChange={setDescriptionTab}
             onPasteFiles={(files) => attach.addUploads(files)}

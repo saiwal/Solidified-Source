@@ -9,7 +9,7 @@ import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { useViewerRole, usePageNick } from "@utsukta/spa-core/store/site-config";
 import { editingWidgets, setEditingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import { openFeedModal } from "@utsukta/spa-core/store/feed-modal";
-import { IconButton } from "@ui/Button";
+import { IconButton, iconBtn } from "@ui/Button";
 
 const CHANNEL_CONTEXT_MODULES = ["channel", "profile", "articles"];
 
@@ -25,7 +25,7 @@ export function NavUtilityIcons(props: { moduleId?: string; class?: string }) {
   const pageNick = usePageNick();
   const showFeedIcon = () => !isOwner() && CHANNEL_CONTEXT_MODULES.includes(props.moduleId ?? "");
   return (
-    <div class={props.class ?? "mt-3 pt-2 border-t border-rim flex items-center gap-[2px] px-[4px] justify-evenly"}>
+    <div class={`hz-nav-utils ${props.class ?? "mt-3 pt-2 border-t border-rim flex items-center gap-[2px] px-[4px] justify-evenly"}`}>
       <div ref={helpable(() => "nav.language")}>
         <LanguageSwitcher />
       </div>
@@ -63,7 +63,8 @@ export function NavUtilityIcons(props: { moduleId?: string; class?: string }) {
         <a
           href="/siteinfo"
           title={t("ui.site_info")}
-          class="inline-flex items-center justify-center p-[8px] rounded-lg text-muted hover:bg-elevated hover:text-txt transition-colors"
+          aria-label={t("ui.site_info")}
+          class={iconBtn}
         >
           <BiRegularInfoCircle size={18} />
         </a>

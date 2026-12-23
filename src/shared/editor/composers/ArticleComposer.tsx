@@ -6,6 +6,7 @@ import { createComposerStore } from "../store/createComposerStore";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import RichEditor from "../core/RichEditor";
+import { slugify } from "../lib/slugify";
 import { CAPABILITIES } from "../types/editor.types";
 import { isAuthorable } from "@utsukta/spa-core/lib/mimetypes";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
@@ -24,7 +25,7 @@ import AttachmentBar from "../attachments/AttachmentBar";
 import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
 import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
-import { useAclState, useDefaultAclMode } from "../components/useAclState";
+import { audienceOf, useAclState, useDefaultAclMode } from "../components/useAclState";
 import type { AclMode } from "../components/AclPicker";
 import { useCategoryTags } from "../components/useCategoryTags";
 import CategoryTagsField from "../components/CategoryTagsField";
@@ -266,7 +267,7 @@ export default function ArticleComposer(props: Props) {
         body:     withFileAttachments(body),
         title:    meta.title    ?? "",
         summary:  meta.summary  ?? "",
-        slug:     meta.slug     ?? "",
+        slug:     meta.slug || (owner() && !isEditing() ? slugify(meta.title ?? "") : ""),
         category: meta.category ?? "",
         mimetype: meta.mimetype ?? "text/bbcode",
         lang:     lang(),
@@ -303,6 +304,7 @@ export default function ArticleComposer(props: Props) {
       initialMimetype: isAuthorable(props.initial.mimetype ?? "") ? (props.initial.mimetype as MimeType) : undefined,
     }),
     // Autosaved every 5s of quiet — the manual "Save as draft" button is gone.
+    audience: () => (props.coauthor && props.initial ? { item: props.initial.uuid } : audienceOf(acl)),
     autosaveExtra: () => buildDraftExtra(),
   })));
 
@@ -360,8 +362,8 @@ export default function ArticleComposer(props: Props) {
   onCleanup(() => window.removeEventListener("keydown", wiring.onKeyDown));
 
 
-  // The slug is never derived from the title as you type — it stays empty until
-  // the user asks for one via SlugField's ↻ button (or types it by hand).
+  // The slug stays empty as you type; a new item is saved under the one
+  // SlugField previews from the title, unless you set your own.
   const onTitleChange = (v: string) => store.setTitle(v);
 
   // This body is stored in the format it was typed in, so the Write tab is
@@ -381,7 +383,7 @@ export default function ArticleComposer(props: Props) {
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
           <Show when={caps.slug && owner()}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/articles/${props.nick}/`} />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} current={props.initial?.uuid} prefix={`/articles/${props.nick}/`} />
           </Show>
         </>
       }

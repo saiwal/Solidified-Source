@@ -72,7 +72,7 @@ for (const md of ["[quote=Jane]hi[/quote]", "[img]https://e/x.png[/img]", "[hl]h
 // bbcode: a locked block embed keeps the lines around it as they are.
 const { htmlToSource } = await import("./htmlToSource.ts");
 for (const bb of ["a\n[quote=Jo]x[/quote]\nb", "a\n\n[quote=Jo]x[/quote]\n\nb", "[quote=Jo]x[/quote]\n[quote=Al]y[/quote]",
-  "a\n[card=5][/card]\nb", "a\n\n[share=5][/share]\n\nb", "a\n[map=52.5 13.4]\nb"]) {
+  "a\n[card=5][/card]\nb", "a\n\n[share=5][/share]\n\nb", "a\n\n[share=5]summary[/share]\n\nb", "a\n[map=52.5 13.4]\nb"]) {
   assert.equal(htmlToSource(sourceToHtml(bb, "text/bbcode"), "text/bbcode"), bb);
 }
 

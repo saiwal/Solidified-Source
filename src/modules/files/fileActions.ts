@@ -12,7 +12,7 @@ import { wopiEditable } from "./api";
 
 export type FileAction =
   | "share" | "bookmark" | "permissions" | "wopiEdit" | "rename"
-  | "moveCopy" | "categories" | "download" | "delete";
+  | "moveCopy" | "categories" | "download" | "usedIn" | "delete";
 
 interface Rule {
   id: FileAction;
@@ -36,6 +36,7 @@ export const FILE_ACTIONS: readonly Rule[] = [
   { id: "moveCopy",    folder: true, need: "write", multi: true },
   { id: "categories",  folder: true, need: "write", multi: true },
   { id: "download",    folder: true,                multi: true },
+  { id: "usedIn",      folder: true, need: "owner" },
   // Never the open folder: a stray toolbar click must not delete where you stand.
   { id: "delete",                    need: "write", multi: true, danger: true },
 ];

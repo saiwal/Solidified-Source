@@ -56,6 +56,9 @@ export function toggleDrafts() {
   });
 }
 
+/** The hashtag or category called `name`. */
+export const isTopic = (n: GraphNode, name: string) =>
+  !!name && (n.id === `cat:${name.toLowerCase()}` || n.id === `tag:${name.toLowerCase()}`);
 const isTerm = (n: GraphNode) => TERM_TYPES.includes(n.type);
 
 /** Nodes left with no edge after a filter: missing titles, tags, categories. */
@@ -88,17 +91,19 @@ export function termCounts(g: Graph | null, type: "tag" | "category") {
     .sort((a, b) => b.count - a.count || a.node.title.localeCompare(b.node.title));
 }
 
-/** What the map draws under the current filters. */
-export function visibleGraph(g: Graph | null, h: Set<string>): Graph | null {
+/** What the map draws under the current filters. `topic` (a name) stays
+ *  whatever they say: it is what the reader came to see. */
+export function visibleGraph(g: Graph | null, h: Set<string>, topic = ""): Graph | null {
   if (!g) return null;
-  let nodes = g.nodes.filter((n) => !h.has(n.type) && !h.has(n.id));
+  const kept = (n: GraphNode) => isTopic(n, topic);
+  let nodes = g.nodes.filter((n) => kept(n) || (!h.has(n.type) && !h.has(n.id)));
   let ids = new Set(nodes.map((n) => n.id));
   let edges = g.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
 
   // A term on fewer than two *visible* items connects nothing.
   const uses = new Map<string, number>();
   for (const e of edges) if (e.kind) uses.set(e.target, (uses.get(e.target) ?? 0) + 1);
-  nodes = nodes.filter((n) => !isTerm(n) || (uses.get(n.id) ?? 0) >= 2);
+  nodes = nodes.filter((n) => !isTerm(n) || kept(n) || (uses.get(n.id) ?? 0) >= 2);
 
   // "Unlinked posts" off: drop posts with no visible link or shared term —
   // including one whose links all went to a type that's hidden right now.

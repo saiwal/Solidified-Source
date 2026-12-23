@@ -1,7 +1,8 @@
 import { Show, For, createEffect } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
 import { useAuth } from '@utsukta/spa-core/store/auth-store';
 import { usePageNick, useViewerRole } from '@utsukta/spa-core/store/site-config';
-import { pages, loading, loadWebpages, removePage } from '../store';
+import { pages, loading, loadWebpages, removePage, chooseFrontPage } from '../store';
 import type { WebPage } from '../api';
 import { openShare } from '@utsukta/spa-core/store/share';
 import { shareTargetForWebpage } from '@/shared/lib/shareLinks';
@@ -13,12 +14,15 @@ import {
   MdFillDelete,
   MdOutlineEdit_note,
   MdOutlineShare,
+  MdOutlineHome,
 } from 'solid-icons/md';
 import { useIsWebpagesList } from '../lib/isWebpagesList';
 import { MdOutlineOpen_in_new } from "solid-icons/md";
 import CardShell from "@/shared/stream/CardShell";
 import { buttonClass, iconButtonClass } from "@ui/Button";
 import { Menu, MenuItem } from "@ui/Menu";
+import { Badge } from "@ui/Badge";
+import { RemovableChip } from "@ui/Chip";
 import { EmptyState } from "@ui/EmptyState";
 
 import { cardClass } from "@ui/Card";
@@ -57,6 +61,18 @@ function PageRow(props: {
         >
           {props.page.title || t('webpages.untitled')}
         </a>
+        <Show when={props.page.is_front || props.page.categories.length > 0}>
+          <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem]">
+            <Show when={props.page.is_front}>
+              <Badge size="sm" tone="accent">{t('webpages.front_page')}</Badge>
+            </Show>
+            <For each={props.page.categories}>
+              {(cat) => (
+                <a href={`/webpages/${props.nick}?cat=${encodeURIComponent(cat)}`} class="text-accent-txt hover:underline">{cat}</a>
+              )}
+            </For>
+          </span>
+        </Show>
         <span class="hz-imp-folio text-[0.6875rem] text-muted font-mono truncate block">
           /{props.page.pagelink}
         </span>
@@ -94,7 +110,7 @@ function PageRow(props: {
             <MdOutlineEdit_note size={16} />
           </a>
         </Show>
-        <Menu label={t('post.more_actions')} class="w-44">
+        <Menu label={t('post.more_actions')} class="w-52">
           <MenuItem icon={<MdOutlineOpen_in_new size={16} />} href={props.page.view_url} target="_blank" rel="noopener noreferrer">
             {t('webpages.view')}
           </MenuItem>
@@ -102,6 +118,12 @@ function PageRow(props: {
             {t('share.action')}
           </MenuItem>
           <Show when={props.isOwner}>
+            <MenuItem
+              icon={<MdOutlineHome size={16} />}
+              onClick={() => void chooseFrontPage(props.page.is_front ? 0 : props.page.iid, props.nick)}
+            >
+              {props.page.is_front ? t('webpages.front_page_unset') : t('webpages.front_page_set')}
+            </MenuItem>
             <MenuItem danger icon={<MdFillDelete size={16} />} onClick={() => props.onDelete(props.page.iid)}>
               {t('webpages.delete')}
             </MenuItem>
@@ -147,6 +169,9 @@ export default function WebpagesContentWidget() {
   const isList = useIsWebpagesList();
   const viewerRole = useViewerRole();
   const isOwner = () => viewerRole() === 'owner';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const cat = () => String(searchParams.cat ?? '');
+  const shown = () => (cat() ? pages().filter((p) => p.categories.includes(cat())) : pages());
 
   createEffect(() => ((auth as any).loading || !nick() || !isList() ? null : nick()), (n) => {
     if (n) loadWebpages(n);
@@ -162,6 +187,9 @@ export default function WebpagesContentWidget() {
   return (
     <Show when={isList()}>
       <div class="max-w-3xl mx-auto px-4 md:px-6 pb-6 space-y-4">
+        <Show when={cat()}>
+          <RemovableChip onRemove={() => setSearchParams({ cat: undefined })} removeLabel={t('webpages.clear_category')}>{cat()}</RemovableChip>
+        </Show>
         {/* Labels + list share one reading panel, like a webpage. */}
         {/* hz-imp-*: hooks for overlay themes (gazette's imposition sheet). */}
         <div class={`hz-imp-sheet ${cardClass()} p-1.5`}>
@@ -177,7 +205,7 @@ export default function WebpagesContentWidget() {
         {/* List */}
         <Show when={!loading()} fallback={<Skeleton />}>
           <Show
-            when={pages().length > 0}
+            when={shown().length > 0}
             fallback={
               <EmptyState
                 icon={<MdOutlineDescription />}
@@ -192,7 +220,7 @@ export default function WebpagesContentWidget() {
             }
           >
             <div class="space-y-0.5">
-              <For each={pages()}>
+              <For each={shown()}>
                 {(page) => (<CardShell uuid={page.mid}>
                   <PageRow
                     page={page}

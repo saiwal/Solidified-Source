@@ -3,7 +3,7 @@
 // is for. The canvas is mouse/touch only, so the same nodes are also an
 // sr-only link list.
 import { createMemo, createSignal, For, Show, untrack, createEffect } from "solid-js";
-import { useParams } from "@solidjs/router";
+import { useParams, useSearchParams } from "@solidjs/router";
 import {
   forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation,
   type SimulationLinkDatum, type SimulationNodeDatum,
@@ -21,7 +21,7 @@ import { IconButton, buttonClass } from "@ui/Button";
 import { MdOutlineCenter_focus_strong, MdOutlineClose, MdOutlineFit_screen } from "solid-icons/md";
 import { fetchGraph, NODE_TYPES, TYPE_COLOR, type GraphNode, type NodeType } from "../api";
 import { NodeShape, SHAPE, isHollow } from "../NodeShape";
-import { baseGraph, hidden, showDrafts, visibleGraph } from "../filters";
+import { baseGraph, hidden, isTopic, showDrafts, visibleGraph } from "../filters";
 
 type SimNode = GraphNode & SimulationNodeDatum & { degree: number };
 type SimLink = SimulationLinkDatum<SimNode> & { kind?: "tag" };
@@ -43,7 +43,10 @@ export default function GraphView() {
   // Clicking a dot selects it and opens the details panel; it doesn't leave the map.
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const base = createMemo(() => baseGraph(graph(), showDrafts()));
-  const visible = createMemo(() => visibleGraph(base(), hidden()));
+  // ?topic=<name>: a topic page's "Show in graph" selects its dot.
+  const [search] = useSearchParams<{ topic?: string }>();
+  const topic = () => search.topic ?? "";
+  const visible = createMemo(() => visibleGraph(base(), hidden(), topic()));
 
   // The selected node and its neighbours, from what's currently visible — a
   // node hidden by a type filter closes the panel.
@@ -71,6 +74,8 @@ export default function GraphView() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
+
+  createEffect(() => visible()?.nodes.find((n) => isTopic(n, topic()))?.id, (id) => { if (id) setSelectedId(id); });
 
   let wrap!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;

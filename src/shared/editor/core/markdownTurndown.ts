@@ -16,6 +16,7 @@
  * node — turndown ships its own DOM (domino) for that.
  */
 
+import { shareToken } from "../insert/embedTokens";
 import TurndownService from "turndown";
 
 export const markdownTurndown = new TurndownService({
@@ -79,7 +80,7 @@ const embedSource = (el: HTMLElement): string | null => {
   const raw = el.getAttribute("data-bb-raw") ?? el.getAttribute("data-share-raw");
   if (raw !== null) return decodeURIComponent(raw);
   const share = el.getAttribute("data-share-id");
-  if (share) return `[share=${share}][/share]`;
+  if (share) return shareToken(share);
   const card = el.getAttribute("data-card-id");
   if (card) return `[card=${card}][/card]`;
   return null;

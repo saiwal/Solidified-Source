@@ -21,9 +21,6 @@ export const cards: RawDictionary["cards"] = {
   // Delete confirm
   // Delete failed
   // Embedding
-  insert_card:      "कार्ड डालें",
-  card_picker_search: "अपने कार्ड खोजें…",
-  card_picker_empty:  "कोई कार्ड नहीं मिला।",
   // Drafts widget
   drafts:           "कार्ड ड्राफ़्ट",
   no_drafts:        "कोई कार्ड ड्राफ़्ट नहीं",

@@ -20,7 +20,7 @@ import { useAttachmentActions } from "../attachments/useAttachmentActions";
 import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
 import AclPicker, { aclModeFrom, aclEntryKeys, type AclMode } from "../components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
-import { useAclState, splitAclEntries, useDefaultAclMode } from "../components/useAclState";
+import { audienceOf, useAclState, splitAclEntries, useDefaultAclMode } from "../components/useAclState";
 import { useMentionEmojiWiring } from "../mention/useMentionEmojiWiring";
 import MentionEmojiPopups from "../mention/MentionEmojiPopups";
 import SlugField from "../components/SlugField";
@@ -139,6 +139,7 @@ export default function BlockComposer(props: Props) {
     attach.clear();
     props.onSaved?.();
   }, scope, untrack(() => ({
+    audience: () => audienceOf(acl),
     initialBody: props.initial?.body,
     // Editing: the stored title/slug/format. New: the channel's default
     // format, the same pconfig core reads for its own composer

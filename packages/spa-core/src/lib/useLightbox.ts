@@ -1,4 +1,4 @@
-import { createSignal, createEffect } from "solid-js";
+import { createSignal, createEffect, untrack } from "solid-js";
 
 // Images wrapped in a link to something other than a photo/image keep their
 // link (banner → website). Hubzilla photo posts link to /photos/…/image/….
@@ -21,7 +21,10 @@ function eligible(img: HTMLImageElement): boolean {
  * whatever innerHTML the body is re-rendered with.
  */
 export function useLightbox(ref: () => HTMLElement | undefined) {
-  createEffect(ref, (el) => {
+  // Read again once the DOM is up to date: a plain `let` ref is still unset
+  // while the effect computes on the render that creates the element.
+  createEffect(() => [ref()], () => {
+    const el = untrack(ref);
     const cleanups: (() => void)[] = [];
     if (!el) return;
     el.classList.add('hz-lightbox');

@@ -26,9 +26,11 @@ export interface SlugFieldProps {
   /**
    * Inline mode: the slug is a muted `<prefix><slug> ✎` line (under the
    * title) that turns into the input on click. An empty slug previews the
-   * one the title would give. Pass "" for a slug with no public path (blocks).
+   * one the title would give, which the composer saves. Pass "" for a slug with no public path (blocks).
    */
   prefix?: string;
+  /** Editing: the address the item has while no slug was ever set. */
+  current?: string;
 }
 
 const SlugField: Component<SlugFieldProps> = (props) => {
@@ -81,7 +83,7 @@ const SlugField: Component<SlugFieldProps> = (props) => {
           >
             <span class="truncate">
               {props.prefix}
-              <span class={props.value() ? "" : "opacity-70"}>{props.value() || slugify(props.title()) || t("editor.slug_placeholder")}</span>
+              <span class={props.value() ? "" : "opacity-70"}>{props.value() || props.current || slugify(props.title()) || t("editor.slug_placeholder")}</span>
             </span>
             <MdOutlineEdit size={12} class="shrink-0" aria-hidden="true" />
           </button>

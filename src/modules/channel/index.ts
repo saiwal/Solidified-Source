@@ -14,7 +14,7 @@ const channelWidgetPlacement: Pick<WidgetDef, "slot" | "defaultModules" | "conte
 registerModule({
   id: "channel",
   search: { types: ["post"] },
-  i18n: ["directory", "network"],
+  i18n: ["directory", "network", "graph"],
   routes: [
     { path: "/channel", component: () => import("./views/ChannelView") },
     { path: "/channel/:nick", component: () => import("./views/ChannelView") },
@@ -123,6 +123,19 @@ registerModule({
       slot: ["right", "contentTop"],
       defaultModules: [],
       contexts: ["channel", "profile"],
+    },
+    {
+      // Opt-in: your own content by type, topic and order; place several.
+      id: "channel.content_list",
+      helpTarget: "widgets.content_list",
+      label: () => useI18n().t("widgets.content_list"),
+      loader: () => import("./widgets/ContentListWidget"),
+      slot: ["right", "leftBottom", "header", "contentTop", "footer"],
+      defaultSlot: "right",
+      defaultModules: [],
+      contexts: "any",
+      multiInstance: true,
+      configComponent: () => import("./widgets/ContentListConfig"),
     },
   ],
   permissions: [],

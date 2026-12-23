@@ -28,7 +28,7 @@ export interface CategoryItem {
 
 export async function fetchCategories(params: {
   channelNick?: string;
-  type?: "articles" | "cards" | "posts" | "notes";
+  type?: "articles" | "cards" | "posts" | "notes" | "webpages";
 }): Promise<CategoryItem[]> {
   const url = new URL("/spa/stream-widgets/categories", window.location.origin);
   if (params.channelNick) url.searchParams.set("channel_nick", params.channelNick);

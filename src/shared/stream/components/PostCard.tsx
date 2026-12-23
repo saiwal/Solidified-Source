@@ -2338,6 +2338,7 @@ export default function PostCard(props: {
             initialSummary={seed().summary}
             initialCategory={seed().category}
             initialMimetype={seed().mimetype}
+            editUuid={props.post.uuid}
             onSubmitEdit={(fields) =>
               props.handlers.onEdit!(props.post.mid, fields)
             }

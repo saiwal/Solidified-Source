@@ -7,6 +7,7 @@ import { I18nProvider, useI18n, hasStoredLocalePreference, resolveSupportedLocal
 import NotFound from "@/shared/views/NotFound";
 import ModuleOff from "@/shared/views/ModuleOff";
 import KeyShortcuts from "@/shared/views/layout/KeyShortcuts";
+import EmbedGuardHost from "@/shared/editor/insert/EmbedGuardHost";
 import { getModule, isModuleActive } from "@utsukta/spa-core/module-registry";
 import { useInstalledApps, useNavData } from "@utsukta/spa-core/store/nav-store";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
@@ -152,6 +153,7 @@ export default function App() {
   <I18nProvider>
     <LocaleSync />
     <KeyShortcuts />
+    <EmbedGuardHost />
     <Router>{(props) => <Layout>{props.children}</Layout>}</Router>
     <QueryDevtools />
   </I18nProvider>

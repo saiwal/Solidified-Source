@@ -11,6 +11,9 @@ export type WebPage = {
   is_private: boolean;
   view_url: string;
   edit_url: string;
+  categories: string[];
+  /** Visitors of /channel/:nick are taken to this page. */
+  is_front: boolean;
 };
 
 export type WebPageDetail = {
@@ -32,6 +35,10 @@ export type WebPageDetail = {
   deny_gid: string[];
   /** Assigned layout-template id, or null when this page uses the module default. */
   layout_template: string | null;
+  categories: string[];
+  comments: boolean;
+  /** Only by pagelink, and only while `comments` is on: raw items for mapActivityToPost. */
+  discussion?: { item: any; comments: any[] };
 };
 
 export async function fetchWebpages(nick: string): Promise<WebPage[]> {
@@ -84,6 +91,18 @@ export async function deleteWebPage(iid: number, nick: string): Promise<void> {
   if (!res.ok) {
     const err = await res.json().catch(() => null);
     throw new Error(err?.error?.message ?? 'Delete failed');
+  }
+}
+
+/** Pick the page visitors land on; 0 goes back to the channel's posts. */
+export async function setFrontPage(iid: number, nick: string): Promise<void> {
+  const res = await apiFetch('/spa/webpages', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'front_page', nick, iid }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error?.message ?? 'Save failed');
   }
 }
 

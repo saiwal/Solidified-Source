@@ -430,7 +430,7 @@ class Cards
             'deny_gid'        => $deny_gid,
             'public_policy'   => $public_policy,
             'plink'           => $mid,
-            'term'            => $post_tags,
+            'term'            => array_merge($post_tags, $this->hashtagTerms($uid, $mimetype, $body)),
             'attach'          => $attachments,
             'item_unseen'     => 0,
             // item_store() falls back to the literal 'contacts' when this is
@@ -443,7 +443,7 @@ class Cards
         $datarray += self::conversationTarget($uid, $channel['channel_hash'], $mid);
 
         if ($slug) {
-            $this->setSlugIconfig($datarray, $slug);
+            $this->setSlugIconfig($datarray, \Utsukta\SpaCore\Api\Slugs::free($uid, self::COLL_ITEM_TYPE, $slug));
         }
         if ($deck) {
             $this->setGroupIconfig($datarray, $uid, $deck, $deckOrder);

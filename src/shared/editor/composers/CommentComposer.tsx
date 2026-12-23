@@ -68,12 +68,13 @@ export default function CommentComposer(props: Props) {
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         error?: string;
+        body?: string;
       } & Partial<CreatedComment>;
       if (!json.success) throw new Error(json.error ?? "Comment failed");
 
       attach.clear();
       props.onSubmitted?.(
-        body,
+        json.body || body,
         json.iid && json.uuid ? { iid: json.iid, mid: json.mid ?? "", uuid: json.uuid } : undefined,
       );
     },
@@ -82,6 +83,7 @@ export default function CommentComposer(props: Props) {
     untrack(() => ({
       initialBody: props.initialBody,
       autosave: false,
+      audience: () => (props.parentUuid ? { item: props.parentUuid } : undefined),
       // The seed is "@{author} " plus an optional quote of the selected text.
       // What was typed wins; only a quote it doesn't hold yet is added.
       mergeDraft: (draft, initial) => {

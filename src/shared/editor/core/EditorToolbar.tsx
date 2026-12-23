@@ -1,10 +1,10 @@
 import { createSignal, lazy, onCleanup, Show, Loading } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { LatexInsertMode, MimeType, ToolbarLevel } from "../types/editor.types";
+import type { EditorCapabilities, LatexInsertMode, MimeType, ToolbarLevel } from "../types/editor.types";
 import type { AttachmentActions } from "../attachments/useAttachmentActions";
 import { persistedSignal, boolFlag } from "@utsukta/spa-core/lib/persisted";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import { MdOutlineAccount_tree, MdOutlineAttach_file, MdOutlineChecklist, MdOutlineFormat_list_bulleted, MdOutlineFormat_list_numbered, MdOutlineFind_replace, MdOutlineBrush, MdOutlineChevron_right, MdOutlineCode, MdOutlineFont_download, MdOutlineFormat_bold, MdOutlineFormat_clear, MdOutlineFormat_color_text, MdOutlineFormat_italic, MdOutlineFormat_quote, MdOutlineFormat_size, MdOutlineFormat_strikethrough, MdOutlineFormat_underlined, MdOutlineFunctions, MdOutlineHighlight, MdOutlineHorizontal_rule, MdOutlineImage, MdOutlineLink, MdOutlineMap, MdOutlinePhoto_camera, MdOutlineRedo, MdOutlineSubscript, MdOutlineSuperscript, MdOutlineStyle, MdOutlineTable_chart, MdOutlineTitle, MdOutlineUndo, MdOutlineVisibility_off } from "solid-icons/md";
+import { MdOutlineAccount_tree, MdOutlineAttach_file, MdOutlineChecklist, MdOutlineFormat_list_bulleted, MdOutlineFormat_list_numbered, MdOutlineFind_replace, MdOutlineBrush, MdOutlineChevron_right, MdOutlineCode, MdOutlineFont_download, MdOutlineFormat_bold, MdOutlineFormat_clear, MdOutlineFormat_color_text, MdOutlineFormat_italic, MdOutlineFormat_quote, MdOutlineFormat_size, MdOutlineFormat_strikethrough, MdOutlineFormat_underlined, MdOutlineFunctions, MdOutlineHighlight, MdOutlineHorizontal_rule, MdOutlineImage, MdOutlineLink, MdOutlineMap, MdOutlinePhoto_camera, MdOutlineRedo, MdOutlineSubscript, MdOutlineSuperscript, MdOutlineLibrary_add, MdOutlineTable_chart, MdOutlineTitle, MdOutlineUndo, MdOutlineVisibility_off } from "solid-icons/md";
 import EmojiPicker from "../emoji/EmojiPicker";
 import { ColorPicker, OptionMenu, PromptPanel, SIZE_OPTIONS, FONT_OPTIONS } from "./ToolbarPickers";
 import type { EmojiEntry } from "@utsukta/spa-core/store/emoji-store";
@@ -14,11 +14,17 @@ import SelectionBubble from "./SelectionBubble";
 import SlashMenu, { filterSlash, type SlashItem } from "./SlashMenu";
 import HeadingToolDropdown from "../components/HeadingToolDropdown";
 import OutlineDropdown, { headingCount } from "../components/OutlineDropdown";
+import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
+import { compactCardEmbed, compactShareEmbed, hydrateCardEmbeds, hydrateShareEmbeds } from "./sourceToHtml";
+import { currentNick } from "@utsukta/spa-core/store/auth-store";
+import { insertKinds, type InsertKind, type OwnItem } from "../insert/kinds";
+import { embedKey, shareToken, type EmbedView } from "../insert/embedTokens";
+import { variantSrc, type Photo } from "@/modules/photos/api/api";
 import { useInstalledApps, useNavData } from "@utsukta/spa-core/store/nav-store";
-import { isAppInstalled, isModuleActive } from "@utsukta/spa-core/module-registry";
+import { isModuleActive } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { escapeHtml, fetchLinkMeta, linkMetaToBbcode, linkMetaToHtml } from "../lib/linkMeta";
-import { bbAlt, readAlt } from "../attachments/insertHelpers";
+import { bbAlt, bbcodeToInsert, readAlt } from "../attachments/insertHelpers";
 import { bbcodeToHtml } from "@utsukta/spa-core/lib/bbcode";
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
@@ -32,15 +38,19 @@ import { helpable } from "@utsukta/spa-core/lib/helpable";
 
 const LatexComposerModal = lazy(() => import("../latex/LatexComposerModal"));
 const DiagramComposerModal = lazy(() => import("../diagram/DiagramComposerModal"));
-const CardPickerModal = lazy(() => import("../cards/CardPickerModal"));
+import { listHref, type ListConfig } from "@/shared/views/content-list/config";
+import { useListTitle } from "@/shared/views/content-list/ContentListForm";
+const InsertPickerModal = lazy(() => import("../insert/InsertPickerModal"));
 const ExcalidrawComposerModal = lazy(() => import("../excalidraw/ExcalidrawComposerModal"));
 const MapPickerModal = lazy(() => import("../map/MapPickerModal"));
 
 interface Props {
   level: ToolbarLevel;
   latexMode: LatexInsertMode;
-  /** Show the "Insert card" button — see EditorCapabilities.cardPicker. */
-  cardPicker?: boolean;
+  /** "Insert from your channel" — see EditorCapabilities. */
+  insertPicker?: EditorCapabilities["insertPicker"];
+  contentList?: boolean;
+  photoGrid?: boolean;
   tab: "wysiwyg" | "source";
   /** Source format, so the source tab spells a format the way that format does. */
   mimetype?: MimeType;
@@ -85,13 +95,15 @@ export default function EditorToolbar(props: Props) {
   const [latexOpen, setLatexOpen] = createSignal(false);
   // True while the insert-URL button is scraping the pasted URL.
   const [linkLoading, setLinkLoading] = createSignal(false);
-  const [cardPickerOpen, setCardPickerOpen] = createSignal(false);
+  // null = closed; "all" or the kind the picker starts on.
+  const [insertOpen, setInsertOpen] = createSignal<InsertKind | "all" | null>(null);
   const [excalidrawOpen, setExcalidrawOpen] = createSignal(false);
   const [diagramOpen, setDiagramOpen] = createSignal(false);
   const [mapOpen, setMapOpen] = createSignal(false);
   const installedApps = useInstalledApps();
   const navData = useNavData();
-  const showCardPicker = () => props.cardPicker && bbTokens() && isAppInstalled(installedApps(), "/cards/");
+  const showInsert = () => !!props.insertPicker && isLocalUser();
+  const canEmbed = () => props.insertPicker === "embed" && bbTokens();
   const showExcalidraw = () => bbTokens() && isModuleActive("excalidraw", installedApps(), disabledFrontendModules());
   // Both are Settings → Features → Editor toggles (SpaFeatures.php).
   // LaTeX "image" mode inserts an [img] block — bbcode, so it shows only
@@ -688,16 +700,55 @@ export default function EditorToolbar(props: Props) {
   // block, and image vs. live mode); here we just splice it in, mirroring
   // how media() inserts raw bbcode for source and a real DOM
   // node for wysiwyg.
-  // The compact [card=<id>][/card] token is plain text in both tabs: in
+  // The compact [share=<id>]/[card=<id>] token is plain text in both tabs: in
   // wysiwyg the blur pass (RichEditor.onEditorBlur) swaps it for the rendered
   // chip, so inserting markup here would only fight that.
-  const insertCard = (iid: number) => {
-    const token = `[card=${iid}][/card]`;
+  const insertItem = (it: OwnItem, view: EmbedView) => {
+    const token = it.type === "card" ? `[card=${it.iid}][/card]` : shareToken(embedKey(String(it.iid), view));
+    if (isSource()) { insertSource(token); return; }
+    insertBlock(it.type === "card" ? compactCardEmbed(String(it.iid)) : compactShareEmbed(embedKey(String(it.iid), view)));
+    const el = props.editorRef();
+    if (el) { hydrateShareEmbeds(el); hydrateCardEmbeds(el); }
+  };
+
+  // [zrl]: the link carries a remote reader's identity, so a restricted item
+  // opens for those it was shared with.
+  const insertItemLink = (it: OwnItem) => {
+    const url = window.location.origin + it.url;
     if (isSource()) {
-      insertSource(token);
+      const ta = props.textareaRef();
+      if (ta && ta.selectionEnd > ta.selectionStart) { applySpell("url", url); return; }
+      const s = sp("url", url);
+      const bb = normalizeMime(props.mimetype) === "text/bbcode";
+      const label = it.title.replace(/[[\]]/g, "");
+      insertSource(bb ? `[zrl=${url}]${label}[/zrl]` : s && "open" in s ? s.open + label + s.close : url);
       return;
     }
-    exec("insertText", token);
+    if (editorHasSelection()) { exec("createLink", url); return; }
+    exec("insertHTML", `<a class="zrl" href="${escapeHtml(url)}">${escapeHtml(it.title)}</a>&nbsp;`);
+  };
+
+  // A link that PageView turns into the list (content-list/config.ts).
+  const listTitle = useListTitle();
+  const insertList = (c: ListConfig) => {
+    const url = listHref(window.location.origin, currentNick() ?? "", c);
+    const label = listTitle(c).replace(/[[\]]/g, "");
+    if (!isSource()) { insertBlock(`<p><a href="${escapeHtml(url)}">${escapeHtml(label)}</a></p>`); return; }
+    const s = sp("url", url);
+    insertSource(`\n${normalizeMime(props.mimetype) === "text/bbcode" ? `[url=${url}]${label}[/url]` : s && "open" in s ? s.open + label + s.close : url}\n`);
+  };
+
+  const insertPhotos = (photos: Photo[]) => {
+    const alt = (p: Photo) => (p.title || p.filename).replace(/[[\]]/g, "");
+    const md = normalizeMime(props.mimetype) !== "text/bbcode";
+    const src = photos.map((p) => props.photoGrid
+      ? (md ? `[img ${bbAlt(alt(p))}]${variantSrc(p.src, 2)}#grid[/img]` : `[zmg=${variantSrc(p.src, 2)}#grid]${alt(p)}[/zmg]`)
+      : `[zrl=${p.link}][zmg=${variantSrc(p.src, 1)}]${alt(p)}[/zmg][/zrl]`).join("\n");
+    if (isSource()) { insertSource(bbcodeToInsert(src, props.mimetype ?? "text/bbcode", fallback()) + "\n"); return; }
+    const img = (p: Photo) => props.photoGrid
+      ? `<img class="zrl" src="${escapeHtml(variantSrc(p.src, 2))}#grid" alt="${escapeHtml(alt(p))}">`
+      : `<a class="zrl" href="${escapeHtml(p.link)}"><img class="zrl" src="${escapeHtml(variantSrc(p.src, 1))}" alt="${escapeHtml(alt(p))}"></a>`;
+    exec("insertHTML", photos.map(img).join("<br>") + "<br>");
   };
 
   const insertLatex = (text: string) => {
@@ -914,6 +965,13 @@ export default function EditorToolbar(props: Props) {
     queueMicrotask(() => open()?.());
   };
 
+  const closeInsert = () => { setInsertOpen(null); };
+  const InsertBtn = () => (
+    <Btn help="composing-posts.inserting_your_own_content" title={t("editor.insert_title")} onPress={() => setInsertOpen("all")}>
+      <MdOutlineLibrary_add class="w-4 h-4" />
+    </Btn>
+  );
+
   const slashItems = (): SlashItem[] => {
     const ic = (el: JSX.Element) => el;
     const h = (n: 1 | 2 | 3): SlashItem => ({
@@ -940,7 +998,13 @@ export default function EditorToolbar(props: Props) {
       ...(!isCompact() && showDiagram() ? [{ id: "diagram", label: t("editor.diagram_toolbar_title"), aliases: "diagram mermaid flowchart chart", icon: ic(<MdOutlineAccount_tree class="w-4 h-4" />), run: () => setDiagramOpen(true) }] : []),
       ...(!isCompact() && showExcalidraw() ? [{ id: "draw", label: t("editor.excalidraw_toolbar_title"), aliases: "drawing sketch excalidraw whiteboard", icon: ic(<MdOutlineBrush class="w-4 h-4" />), run: () => setExcalidrawOpen(true) }] : []),
       ...(!isCompact() && showMap() ? [{ id: "map", label: t("editor.map_toolbar_title"), aliases: "map location place", icon: ic(<MdOutlineMap class="w-4 h-4" />), run: () => setMapOpen(true) }] : []),
-      ...(!isCompact() && showCardPicker() ? [{ id: "card", label: t("editor.card_toolbar_title"), aliases: "card embed", icon: ic(<MdOutlineStyle class="w-4 h-4" />), run: () => setCardPickerOpen(true) }] : []),
+      ...(!isQuick() && showInsert() ? [
+        { id: "insert", label: t("editor.insert_title"), aliases: "insert embed content link", icon: ic(<MdOutlineLibrary_add class="w-4 h-4" />), run: () => setInsertOpen("all") },
+        ...[...insertKinds(installedApps()), ...(props.contentList ? ["list" as const] : [])].map((k) => ({
+          id: k, label: t(`editor.insert_kind_${k}`), aliases: `${k} insert embed`,
+          icon: ic(<MdOutlineLibrary_add class="w-4 h-4" />), run: () => { setInsertOpen(k); },
+        })),
+      ] : []),
     ];
   };
   const slashMatches = () => {
@@ -1259,11 +1323,7 @@ export default function EditorToolbar(props: Props) {
             <MdOutlineAccount_tree class="w-4 h-4" />
           </Btn>
           </Show>
-          <Show when={showCardPicker()}>
-            <Btn help="composing-posts.embedding_cards_and_posts" title={t("editor.card_toolbar_title")} onPress={() => setCardPickerOpen(true)}>
-              <MdOutlineStyle class="w-4 h-4" />
-            </Btn>
-          </Show>
+          <Show when={showInsert()}><InsertBtn /></Show>
           <Show when={showExcalidraw()}>
             <Btn help="excalidraw.drawing_from_the_post_composer" title={t("editor.excalidraw_toolbar_title")} onPress={() => setExcalidrawOpen(true)}>
               <MdOutlineBrush class="w-4 h-4" />
@@ -1349,6 +1409,8 @@ export default function EditorToolbar(props: Props) {
         </>
       </Show>
 
+      <Show when={isComment() && showInsert()}><InsertBtn /></Show>
+
       <Show when={props.trailing}>
         <span class="ml-auto flex items-center gap-0.5">{props.trailing}</span>
       </Show>
@@ -1363,13 +1425,21 @@ export default function EditorToolbar(props: Props) {
       </Loading>
     </Show>
 
-    <Show when={cardPickerOpen()}>
-      <Loading>
-        <CardPickerModal
-          onClose={() => setCardPickerOpen(false)}
-          onInsert={afterModal(setCardPickerOpen, insertCard)}
-        />
-      </Loading>
+    <Show when={insertOpen()} keyed>
+      {(k) => (
+        <Loading>
+          <InsertPickerModal
+            kind={k === "all" ? undefined : k}
+            canEmbed={canEmbed()}
+            grid={!!props.photoGrid}
+            onClose={() => setInsertOpen(null)}
+            onLink={afterModal(closeInsert, insertItemLink)}
+            onEmbed={(it, view) => afterModal(closeInsert, () => insertItem(it, view))(undefined)}
+            onPhotos={afterModal(closeInsert, insertPhotos)}
+            onList={props.contentList ? afterModal(closeInsert, insertList) : undefined}
+          />
+        </Loading>
+      )}
     </Show>
 
     <Show when={mapOpen()}>

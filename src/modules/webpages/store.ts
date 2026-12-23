@@ -1,5 +1,5 @@
 import { createSignal, untrack } from 'solid-js';
-import { fetchWebpages, deleteWebPage, fetchBlocks, deleteBlock, type WebPage, type Block } from './api';
+import { fetchWebpages, deleteWebPage, setFrontPage, fetchBlocks, deleteBlock, type WebPage, type Block } from './api';
 import { toast } from "@utsukta/spa-core/store/toast";
 
 // Module-level singletons — survive navigation by design.
@@ -62,6 +62,17 @@ export async function removePage(iid: number, nick: string) {
   } catch (e: any) {
     setPages(prev); // rollback on failure
     setError(e.message);
+    toast.error(e.message);
+  }
+}
+
+export async function chooseFrontPage(iid: number, nick: string) {
+  const prev = pages();
+  setPages(prev.map((p) => ({ ...p, is_front: p.iid === iid })));
+  try {
+    await setFrontPage(iid, nick);
+  } catch (e: any) {
+    setPages(prev);
     toast.error(e.message);
   }
 }

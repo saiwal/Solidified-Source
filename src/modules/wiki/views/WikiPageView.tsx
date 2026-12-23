@@ -6,6 +6,7 @@ import { toast } from "@utsukta/spa-core/store/toast";
 import { useParams, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
+import { photoGrid } from "@utsukta/spa-core/lib/photoGrid";
 import { rootRelativeLinks } from "@utsukta/spa-core/lib/renderBody";
 import { MdOutlineDelete, MdOutlineDrive_file_rename_outline, MdOutlineEdit, MdOutlineHistory, MdOutlineList } from "solid-icons/md";
 import PageActions from "@/shared/views/layout/PageActions";
@@ -337,7 +338,7 @@ export default function WikiPageView() {
   }
 
   const safeHtml = () =>
-    rootRelativeLinks(DOMPurify.sanitize(pageData()?.html ?? "", { USE_PROFILES: { html: true } }));
+    photoGrid(rootRelativeLinks(DOMPurify.sanitize(pageData()?.html ?? "", { USE_PROFILES: { html: true } })));
 
   const isHome = () => params.pageName === "Home";
 
@@ -630,7 +631,7 @@ export default function WikiPageView() {
                            [&_a]:text-accent [&_a]:no-underline [&_a:hover]:underline
                            [&_pre]:bg-elevated [&_pre]:border [&_pre]:border-rim [&_pre]:rounded-xl
                            [&_blockquote]:border-l-2 [&_blockquote]:border-rim [&_blockquote]:text-muted"
-                    innerHTML={DOMPurify.sanitize(previewHtml(), { USE_PROFILES: { html: true } })}
+                    innerHTML={photoGrid(DOMPurify.sanitize(previewHtml(), { USE_PROFILES: { html: true } }))}
                   />
                 </Show>
               </div>

@@ -29,29 +29,6 @@ trait ItemCollection
     use EmbedsItems;
     use ResolvesAcl;
 
-    /**
-     * Expand the composer's compact embed tokens at save time.
-     *
-     * Every collection POST needs this, not just the handler that grew it
-     * first: an unexpanded [card=<id>] / [share=<id>] is stored verbatim and
-     * only ever renders as the fallback chip, and it carries no message_id, so
-     * nothing downstream (backlinks included) can see the embed at all.
-     *
-     * Only bbcode carries these tokens. Non-bbcode bodies need no sanitizing
-     * here: this saves through item_store() / item_store_update(), both of
-     * which run z_input_filter() on the body themselves (include/items.php:1702,
-     * :2192), and filtering again would htmlspecialchars-escape a text/markdown
-     * body twice.
-     */
-    private function expandEmbedTokens(string $mimetype, string $body): string
-    {
-        if ($mimetype !== 'text/bbcode') {
-            return $body;
-        }
-
-        return $this->expandCardTags($this->expandShareTags($body));
-    }
-
     /** Extra response keys for one formatted item. */
     private function formatExtras(array $item, array $iconfig): array
     {
@@ -124,8 +101,8 @@ trait ItemCollection
         $order = $key . '_order';
 
         $rows = dbq("SELECT s.v AS name, COUNT(*) AS total,
-                MIN(CAST(o.v AS UNSIGNED)) AS min_order,
-                MAX(CAST(o.v AS UNSIGNED)) AS max_order
+                MIN(CAST(o.v AS DECIMAL)) AS min_order,
+                MAX(CAST(o.v AS DECIMAL)) AS max_order
             FROM iconfig s
             INNER JOIN item ON item.id = s.iid
             LEFT JOIN iconfig o ON o.iid = s.iid AND o.cat = '$cat' AND o.k = '$order'
@@ -168,7 +145,7 @@ trait ItemCollection
             AND item.item_thread_top = 1
             AND item.verb != 'Add'
             $permission_sql
-            ORDER BY CAST(o.v AS UNSIGNED) ASC, item.created ASC");
+            ORDER BY CAST(o.v AS DECIMAL) ASC, item.created ASC");
 
         // The id-list query below has no ORDER BY of its own, so the group
         // order computed above is re-applied by walking $r.
@@ -331,7 +308,7 @@ trait ItemCollection
                 AND sflt.cat = '$cat' AND sflt.k = '$key' AND sflt.v = '$group_safe'
                 LEFT JOIN iconfig oflt ON oflt.iid = item.id
                 AND oflt.cat = '$cat' AND oflt.k = '{$key}_order' ";
-            $order_by   = 'CAST(oflt.v AS UNSIGNED) ASC, item.created ASC';
+            $order_by   = 'CAST(oflt.v AS DECIMAL) ASC, item.created ASC';
         }
 
         $r = dbq("SELECT item.id AS item_id FROM item
@@ -594,6 +571,54 @@ trait ItemCollection
     }
 
     /**
+     * The body's #hashtags -> TERM_HASHTAG term rows. The body itself is left
+     * as typed: core's linkify_tags() would rewrite it into bbcode links, which
+     * a markdown or html body can't hold and co-editing would fight over.
+     */
+    private function hashtagTerms(int $uid, string $mimetype, string $body): array
+    {
+        require_once 'include/text.php';
+
+        // An embedded post's tags are its own, not this item's.
+        $s = preg_replace('/\[share\b[^\]]*\].*?\[\/share\]/s', ' ', $body);
+
+        // Already linked, as core's own editor stores them.
+        $tags = [];
+        $linked = '/#\[(?:z|u)rl=[^\]]*\](.*?)\[\/(?:z|u)rl\]/s';
+        if (preg_match_all($linked, $s, $m)) {
+            $tags = $m[1];
+            $s = preg_replace($linked, ' ', $s);
+        }
+
+        if ($mimetype === 'text/html') {
+            $s = preg_replace(['/<(style|script|pre|code)\b.*?<\/\1>/si', '/<[^>]*>/'], ' ', $s);
+        } elseif ($mimetype === 'text/markdown') {
+            // Code, and link targets such as [x](#section).
+            $s = preg_replace(['/^(```|~~~).*?^\1/sm', '/`[^`\n]*`/', '/\]\([^)\s]*/'], ' ', $s);
+        }
+        $s = preg_replace('/https?:\/\/[^\s\[\]]+/', ' ', $s);
+
+        foreach (get_tags($s) as $t) {
+            if ($t[0] !== '#' || str_starts_with($t, '#^')) continue;
+            $tags[] = rtrim(str_replace(['"', '&quot;'], '', substr($t, 1)), ").!*'\\");
+        }
+
+        $terms = [];
+        foreach ($tags as $tag) {
+            $tag = trim($tag);
+            if ($tag === '' || ctype_digit($tag)) continue;
+            $terms[mb_strtolower($tag)] ??= [
+                'uid'   => $uid,
+                'ttype' => TERM_HASHTAG,
+                'otype' => TERM_OBJ_POST,
+                'term'  => $tag,
+                'url'   => z_root() . '/search?tag=' . rawurlencode($tag),
+            ];
+        }
+        return array_values($terms);
+    }
+
+    /**
      * Load an existing item for editing and apply everything that is the same
      * for both apps: the content fields, the ACL, the preserved term rows and
      * the preserved iconfig rows. The caller then sets its own iconfig keys and
@@ -630,19 +655,21 @@ trait ItemCollection
 
         // item_store_update() rebuilds terms from $datarray['term'] behind an
         // unconditional "delete from term where oid = ... and otype = ..." that
-        // is NOT filtered by ttype. $post_tags only ever holds categories, so
-        // assigning it raw destroyed the item's hashtags and mentions too —
-        // and, whenever the client sent category='', its categories as well.
-        // Same hazard the iconfig pre-load below already guards against.
+        // is NOT filtered by ttype, so everything to keep must be in it: other
+        // terms (mentions) as stored, categories unless the client sent new
+        // ones, and the hashtags re-read from the new body.
         $existingTerms = dbq("SELECT * FROM term WHERE oid = " . intval($post_id)
             . " AND otype = " . intval(TERM_OBJ_POST)) ?: [];
         $keptTerms = array_values(array_filter(
             $existingTerms,
-            fn($t) => intval($t['ttype']) !== TERM_CATEGORY
+            fn($t) => intval($t['ttype']) !== TERM_HASHTAG
+                && !($catsGiven && intval($t['ttype']) === TERM_CATEGORY)
         ));
-        $datarray['term'] = $catsGiven
-            ? array_merge($keptTerms, $post_tags)
-            : $existingTerms;
+        $datarray['term'] = array_merge(
+            $keptTerms,
+            $catsGiven ? $post_tags : [],
+            $this->hashtagTerms($uid, $fields['mimetype'], $fields['body'])
+        );
 
         $datarray['allow_cid']     = $allow_cid;
         $datarray['allow_gid']     = $allow_gid;

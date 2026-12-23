@@ -26,7 +26,7 @@ import { setZenMode } from "@utsukta/spa-core/store/zen";
 import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
 import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
-import { useAclState, useDefaultAclMode } from "../components/useAclState";
+import { audienceOf, useAclState, useDefaultAclMode } from "../components/useAclState";
 import type { AclMode } from "../components/AclPicker";
 import { useCategoryTags } from "../components/useCategoryTags";
 import CategoryTagsField from "../components/CategoryTagsField";
@@ -304,7 +304,7 @@ export default function CardComposer(props: Props) {
         body:     withFileAttachments(body),
         title:    meta.title    ?? "",
         summary:  meta.summary  ?? "",
-        slug:     meta.slug     ?? "",
+        slug:     meta.slug || (!props.contributor && !isEditing() ? slugify(meta.title ?? "") : ""),
         category: meta.category ?? "",
         mimetype: meta.mimetype ?? "text/bbcode",
         deck:   deck(),
@@ -334,6 +334,7 @@ export default function CardComposer(props: Props) {
       initialMimetype: isAuthorable(props.initial.mimetype ?? "") ? (props.initial.mimetype as MimeType) : undefined,
     }),
     // Autosaved every 5s of quiet — the manual "Save as draft" button is gone.
+    audience: () => audienceOf(acl),
     autosaveExtra: () => buildDraftExtra(),
     autosaveBody: () => composedBody(),
   })));
@@ -396,8 +397,8 @@ export default function CardComposer(props: Props) {
   onCleanup(() => window.removeEventListener("keydown", wiring.onKeyDown));
 
 
-  // The slug is never derived from the title as you type — it stays empty until
-  // the user asks for one via SlugField's ↻ button (or types it by hand).
+  // The slug stays empty as you type; a new item is saved under the one
+  // SlugField previews from the title, unless you set your own.
   const onTitleChange = (v: string) => store.setTitle(v);
 
   // Zen shows only the editor, which the assembled templates hide — leaving a
@@ -431,7 +432,7 @@ export default function CardComposer(props: Props) {
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
           <Show when={caps.slug && !props.contributor}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/cards/${props.nick}/`} />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} current={props.initial?.uuid} prefix={`/cards/${props.nick}/`} />
           </Show>
         </>
       }

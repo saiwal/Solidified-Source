@@ -32,11 +32,14 @@ export type EditorCapabilities = {
   submitOnCtrlEnter: boolean;
   latexMode: LatexInsertMode;
   poll: boolean;
-  // Whether the toolbar offers "Insert card" — true wherever a [card=<id>]
-  // token is meaningful, i.e. content whose body Item.php/Cards.php expand at
-  // save time. Off elsewhere so the button can't insert a token that would be
-  // stored raw.
-  cardPicker: boolean;
+  // "Insert from your channel": "embed" where the save path expands
+  // [share=<id>]/[card=<id>] tokens (Item, Articles, Cards, Webpages, Blocks),
+  // "link" where only links work, so no token is ever stored raw.
+  insertPicker: false | "link" | "embed";
+  // The picker also offers content lists: only PageView draws them.
+  contentList?: boolean;
+  // Albums go in as a masonry grid (photoGrid.ts); off = one photo after another.
+  photoGrid: boolean;
   // Whether the composer offers a content-format picker (item.mimetype).
   // Core only offers one on webpages and blocks (Editwebpage.php:154,
   // Editblock.php:123), and so do we. Posts and comments federate, where
@@ -94,7 +97,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "image",
     poll: true,
-    cardPicker: true,
+    insertPicker: "embed",
+    photoGrid: false,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: true,
@@ -112,7 +116,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "image",
     poll: false,
-    cardPicker: true,
+    insertPicker: "embed",
+    photoGrid: false,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: true,
@@ -131,7 +136,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "image",
     poll: false,
-    cardPicker: false,
+    insertPicker: false,
+    photoGrid: false,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: true,
@@ -150,7 +156,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: false,
     latexMode: "live",
     poll: false,
-    cardPicker: true,
+    insertPicker: "embed",
+    photoGrid: true,
     format: true,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -169,7 +176,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: false,
     latexMode: "live",
     poll: false,
-    cardPicker: true,
+    insertPicker: "embed",
+    photoGrid: true,
     format: true,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -187,7 +195,9 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: false,
     latexMode: "live",
     poll: false,
-    cardPicker: false,
+    insertPicker: "embed",
+    contentList: true,
+    photoGrid: true,
     format: true,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -206,7 +216,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: false,
     latexMode: "live",
     poll: false,
-    cardPicker: false,
+    insertPicker: "embed",
+    photoGrid: true,
     format: true,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -227,7 +238,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: false,
     latexMode: "live",
     poll: false,
-    cardPicker: false,
+    insertPicker: "link",
+    photoGrid: true,
     format: true,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -246,7 +258,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "live",
     poll: false,
-    cardPicker: false,
+    insertPicker: "link",
+    photoGrid: true,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: false,
@@ -264,7 +277,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "image",
     poll: false,
-    cardPicker: true,
+    insertPicker: "embed",
+    photoGrid: false,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: true,
@@ -284,7 +298,8 @@ export const CAPABILITIES: Record<ComposerFlavor, EditorCapabilities> = {
     submitOnCtrlEnter: true,
     latexMode: "image",
     poll: false,
-    cardPicker: false,
+    insertPicker: false,
+    photoGrid: false,
     format: false,
     nonBbcodeWysiwyg: true,
     bbcodeFallback: true,

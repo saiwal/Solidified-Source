@@ -21,6 +21,12 @@ export const webpages: RawDictionary["webpages"] = {
   no_webpages:      "No webpages yet.",
   create_first:     "Create your first page",
   untitled:         "(untitled)",
+  front_page:       "Front page",
+  front_page_set:   "Use as front page",
+  front_page_unset: "Stop using as front page",
+  clear_category:   "Clear category",
+  comments_label:   "Comments",
+  comments_allow:   "Allow comments on this page",
   // PageView
   back:             "← Webpages",
   load_failed:      "Failed to load page",

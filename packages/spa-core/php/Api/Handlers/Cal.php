@@ -153,7 +153,8 @@ class Cal
                            AND ( event.dtend >= '%s' OR event.nofinish = 1 )
                            AND event.dtstart <= '%s' ))
                    AND ( event.nofinish = 0
-                         OR event.dtstart >= (CASE WHEN event.adjust = 1 THEN '%s' ELSE '%s' END) )
+                         OR ( event.adjust = 1 AND event.dtstart >= '%s' )
+                         OR ( event.adjust = 0 AND event.dtstart >= '%s' ) )
                    AND event.etype != 'task'
                  $sql_extra $cat_extra",
                 intval($channel_id),

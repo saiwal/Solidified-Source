@@ -44,5 +44,18 @@ export const fetchGraph = (nick: string) =>
 export const fetchBacklinks = (path: string) =>
   get<{ node: GraphNode | null; from: GraphNode[] }>(`/spa/links/backlinks?path=${encodeURIComponent(path)}`);
 
+/** An item that uses one of your files. "block" is a webpage block. */
+export interface UsageItem { id: string; type: "post" | "article" | "card" | "webpage" | "wiki" | "note" | "block"; title: string; url: string | null; draft: boolean; edited: string }
+/** total = files looked at (a folder counts what's in it); files = only those in use. */
+export interface Usage { total: number; files: { hash: string; name: string; count: number }[]; items: UsageItem[] }
+
+/** Where your own files are used. A selection goes by POST: its hashes outgrow a URL. */
+export async function fetchUsage(hashes: string[]): Promise<Usage> {
+  if (hashes.length === 1) return get<Usage>(`/spa/links/usage?hash=${encodeURIComponent(hashes[0])}`);
+  const res = await apiFetch("/spa/links/usage", { method: "POST", body: JSON.stringify({ hashes }) });
+  if (!res.ok) throw await apiError(res);
+  return (await res.json()).data as Usage;
+}
+
 export const resolveTitle = (nick: string, title: string) =>
   get<{ url: string | null }>(`/spa/links/resolve?nick=${encodeURIComponent(nick)}&title=${encodeURIComponent(title)}`);

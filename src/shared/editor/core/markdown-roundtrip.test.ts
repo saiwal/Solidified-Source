@@ -84,6 +84,7 @@ const STABLE: Record<string, string> = {
   "bb zvideo":     "[zvideo poster='https://x.com/photo/p-1']https://x.com/attach/h[/zvideo]",
   "bb zaudio":     "[zaudio]https://x.com/attach/a[/zaudio]",
   "bb share":      "[share=42][/share]",
+  "bb share view": "[share=42]summary[/share]",
   "bb card":       "[card=7][/card]",
   "bb in list":    "- item with [b]bb[/b]\n- plain",
   "hashtag":       "Hello #hashtag there",
@@ -284,6 +285,7 @@ for (const [name, [html, md]] of Object.entries(STYLED)) {
 // never reach the markdown (a reshared post was saved as its rendered text).
 for (const [attrs, want] of [
   ['data-share-id="7"', "[share=7][/share]"],
+  ['data-share-id="7/excerpt"', "[share=7]excerpt[/share]"],
   ['data-card-id="9"', "[card=9][/card]"],
   [`data-share-raw="${encodeRaw("[share author='a']x[/share]")}"`, "[share author='a']x[/share]"],
 ]) {

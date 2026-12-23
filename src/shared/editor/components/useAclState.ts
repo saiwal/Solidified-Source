@@ -8,6 +8,7 @@
 
 import { createSignal, createEffect } from "solid-js";
 import { entryKey, type AclMode, type AclEntry } from "./AclPicker";
+import type { Audience } from "../insert/embedGuard";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 
 /**
@@ -110,6 +111,17 @@ export function useAclState(initial?: AclStateOptions): AclState {
     setAllowEntries: (e: Set<string>) => { setTouched(true); setAllowEntries(e); },
     setDenyEntries:  (e: Set<string>) => { setTouched(true); setDenyEntries(e); },
     toggleEntry, clearEntries, reset,
+  };
+}
+
+/** The picked audience, as the embed check wants it. */
+export function audienceOf(acl: AclState): Audience {
+  const allow = splitAclEntries(acl.allowEntries());
+  const deny = splitAclEntries(acl.denyEntries());
+  return {
+    scope: acl.mode(),
+    allow_cid: allow.contactIds, allow_gid: allow.groupIds,
+    deny_cid: deny.contactIds, deny_gid: deny.groupIds,
   };
 }
 

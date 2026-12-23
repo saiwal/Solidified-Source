@@ -1,3 +1,4 @@
+import { UsedInHost, UsedInSection, confirmFileDelete } from "@/shared/views/UsedIn";
 import { sanitizeHtml } from "@utsukta/spa-core/lib/sanitize";
 import { bbcodeDisplay } from "@utsukta/spa-core/lib/renderBody";
 import { createEffect, createMemo, createSignal, lazy, onSettled, onCleanup, Show, For, untrack } from "solid-js";
@@ -59,7 +60,6 @@ import { EmptyState } from "@ui/EmptyState";
 import { Menu, MenuItem } from "@ui/Menu";
 import { FileDropZone } from "@ui/FileDropZone";
 import PageActions, { useMobileActions } from "@/shared/views/layout/PageActions";
-import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 
 const ImageEditor = lazy(() => import("@/shared/views/ImageEditor"));
 const MapPickerModal = lazy(() => import("@/shared/editor/map/MapPickerModal"));
@@ -106,6 +106,7 @@ export default function PhotosContentWidget() {
 
   return (
     <div class="max-w-5xl mx-auto">
+      <UsedInHost />
       {/* The summary route owns its own loading state per tab, so it isn't
           gated on loading() — otherwise switching to Albums would blank out
           behind the photo-grid skeleton while photos refetch. */}
@@ -206,12 +207,10 @@ function createPhotoSelection(nick: () => string, items: () => Photo[]) {
   const { t } = useI18n();
   const [selectMode, setSelectMode]       = createSignal(false);
   const [selected, setSelected]           = createSignal<Set<string>>(new Set());
-  const [confirmBatch, setConfirmBatch]   = createSignal(false);
   const [batchDeleting, setBatchDeleting] = createSignal(false);
   // Album list for the move dropdown — fetched lazily, only when select opens.
   const [moveTargets, setMoveTargets]     = createSignal<Album[]>([]);
   const [moving, setMoving]               = createSignal(false);
-  const [pendingDelete, setPendingDelete] = createSignal<string | null>(null);
 
   const allSelected = () => items().length > 0 && selected().size === items().length;
 
@@ -237,7 +236,6 @@ function createPhotoSelection(nick: () => string, items: () => Photo[]) {
   function exitSelectMode() {
     setSelectMode(false);
     setSelected(new Set<string>());
-    setConfirmBatch(false);
   }
 
   async function handleBatchMove(folder: string) {
@@ -253,10 +251,12 @@ function createPhotoSelection(nick: () => string, items: () => Photo[]) {
   }
 
   async function handleBatchDelete() {
-    if (!confirmBatch()) { setConfirmBatch(true); return; }
+    const ids = Array.from(selected());
+    const name = items().find((p) => p.resource_id === ids[0])?.filename ?? "";
+    if (!ids.length || !(await confirmFileDelete(ids, name))) return;
     setBatchDeleting(true);
     try {
-      await batchDeleteAction(nick(), Array.from(selected()));
+      await batchDeleteAction(nick(), ids);
       exitSelectMode();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("photos.delete_error"));
@@ -266,8 +266,8 @@ function createPhotoSelection(nick: () => string, items: () => Photo[]) {
   }
 
   async function handleDeletePhoto(resourceId: string) {
-    if (pendingDelete() !== resourceId) { setPendingDelete(resourceId); return; }
-    setPendingDelete(null);
+    const name = items().find((p) => p.resource_id === resourceId)?.filename ?? "";
+    if (!(await confirmFileDelete([resourceId], name))) return;
     try {
       await deletePhotoAction(nick(), resourceId);
     } catch (err) {
@@ -276,8 +276,8 @@ function createPhotoSelection(nick: () => string, items: () => Photo[]) {
   }
 
   return {
-    nick, items, selectMode, selected, confirmBatch, batchDeleting, moveTargets, moving,
-    pendingDelete, setPendingDelete, setConfirmBatch, allSelected,
+    nick, items, selectMode, selected, batchDeleting, moveTargets, moving,
+    allSelected,
     toggleOne, toggleSelectAll, enterSelectMode, exitSelectMode,
     handleBatchMove, handleBatchDelete, handleDeletePhoto,
   };
@@ -374,24 +374,9 @@ function SelectionBar(props: { sel: PhotoSelection; folder?: string }) {
               </Menu>
             </Show>
             <Show when={canWrite()}>
-            <Show when={sel.confirmBatch()} fallback={
-              <Button variant="ghost" size="sm" onClick={sel.handleBatchDelete}>
-                {t("photos.delete_selected")}
-              </Button>
-            }>
-              <span class="text-xs text-danger-txt">{t("photos.confirm")}?</span>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={sel.handleBatchDelete}
-                disabled={sel.batchDeleting()}
-              >
+              <Button variant="ghost" size="sm" onClick={sel.handleBatchDelete} disabled={sel.batchDeleting()}>
                 {sel.batchDeleting() ? t("photos.batch_deleting") : t("photos.delete_selected")}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => sel.setConfirmBatch(false)}>
-                {t("photos.cancel")}
-              </Button>
-            </Show>
             </Show>
           </div>
         </Card>
@@ -492,18 +477,9 @@ function SquarePhotoTile(props: { photo: Photo; sel: PhotoSelection }) {
             <MdOutlineShare size={18} />
           </button>
           <Show when={canWrite()}>
-            <Show when={sel.pendingDelete() === p().resource_id} fallback={
-              <button onClick={() => sel.handleDeletePhoto(p().resource_id)} title={t("photos.delete_photo")} class={btn}>
-                <MdOutlineDelete size={18} />
-              </button>
-            }>
-              <Button variant="danger" size="sm" onClick={() => sel.handleDeletePhoto(p().resource_id)}>
-                {t("photos.confirm")}
-              </Button>
-              <button onClick={() => sel.setPendingDelete(null)} class={btn}>
-                <MdFillClose size={16} />
-              </button>
-            </Show>
+            <button onClick={() => sel.handleDeletePhoto(p().resource_id)} title={t("photos.delete_photo")} class={btn}>
+              <MdOutlineDelete size={18} />
+            </button>
           </Show>
         </div>
       </Show>
@@ -961,7 +937,6 @@ function AlbumGrid() {
   const [sortBy, setSortBy] = createSignal<'date' | 'name'>('date');
 
   // Album deletion
-  const [confirmAlbum, setConfirmAlbum]   = createSyncSignal(false);
   const [deletingAlbum, setDeletingAlbum] = createSignal(false);
 
 
@@ -987,7 +962,7 @@ function AlbumGrid() {
   const sel = createPhotoSelection(() => nick() ?? '', sortedPhotos);
 
   async function handleDeleteAlbum() {
-    if (!confirmAlbum()) { setConfirmAlbum(true); return; }
+    if (!(await confirmFileDelete([datum() ?? ''], albumName() ?? ''))) return;
     setDeletingAlbum(true);
     try {
       await deleteAlbumAction(nick() ?? '', datum() ?? '');
@@ -995,7 +970,6 @@ function AlbumGrid() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("photos.delete_error"));
       setDeletingAlbum(false);
-      setConfirmAlbum(false);
     }
   }
 
@@ -1073,7 +1047,7 @@ function AlbumGrid() {
             show: canWrite() && !sel.selectMode() && !!datum() && isOwner() },
           { label: t("photos.delete_album"), icon: MdOutlineDelete, disabled: deletingAlbum(),
             show: canWrite() && !sel.selectMode() && isOwner(),
-            onClick: () => { if (confirm(t("photos.confirm_delete_album"))) { setConfirmAlbum(true); void handleDeleteAlbum(); } } },
+            onClick: () => void handleDeleteAlbum() },
         ]} />
         <Show when={canWrite() && (!mobileActions() || !!up.progress())}>
           <UploadButton up={up} />
@@ -1099,21 +1073,9 @@ function AlbumGrid() {
         <Show when={canWrite() && !mobileActions()}>
           {/* Delete album — bulk-destructive, stays owner-only regardless of write_storage */}
           <Show when={!sel.selectMode() && isOwner()}>
-            <Show when={confirmAlbum()} fallback={
-              <Button variant="ghost" size="sm" onClick={handleDeleteAlbum} disabled={deletingAlbum()}>
-                {t("photos.delete_album")}
-              </Button>
-            }>
-              <div class="flex items-center gap-1">
-                <span class="text-xs text-danger-txt">{t("photos.confirm")}?</span>
-                <Button variant="danger" size="sm" onClick={handleDeleteAlbum} disabled={deletingAlbum()}>
-                  {deletingAlbum() ? t("photos.batch_deleting") : t("photos.delete_album")}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setConfirmAlbum(false)}>
-                  {t("photos.cancel")}
-                </Button>
-              </div>
-            </Show>
+            <Button variant="ghost" size="sm" onClick={handleDeleteAlbum} disabled={deletingAlbum()}>
+              {deletingAlbum() ? t("photos.batch_deleting") : t("photos.delete_album")}
+            </Button>
           </Show>
 
           {/* Album privacy — ACL changes stay owner-only, only for real albums (non-root) */}
@@ -1226,7 +1188,6 @@ function ImageView() {
   const [threaded, setThreaded]           = createSignal(true);
   const [editFile, setEditFile]           = createSignal<File | null>(null);
   const [editUploading, setEditUploading] = createSignal(false);
-  const [deleteConfirming, setDeleteConfirming] = createSyncSignal(false);
   const [aclOpen, setAclOpen]                   = createSignal(false);
   const [renameOpen, setRenameOpen]             = createSignal(false);
   const [renameInput, setRenameInput]           = createSignal('');
@@ -1238,11 +1199,9 @@ function ImageView() {
   const [descInput, setDescInput]                 = createSignal('');
   const [descSaving, setDescSaving]               = createSignal(false);
   const [nsfwSaving, setNsfwSaving]               = createSignal(false);
-  let deleteTimer: ReturnType<typeof setTimeout> | null = null;
   let pswpRef: PhotoSwipe | null = null;
 
   onCleanup(() => {
-    if (deleteTimer) clearTimeout(deleteTimer);
     pswpRef?.close();
   });
 
@@ -1439,15 +1398,8 @@ function ImageView() {
   }
 
   async function onDeleteClick() {
-    if (!deleteConfirming()) {
-      setDeleteConfirming(true);
-      deleteTimer = setTimeout(() => setDeleteConfirming(false), 3000);
-      return;
-    }
-    if (deleteTimer) clearTimeout(deleteTimer);
-    setDeleteConfirming(false);
     const photo = d();
-    if (!photo) return;
+    if (!photo || !(await confirmFileDelete([photo.resource_id], photo.filename))) return;
     try {
       await deletePhotoAction(nick() ?? '', photo.resource_id);
       navigate(`/photos/${nick() ?? ''}`);
@@ -1767,6 +1719,7 @@ function ImageView() {
             </Show>
           </p>
           <PhotoLocation nick={nick() ?? ''} resourceId={d()!.resource_id} coord={d()?.coord} canWrite={canWrite()} />
+          <Show when={isOwner()}><UsedInSection hash={d()!.resource_id} /></Show>
 
           {/* Action bar */}
           <div class="hz-photo-actions mt-4 pt-3 border-t border-rim flex items-center gap-1">
@@ -1839,7 +1792,7 @@ function ImageView() {
               { label: t("photos.acl_privacy"), icon: MdOutlineLock, onClick: () => setAclOpen(true), show: canWrite() && isOwner() },
               { label: d()?.is_nsfw ? t("photos.nsfw_unmark") : t("photos.nsfw_mark"), icon: MdOutlineVisibility_off, disabled: nsfwSaving(), onClick: handleNsfwToggle, show: canWrite() },
               { label: t("photos.delete_photo"), icon: MdOutlineDelete, show: canWrite(),
-                onClick: () => { if (confirm(t("photos.confirm_delete_photo"))) { setDeleteConfirming(true); void onDeleteClick(); } } },
+                onClick: () => void onDeleteClick() },
             ]} />
             <Show when={!mobileActions()}>
               <a
@@ -1877,7 +1830,6 @@ function ImageView() {
               <Menu
                 label={t("post.more_actions")}
                 class="min-w-[11rem]"
-                onOpenChange={(o) => { if (!o) setDeleteConfirming(false); }}
                 trigger={(p, open) => (
                   <IconButton label={t("post.more_actions")} pressed={open()} {...p}>
                     <MdFillMore_vert size={18} />
@@ -1905,14 +1857,8 @@ function ImageView() {
                 >
                   {d()?.is_nsfw ? t("photos.nsfw_unmark") : t("photos.nsfw_mark")}
                 </MenuItem>
-                {/* Two-step: the first click arms it (menu stays open), the second deletes. */}
-                <MenuItem
-                  icon={<MdOutlineDelete size={15} />}
-                  danger={deleteConfirming()}
-                  keepOpen={!deleteConfirming()}
-                  onClick={onDeleteClick}
-                >
-                  {deleteConfirming() ? t("photos.confirm") : t("photos.delete_photo")}
+                <MenuItem icon={<MdOutlineDelete size={15} />} danger onClick={onDeleteClick}>
+                  {t("photos.delete_photo")}
                 </MenuItem>
               </Menu>
             </Show>

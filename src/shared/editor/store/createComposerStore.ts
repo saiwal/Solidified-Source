@@ -6,6 +6,7 @@ import { channelKey } from "@utsukta/spa-core/store/auth-store";
 import { saveServerDraft, deleteServerDraft } from "../api/drafts";
 import { isEncryptedBody } from "@utsukta/spa-core/lib/postCrypto";
 import { ComposerFrameContext, isFreshScope } from "@/shared/views/modal-host";
+import { guardEmbeds, type Audience } from "../insert/embedGuard";
 import type { MimeType, ComposerMeta } from "../types/editor.types";
 
 export type SubmitFn = (body: string, meta: ComposerMeta) => Promise<void>;
@@ -121,6 +122,8 @@ export function createComposerStore(
      * leaves it alone.
      */
     validate?: () => void;
+    /** Who will read this: asks before an embed shows something restricted to more people. */
+    audience?: () => Audience | undefined;
   },
 ) {
   const DRAFT_KEY = untrack(() => channelKey(`draft:${scope}`)); // fixed per composer
@@ -268,6 +271,8 @@ export function createComposerStore(
   // reopened blank), so closing it moves the content to the server draft —
   // the one place it can be found again — and drops the snapshot once saved.
   let submitted = false;
+  let disposed = false;
+  onCleanup(() => { disposed = true; });
   if (isFreshScope(scope)) onCleanup(() => untrack(() => {
     const draftBody = options?.autosaveBody?.() ?? body();
     if (submitted || !draftBody.trim()) return void storageDel(DRAFT_KEY);
@@ -276,12 +281,16 @@ export function createComposerStore(
   }));
 
   async function submit(extra: ComposerMeta = {}, bodyOverride?: string) {
-    const submitBody = bodyOverride ?? body();
+    let submitBody = bodyOverride ?? body();
     if (!submitBody.trim() || submitting()) return;
     setError(null);
     setSubmitting(true);
     try {
       options?.validate?.();
+      const audience = options?.audience?.();
+      const checked = audience ? await guardEmbeds(submitBody, audience) : submitBody;
+      if (checked === null) return;
+      submitBody = checked;
       // A draft is an `item` row holding this same body, and core's "Suppress
       // duplicates" matches any item of the uid with an identical body from the
       // last 2 minutes — unpublished ones included. Left in place, it cancels
@@ -294,6 +303,9 @@ export function createComposerStore(
         setLoadedDraftCreated(null);
         await deleteServerDraft(draftId);
       }
+      // Before, not after: submitFn closes the composer itself, and the cleanup
+      // above would file what was just published as a draft.
+      submitted = true;
       await submitFn(submitBody, {
         title:    title(),
         summary:  summary(),
@@ -303,7 +315,6 @@ export function createComposerStore(
         ...extra,
       });
       // Reset on success
-      submitted = true;
       setBody("");
       setTitle("");
       setSummary("");
@@ -311,6 +322,9 @@ export function createComposerStore(
       setCategory("");
       storageDel(DRAFT_KEY);
     } catch (err) {
+      submitted = false;
+      // Closed while sending, and it failed: keep the text.
+      if (disposed && isFreshScope(scope)) void saveAsDraft(undefined, submitBody, true);
       const msg = truncateError(err instanceof Error ? err.message : "Submit failed");
       setError(msg);
       toast.error(msg);

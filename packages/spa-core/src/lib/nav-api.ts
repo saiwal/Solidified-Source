@@ -127,6 +127,8 @@ export interface NavApiResponse {
   /** Full built-in system app list (syslist / get_system_apps) — available to all users */
   system_apps: NavApp[];
   channel_tabs: NavChannelTab[];
+  /** Path of the visited channel's front page — "" for its owner, or when none is set */
+  front_page: string;
   /** The visited channel's identity — for anyone but its owner, else null */
   subject: NavSubject | null;
   has_public_stream: boolean;
@@ -263,6 +265,7 @@ export async function fetchNavApi(channelNick?: string): Promise<NavApiResponse>
     featured,
     system_apps,
     channel_tabs:     raw.channel_tabs ?? [],
+    front_page:       raw.front_page ?? "",
     subject:          raw.subject ?? null,
     has_public_stream: raw.has_public_stream ?? false,
     frontpage:        raw.frontpage ?? "",

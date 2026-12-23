@@ -1353,7 +1353,9 @@ export default function RichEditor(props: Props) {
       <EditorToolbar
         level={props.capabilities.toolbar}
         latexMode={props.capabilities.latexMode}
-        cardPicker={props.capabilities.cardPicker}
+        insertPicker={props.capabilities.insertPicker}
+        contentList={props.capabilities.contentList}
+        photoGrid={props.capabilities.photoGrid}
         tab={tab()}
         mimetype={mime()}
         bbcodeFallback={props.capabilities.bbcodeFallback}

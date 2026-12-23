@@ -2,6 +2,7 @@
 // lives in ../filters (shared with GraphView); the graph itself comes from the
 // same query cache the map fills, so this costs no extra request.
 import { createMemo, createSignal, For, Show } from "solid-js";
+import { useLocation } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageNick, useSubjectNick } from "@utsukta/spa-core/store/site-config";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
@@ -20,7 +21,13 @@ function Heading(props: { children: string }) {
   );
 }
 
+// Topic pages belong to this module too, and have no map to filter.
 export default function GraphFiltersWidget() {
+  const location = useLocation();
+  return <Show when={!location.pathname.startsWith("/topic")}><Filters /></Show>;
+}
+
+function Filters() {
   const { t } = useI18n();
   const subject = useSubjectNick();
   const pageNick = usePageNick();

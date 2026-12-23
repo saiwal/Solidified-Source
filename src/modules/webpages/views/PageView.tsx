@@ -1,5 +1,5 @@
-import { onCleanup, Show, createEffect } from "solid-js";
-import { useParams } from "@solidjs/router";
+import { onCleanup, Show, For, createEffect, createMemo } from "solid-js";
+import { useNavigate, useParams } from "@solidjs/router";
 import { MdOutlineEdit_note } from "solid-icons/md";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { renderBody, needsServerRender } from "@utsukta/spa-core/lib/renderBody";
@@ -9,8 +9,14 @@ import { hydrateLatex } from "@utsukta/spa-core/lib/hydrateLatex";
 import { hydrateMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
 import { useLightbox } from "@utsukta/spa-core/lib/useLightbox";
 import { useToc } from "@utsukta/spa-core/lib/useToc";
+import ContentLists from "@/shared/views/content-list/ContentLists";
 import ArticleToc from "@/shared/views/ArticleToc";
-import { fetchWebPageByPagelink } from "../api";
+import ItemDiscussion from "@/shared/views/ItemDiscussion";
+import { shareTargetForWebpage } from "@/shared/lib/shareLinks";
+import { openShare } from "@utsukta/spa-core/store/share";
+import { mapActivityToPost } from "@utsukta/spa-core/lib/activity.mapper";
+import { invalidate } from "@utsukta/spa-core/lib/query-client";
+import { fetchWebPageByPagelink, type WebPage } from "../api";
 import { setCurrentPageTemplateId, setCurrentPageChrome } from "../store";
 import { templateChrome, pageTemplateChrome } from "@utsukta/spa-core/store/widget-templates";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
@@ -37,6 +43,16 @@ export default function PageView() {
     () => ({ nick: nick(), pagelink: pagelink() }),
     ({ nick, pagelink }) => fetchWebPageByPagelink(nick, pagelink),
   );
+
+  const navigate = useNavigate();
+  const discussion = createMemo(() => {
+    const d = detail()?.discussion;
+    return d?.item ? { item: mapActivityToPost(d.item), comments: d.comments.map(mapActivityToPost) } : null;
+  });
+  const sharePage = () => {
+    const d = detail()!;
+    openShare(shareTargetForWebpage(nick(), { iid: d.iid, title: d.title, pagelink: pagelink() } as WebPage));
+  };
 
   const rendered = () => {
     const d = detail();
@@ -149,6 +165,31 @@ export default function PageView() {
                 // eslint-disable-next-line solid/no-innerhtml
                 innerHTML={rendered()}
               />
+              <ContentLists nick={nick()} html={rendered()} root={() => bodyRef} />
+            </Show>
+            <Show when={detail()!.categories.length > 0}>
+              <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <For each={detail()!.categories}>
+                  {(cat) => (
+                    <a href={`/webpages/${nick()}?cat=${encodeURIComponent(cat)}`} class="text-accent-txt hover:underline">{cat}</a>
+                  )}
+                </For>
+              </p>
+            </Show>
+            <Show when={discussion()}>
+              {(d) => (
+                <ItemDiscussion
+                  item={d().item}
+                  comments={d().comments}
+                  onReload={() => invalidate(["webpage", { nick: nick(), pagelink: pagelink() }])}
+                  host={{
+                    onShare: sharePage,
+                    get onEdit() {
+                      return isPageOwner() ? () => navigate(`/webpages/${nick()}/edit/${detail()!.iid}`) : undefined;
+                    },
+                  }}
+                />
+              )}
             </Show>
             <p class="hz-page-folio hidden" aria-hidden="true">/{pagelink()}</p>
           </article>

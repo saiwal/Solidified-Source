@@ -964,6 +964,16 @@
   font-weight: 600 !important;
 }
 
+/* An embed that opens with its title needs no gap above it. */
+.bb-share-body > :is(h1, h2, h3, h4):first-child { margin-top: 0; }
+
+/* An inserted album (lib/photoGrid.ts): masonry, fewer columns when narrow. */
+.hz-photo-grid { display: block; columns: 3 9rem; column-gap: 0.5rem; margin: 0.75rem 0; }
+.hz-photo-grid[data-n="1"] { columns: auto; }
+.hz-photo-grid[data-n="2"] { columns: 2 9rem; }
+.hz-photo-grid img { display: block; width: 100%; height: auto; margin: 0 0 0.5rem; border-radius: var(--radius-lg); break-inside: avoid; }
+.rich-editor [contenteditable] img[src$="#grid"] { display: inline-block; width: 31%; margin: 0.125rem; vertical-align: top; }
+
 /* ── Rich editor WYSIWYG content ─────────────────────────────────── */
 /* The surface carries POST_PROSE (src/shared/lib/prose.ts) — the same class
    list a published post body uses — so headings, lists, quotes and code blocks

@@ -188,31 +188,3 @@ export async function deleteCard(uuid: string): Promise<void> {
     throw new Error(err?.error ?? "Delete failed");
   }
 }
-
-// Lightweight list for the editor's card picker — the full fetchCards result
-// carries whole bodies, which the picker never shows.
-export interface CardPickerEntry {
-  iid: number;
-  uuid: string;
-  title: string;
-  cover: string;
-  deck: string | null;
-}
-
-export async function fetchCardsPickerList(
-  nick: string,
-  params: { search?: string; start?: number } = {},
-): Promise<CardPickerEntry[]> {
-  const { cards } = await fetchCards(nick, params);
-  return cards.map((c) => ({
-    iid: (c as unknown as { iid: number }).iid,
-    uuid: c.uuid,
-    title: c.title ?? "",
-    cover: firstImage(c.body ?? ""),
-    deck: (c as unknown as { deck?: { name: string } | null }).deck?.name ?? null,
-  }));
-}
-
-function firstImage(body: string): string {
-  return body.match(/\[z?img[^\]]*\](.*?)\[\/z?img\]/i)?.[1]?.trim() ?? "";
-}

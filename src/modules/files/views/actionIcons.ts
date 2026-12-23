@@ -7,6 +7,7 @@ import {
   MdOutlineLabel,
   MdOutlineDownload,
   MdOutlineDelete,
+  MdOutlineHub,
   MdOutlineEdit_note,
   MdOutlineBookmark_border,
   MdOutlineBookmark,
@@ -25,6 +26,7 @@ export const ACTION_UI: Record<FileAction, { icon: IconComp; label: string }> = 
   moveCopy:    { icon: MdOutlineDrive_file_move,           label: "files_mod.move_or_copy" },
   categories:  { icon: MdOutlineLabel,                     label: "files_mod.categories" },
   download:    { icon: MdOutlineDownload,                  label: "files_mod.download" },
+  usedIn:      { icon: MdOutlineHub,                       label: "files_mod.used_in_action" },
   delete:      { icon: MdOutlineDelete,                    label: "files_mod.delete" },
 };
 /** The bookmark action flips to these once the target is bookmarked. */

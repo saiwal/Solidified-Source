@@ -1,3 +1,4 @@
+import { SHARE_TOKEN, embedKey, sharePreviewUrl } from "../insert/embedTokens";
 import { marked } from "marked";
 // Side-effect import: registers ==highlight== / ~sub~ / ^sup^ on the singleton.
 import "./markedExtended";
@@ -90,8 +91,8 @@ function markdownToEditorHtml(body: string, inline = false): string {
     const editTag = editableBbcodeTag(raw);
     if (editTag && (!isBlockEditable(editTag) || ownLine.has(String(i)))) return editableBbcodeHtml(raw, editTag);
 
-    const share = /^\[share=(\d+)\]\s*\[\/share\]$/i.exec(raw);
-    if (share) return compactShareEmbed(share[1]);
+    const share = SHARE_TOKEN.exec(raw);
+    if (share) return compactShareEmbed(embedKey(share[1], share[2]));
 
     const card = /^\[card=(\d+)\]\s*\[\/card\]$/i.exec(raw);
     if (card) return compactCardEmbed(card[1]);
@@ -198,7 +199,7 @@ export function hydrateShareEmbeds(root: HTMLElement): void {
     try {
       let block = shareBlockCache.get(id);
       if (!block) {
-        const res = await apiFetch(`/spa/item/${id}/sharepreview`);
+        const res = await apiFetch(sharePreviewUrl(id));
         const json = (await res.json()) as { success?: boolean; bbcode?: string };
         if (!json?.success || !json.bbcode) return;
         block = json.bbcode;
@@ -231,7 +232,7 @@ const cardBlockCache = new Map<string, string>();
  * the bbcode and markdown branches so hydrateShareEmbeds()/hydrateCardEmbeds()
  * recognise them identically in both.
  */
-const compactShareEmbed = (id: string) => {
+export const compactShareEmbed = (id: string) => {
   const cached = shareBlockCache.get(id);
   return cached
     ? shareEmbed(`data-share-id="${id}"`, renderShareHtml(cached))
@@ -241,7 +242,7 @@ const compactShareEmbed = (id: string) => {
       );
 };
 
-const compactCardEmbed = (id: string) => {
+export const compactCardEmbed = (id: string) => {
   const cached = cardBlockCache.get(id);
   return cached
     ? cardEmbed(`data-card-id="${id}"`, renderShareHtml(cached))
@@ -402,9 +403,9 @@ function bbcodeToEditorHtml(body: string): string {
 
     // Compact compose-time token [share=<id>][/share] — anything else
     // (full attribute blocks, nested trees) is preserved verbatim.
-    const compact = block.match(/^\[share=(\d+)\]\s*\[\/share\]$/i);
+    const compact = SHARE_TOKEN.exec(block);
     if (compact) {
-      src += `\x01SHARE:${compact[1]}\x01`;
+      src += `\x01SHARE:${embedKey(compact[1], compact[2])}\x01`;
     } else {
       raws.push(block);
       src += `\x01SHARERAW:${raws.length - 1}\x01`;
@@ -456,7 +457,7 @@ function bbcodeToEditorHtml(body: string): string {
   let html = bbcodeToHtml(litSrc);
   html = html.replace(/\x01LIT:(\d+)\x01/g, (_m, i) => lits[Number(i)] ?? "");
 
-  html = html.replace(/\x01SHARE:(\d+)\x01/g, (_m, id) => compactShareEmbed(id));
+  html = html.replace(/\x01SHARE:(\d+(?:\/\w+)?)\x01/g, (_m, id) => compactShareEmbed(id));
   html = html.replace(/\x01SHARERAW:(\d+)\x01/g, (_m, i) => {
     const block = raws[Number(i)] ?? "";
     return shareEmbed(

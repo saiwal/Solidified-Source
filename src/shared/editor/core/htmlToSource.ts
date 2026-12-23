@@ -1,3 +1,4 @@
+import { shareToken } from "../insert/embedTokens";
 import type { MimeType } from "../types/editor.types";
 import {
   getStyle, styleBBCode, imgBBCode, mediaBBCode, listMarker, spoilerOpen,
@@ -167,7 +168,7 @@ function nodeTobbcode(node: Node): string {
   // Share chips emitted by sourceToHtml — map straight back to their bbcode
   if (el.getAttribute) {
     const shareId = el.getAttribute("data-share-id");
-    if (shareId) return `[share=${shareId}][/share]`;
+    if (shareId) return shareToken(shareId);
     const shareRaw = el.getAttribute("data-share-raw");
     if (shareRaw) return decodeURIComponent(shareRaw);
     // Raw bbcode embeds ([zvideo]/[zaudio], see sourceToHtml) — verbatim.

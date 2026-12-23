@@ -211,8 +211,9 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 .hz-lcars-top:hover { filter: brightness(1.15); }
 .hz-lcars-top:focus-visible { outline: 2px solid var(--lcars-tan); outline-offset: 2px; }
 
-/* Concave joints: a square of the bar's colour with a base-coloured
-   quarter-circle over it, where the elbow turns into the bar. */
+/* Concave joints: a square of the bar's colour with a clear quarter-circle
+   cut out of it, where the elbow turns into the bar. Clear, not black: the
+   first widget's corner sits under it. */
 .hz-lcars-joint {
   position: absolute;
   left: 0;
@@ -221,11 +222,14 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   height: 1.5rem;
   pointer-events: none;
 }
-.hz-lcars-joint::after { content: ""; position: absolute; inset: 0; background: var(--color-base); }
-.hz-lcars-joint-top { top: var(--lcars-bar); background: var(--lcars-orange); }
-.hz-lcars-joint-top::after { border-top-left-radius: 100%; }
-.hz-lcars-joint-bottom { bottom: var(--lcars-bar); background: var(--lcars-lavender); }
-.hz-lcars-joint-bottom::after { border-bottom-left-radius: 100%; }
+.hz-lcars-joint-top {
+  top: var(--lcars-bar);
+  background: radial-gradient(circle at 100% 100%, transparent calc(1.5rem - 0.5px), var(--lcars-orange) 1.5rem);
+}
+.hz-lcars-joint-bottom {
+  bottom: var(--lcars-bar);
+  background: radial-gradient(circle at 100% 0, transparent calc(1.5rem - 0.5px), var(--lcars-lavender) 1.5rem);
+}
 
 /* ── Nav blocks ─────────────────────────────────────────────────────
    Each item is a coloured block, label bottom-right. In @layer base on
@@ -421,14 +425,122 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 /* The `!` utilities: an earlier layer wins between !important rules. */
 @layer base {
   .hz-btn-pressed { background: var(--lcars-lavender) !important; color: #000 !important; }
+  /* Pressed icon buttons that sit on a fill: IconButton's own
+     `text-accent-txt!` would put orange on orange. */
+  :is(.rich-editor [role="toolbar"], .hz-lcars-left .hz-nav-utils) .hz-btn-icon[aria-pressed="true"],
+  .hz-btn-icon[aria-pressed="true"]:hover:not(.hz-composer-header *) { color: #000 !important; }
   .hz-tabs-segmented .hz-tab[aria-selected="true"] .hz-count { background: #000 !important; color: var(--lcars-orange) !important; }
 }
 
 /* ── Widget shell (src/ui/WidgetShell.tsx, the only look here) ────
-   Colour cycles from widget to widget. */
-:nth-child(4n + 2) > .hz-ws-lcars { --ws-lcars: var(--lcars-lavender); }
-:nth-child(4n + 3) > .hz-ws-lcars { --ws-lcars: var(--lcars-peach); }
-:nth-child(4n + 4) > .hz-ws-lcars { --ws-lcars: var(--lcars-blue); }
+   An LCARS panel: title bar with a round end, a segmented rail down the
+   left, a segmented bar and a thin line along the foot, orange elbows at the
+   two left corners. ::before paints the rail, elbows and lines; the title
+   bar and the foot (::after) lie over the elbows, and their black offset
+   shadow cuts the curved gap. --ws-main cycles from widget to widget. */
+.hz-ws-lcars {
+  --ws-main: var(--lcars-lavender);
+  --ws-alt: var(--lcars-orange);
+  --ws-rail: 1.25rem;
+  --ws-gap: 3px;
+  --ws-head: 1.875rem;
+  --ws-foot: 0.625rem;
+  --ws-line: 3px;
+  --ws-in: calc(var(--ws-rail) + var(--ws-gap));                    /* where the bars start */
+  --ws-elbow-w: calc(var(--ws-in) + 0.75rem);
+  --ws-elbow-h: calc(var(--ws-foot) + var(--ws-gap) + var(--ws-line));
+  /* The rail between the elbows. */
+  --ws-segs: linear-gradient(
+    var(--ws-main) 38%,
+    transparent 0 calc(38% + var(--ws-gap)),
+    var(--ws-alt) 0 62%,
+    transparent 0 calc(62% + var(--ws-gap)),
+    var(--ws-main) 0);
+  position: relative;
+  isolation: isolate;
+  padding-bottom: calc(var(--ws-elbow-h) + var(--ws-gap));
+}
+:nth-child(4n + 2) > .hz-ws-lcars { --ws-main: var(--lcars-blue); }
+:nth-child(4n + 3) > .hz-ws-lcars { --ws-main: var(--lcars-tan); }
+:nth-child(4n + 4) > .hz-ws-lcars { --ws-main: var(--lcars-violet); }
+/* No title: the head is a plain bar, drawn by the body. */
+.hz-ws-lcars:not(:has(> header)) { --ws-head: 0.625rem; }
+
+.hz-ws-lcars::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 1.25rem 0 0 1.25rem;
+  background:
+    linear-gradient(var(--ws-alt) 0 0) 0 0 / var(--ws-elbow-w) var(--ws-head),
+    linear-gradient(var(--ws-alt) 0 0) 0 100% / var(--ws-elbow-w) var(--ws-elbow-h),
+    var(--ws-segs) 0 calc(var(--ws-head) + var(--ws-gap)) /
+      var(--ws-rail) calc(100% - var(--ws-head) - var(--ws-elbow-h) - 2 * var(--ws-gap)),
+    /* thin lines: under the title bar, under the foot */
+    linear-gradient(to right, transparent var(--ws-in), color-mix(in oklab, var(--ws-main) 40%, #000) 0)
+      0 calc(var(--ws-head) + var(--ws-gap)) / 100% 2px,
+    linear-gradient(to right, transparent calc(var(--ws-elbow-w) + var(--ws-gap)), var(--ws-main) 0)
+      0 100% / 100% var(--ws-line);
+  background-repeat: no-repeat;
+}
+.hz-ws-lcars > header,
+.hz-ws-lcars:not(:has(> header)) > .hz-ws-body::before {
+  flex: none;
+  height: var(--ws-head);
+  /* No 9999px here: an oversized radius scales the other corners away. */
+  border-radius: min(0.875rem, var(--ws-head)) calc(var(--ws-head) / 2) calc(var(--ws-head) / 2) 0;
+  background: var(--ws-main);
+  box-shadow: calc(-1 * var(--ws-gap)) 0 0 var(--color-base);
+}
+.hz-ws-lcars > header { margin-left: var(--ws-in); }
+.hz-ws-lcars:not(:has(> header)) > .hz-ws-body::before { content: ""; margin-bottom: 0.5rem; }
+.hz-ws-lcars > .hz-ws-body { padding: 0.5rem 0 0 var(--ws-in); }
+.hz-ws-lcars:not(:has(> header)) > .hz-ws-body { padding-top: 0; }
+.hz-ws-lcars::after {
+  content: "";
+  position: absolute;
+  left: var(--ws-in);
+  right: 0;
+  bottom: calc(var(--ws-line) + var(--ws-gap));
+  height: var(--ws-foot);
+  pointer-events: none;
+  border-radius: 0 calc(var(--ws-foot) / 2) calc(var(--ws-foot) / 2) 0.5rem;
+  background: linear-gradient(to right,
+    var(--ws-alt) 12%,
+    var(--color-base) 0 calc(12% + var(--ws-gap)),
+    var(--ws-main) 0 21%,
+    var(--color-base) 0 calc(21% + var(--ws-gap)),
+    var(--color-warning) 0 30%,
+    var(--color-base) 0 calc(30% + var(--ws-gap)),
+    var(--ws-main) 0);
+  box-shadow: calc(-1 * var(--ws-gap)) 0 0 var(--color-base), calc(-1 * var(--ws-gap)) var(--ws-gap) 0 var(--color-base);
+}
+
+/* Tabs are the rail's own segments, lettered in the border: they take its
+   place from the title bar down, and a plain segment runs on to the elbow. */
+.hz-ws-lcars:has(> .hz-ws-body > div > [role="tablist"]) { --ws-segs: linear-gradient(var(--ws-main) 0 0); }
+.hz-ws-lcars > .hz-ws-body:has(> div > [role="tablist"]) { padding-top: var(--ws-gap); }
+.hz-ws-body > div > [role="tablist"] {
+  width: var(--ws-rail);
+  margin: 0 var(--ws-gap) 0 calc(-1 * var(--ws-in));
+  gap: var(--ws-gap);
+  background: var(--color-base);
+}
+.hz-ws-body > div > [role="tablist"] > span { border: 0; min-height: 0.5rem; background: var(--ws-main); }
+.hz-ws-body > div > [role="tablist"] > [role="tab"] {
+  width: 100%;
+  padding: 0.625rem 0;
+  border: 0;
+  line-height: var(--ws-rail);
+  background: var(--lcars-violet);
+  color: #000;
+}
+.hz-ws-body > div > [role="tablist"] > [role="tab"]:hover { background: var(--lcars-tan); }
+.hz-ws-body > div > [role="tablist"] > [role="tab"][aria-selected="true"] { background: var(--ws-alt); }
+.hz-ws-body > div > [role="tablist"] > [role="tab"]:focus-visible { outline: 2px solid #000; outline-offset: -3px; }
+.hz-ws-body > div > [role="tabpanel"] { padding-top: 0.375rem; }
 
 /* [share] embeds: src/index.css restyles .bb-share per the user's saved
    widget style (<html data-widget-shell>), which this theme ignores. Same
@@ -562,7 +674,35 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 
 /* The scheme picker (ThemeToggle) renders nothing here; drop its empty
    wrapper so the utility row keeps even spacing. */
-.justify-evenly > div:empty { display: none; }
+.hz-nav-utils > div:empty { display: none; }
+
+/* ── Rail footer ────────────────────────────────────────────────────
+   The utility row is a strip of blocks on the nav's grid, closing the column
+   above the bottom elbow: no rule, no loose icons on black. */
+.hz-lcars-left .hz-nav-sidebar > :last-child {
+  margin-top: var(--lcars-gap);
+  padding-top: 0;
+  border-top: 0;
+}
+.hz-lcars-left .hz-nav-utils { gap: var(--lcars-gap); padding: 0; }
+.hz-lcars-left .hz-nav-utils > * { flex: 1 1 0; min-width: 0; }
+.hz-lcars-left .hz-nav-utils .hz-btn-icon {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 0;
+  background: var(--lcars-tan);
+  color: #000;
+}
+.hz-lcars-left .hz-nav-utils .hz-btn-icon:hover { filter: brightness(1.15); }
+.hz-lcars-left .hz-nav-utils .hz-btn-icon:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--lcars-orange); }
+/* The scroll region's edge fade (an inline mask) turns a solid block into a
+   murky gradient; here a cut block is the cue that there is more. */
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { mask-image: none !important; -webkit-mask-image: none !important; }
+/* DesktopMenu's -mx-2 cancels the rail's own px-2, which is 0 here: left in,
+   it overflows the column and the rail scrolls sideways. */
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { margin-inline: 0; padding-inline: 0; }
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto > .-mx-2 { margin-inline: 0; }
 
 /* ── Mobile nav (MobileMenu: nav[data-tour="nav.bottom"], #favorites-sheet;
    AppDrawer: #app-drawer). The bottom bar is a row of LCARS blocks with end

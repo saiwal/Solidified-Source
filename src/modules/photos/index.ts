@@ -4,6 +4,7 @@ import { usePageNick } from "@utsukta/spa-core/store/site-config";
 
 registerModule({
   id: "photos",
+  i18n: ["files_mod"], // the shared "Used in" list and delete dialog
   routes: [
     { path: "/photos", component: () => import("./views/PhotoView") },
     { path: "/photos/:nick", component: () => import("./views/PhotoView") },

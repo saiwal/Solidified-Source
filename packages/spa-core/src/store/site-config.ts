@@ -8,7 +8,7 @@ export type ViewerRole = "owner" | "local" | "remote" | "anonymous" | "admin";
 const MODULES_WITH_NICK = [
   "channel", "profile", "photos", "articles", "cards", "cart", "chat",
   "calendar", "cloud", "webpages", "wiki", "cal", "page", "messenger",
-  "viewconnections", "graph",
+  "viewconnections", "graph", "topic",
 ];
 
 /** Pure form of useSubjectNick, for code outside a reactive context. */

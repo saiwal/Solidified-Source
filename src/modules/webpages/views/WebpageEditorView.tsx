@@ -85,6 +85,8 @@ export default function WebpageEditorView() {
             deny_cid:      page()!.deny_cid,
             deny_gid:      page()!.deny_gid,
             layout_template: page()!.layout_template,
+            category:      page()!.categories.join(", "),
+            comments:      page()!.comments,
           }}
           onSaved={onSaved}
           onCancel={onCancel}

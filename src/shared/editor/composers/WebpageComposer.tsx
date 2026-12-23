@@ -8,6 +8,7 @@ import { editingWidgets, setEditingWidgets } from "@utsukta/spa-core/store/widge
 import { MdFillAdd, MdOutlineEdit, MdFillCheck } from "solid-icons/md";
 import { createComposerStore, resumeEdit } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
+import { slugify } from "../lib/slugify";
 import { CAPABILITIES } from "../types/editor.types";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useEncrypt } from "../useEncrypt";
@@ -26,7 +27,7 @@ import { useAttachmentActions } from "../attachments/useAttachmentActions";
 import { bbcodeToInsert, patchInsertedAlt, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
 import AclPicker, { aclModeFrom, aclEntryKeys, type AclMode } from "../components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
-import { useAclState, splitAclEntries, useDefaultAclMode } from "../components/useAclState";
+import { audienceOf, useAclState, splitAclEntries, useDefaultAclMode } from "../components/useAclState";
 import { useMentionEmojiWiring } from "../mention/useMentionEmojiWiring";
 import MentionEmojiPopups from "../mention/MentionEmojiPopups";
 import SlugField from "../components/SlugField";
@@ -40,6 +41,11 @@ import ComposerActionBar from "../components/ComposerActionBar";
 import { underlineFieldClass } from "../lib/fieldStyles";
 import { Button, IconButton } from "@ui/Button";
 import { Input, Select } from "@ui/Field";
+import { Toggle } from "@ui/Toggle";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
+import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
+import { useCategoryTags } from "../components/useCategoryTags";
+import CategoryTagsField from "../components/CategoryTagsField";
 
 interface Props {
   profileUid: number;
@@ -59,6 +65,8 @@ interface Props {
     deny_cid?: string[];
     deny_gid?: string[];
     layout_template?: string | null;
+    category?: string;
+    comments?: boolean;
   };
   onSaved?: () => void;
   onCancel?: () => void;
@@ -134,6 +142,9 @@ export default function WebpageComposer(props: Props) {
   const [creatingTemplate, setCreatingTemplate] = createSignal(false);
   const [justCreatedTemplate, setJustCreatedTemplate] = createSignal(false);
 
+  // Off unless the page asks for a discussion below it.
+  const [comments, setComments] = createSignal(untrack(() => props.initial?.comments ?? false));
+
   function aclJson(): Record<string, unknown> {
     const mode = acl.mode();
     if (mode === "public")      return { scope: "public" };
@@ -165,8 +176,10 @@ export default function WebpageComposer(props: Props) {
         summary:   meta.summary  ?? "",
         body:      withFileAttachments(body),
         mimetype:  meta.mimetype ?? "text/bbcode",
-        pagetitle: meta.slug     ?? "",
+        pagetitle: meta.slug || (!isEditing() ? slugify(meta.title ?? "") : ""),
         layout_template: layoutTemplate() || null,
+        category:  meta.category ?? "",
+        comments:  comments(),
         ...aclJson(),
       }),
     });
@@ -185,6 +198,7 @@ export default function WebpageComposer(props: Props) {
     attach.clear();
     props.onSaved?.();
   }, scope, untrack(() => ({
+    audience: () => audienceOf(acl),
     initialBody: props.initial?.body,
     // Editing: the stored title/slug/format. New: the channel's default
     // format, the same pconfig core reads for its own composer
@@ -193,6 +207,7 @@ export default function WebpageComposer(props: Props) {
     // FormatSelect has no <option> for.
     initialTitle: props.initial?.title,
     initialSummary: props.initial?.summary,
+    initialCategory: props.initial?.category,
     initialSlug: props.initial ? props.initial.slug : undefined,
     initialMimetype: (() => {
       const m = props.initial ? props.initial.mimetype ?? "" : pageMimetype();
@@ -208,7 +223,7 @@ export default function WebpageComposer(props: Props) {
   // doesn't know about ──
   function buildDraftExtra(): Record<string, unknown> {
     const mode = acl.mode();
-    const extra: Record<string, unknown> = { aclMode: mode, layoutTemplate: layoutTemplate() };
+    const extra: Record<string, unknown> = { aclMode: mode, layoutTemplate: layoutTemplate(), comments: comments() };
     if (mode === "custom") {
       extra.allow = [...acl.allowEntries()];
       extra.deny = [...acl.denyEntries()];
@@ -222,9 +237,21 @@ export default function WebpageComposer(props: Props) {
     if (Array.isArray(extra.allow)) acl.setAllowEntries(new Set(extra.allow as string[]));
     if (Array.isArray(extra.deny)) acl.setDenyEntries(new Set(extra.deny as string[]));
     if (typeof extra.layoutTemplate === "string") setLayoutTemplate(extra.layoutTemplate);
+    if (typeof extra.comments === "boolean") setComments(extra.comments);
   });
 
   const enc = useEncrypt(() => store.body(), store.setBody);
+
+  const [existingCategories] = createQueryResource(
+    "composer-categories",
+    () => ({ channelNick: props.nick, type: "webpages" as const }),
+    fetchCategories,
+  );
+  const categoryTags = useCategoryTags(
+    store.category,
+    store.setCategory,
+    () => (existingCategories() ?? []).map((c) => c.name),
+  );
 
 
   // ── Mention + emoji autocomplete ─────────────────────────────────────────────
@@ -237,8 +264,8 @@ export default function WebpageComposer(props: Props) {
   window.addEventListener("keydown", wiring.onKeyDown);
   onCleanup(() => window.removeEventListener("keydown", wiring.onKeyDown));
 
-  // The slug is never derived from the title as you type — it stays empty until
-  // the user asks for one via SlugField's ↻ button (or types it by hand).
+  // The slug stays empty as you type; a new item is saved under the one
+  // SlugField previews from the title, unless you set your own.
   const onTitleChange = (v: string) => store.setTitle(v);
 
   // This body is stored in the format it was typed in, so the Write tab is
@@ -257,7 +284,7 @@ export default function WebpageComposer(props: Props) {
             onInput={(e) => onTitleChange(e.currentTarget.value)}
           />
           <Show when={caps.slug}>
-            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} prefix={`/page/${props.nick}/`} />
+            <SlugField value={store.slug} onInput={store.setSlug} title={store.title} current={props.initial?.uuid} prefix={`/page/${props.nick}/`} />
           </Show>
         </>
       }
@@ -283,6 +310,38 @@ export default function WebpageComposer(props: Props) {
                 />
               ),
             }] : []),
+            {
+              id: "categories",
+              label: t("editor.categories_label"),
+              filled: () => categoryTags.categoryTags().length > 0,
+              summary: () => categoryTags.categoryTags().join(", "),
+              render: () => (
+                <CategoryTagsField
+                  tags={categoryTags.categoryTags}
+                  pending={categoryTags.pendingCategory}
+                  onPendingInput={categoryTags.setPendingCategory}
+                  onKeyDown={categoryTags.onCategoryKeyDown}
+                  onRemove={categoryTags.removeCategoryTag}
+                  onBlur={() => {
+                    if (categoryTags.pendingCategory().trim()) categoryTags.addCategoryTag(categoryTags.pendingCategory());
+                  }}
+                  suggestions={categoryTags.suggestions}
+                  activeSuggestion={categoryTags.activeSuggestion}
+                  onSelectSuggestion={categoryTags.addCategoryTag}
+                  placeholder={t("editor.category_field_placeholder")}
+                  showLabel
+                  hideLabel
+                />
+              ),
+            },
+            {
+              id: "comments",
+              label: t("webpages.comments_label"),
+              filled: comments,
+              render: () => (
+                <Toggle label={t("webpages.comments_allow")} checked={comments()} onChange={(on) => { setComments(on); }} />
+              ),
+            },
             {
               // Page layout template — choose, or create a new one inline
               id: "layout",

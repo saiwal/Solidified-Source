@@ -85,11 +85,11 @@ for (const displayPath of ["", "tmp", "tmp/folder 2", "a/b/c", "we#ird & name"])
 
   // wopiEdit needs a WOPI config — null here, so never on.
   assert.deepStrictEqual(on([file], false),
-    ["share", "bookmark", "permissions", "rename", "moveCopy", "categories", "download", "delete"]);
+    ["share", "bookmark", "permissions", "rename", "moveCopy", "categories", "download", "usedIn", "delete"]);
   assert.deepStrictEqual(on([file, file2], false), ["permissions", "moveCopy", "categories", "download", "delete"]);
   // Open folder: everything single-target except delete.
   assert.deepStrictEqual(on([folder], true),
-    ["share", "bookmark", "permissions", "rename", "moveCopy", "categories", "download"]);
+    ["share", "bookmark", "permissions", "rename", "moveCopy", "categories", "download", "usedIn"]);
   // Root has no attach row: bookmark only.
   assert.deepStrictEqual(on([root], true), ["bookmark"]);
   assert.deepStrictEqual(on([], true), []);

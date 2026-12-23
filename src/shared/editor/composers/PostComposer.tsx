@@ -29,7 +29,7 @@ import AclPicker from "../components/AclPicker";
 import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import type { AclMode } from "../components/AclPicker";
 import type { AclEntry } from "@/modules/network/api";
-import { useAclState, useDefaultAclMode } from "../components/useAclState";
+import { audienceOf, useAclState, useDefaultAclMode } from "../components/useAclState";
 import { useCategoryTags } from "../components/useCategoryTags";
 import CategoryTagsField from "../components/CategoryTagsField";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
@@ -108,6 +108,8 @@ export interface ComposerProps {
   // are properties of the original post and stay as stored, so their controls
   // are hidden rather than shown with values that wouldn't be saved.
   onSubmitEdit?: (fields: EditPayload) => Promise<void>;
+  /** The item being edited: its audience is who reads the result. */
+  editUuid?: string;
   /** Seed values for edit mode — fetch them from /spa/item/:uuid/compose. */
   initialTitle?: string;
   initialSummary?: string;
@@ -365,7 +367,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
       initialCategory: props.initialCategory,
       initialMimetype: props.initialMimetype ?? postMimetype(),
       // Autosaved every 5s of quiet — the manual "Save as draft" button is gone.
-      autosaveExtra: buildDraftExtra,
+      audience: () => (props.onSubmitEdit ? (props.editUuid ? { item: props.editUuid } : undefined) : audienceOf(acl)),
+    autosaveExtra: buildDraftExtra,
       // An edit keeps only its local snapshot: the drafts widget lists a
       // post:edit draft but cannot reopen one (see its isLoadable).
       // A remote/guest visitor has no channel here for /spa/drafts.
