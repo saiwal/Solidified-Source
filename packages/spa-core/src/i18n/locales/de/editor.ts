@@ -121,6 +121,7 @@ export const editor = {
   chars_count:            "{{count}} Zeichen",
   coedit_live: "Live-Entwurf: Wer dies zum Bearbeiten öffnet, schreibt mit. Speichern veröffentlicht ihn.",
   coedit_with: "Live-Bearbeitung mit {{names}}. Speichern veröffentlicht sie.",
+  coedit_own: "Auch in einem anderen deiner Tabs oder Geräte offen: Was du tippst, erscheint in beiden. Speichern, um es zu behalten.",
   start_writing:          "Beginne zu schreiben…",
 
   // EditorToolbar

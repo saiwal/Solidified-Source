@@ -1,5 +1,5 @@
 import { openComposer } from "@/shared/views/modal-host";
-import { loadNotes } from "./store";
+import { refreshNotes } from "./store";
 import type { Note } from "./api";
 
 /** New note, or edit `note`, in the composer window (dock / modal / page).
@@ -13,7 +13,7 @@ export function openNoteComposer(nick: string, title: string, note?: Note) {
     props: {
       nick,
       initial: note && { mid: note.mid, body: note.body, mimetype: note.mimetype, categories: note.categories ?? [] },
-      onSaved: () => void loadNotes(true),
+      onSaved: () => void refreshNotes(),
     },
   });
 }

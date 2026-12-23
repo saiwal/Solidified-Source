@@ -9,6 +9,7 @@ export type Note = {
   created: string;
   edited: string;
   mimetype: string;
+  starred: boolean;
   categories: string[];
   attach: StreamAttachment[];
 };
@@ -29,6 +30,7 @@ export type NoteFilters = {
   dbegin?: string;
   dend?: string;
   search?: string;
+  starred?: boolean;
   /** One note by uuid (links from search and the graph). */
   note?: string;
 };
@@ -38,12 +40,13 @@ export async function fetchNotes(
   limit = 20,
   filters: NoteFilters = {},
 ): Promise<NotesResponse> {
-  const params = new URLSearchParams({ start: String(start), limit: String(limit) });
+  const params = new URLSearchParams({ start: String(start), limit: String(limit), order: "edited" });
   if (filters.tag) params.set("tag", filters.tag);
   if (filters.cat) params.set("cat", filters.cat);
   if (filters.dbegin) params.set("dbegin", filters.dbegin);
   if (filters.dend) params.set("dend", filters.dend);
   if (filters.search) params.set("search", filters.search);
+  if (filters.starred) params.set("starred", "1");
   if (filters.note) params.set("note", filters.note);
   const res = await apiFetch(`/spa/notes?${params.toString()}`);
   if (!res.ok) {
@@ -62,4 +65,26 @@ export async function deleteNote(uuid: string): Promise<void> {
     const err = await res.json().catch(() => null);
     throw new Error(err?.error ?? "Delete failed");
   }
+}
+
+/** A note typed in the jot line (the full composer posts its own). */
+export async function createNote(body: string, mimetype: string, category: string): Promise<void> {
+  const res = await apiFetch("/spa/notes", {
+    method: "POST",
+    body: JSON.stringify({ body, mimetype, category }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error?.message ?? "Save failed");
+  }
+}
+
+export async function starNote(uuid: string, starred: boolean): Promise<void> {
+  const res = await apiFetch(`/spa/item/${uuid}/star`, {
+    method: "POST",
+    body: JSON.stringify({ starred }),
+  });
+  const json = await res.json().catch(() => null);
+  // Item.php can answer 200 with a top-level error.
+  if (!res.ok || json?.error) throw new Error(json?.error?.message ?? json?.error ?? "Star failed");
 }

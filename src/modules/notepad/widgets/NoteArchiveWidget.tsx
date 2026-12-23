@@ -13,9 +13,9 @@ export default function NoteArchiveWidget(props: WidgetProps) {
 
   const applyRange = ([dbegin, dend]: [string, string]) => {
     if (activeDbegin() === dbegin && activeDend() === dend) {
-      setSearchParams({ dbegin: undefined, dend: undefined });
+      setSearchParams({ dbegin: undefined, dend: undefined, note: undefined });
     } else {
-      setSearchParams({ dbegin, dend, tag: undefined });
+      setSearchParams({ dbegin, dend, tag: undefined, note: undefined });
     }
   };
 

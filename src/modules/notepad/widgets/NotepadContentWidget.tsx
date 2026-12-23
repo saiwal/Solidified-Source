@@ -1,226 +1,234 @@
-import { createSignal, onSettled, Show, For, createEffect } from "solid-js";
+// The notepad: a list of notes beside the open one. ?note=<uuid> is the open
+// note and ?note=new a blank page; with neither, a wide pane shows the first
+// note and a narrow one shows just the list.
+import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import { MdOutlineEdit_note } from "solid-icons/md";
-import { FiChevronDown, FiChevronUp } from "solid-icons/fi";
+import { MdFillStar, MdOutlineEdit_note } from "solid-icons/md";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
-import { useViewerRole } from "@utsukta/spa-core/store/site-config";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import { renderBody } from "@utsukta/spa-core/lib/renderBody";
-import { hydrateLatex } from "@utsukta/spa-core/lib/hydrateLatex";
-import { hydrateMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
-import { handleDecryptClick } from "@utsukta/spa-core/lib/decrypt-click";
-import AttachmentList from "@/shared/stream/components/AttachmentList";
-import { openNoteComposer } from "../compose";
-import { notes, loading, hasMore, loadNotes, removeNote } from "../store";
-import type { Note } from "../api";
-import CardShell from "@/shared/stream/CardShell";
-import { Button } from "@ui/Button";
+import { zenMode } from "@utsukta/spa-core/store/zen";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
+import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
+import { composerEntries, restoreComposer } from "@/shared/views/modal-host";
 import { Card } from "@ui/Card";
+import { EmptyState } from "@ui/EmptyState";
+import { Tabs } from "@ui/Tabs";
+import type { Note } from "../api";
+import { editing, fetchLinked, linked, loaded, loading, loadNotes, notes, removeNote, setEditing } from "../store";
+import NoteList from "./NoteList";
+import { BackToList, NoteEditor, NoteReader } from "./NotePage";
 
-function fmtDate(iso: string, locale: string): string {
-  return new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(locale, {
-    year: "numeric", month: "short", day: "numeric",
-  });
-}
-
-function NoteCard(props: {
-  note: Note;
-  onEdit: () => void;
-  onDelete: () => void;
-  confirmingDelete: boolean;
-  onCancelDelete: () => void;
-}) {
-  const { t, locale } = useI18n();
-  const [, setSearchParams] = useSearchParams();
-
-  let bodyRef: HTMLDivElement | undefined;
-  const [expanded, setExpanded] = createSignal(false);
-  const [overflowing, setOverflowing] = createSignal(false);
-
-  const checkOverflow = () => {
-    if (!bodyRef) return;
-    // scrollHeight vs clientHeight only tells us something when clamped
-    setOverflowing(bodyRef.scrollHeight > bodyRef.clientHeight + 1);
-  };
-
-  onSettled(() => {
-    checkOverflow();
-    // content may reflow after images/fonts load
-    const ro = new ResizeObserver(() => checkOverflow());
-    if (bodyRef) ro.observe(bodyRef);
-    return () => ro.disconnect();
-  });
-
-  // re-check whenever the note body changes (e.g. after edit)
-  createEffect(() => [props.note.body, expanded()] as const, ([, open]) => {
-    if (!open) queueMicrotask(checkOverflow);
-  });
-
-  createEffect(() => props.note.body, () => {
-    if (bodyRef) { hydrateLatex(bodyRef); hydrateMermaid(bodyRef); }
-  });
-
-  return (
-    <Card class="hz-note p-4 space-y-3 group hover:border-rim-strong transition-colors">
-      <div
-        ref={bodyRef}
-        class={`hz-note-body prose prose-sm dark:prose-invert max-w-none text-txt leading-relaxed
-               [&_a]:text-accent [&_a]:no-underline [&_a:hover]:underline
-               ${expanded() ? "" : "line-clamp-6"}`}
-        innerHTML={renderBody(props.note.body, props.note.mimetype)}
-        onClick={handleDecryptClick}
-      />
-
-      <Show when={props.note.categories?.length}>
-        <div class="hz-note-books flex flex-wrap gap-1.5">
-          <For each={props.note.categories}>
-            {(cat) => (
-              <Button variant="ghost" size="sm" onClick={() => setSearchParams({ cat, tag: undefined })}>
-                {cat}
-              </Button>
-            )}
-          </For>
-        </div>
-      </Show>
-
-      <Show when={props.note.attach.length > 0}>
-        <AttachmentList attachments={props.note.attach} compact />
-      </Show>
-
-      <Show when={overflowing() || expanded()}>
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          class="flex items-center gap-1 text-xs text-muted hover:text-txt transition-colors"
-        >
-          <Show
-            when={expanded()}
-            fallback={<><FiChevronDown class="text-sm" />{t("notepad.show_more")}</>}
-          >
-            <FiChevronUp class="text-sm" />
-            {t("notepad.show_less")}
-          </Show>
-        </button>
-      </Show>
-
-      <div class="hz-note-foot flex items-center justify-between text-xs text-muted">
-        <span class="hz-note-date">{fmtDate(props.note.edited || props.note.created, locale())}</span>
-
-        <Show
-          when={!props.confirmingDelete}
-          fallback={
-            <span class="inline-flex gap-2 items-center">
-              <span>{t("notepad.delete_confirm")}</span>
-              <Button variant="danger" size="sm" data-key="item.delete" onClick={props.onDelete}>
-                {t("notepad.delete")}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={props.onCancelDelete}>
-                {t("notepad.cancel")}
-              </Button>
-            </span>
-          }
-        >
-          <span class="inline-flex gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="sm" data-key="item.edit" onClick={props.onEdit}>
-              {t("notepad.edit")}
-            </Button>
-            <Button variant="danger" size="sm" data-key="item.delete" onClick={props.onDelete}>
-              {t("notepad.delete")}
-            </Button>
-          </span>
-        </Show>
-      </div>
-    </Card>
-  );
-}
+// Side by side from here. The pane's own width, not the window's: with both
+// sidebars open a laptop leaves it narrow.
+const SPLIT_PX = 640;
 
 export default function NotepadContentWidget() {
   const { t } = useI18n();
   const auth = useAuth();
-  const role = useViewerRole();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  let root!: HTMLDivElement;
+  let page: HTMLDivElement | undefined;
 
-  const [confirmMid, setConfirmMid] = createSignal<string | null>(null);
+  // Measured, not a container query: containment would trap the composer's
+  // full-screen (zen) mode inside this pane.
+  const [wide, setWide] = createSignal(false);
+  onSettled(() => {
+    const measure = () => setWide(root.clientWidth >= SPLIT_PX);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    return () => ro.disconnect();
+  });
 
-  const nick = () => auth()?.nick || "";
-  const isOwner = () => role() === "owner";
+  const param = (k: string) => String(searchParams[k] ?? "");
+  const noteParam = createMemo(() => param("note"));
+  const isNew = () => noteParam() === "new";
+  const filtered = () => ["tag", "cat", "dbegin", "search", "starred"].some((k) => !!param(k));
 
-  const activeTag    = () => String(searchParams.tag ?? "");
-  const activeCat    = () => String(searchParams.cat ?? "");
-  const activeDbegin = () => String(searchParams.dbegin ?? "");
-  const activeSearch = () => String(searchParams.search ?? "");
-  const activeNote   = () => String(searchParams.note ?? "");
-  const hasFilters   = () => !!(activeTag() || activeCat() || activeDbegin() || activeSearch() || activeNote());
+  // ── Loading ───────────────────────────────────────────────────────────────
 
-  createEffect(() => (!auth.loading && nick() ? {
-        tag:    activeTag()    || undefined,
-        cat:    activeCat()    || undefined,
-        dbegin: activeDbegin() || undefined,
-        dend:   String(searchParams.dend ?? "") || undefined,
-        search: activeSearch() || undefined,
-        note:   activeNote()   || undefined,
-      } : null), (q) => {
-    if (q) loadNotes(true, q);
+  // As a string, so opening a note (another query param) doesn't refetch.
+  const query = createMemo(() => auth.loading || !auth()?.nick ? "" : JSON.stringify({
+    tag:     param("tag")    || undefined,
+    cat:     param("cat")    || undefined,
+    dbegin:  param("dbegin") || undefined,
+    dend:    param("dend")   || undefined,
+    search:  param("search") || undefined,
+    starred: !!param("starred") || undefined,
+  }));
+  createEffect(query, (q) => { if (q) void loadNotes(JSON.parse(q)); });
+
+  const listed = createMemo(() => notes().find((n) => n.uuid === noteParam()));
+  const missing = () => linked()?.uuid === noteParam() && !linked()!.note;
+
+  const current = createMemo<Note | undefined>(() => {
+    const uuid = noteParam();
+    if (isNew()) return undefined;
+    if (!uuid) return wide() ? notes()[0] : undefined;
+    return listed() ?? (linked()?.uuid === uuid ? linked()!.note ?? undefined : undefined);
+  });
+
+  createEffect(
+    () => (noteParam() && !isNew() && loaded() && !loading() && !listed() && linked()?.uuid !== noteParam() ? noteParam() : ""),
+    (uuid) => { if (uuid) void fetchLinked(uuid); },
+  );
+
+  // ── Acting on a note ──────────────────────────────────────────────────────
+
+  const [confirming, setConfirming] = createSignal<string | null>(null);
+
+  function edit(note: Note) {
+    // Its window is open: one draft, one composer.
+    const win = composerEntries().find((e) => e.scope === `note:edit:${note.mid}`);
+    if (win) return restoreComposer(win.id);
+    setConfirming(null);
+    setEditing(note.uuid);
+    if (noteParam() !== note.uuid) setSearchParams({ note: note.uuid });
+  }
+
+  function askDelete(note: Note) {
+    setConfirming(note.uuid);
+    if (noteParam() !== note.uuid) setSearchParams({ note: note.uuid });
+  }
+
+  function remove(note: Note) {
+    setConfirming(null);
+    if (noteParam() === note.uuid) setSearchParams({ note: undefined }, { replace: true });
+    void removeNote(note);
+  }
+
+  // e / d / o act on the focused row, else on the open note.
+  const target = (): Note | undefined => {
+    const item = document.activeElement?.closest<HTMLElement>(".hz-item, .hz-row, .hz-post");
+    if (!item) return current();
+    return root.contains(item) ? notes().find((n) => n.uuid === item.dataset.note) : undefined;
+  };
+  const withTarget = (run: (n: Note) => void) => () => {
+    const n = target();
+    if (!n || editing() === n.uuid) return false;
+    run(n);
+  };
+  useShortcuts("items", () => ({
+    "item.edit": withTarget(edit),
+    "item.delete": withTarget((n) => (confirming() === n.uuid ? remove(n) : askDelete(n))),
+    "item.menu": () => {
+      const more = target() && page?.querySelector<HTMLElement>('[data-key="item.menu"]');
+      if (!more) return false;
+      more.click();
+    },
+  }));
+  // J / K scroll the open page where it has a scrollbar of its own.
+  const scrollPage = (dir: 1 | -1) => () => {
+    if (!page || page.scrollHeight <= page.clientHeight) return false;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    page.scrollBy({ top: dir * page.clientHeight * 0.8, behavior: smooth ? "smooth" : "auto" });
+  };
+  useShortcuts("reader", () => ({ "reader.down": scrollPage(1), "reader.up": scrollPage(-1) }));
+
+  // ── List ↔ page on a narrow pane ──────────────────────────────────────────
+
+  const pageOpen = () => !!noteParam();
+  createEffect(noteParam, (now, prev) => {
+    page?.scrollTo({ top: 0 });
+    // Which layout it is now, not a reason to scroll when it changes.
+    if (prev === undefined || untrack(wide)) return;
+    requestAnimationFrame(() => {
+      // Opening starts at the top; coming back finds the row you left.
+      if (now) root.scrollIntoView({ block: "start" });
+      else root.querySelector<HTMLElement>(`[data-note="${CSS.escape(prev)}"]`)?.scrollIntoView({ block: "center" });
+    });
+  });
+
+  // ── Notebooks ─────────────────────────────────────────────────────────────
+
+  const [books] = createQueryResource(
+    "composer-categories", // the composer's own key: one request for both
+    () => (auth()?.nick ? { channelNick: auth()!.nick, type: "notes" as const } : null),
+    fetchCategories,
+  );
+  const tab = () => (param("cat") ? `cat:${param("cat")}` : param("starred") ? "starred" : "all");
+  const tabs = createMemo(() => {
+    const names = (books() ?? []).map((c) => c.name);
+    const active = param("cat");
+    if (active && !names.includes(active)) names.push(active);
+    return [
+      { value: "all", label: t("notepad.all_notes") },
+      { value: "starred", label: t("notepad.starred"), icon: <MdFillStar size={14} /> },
+      ...names.map((n) => ({ value: `cat:${n}`, label: n })),
+    ];
+  });
+  const pickTab = (v: string) => setSearchParams({
+    cat: v.startsWith("cat:") ? v.slice(4) : undefined,
+    starred: v === "starred" ? "1" : undefined,
+    note: undefined,
   });
 
   return (
-    <div class="max-w-3xl mx-auto space-y-6">
-      <Show when={loading() && notes().length === 0}>
-        <div class="space-y-3">
-          <For each={Array(3).fill(0)}>
-            {() => (
-              <div class="bg-surface border border-rim rounded-xl p-4 space-y-2 animate-pulse">
-                <div class="h-3 bg-elevated rounded w-full" />
-                <div class="h-3 bg-elevated rounded w-5/6" />
-                <div class="h-3 bg-elevated rounded w-4/6" />
-              </div>
-            )}
-          </For>
-        </div>
+    <div ref={root} class="hz-notepad max-w-5xl mx-auto space-y-3 scroll-mt-4">
+      <Show when={wide() || !pageOpen()}>
+        <Tabs label={t("widgets.note_categories")} variant="underline" value={tab()} onChange={pickTab} items={tabs()} />
       </Show>
 
-      <Show when={!loading() && notes().length === 0}>
-        <div class="text-center py-16 space-y-3 text-muted">
-          <MdOutlineEdit_note class="text-3xl text-muted mx-auto" />
-          <p class="text-sm">{hasFilters() ? t("notepad.no_notes_filtered") : t("notepad.no_notes")}</p>
-          <Show when={isOwner() && !hasFilters()}>
-            <p class="text-xs">{t("notepad.create_first")}</p>
-          </Show>
-        </div>
-      </Show>
-
-      <Show when={notes().length > 0}>
-        <div class="hz-notes space-y-3">
-          <For each={notes()}>
-            {(note) => (<CardShell uuid={note.uuid}>
-              <NoteCard
-                note={note}
-                onEdit={() => {
-                  setConfirmMid(null);
-                  openNoteComposer(nick(), t("notepad.edit_note"), note);
-                }}
-                onDelete={() => {
-                  if (confirmMid() === note.mid) {
-                    setConfirmMid(null);
-                    removeNote(note);
-                  } else {
-                    setConfirmMid(note.mid);
-                  }
-                }}
-                confirmingDelete={confirmMid() === note.mid}
-                onCancelDelete={() => setConfirmMid(null)}
-              /></CardShell>
-            )}
-          </For>
+      <Card
+        class={`hz-notes overflow-clip ${wide() ? "flex h-[calc(100dvh-12rem)] min-h-[26rem]" : ""} ${
+          // "Translucent surfaces" blurs the card, and a blurred box would
+          // keep the full-screen composer inside it.
+          zenMode() ? "[backdrop-filter:none]!" : ""
+        }`}
+      >
+        <div class={wide() ? "w-64 lg:w-72 shrink-0 border-r border-rim overflow-y-auto" : pageOpen() ? "hidden" : ""}>
+          <NoteList current={current()?.uuid} filtered={filtered()} />
         </div>
 
-        <Show when={hasMore()}>
-          <div class="flex justify-center">
-            <Button variant="ghost" onClick={() => loadNotes(false)} disabled={loading()}>
-              {loading() ? "…" : t("notepad.load_more")}
-            </Button>
+        <Show when={wide() || pageOpen()}>
+          <div ref={page} class={`flex-1 min-w-0 flex flex-col ${wide() ? "overflow-y-auto" : "min-h-[70dvh]"}`}>
+            <Show
+              when={!isNew()}
+              fallback={<NoteEditor back={!wide()} />}
+            >
+              <Show
+                when={current()?.uuid}
+                keyed
+                fallback={
+                  <Show when={missing() || (loaded() && !pageOpen())}>
+                    <Show when={!wide()}><div class="p-4"><BackToList /></div></Show>
+                    <EmptyState class="flex-1" icon={<MdOutlineEdit_note />}>
+                      {missing() ? t("notepad.note_missing") : filtered() ? t("notepad.select_note") : t("notepad.create_first")}
+                    </EmptyState>
+                  </Show>
+                }
+              >
+                {(uuid) => {
+                  // Deleting drops the note a beat before this block goes.
+                  const note = createMemo<Note>((prev) => {
+                    const n = current();
+                    return n?.uuid === uuid ? n : prev!;
+                  });
+                  return (
+                    <Show
+                      when={editing() === uuid}
+                      fallback={
+                        <NoteReader
+                          note={note()}
+                          back={!wide()}
+                          confirming={confirming() === uuid}
+                          onEdit={() => edit(note())}
+                          onAskDelete={() => askDelete(note())}
+                          onCancelDelete={() => setConfirming(null)}
+                          onDelete={() => remove(note())}
+                        />
+                      }
+                    >
+                      <NoteEditor note={note()} back={!wide()} />
+                    </Show>
+                  );
+                }}
+              </Show>
+            </Show>
           </div>
         </Show>
-      </Show>
+      </Card>
     </div>
   );
 }

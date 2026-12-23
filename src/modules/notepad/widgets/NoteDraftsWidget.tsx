@@ -4,7 +4,7 @@ import DraftsWidgetBase, { type DraftEntry } from "@/shared/editor/components/Dr
 import { openComposer } from "@/shared/views/modal-host";
 import { useAuth, channelKey } from "@utsukta/spa-core/store/auth-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import { loadNotes } from "../store";
+import { refreshNotes } from "../store";
 
 // ── Scope helpers ─────────────────────────────────────────────────────────────
 // Note drafts carry scope "note:new" or "note:edit:<mid>"
@@ -48,7 +48,7 @@ export default function NoteDraftsWidget() {
         nick: auth()?.nick ?? "",
         initial,
         onClose: () => void storageDel(channelKey(`pending-draft:${entry.scope}`)),
-        onSaved: () => void loadNotes(true),
+        onSaved: () => void refreshNotes(),
       },
     });
   }

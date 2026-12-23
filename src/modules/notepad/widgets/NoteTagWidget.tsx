@@ -19,6 +19,7 @@ export default function NoteTagWidget(props: WidgetProps) {
         tag: activeTag() === tag ? undefined : tag,
         dbegin: undefined,
         dend: undefined,
+        note: undefined,
       }),
     rainbow: props.config?.rainbow === true,
   });

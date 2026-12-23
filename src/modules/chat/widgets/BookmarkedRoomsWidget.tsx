@@ -122,7 +122,8 @@ export function BookmarkedRoomsList(props: {
           return (
             <div class="flex items-center gap-2 px-3 py-2.5 hover:bg-elevated group transition-colors">
               <button
-                class="flex-1 text-left text-xs text-txt truncate hover:text-accent transition-colors"
+                class="flex-1 min-w-0 text-left text-xs text-txt line-clamp-2 break-words hover:text-accent transition-colors"
+                title={bm.title}
                 onClick={parts.open}
               >
                 {bm.title}

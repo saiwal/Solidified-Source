@@ -59,7 +59,7 @@ export default function ChatRoomsListWidget() {
                   onClick={() => openChat(nick(), room.id, room.name)}
                   class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
                 >
-                  <span class="flex-1 min-w-0 text-sm text-txt truncate">{room.name}</span>
+                  <span class="flex-1 min-w-0 text-sm text-txt line-clamp-2 break-words" title={room.name}>{room.name}</span>
                   <Show when={isChatUnread(nick(), room)}>
                     <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
                   </Show>
@@ -88,7 +88,7 @@ export default function ChatRoomsListWidget() {
                     onClick={parts.open}
                     class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
                   >
-                    <span class="flex-1 min-w-0 text-sm text-txt truncate">{bm.title}</span>
+                    <span class="flex-1 min-w-0 text-sm text-txt line-clamp-2 break-words" title={bm.title}>{bm.title}</span>
                     {parts.unread}
                     <Show when={!parts.room}>
                       <MdOutlinePublic class="text-sm text-muted shrink-0" aria-hidden="true" />

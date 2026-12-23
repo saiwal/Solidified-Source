@@ -44,7 +44,7 @@ registerModule({
       loader: () => import("./widgets/BacklinksWidget"),
       slot: ["right", "footer"],
       defaultSlot: "right",
-      defaultModules: ["wiki", "articles", "cards", "post"],
+      defaultModules: ["wiki", "articles", "cards", "post", "notepad"],
       contexts: "any",
     },
   ],

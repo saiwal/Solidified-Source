@@ -2524,16 +2524,15 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .hz-dir-name { white-space: normal !important; overflow-wrap: anywhere; }
 
 /* ══ Notes: the reporter's notebook ════════════════════════════════
-   Hooks: hz-notes, hz-note, -body, -books, -foot, -date
-   (NotepadContentWidget). Each note is a sheet off a spiral pad: punched
-   holes along the top, a red margin rule, faint ruled lines that the
-   body's line height sits on, the date as a slug in the top corner and
-   the notebook names as rubber stamps. */
+   Hooks: hz-notes, hz-note-group, -row, -title (NoteList); hz-note, -head,
+   -date, -body, -books (NotePage). The open note is a sheet off a spiral
+   pad: punched holes along the top, a red margin rule, faint ruled lines
+   that the body's line height sits on, the date as a slug and the notebook
+   names as rubber stamps. The list beside it is the contents page. */
+.hz-note-row { border-radius: 0 !important; border-bottom: 1px solid var(--color-rim); }
+.hz-note-title { font-family: var(--gz-display); font-size: 1rem !important; font-weight: 700 !important; }
+.hz-note-group { font-family: var(--gz-sans); font-size: 0.5625rem !important; text-transform: uppercase; letter-spacing: 0.15em; }
 .hz-note {
-  position: relative;
-  border-radius: 0 !important;
-  border: 1px solid var(--color-rim) !important;
-  box-shadow: 2px 3px 0 -1px var(--color-rim) !important;
   padding: 2.25rem 1.25rem 1rem 3.25rem !important;
   background-color: var(--color-surface) !important;
   background-image:
@@ -2553,9 +2552,6 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .hz-note-body :is(p, ul, ol, li, h1, h2, h3, h4) { margin-block: 0 !important; line-height: var(--gz-rule) !important; }
 .hz-note-body :is(h1, h2, h3, h4) { font-family: var(--gz-display); font-size: 1.25rem; font-weight: 900; }
 .hz-note-date {
-  position: absolute;
-  top: 1rem;
-  right: 1.25rem;
   font-family: var(--gz-sans);
   font-size: 0.5625rem;
   font-weight: 700;
@@ -2577,7 +2573,6 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
   opacity: 0.85;
 }
 .hz-note-books > :nth-child(even) { transform: rotate(1.5deg); }
-.hz-note-foot { justify-content: flex-end !important; min-height: 1.5rem; }
 
 /* ══ Bookmarks: "further reading" boxes ════════════════════════════
    Hooks: hz-bm-section, -sectitle, -box, -head, -title, -count, -list,

@@ -121,6 +121,7 @@ export const editor = {
   chars_count:            "{{count}} characters",
   coedit_live: "Live draft: anyone who opens this to edit joins you. Save to publish it.",
   coedit_with: "Editing live with {{names}}. Save to publish it.",
+  coedit_own: "Also open in another of your tabs or devices: what you type shows in both. Save to keep it.",
   start_writing:          "Start writing…",
 
   // EditorToolbar

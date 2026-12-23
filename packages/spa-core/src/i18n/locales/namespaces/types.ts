@@ -1212,6 +1212,7 @@ export type RawDictionary = {
     chars_count:            string;
     coedit_live: string;
     coedit_with: string;
+    coedit_own: string;
     start_writing:          string;
     // EditorToolbar
     bold:             string;
@@ -3795,8 +3796,6 @@ export type RawDictionary = {
     saving:           string;
     load_failed:      string;
     load_more:        string;
-    show_more:        string;
-		show_less:        string;
     clear_filter:     string;
     no_notes_filtered: string;
     search:             string;
@@ -3804,6 +3803,20 @@ export type RawDictionary = {
     quick_saved:        string;
     new_note:           string;
     edit_note:          string;
+    all_notes:          string;
+    starred:            string;
+    star:               string;
+    unstar:             string;
+    today:              string;
+    previous_7_days:    string;
+    jot_placeholder:    string;
+    jot_expand:         string;
+    back:               string;
+    edited:             string;
+    open_window:        string;
+    more:               string;
+    select_note:        string;
+    note_missing:       string;
     // DraftsWidget
     drafts:             string;
     no_drafts_widget:   string;

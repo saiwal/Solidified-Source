@@ -17,7 +17,7 @@ export default function NoteCategoryWidget(props: WidgetProps) {
     title: t("widgets.note_categories"),
     activeSlug: activeSlug(),
     onCategoryClick: (slug: string) =>
-      setSearchParams({ cat: activeSlug() === slug ? undefined : slug, tag: undefined }),
+      setSearchParams({ cat: activeSlug() === slug ? undefined : slug, tag: undefined, note: undefined }),
     rainbow: props.config?.rainbow === true,
   });
 

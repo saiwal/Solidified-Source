@@ -36,6 +36,8 @@ interface Props {
     /** Existing notebooks; undefined means "unknown", so the edit won't clear them. */
     categories?: string[];
   };
+  /** Start a new note from this (the notepad's jot line, the open notebook). */
+  seed?: { body?: string; category?: string };
   onSaved?: () => void;
   onCancel?: () => void;
   /** Plain textarea, no toolbar/source-toggle (used by the sidebar quick-note widget) */
@@ -106,9 +108,13 @@ export default function NoteComposer(props: Props) {
     attach?.clear();
     props.onSaved?.();
   }, scope, untrack(() => ({
-    initialBody: props.initial?.body,
-    mergeDraft: resumeEdit, // only reached when editing (initial.body set)
-    initialCategory: props.initial?.categories?.join(","),
+    initialBody: props.initial?.body ?? (props.seed?.body || undefined),
+    // Only reached with an initialBody. A seeded new note keeps an unfinished
+    // draft below the seed instead of dropping either.
+    mergeDraft: props.initial
+      ? resumeEdit
+      : (draft: string, seed: string) => (draft.includes(seed) ? draft : `${seed}\n\n${draft}`),
+    initialCategory: props.initial ? props.initial.categories?.join(",") : props.seed?.category,
     // Same "Markdown" feature toggle posts/comments/DMs follow — an input
     // format only: Notes.php / Item.php editItem store it as bbcode.
     // An edited note keeps its own stored format when that is authorable.
@@ -201,6 +207,7 @@ export default function NoteComposer(props: Props) {
             onTabChange={store.setTab}
             mimetype={store.mimetype()}
             collab={collab}
+            collabOwn
             onCtrlEnter={() => void store.submit()}
             placeholder={t("notepad.placeholder")}
             minHeight={props.fill ? "150px" : "120px"}

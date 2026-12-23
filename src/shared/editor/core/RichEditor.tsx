@@ -75,6 +75,9 @@ interface Props {
    * covers only our own edits.
    */
   collab?: CoEdit;
+  /** The document is yours alone (a note): the others in it are your own tabs
+   *  and devices, so the notice says that, and only while there is one. */
+  collabOwn?: boolean;
   placeholder?: string;
   /** Language of the text, for spellcheck and screen readers; defaults to the UI's. */
   lang?: string;
@@ -1316,11 +1319,13 @@ export default function RichEditor(props: Props) {
       </div>
 
       {/* Co-editing: a shared draft, and who else is in it. */}
-      <Show when={coediting()}>
+      <Show when={coediting() && (!props.collabOwn || props.collab!.peers().length > 0)}>
         <div role="status" class="shrink-0 flex items-start gap-2 px-3 py-1 text-xs text-muted bg-elevated">
           <span aria-hidden="true" class="mt-1 size-2 shrink-0 rounded-full bg-success" />
           <span>
-            {props.collab!.peers().length
+            {props.collabOwn
+              ? t("editor.coedit_own")
+              : props.collab!.peers().length
               ? t("editor.coedit_with", { names: props.collab!.peers().map((p) => p.name).join(", ") })
               : t("editor.coedit_live")}
           </span>
