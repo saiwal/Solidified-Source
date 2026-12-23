@@ -60,6 +60,8 @@ export interface JfItem {
   SeriesPrimaryImageTag?: string;
   OfficialRating?: string;
   CommunityRating?: number;
+  /** On a single-item fetch: its streams, with this user's default tracks. */
+  MediaSources?: JfMediaSource[];
 }
 
 export interface JfPage {
@@ -569,6 +571,8 @@ export interface JfMediaStream {
   Language?: string;
   DisplayTitle?: string;
   IsDefault?: boolean;
+  IsForced?: boolean;
+  IsExternal?: boolean;
   IsTextSubtitleStream?: boolean;
   DeliveryMethod?: "External" | "Encode" | "Embed" | "Hls" | string;
   DeliveryUrl?: string;
@@ -590,6 +594,8 @@ export interface JfPlaybackInfo {
   MediaSources: JfMediaSource[];
 }
 
+const MAX_BITRATE = 120_000_000;
+
 /**
  * What this browser can decode, for Jellyfin to choose direct play vs
  * transcode. Probed rather than assumed: HEVC, AV1 and AC-3 vary by browser,
@@ -597,7 +603,7 @@ export interface JfPlaybackInfo {
  * Safari, through hls.js elsewhere. Image subtitles (PGS, VobSub) can't be
  * rendered by a browser, so those are burned in by the server.
  */
-export function browserDeviceProfile() {
+export function browserDeviceProfile(maxBitrate = MAX_BITRATE) {
   const ms = (type: string) => {
     try { return typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(type); } catch { return false; }
   };
@@ -608,15 +614,24 @@ export function browserDeviceProfile() {
   const audio = ["aac", "mp3", "opus", "flac"];
   if (ms('audio/mp4; codecs="ac-3"')) audio.push("ac3");
   if (ms('audio/mp4; codecs="ec-3"')) audio.push("eac3");
+  const canPlay = (type: string) => !!document.createElement("video").canPlayType(type);
+  // HEVC and AV1 only fit HLS in fMP4 segments. h264 stays first: it is what
+  // the server encodes to when the source can't be copied.
+  const hlsVideo = ["h264", ...video.filter((c) => c === "hevc" || c === "av1")];
+  const hlsAudio = ["aac", "mp3", ...audio.filter((c) => c === "ac3" || c === "eac3")];
+  const hls = { Type: "Video", Protocol: "hls", Context: "Streaming", MaxAudioChannels: "2", MinSegments: 1, BreakOnNonKeyFrames: true };
+  const hevcProfiles = ms('video/mp4; codecs="hvc1.2.4.L120.B0"') ? "main|main 10" : "main";
   return {
-    MaxStreamingBitrate: 120_000_000,
+    MaxStreamingBitrate: maxBitrate,
     DirectPlayProfiles: [
       { Container: "mp4,m4v", Type: "Video", VideoCodec: video.join(","), AudioCodec: audio.join(",") },
       { Container: "webm", Type: "Video", VideoCodec: "vp8,vp9,av1", AudioCodec: "vorbis,opus" },
+      ...(canPlay('video/x-matroska; codecs="avc1.640029"')
+        ? [{ Container: "mkv", Type: "Video", VideoCodec: video.join(","), AudioCodec: audio.join(",") }] : []),
     ],
     TranscodingProfiles: [
-      { Container: "ts", Type: "Video", VideoCodec: "h264", AudioCodec: "aac,mp3", Protocol: "hls", Context: "Streaming",
-        MaxAudioChannels: "2", MinSegments: 1, BreakOnNonKeyFrames: true },
+      ...(hlsVideo.length > 1 ? [{ ...hls, Container: "mp4", VideoCodec: hlsVideo.join(","), AudioCodec: hlsAudio.join(",") }] : []),
+      { ...hls, Container: "ts", VideoCodec: "h264", AudioCodec: "aac,mp3" },
     ],
     SubtitleProfiles: [
       // WebVTT only: it's all <track> can read. Listing srt/ass here makes the
@@ -624,7 +639,17 @@ export function browserDeviceProfile() {
       { Format: "vtt", Method: "External" },
       ...["pgssub", "dvdsub", "dvbsub"].map((Format) => ({ Format, Method: "Encode" })),
     ],
-    CodecProfiles: [],
+    // Without these the server would copy a 10-bit h264 or a Dolby-Vision-only
+    // stream the browser can't show.
+    CodecProfiles: [
+      { Type: "Video", Codec: "h264", Conditions: [
+        { Condition: "EqualsAny", Property: "VideoProfile", Value: "high|main|baseline|constrained baseline", IsRequired: false },
+      ] },
+      { Type: "Video", Codec: "hevc", Conditions: [
+        { Condition: "EqualsAny", Property: "VideoProfile", Value: hevcProfiles, IsRequired: false },
+        { Condition: "NotEquals", Property: "VideoRangeType", Value: "DOVI", IsRequired: false },
+      ] },
+    ],
     ContainerProfiles: [],
   };
 }
@@ -632,15 +657,20 @@ export function browserDeviceProfile() {
 export async function playbackInfo(
   s: JellyfinSession,
   itemId: string,
-  opts: { audioIndex?: number; subtitleIndex?: number; forceTranscode?: boolean } = {},
+  opts: { mediaSourceId?: string; audioIndex?: number; subtitleIndex?: number; forceTranscode?: boolean; maxBitrate?: number } = {},
 ): Promise<JfPlaybackInfo> {
   const q = new URLSearchParams({ userId: s.userId, AutoOpenLiveStream: "false" });
   if (opts.audioIndex !== undefined) q.set("AudioStreamIndex", String(opts.audioIndex));
-  if (opts.subtitleIndex !== undefined) q.set("SubtitleStreamIndex", String(opts.subtitleIndex));
+  // Stream indexes are ignored without the source they belong to; an item's
+  // main version has the item's own id.
+  q.set("MediaSourceId", opts.mediaSourceId ?? itemId);
+  // -1 = none. Left out, the server uses the user's default subtitle, and
+  // burns it in if it's an image one.
+  q.set("SubtitleStreamIndex", String(opts.subtitleIndex ?? -1));
   if (opts.forceTranscode) { q.set("EnableDirectPlay", "false"); q.set("EnableDirectStream", "false"); }
   return jf<JfPlaybackInfo>(s, `/Items/${encodeURIComponent(itemId)}/PlaybackInfo?${q}`, {
     method: "POST",
-    body: JSON.stringify({ DeviceProfile: browserDeviceProfile() }),
+    body: JSON.stringify({ DeviceProfile: browserDeviceProfile(opts.maxBitrate) }),
   });
 }
 
@@ -689,6 +719,12 @@ export function reportVideo(s: JellyfinSession, kind: "start" | "progress" | "st
     }),
   }).catch(() => undefined);
 }
+
+export interface JfSegment { Type: "Intro" | "Recap" | "Outro" | "Preview" | "Commercial" | string; StartTicks: number; EndTicks: number }
+
+/** Intro/recap/credits marks (Jellyfin 10.10+, filled in by a server plugin); none is normal. */
+export const mediaSegments = (s: JellyfinSession, itemId: string) =>
+  jf<{ Items: JfSegment[] }>(s, `/MediaSegments/${encodeURIComponent(itemId)}`).then((r) => r.Items, () => []);
 
 /** Free the server's transcoder for a session we're done with. */
 export const stopEncoding = (s: JellyfinSession, playSessionId: string) =>

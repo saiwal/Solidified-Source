@@ -161,6 +161,9 @@
     {"action": "player.volume_up", "key": "=", "scope": "player", "hint": "layout.keys_volume"},
     {"action": "player.volume_down", "key": "-", "scope": "player", "hint": "layout.keys_volume"},
     {"action": "player.stop", "key": "x", "scope": "player", "hint": "layout.keys_stop"},
-    {"action": "player.fav", "key": "F", "scope": "player", "hint": "layout.keys_fav"}
+    {"action": "player.fav", "key": "F", "scope": "player", "hint": "layout.keys_fav"},
+    {"action": "player.subtitles", "key": "c", "scope": "player", "hint": "layout.keys_subtitles", "platforms": ["web"], "shadows": ["post.new"]},
+    {"action": "player.fullscreen", "key": "f", "scope": "player", "hint": "layout.keys_fullscreen", "platforms": ["web"]},
+    {"action": "player.skip_segment", "key": "S", "scope": "player", "hint": "layout.keys_skip_segment", "platforms": ["web"]}
   ]
 }

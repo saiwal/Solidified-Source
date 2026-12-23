@@ -3,7 +3,7 @@
 // sidebar mini player (always there once Jellyfin is on) and the /jellyfin
 // page, so they work wherever something plays — the TUI does the same.
 // Bound only while something is loaded and no video is up (the video player
-// has its own keys), so the hint line shows them only then.
+// binds the same keys to the video), so the hint line shows them only then.
 import { useQueryClient } from "@utsukta/spa-core/lib/query";
 import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 import { setFavorite } from "../api";

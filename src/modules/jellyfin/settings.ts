@@ -1,9 +1,12 @@
 // Player settings that aren't about playback:
 //  - who sees "now playing" on the profile — stored on the hub (it gates what
 //    the hub serves to visitors), see Handlers/JellyfinNowPlaying.php;
-//  - the daily recap reminder — per browser, like the rest of the player.
+//  - the daily recap reminder — per browser, like the rest of the player;
+//  - video choices (languages, quality, autoplay) — per browser too.
 import { createSignal } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import type { TrackPref } from "./video/tracks";
 
 export type Audience = "off" | "self" | "connections" | "public";
 
@@ -64,6 +67,38 @@ export function reminderDue(): boolean {
   if (!r.enabled || new Date().getHours() < r.hour || r.lastPrompt === today()) return false;
   setReminder({ lastPrompt: today() });
   return true;
+}
+
+// ── Video ─────────────────────────────────────────────────────────────────────
+
+const VIDEO_KEY = "hz-jellyfin-video";
+
+export interface VideoPrefs {
+  /** Last picked audio track; unset = the user's Jellyfin default. */
+  audio?: TrackPref;
+  /** Last picked subtitle, "off", or unset = the user's Jellyfin default. */
+  subtitle?: TrackPref | "off";
+  /** Streaming limit in bits/s; unset = no limit of ours. */
+  maxBitrate?: number;
+  /** Go on to the next episode by itself. */
+  autoNext: boolean;
+}
+
+function loadVideoPrefs(): VideoPrefs {
+  try {
+    return { autoNext: true, ...JSON.parse(localStorage.getItem(VIDEO_KEY) ?? "{}") };
+  } catch {
+    return { autoNext: true };
+  }
+}
+
+const [videoPrefs, setVideoPrefsSignal] = createSyncSignal<VideoPrefs>(loadVideoPrefs());
+export { videoPrefs };
+
+export function setVideoPrefs(patch: Partial<VideoPrefs>): void {
+  const next = { ...videoPrefs(), ...patch };
+  setVideoPrefsSignal(next);
+  try { localStorage.setItem(VIDEO_KEY, JSON.stringify(next)); } catch { /* per-session only */ }
 }
 
 /** Settings panel open on /jellyfin (toggled by the header's gear). */

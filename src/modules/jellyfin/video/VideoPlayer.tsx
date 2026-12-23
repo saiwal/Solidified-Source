@@ -4,28 +4,34 @@
 // between direct play (the file as-is) and an HLS transcode; HLS plays
 // natively on Safari and through hls.js (its light build, lazy-loaded, only
 // here) elsewhere.
-// Text subtitles ride along as <track>s; image subtitles (PGS, VobSub) and a
-// non-default audio track need the server, so picking one restarts the stream
-// at the current position with that burned in / selected.
+// Text subtitles ride along as <track>s; image subtitles (PGS, VobSub), text
+// ones the server can't extract, and any audio track but the file's first need
+// the server, so picking one restarts the stream at the current position with
+// that burned in / selected. `want` holds the picked tracks and is the one
+// source of truth: a load reads it, the menus show it.
 import { For, Show, createSignal, onCleanup, onSettled, createEffect, untrack } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { useQuery } from "@utsukta/spa-core/lib/query";
 import { MdFillReplay, MdFillSkip_next, MdOutlinePhoto_camera, MdOutlineContent_cut } from "solid-icons/md";
 import { toast } from "@utsukta/spa-core/store/toast";
+import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 import ClipStrip from "./ClipStrip";
 import CaptureDialog from "./CaptureDialog";
 import { screenshot, fileStem } from "./capture";
 import { Art } from "../ui";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import {
-  getItem, playbackInfo, withApiKey, directVideoUrl, reportVideo, stopEncoding, nextEpisode, ticksToSeconds, episodes, imageUrl,
-  type JellyfinSession, type JfItem, type JfMediaSource, type JfMediaStream,
+  getItem, playbackInfo, mediaSegments, withApiKey, directVideoUrl, reportVideo, stopEncoding, nextEpisode, ticksToSeconds, episodes, imageUrl,
+  type JellyfinSession, type JfItem, type JfMediaSource, type JfMediaStream, type JfSegment,
 } from "../api";
 import { pauseForVideo as pauseMusic } from "../store";
 import { jfQuery, BackLink, Loading, QueryError } from "../library/common";
 import FavoriteButton from "../library/FavoriteButton";
 import ShareButton from "../share";
 import { setVideoActive } from "./state";
+import { chooseTracks, fileAudio, trackPref } from "./tracks";
+import { videoPrefs, setVideoPrefs } from "../settings";
 import {
   party, partyWants, partyIsActing, partyRequest, attachVideo, videoReloading, videoReloaded,
 } from "../syncplay";
@@ -34,15 +40,29 @@ import { Motion, fade } from "../anim";
 import type Hls from "hls.js/light";
 import { Button, IconButton } from "@ui/Button";
 import { Select } from "@ui/Field";
+import { Switch } from "@ui/Toggle";
 
 interface Loaded {
   playSessionId: string;
   source: JfMediaSource;
   transcoding: boolean;
-  audioIndex?: number;
-  /** Burned-in (image) subtitle, if any. */
-  burnedSubtitle?: number;
 }
+
+/** Safari's own HLS player. Recent Chrome claims HLS too, but hls.js starts at
+ * the right position and tells a lost connection from a bad file. */
+const nativeHls = (v: HTMLVideoElement) =>
+  !!v.canPlayType("application/vnd.apple.mpegurl") && (typeof MediaSource === "undefined" || navigator.vendor.startsWith("Apple"));
+
+/** Streaming limits offered, in Mbit/s; the server picks a resolution to match. */
+const QUALITIES = [20, 8, 4, 1.5];
+/** Seconds before the next episode starts by itself. */
+const NEXT_DELAY = 8;
+/** Tries after a broken stream (about 25s in all), and after one that won't decode. */
+const NETWORK_RETRIES = 5;
+const MEDIA_RETRIES = 2;
+const SKIP_LABEL: Record<string, "jellyfin.skip_intro" | "jellyfin.skip_recap" | "jellyfin.skip_credits"> = {
+  Intro: "jellyfin.skip_intro", Recap: "jellyfin.skip_recap", Outro: "jellyfin.skip_credits",
+};
 
 /** "S1E2 · Title" for episodes, the plain name otherwise. */
 export function videoTitle(i: JfItem): string {
@@ -56,14 +76,27 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
   const [, setParams] = useSearchParams();
   const item = useQuery(() => ({ queryKey: ["jellyfin", props.s.server, props.s.userId, "item", props.id], queryFn: () => getItem(props.s, props.id), ...jfQuery }));
 
+  // Read once, here: the player is keyed on its item, and effects and timers
+  // must not read a conditional prop (see Solid 2 notes)
+  const itemId = untrack(() => props.id);
+  const startAt = untrack(() => props.startAt);
+
   let video!: HTMLVideoElement;
+  let frame!: HTMLDivElement;
+  let heart: HTMLSpanElement | undefined;
   let hls: Hls | null = null;
   const [loaded, setLoaded] = createSignal<Loaded | null>(null);
   const [error, setError] = createSignal(false);
   const [ended, setEnded] = createSignal(false);
   const [next, setNext] = createSignal<JfItem | null>(null);
-  /** Selected text subtitle (MediaStream.Index), -1 = off. */
-  const [textSub, setTextSub] = createSignal(-1);
+  /** The picked tracks, as MediaStream.Index; subtitle -1 = off. */
+  const [want, setWant] = createSyncSignal<{ audio?: number; subtitle: number }>({ subtitle: -1 });
+  let chosen = false;
+  let lastSubtitle = -1;
+  /** The subtitle burned into the current (or loading) stream. */
+  let burning: number | undefined;
+  /** The item's own media source, known before the first load. */
+  let own: JfMediaSource | undefined;
   const [resumedFrom, setResumedFrom] = createSignal(0);
 
   let started = false;
@@ -75,7 +108,7 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
     reportVideo(props.s, kind, {
       itemId: props.id, mediaSourceId: l.source.Id, playSessionId: l.playSessionId,
       seconds: video?.currentTime ?? 0, paused: video?.paused ?? true, transcoding: l.transcoding,
-      audioIndex: l.audioIndex, subtitleIndex: l.burnedSubtitle ?? (textSub() >= 0 ? textSub() : undefined),
+      audioIndex: want().audio, subtitleIndex: want().subtitle,
     });
     lastReport = Date.now();
   };
@@ -98,46 +131,114 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
    * Seek request to the whole party.
    */
   let userEvents = false;
+
+  // Each load supersedes the ones before it: `seq` is how a slower one notices.
+  let seq = 0;
+  /** What the running load is heading for; the element itself is at 0 meanwhile. */
+  let inflight: { at: number; autoplay: boolean } | null = null;
+  const position = () => inflight?.at ?? video.currentTime;
+
   // Removing a <video> pauses it, and that "pause" lands after unmount: it
   // must not pause the whole party for everyone when this viewer leaves.
-  onCleanup(() => { userEvents = false; });
+  onCleanup(() => { userEvents = false; seq++; clearTimeout(retryTimer); stopCountdown(); });
 
-  /** Load the stream at `startAt`; `autoplay` false leaves it paused (party). Resolves once it can play. */
-  const load = async (startAt: number, opts: { audioIndex?: number; burnedSubtitle?: number } = {}, autoplay = true): Promise<void> => {
+  const streams = (type: string) => loaded()?.source.MediaStreams.filter((m) => m.Type === type) ?? [];
+  const textSubs = () => streams("Subtitle").filter((m) => m.IsTextSubtitleStream && m.DeliveryUrl);
+  const audioTracks = () => streams("Audio");
+  const label = (m: JfMediaStream) => m.DisplayTitle || [m.Language, m.Codec].filter(Boolean).join(" · ") || `#${m.Index}`;
+
+  const stream = (idx: number) => (loaded()?.source ?? own)?.MediaStreams.find((m) => m.Index === idx);
+  /** Whether showing this subtitle takes the transcoder. DeliveryUrl is only known once loaded. */
+  const needsBurn = (idx: number) => {
+    const m = stream(idx);
+    return !!m && !(m.IsTextSubtitleStream && (m.DeliveryUrl || !loaded()));
+  };
+
+  let retries = 0;
+  let lastFailure = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Direct play failed to decode: ask for a transcode from then on. */
+  let noDirect = false;
+  /** The element fetches the stream itself (no hls.js, which reports its own
+   * errors): only then are its error events ours to handle. */
+  let direct = false;
+
+  /** The stream broke: start it again where it was, a few times. False = gave up. */
+  const recover = (max = NETWORK_RETRIES): boolean => {
+    if (Date.now() - lastFailure > 60_000) retries = 0;
+    lastFailure = Date.now();
+    if (retries >= max) { setError(true); return false; }
+    retries++;
+    const at = position(), autoplay = inflight?.autoplay ?? !video.paused;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => void reload(at, autoplay), Math.min(2 ** (retries - 1), 10) * 1000);
+    return true;
+  };
+
+  /**
+   * Load the stream at `at` with the wanted tracks; `autoplay` false leaves it
+   * paused. Resolves once it can play — false when another load took over.
+   */
+  const load = async (at: number, autoplay = true): Promise<boolean> => {
+    const mine = ++seq;
+    const stale = () => mine !== seq;
+    clearTimeout(retryTimer);
+    stopCountdown();
     userEvents = false;
-    teardown();
+    inflight = { at, autoplay };
+    direct = false;
+    untrack(teardown);
     setError(false);
     setEnded(false);
     try {
-      const defaultAudio = loaded()?.source.DefaultAudioStreamIndex;
-      const nonDefaultAudio = opts.audioIndex !== undefined && opts.audioIndex !== defaultAudio;
-      const pi = await playbackInfo(props.s, props.id, {
-        audioIndex: opts.audioIndex,
-        subtitleIndex: opts.burnedSubtitle,
-        // A browser can't switch audio tracks inside a file, and can't draw
-        // image subtitles: both need the server's transcoder.
-        forceTranscode: nonDefaultAudio || opts.burnedSubtitle !== undefined,
-      });
-      const source = pi.MediaSources[0];
-      if (!source) throw new Error("no media source");
-      const transcoding = !source.SupportsDirectPlay;
-      if (transcoding && !source.TranscodingUrl) throw new Error("not playable");
-      setLoaded({ playSessionId: pi.PlaySessionId, source, transcoding, ...opts });
+      const it = untrack(() => item.data) ?? await getItem(props.s, props.id);
+      if (stale()) return false;
+      own = it.MediaSources?.find((m) => m.Id === it.Id) ?? it.MediaSources?.[0];
+      if (!chosen && own) {
+        chosen = true;
+        setWant(chooseTracks(own, untrack(videoPrefs)));
+        lastSubtitle = untrack(want).subtitle;
+      }
+      const audioIndex = untrack(want).audio;
+      const ask = async (subtitle: number, burn: boolean) => {
+        burning = burn ? subtitle : undefined;
+        const pi = await playbackInfo(props.s, props.id, {
+          mediaSourceId: own?.Id, audioIndex, subtitleIndex: burning, maxBitrate: untrack(videoPrefs).maxBitrate,
+          // A browser can't switch audio tracks inside a file, and can't draw
+          // image subtitles: both need the server's transcoder.
+          forceTranscode: burn || noDirect || (!!own && audioIndex !== undefined && audioIndex !== fileAudio(own)),
+        });
+        return { id: pi.PlaySessionId, source: pi.MediaSources.find((m) => m.Id === own?.Id) ?? pi.MediaSources[0] };
+      };
+      const first = untrack(want).subtitle;
+      let { id, source } = await ask(first, untrack(() => needsBurn(first)));
+      if (stale()) return false;
+      // A text subtitle the server won't hand over as a file: burn it in after all
+      const sub = untrack(want).subtitle;
+      if (burning === undefined && source?.MediaStreams.some((m) => m.Index === sub && m.Type === "Subtitle" && !m.DeliveryUrl)) {
+        ({ id, source } = await ask(sub, true));
+        if (stale()) return false;
+      }
+      const transcoding = !source?.SupportsDirectPlay;
+      if (!source || (transcoding && !source.TranscodingUrl)) { setError(true); return true; }
+      setLoaded({ playSessionId: id, source, transcoding });
       pauseMusic();
 
-      const url = transcoding ? withApiKey(props.s, source.TranscodingUrl!) : directVideoUrl(props.s, props.id, source, pi.PlaySessionId);
-      if (transcoding && !video.canPlayType("application/vnd.apple.mpegurl")) {
+      const url = transcoding ? withApiKey(props.s, source.TranscodingUrl!) : directVideoUrl(props.s, props.id, source, id);
+      if (transcoding && !nativeHls(video)) {
         // The light build: no in-stream subtitles, alternate audio or DRM — we
         // use <track> for subtitles and the server for audio-track switching
         const { default: HlsCtor } = await import("hls.js/light");
-        if (!HlsCtor.isSupported()) throw new Error("no MSE");
-        hls = new HlsCtor({ startPosition: startAt });
-        hls.on(HlsCtor.Events.ERROR, (_e, d) => { if (d.fatal) setError(true); });
+        if (stale()) return false;
+        if (!HlsCtor.isSupported()) { setError(true); return true; }
+        hls = new HlsCtor({ startPosition: at });
+        hls.on(HlsCtor.Events.ERROR, (_e, d) => { if (d.fatal && !stale()) recover(d.type === HlsCtor.ErrorTypes.MEDIA_ERROR ? MEDIA_RETRIES : undefined); });
         hls.loadSource(url);
         hls.attachMedia(video);
       } else {
+        direct = true;
         video.src = url;
-        if (startAt) video.addEventListener("loadedmetadata", () => { video.currentTime = startAt; }, { once: true });
+        if (at) video.addEventListener("loadedmetadata", () => { if (!stale()) video.currentTime = at; }, { once: true });
       }
       if (autoplay) video.play().catch(() => undefined); // autoplay refusal — native controls take over
       await new Promise<void>((res) => {
@@ -146,28 +247,119 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
         setTimeout(done, 15_000);
       });
     } catch {
-      setError(true);
+      if (stale()) return false;
+      return !recover();
     }
-    setTimeout(() => { userEvents = true; }, 500);
+    if (stale()) return false;
+    if (video.readyState) inflight = null; // else keep where to resume from
+    setTimeout(() => { if (!stale()) userEvents = true; }, 500);
+    return true;
   };
 
-  /** A subtitle/audio switch reloads the stream; in a party, hold the group meanwhile. */
-  const reload = async (at: number, opts: { audioIndex?: number; burnedSubtitle?: number }) => {
-    if (!partyHere()) return load(at, opts);
+  /** Restart the stream in place (another track, quality…); in a party, hold the group meanwhile. */
+  const reload = async (at = position(), autoplay = inflight?.autoplay ?? !video.paused): Promise<void> => {
+    if (!untrack(partyHere)) return void (await load(at, autoplay));
     videoReloading();
-    await load(at, opts, false);
-    videoReloaded();
+    if (await load(at, false)) videoReloaded();
   };
 
-  const itemId = untrack(() => props.id); // read once, outside onSettled (see Solid 2 notes)
+  // The <track> elements, matched by data-index: video.textTracks may also
+  // hold in-band tracks.
+  const trackEls = () => Array.from(video.querySelectorAll("track"));
+  const applySubtitle = () => {
+    const idx = untrack(want).subtitle;
+    for (const el of trackEls()) {
+      const on = Number(el.dataset.index) === idx;
+      el.track.mode = on ? "showing" : "disabled";
+      // A failed file is never fetched again by itself, nor for the same URL
+      if (on && el.readyState === HTMLTrackElement.ERROR) {
+        const u = new URL(el.src);
+        u.searchParams.set("retry", String(Date.now()));
+        el.src = u.toString();
+      }
+    }
+  };
+
+  const pickSubtitle = (idx: number) => {
+    const m = stream(idx);
+    setVideoPrefs({ subtitle: m ? trackPref(m) : "off" });
+    if (m) lastSubtitle = idx;
+    setWant((w) => ({ ...w, subtitle: idx }));
+    // Into or out of a burned-in subtitle needs a fresh stream
+    if (needsBurn(idx) || burning !== undefined) void reload();
+  };
+  const toggleSubtitle = () => {
+    const all = streams("Subtitle");
+    const on = lastSubtitle >= 0 ? lastSubtitle : (all.find((m) => m.IsTextSubtitleStream) ?? all[0])?.Index ?? -1;
+    pickSubtitle(want().subtitle >= 0 ? -1 : on);
+  };
+  const pickAudio = (idx: number) => {
+    const m = stream(idx);
+    if (m) setVideoPrefs({ audio: trackPref(m) });
+    setWant((w) => ({ ...w, audio: idx }));
+    void reload();
+  };
+
+  // Intro / recap / credits marks
+  let segments: JfSegment[] = [];
+  const [segment, setSegment] = createSignal<JfSegment | null>(null);
+  const skipSegment = () => {
+    const g = segment();
+    if (g) video.currentTime = Math.min(ticksToSeconds(g.EndTicks), video.duration || Infinity);
+  };
+
+  // Next episode by itself, after a countdown that can be called off
+  const [countdown, setCountdown] = createSignal(0);
+  let countTimer: ReturnType<typeof setInterval> | undefined;
+  function stopCountdown() {
+    clearInterval(countTimer);
+    setCountdown(0);
+  }
+  const startCountdown = () => {
+    let left = NEXT_DELAY;
+    stopCountdown();
+    setCountdown(left);
+    countTimer = setInterval(() => {
+      setCountdown(--left);
+      if (left <= 0) { stopCountdown(); goNext(); }
+    }, 1000);
+  };
+
   onSettled(() => {
     setVideoActive(true);
     video.addEventListener("playing", () => {
       if (!started) { started = true; report("start"); }
+      setEnded(false); // replayed from the controls
+      stopCountdown();
     });
     video.addEventListener("pause", () => { if (started) report("progress"); });
-    video.addEventListener("timeupdate", () => { if (started && Date.now() - lastReport > 10_000) report("progress"); });
-    video.addEventListener("error", () => { if (!hls) setError(true); });
+    video.addEventListener("timeupdate", () => {
+      if (started && Date.now() - lastReport > 10_000) report("progress");
+      const now = video.currentTime;
+      setSegment(segments.find((g) => now >= ticksToSeconds(g.StartTicks) && now < ticksToSeconds(g.EndTicks) - 1) ?? null);
+    });
+    video.addEventListener("error", (e) => {
+      if (e.target !== video) {
+        // A <track> (its error doesn't bubble, hence the capture): say so, and
+        // show "off", so that picking it again tries again
+        if (Number((e.target as HTMLElement).dataset.index) !== want().subtitle) return;
+        toast.error(t("jellyfin.subtitle_failed"));
+        setWant((w) => ({ ...w, subtitle: -1 }));
+      } else if (direct) {
+        const undecodable = !loaded()?.transcoding && (video.error?.code ?? 0) >= MediaError.MEDIA_ERR_DECODE;
+        if (undecodable) noDirect = true;
+        recover(undecodable ? MEDIA_RETRIES : undefined);
+      }
+    }, true);
+    // The browser's own captions menu, and its habit of turning a track on by
+    // itself: follow the first, undo the second.
+    video.textTracks.addEventListener("change", () => {
+      const on = trackEls().filter((el) => el.track.mode === "showing").map((el) => Number(el.dataset.index));
+      const idx = want().subtitle;
+      if (on.length === 1 ? on[0] === idx : !on.length && (idx < 0 || burning !== undefined)) return;
+      if (!userEvents || on.length > 1) applySubtitle();
+      else pickSubtitle(on[0] ?? -1);
+    });
     // In a party the native controls ask the group instead of acting: undo the
     // local play/pause, request it, and act when the server says so.
     let reverting = false;
@@ -190,8 +382,9 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
       // A party's queue is just this episode: move the whole party on ourselves
       if (partyHere()) { if (next()) goNext(); return; }
       setEnded(true);
+      if (next() && videoPrefs().autoNext) startCountdown();
     });
-    return attachVideo({ itemId, el: () => video, load: (at) => load(at, {}, false) });
+    return attachVideo({ itemId, el: () => video, load: async (at) => { await load(at, false); } });
   });
 
   // An episode's successor, looked up as soon as it opens — so "Next episode"
@@ -201,6 +394,10 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
     return it?.Type === "Episode" && it.SeriesId ? [it.SeriesId, it.Id] as const : null;
   }, (ep) => {
     if (ep) nextEpisode(props.s, ep[0], ep[1]).then(setNext).catch(() => undefined);
+  });
+
+  createEffect(() => item.data?.Id, (id) => {
+    if (id) void mediaSegments(props.s, id).then((g) => { segments = g.filter((x) => SKIP_LABEL[x.Type]); });
   });
 
   const goNext = () => {
@@ -216,48 +413,45 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
   createEffect(() => item.data, (it) => {
     if (!it || kicked) return;
     kicked = true;
-    if (partyWants(props.id)) return; // the party loads it, at the group's position
-    let at = props.startAt ?? ticksToSeconds(it.UserData?.PlaybackPositionTicks);
+    if (untrack(() => partyWants(itemId))) return; // the party loads it, at the group's position
+    let at = startAt ?? ticksToSeconds(it.UserData?.PlaybackPositionTicks);
     const runtime = ticksToSeconds(it.RunTimeTicks);
     if (runtime && at > runtime * 0.95) at = 0;
     setResumedFrom(at);
     void load(at);
   });
 
-  // Show the chosen text track, hide the rest. Tracks render in textSubs() order.
-  createEffect(() => [textSub(), textSubs(), loaded()] as const, ([chosen, subs]) => {
-    queueMicrotask(() => {
-      if (!video) return;
-      Array.from(video.textTracks).forEach((tt, i) => { tt.mode = subs[i]?.Index === chosen ? "showing" : "disabled"; });
-    });
-  });
+  // A microtask, so that the <track>s of a new stream are in place
+  createEffect(() => [want().subtitle, textSubs()] as const, () => { queueMicrotask(applySubtitle); });
 
   onCleanup(() => {
     teardown();
     setVideoActive(false);
   });
 
-  const streams = (type: string) => loaded()?.source.MediaStreams.filter((m) => m.Type === type) ?? [];
-  const textSubs = () => streams("Subtitle").filter((m) => m.IsTextSubtitleStream && m.DeliveryUrl);
-  const audioTracks = () => streams("Audio");
-  const label = (m: JfMediaStream) => m.DisplayTitle || [m.Language, m.Codec].filter(Boolean).join(" · ") || `#${m.Index}`;
+  const audioValue = () => String(want().audio ?? audioTracks()[0]?.Index ?? "");
 
-  const pickSubtitle = (v: string) => {
-    const idx = Number(v);
-    const m = streams("Subtitle").find((x) => x.Index === idx);
-    const l = loaded();
-    if (idx < 0 || m?.IsTextSubtitleStream) {
-      setTextSub(idx);
-      // Leaving a burned-in subtitle needs a fresh, clean stream
-      if (l?.burnedSubtitle !== undefined) void reload(video.currentTime, { audioIndex: l.audioIndex });
-    } else if (m) {
-      setTextSub(-1);
-      void reload(video.currentTime, { audioIndex: l?.audioIndex, burnedSubtitle: idx });
-    }
-  };
-
-  const subValue = () => String(loaded()?.burnedSubtitle ?? textSub());
-  const audioValue = () => String(loaded()?.audioIndex ?? loaded()?.source.DefaultAudioStreamIndex ?? audioTracks()[0]?.Index ?? "");
+  // The music player's keys, for the video (that one stands down meanwhile)
+  const seekBy = (d: number) => { video.currentTime = Math.max(0, Math.min(video.duration || Infinity, video.currentTime + d)); };
+  const volumeBy = (d: number) => { video.muted = false; video.volume = Math.max(0, Math.min(1, video.volume + d)); };
+  useShortcuts("player", () =>
+    !loaded()
+      ? {}
+      : {
+          "player.toggle": () => { if (video.paused) void video.play().catch(() => undefined); else video.pause(); },
+          "player.back": () => { seekBy(-10); },
+          "player.forward": () => { seekBy(10); },
+          "player.mute": () => { video.muted = !video.muted; },
+          "player.volume_up": () => { volumeBy(0.1); },
+          "player.volume_down": () => { volumeBy(-0.1); },
+          "player.fav": () => { heart?.querySelector("button")?.click(); },
+          // The frame, not the <video>, so the buttons over the picture stay
+          "player.fullscreen": () => { void (document.fullscreenElement ? document.exitFullscreen() : frame.requestFullscreen()).catch(() => undefined); },
+          ...(next() ? { "player.next": () => { goNext(); } } : {}),
+          ...(streams("Subtitle").length ? { "player.subtitles": () => { toggleSubtitle(); } } : {}),
+          ...(segment() ? { "player.skip_segment": () => { skipSegment(); } } : {}),
+        },
+  );
 
   // The season this episode belongs to, as a strip beneath the player
   const season = useQuery(() => ({
@@ -286,25 +480,42 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
       <BackLink />
       <div class={`grid gap-8 ${party() ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}`}>
         <div class="space-y-6 min-w-0">
-          <div class="relative rounded-2xl overflow-hidden bg-black shadow-2xl">
-            <video ref={video} controls playsinline crossorigin="anonymous" data-jf-video class="w-full aspect-video bg-black">
-              <For each={textSubs()}>
-                {(m) => <track kind="subtitles" src={withApiKey(props.s, m.DeliveryUrl!)} srclang={m.Language ?? ""} label={label(m)} />}
+          <div ref={frame} class="relative rounded-2xl overflow-hidden bg-black shadow-2xl fullscreen:rounded-none">
+            <video ref={video} controls preload="auto" playsinline crossorigin="anonymous" data-jf-video class="w-full aspect-video bg-black in-[:fullscreen]:h-full">
+              {/* Keyed by index: a reload brings new objects for the same tracks,
+                  and re-made elements would lose their mode and their file */}
+              <For each={textSubs()} keyed={(m) => m.Index}>
+                {(m) => <track kind="subtitles" data-index={m().Index} src={withApiKey(props.s, m().DeliveryUrl!)} srclang={m().Language ?? ""} label={label(m())} />}
               </For>
             </video>
+            <Show when={!ended() && segment()}>
+              {(g) => (
+                <Button class="absolute right-4 bottom-20" onClick={skipSegment}>
+                  <MdFillSkip_next size={20} /> {t(SKIP_LABEL[g().Type])}
+                </Button>
+              )}
+            </Show>
             <Show when={ended() && next()}>
               {(n) => (
-                <Motion.div {...fade} class="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-                  <Button onClick={goNext}>
-                    <MdFillSkip_next size={20} /> {t("jellyfin.next_episode", { name: videoTitle(n()) })}
+                <Motion.div {...fade} class="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-3 p-4 bg-black/60 backdrop-blur-sm">
+                  <Button class="max-w-full" onClick={goNext}>
+                    <MdFillSkip_next size={20} class="shrink-0" />
+                    <span class="truncate">{t("jellyfin.next_episode", { name: videoTitle(n()) })}</span>
+                    <Show when={countdown()}><span class="tabular-nums">({countdown()})</span></Show>
                   </Button>
+                  <Show when={countdown()}>
+                    <Button variant="ghost" class="text-white" onClick={stopCountdown}>{t("jellyfin.cancel")}</Button>
+                  </Show>
                 </Motion.div>
               )}
             </Show>
           </div>
 
           <Show when={error()}>
-            <p class="text-sm text-danger-txt">{t("jellyfin.err_video")}</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="text-sm text-danger-txt">{t("jellyfin.err_video")}</p>
+              <Button variant="ghost" onClick={() => { retries = 0; void reload(position(), true); }}>{t("jellyfin.try_again")}</Button>
+            </div>
           </Show>
 
           <Show when={!item.isError} fallback={<QueryError error={item.error} />}>
@@ -317,7 +528,7 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
                     <Show when={it().Type === "Movie" && it().ProductionYear}><p class="text-sm text-muted">{it().ProductionYear}</p></Show>
                   </div>
                   <div class="flex items-center">
-                    <FavoriteButton s={props.s} item={it()} size={20} />
+                    <span ref={heart}><FavoriteButton s={props.s} item={it()} size={20} /></span>
                     <ShareButton session={props.s} item={it()} icon />
                   </div>
                 </div>
@@ -339,12 +550,12 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
                 {t("jellyfin.subtitles")}
                 <Select
                   class="max-w-44"
-                  value={subValue()}
-                  onChange={(e) => pickSubtitle(e.currentTarget.value)}
+                  value={String(want().subtitle)}
+                  onChange={(e) => pickSubtitle(Number(e.currentTarget.value))}
                 >
                   <option value="-1">{t("jellyfin.off")}</option>
-                  <For each={streams("Subtitle")}>
-                    {(m) => <option value={String(m.Index)}>{label(m)}{m.IsTextSubtitleStream ? "" : ` (${t("jellyfin.burned_in")})`}</option>}
+                  <For each={streams("Subtitle")} keyed={(m) => m.Index}>
+                    {(m) => <option value={String(m().Index)}>{label(m())}{m().IsTextSubtitleStream && m().DeliveryUrl ? "" : ` (${t("jellyfin.burned_in")})`}</option>}
                   </For>
                 </Select>
               </label>
@@ -355,17 +566,36 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
                 <Select
                   class="max-w-44"
                   value={audioValue()}
-                  onChange={(e) => void reload(video.currentTime, { audioIndex: Number(e.currentTarget.value), burnedSubtitle: loaded()?.burnedSubtitle })}
+                  onChange={(e) => pickAudio(Number(e.currentTarget.value))}
                 >
-                  <For each={audioTracks()}>{(m) => <option value={String(m.Index)}>{label(m)}</option>}</For>
+                  <For each={audioTracks()} keyed={(m) => m.Index}>{(m) => <option value={String(m().Index)}>{label(m())}</option>}</For>
                 </Select>
+              </label>
+            </Show>
+            <Show when={loaded()}>
+              <label class="flex items-center gap-2 text-sm text-muted">
+                {t("jellyfin.quality")}
+                <Select
+                  class="max-w-44"
+                  value={String(videoPrefs().maxBitrate ?? "")}
+                  onChange={(e) => { setVideoPrefs({ maxBitrate: Number(e.currentTarget.value) || undefined }); void reload(); }}
+                >
+                  <option value="">{t("jellyfin.quality_max")}</option>
+                  <For each={QUALITIES}>{(q) => <option value={String(q * 1_000_000)}>{t("jellyfin.quality_mbps", { n: q })}</option>}</For>
+                </Select>
+              </label>
+            </Show>
+            <Show when={item.data?.Type === "Episode"}>
+              <label class="flex items-center gap-2 text-sm text-muted">
+                {t("jellyfin.autoplay_next")}
+                <Switch checked={videoPrefs().autoNext} onChange={(v) => { setVideoPrefs({ autoNext: v }); if (!v) stopCountdown(); }} />
               </label>
             </Show>
             <Show when={resumedFrom() > 0}>
               <Button variant="ghost" onClick={() => {
                 setResumedFrom(0);
                 if (partyHere()) partyRequest.seek(0);
-                else void load(0, { audioIndex: loaded()?.audioIndex, burnedSubtitle: loaded()?.burnedSubtitle });
+                else void load(0);
               }}>
                 <MdFillReplay size={18} /> {t("jellyfin.start_over")}
               </Button>
@@ -390,7 +620,7 @@ export default function VideoPlayer(props: { s: JellyfinSession; id: string; sta
           </div>
 
           <Show when={clipping()}>
-            <ClipStrip s={props.s} item={item.data} video={() => video} audioIndex={loaded()?.audioIndex}
+            <ClipStrip s={props.s} item={item.data} video={() => video} audioIndex={want().audio}
               inParty={partyHere()} onClose={() => setClipping(false)}
               onDone={(f) => { setClipping(false); setCaptured(f); }} />
           </Show>

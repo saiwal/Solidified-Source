@@ -279,6 +279,9 @@ export type RawDictionary = {
     keys_share: string;
     keys_audience: string;
     keys_volume: string;
+    keys_subtitles: string;
+    keys_fullscreen: string;
+    keys_skip_segment: string;
     keys_stop: string;
     keys_fav: string;
     keys_send: string;
@@ -2143,6 +2146,9 @@ export type RawDictionary = {
     key_player_volume_down: string;
     key_player_stop: string;
     key_player_fav: string;
+    key_player_subtitles: string;
+    key_player_fullscreen: string;
+    key_player_skip_segment: string;
     keys_scope_list: string;
     keys_scope_tabs: string;
     keys_scope_reader: string;
@@ -3691,6 +3697,15 @@ export type RawDictionary = {
     transcoding: string;
     direct_play: string;
     err_video: string;
+    quality: string;
+    quality_max: string;
+    quality_mbps: string;
+    autoplay_next: string;
+    subtitle_failed: string;
+    try_again: string;
+    skip_intro: string;
+    skip_recap: string;
+    skip_credits: string;
     share_movie: string;
     share_episode: string;
     share_album: string;
