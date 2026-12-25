@@ -3622,13 +3622,29 @@ export type RawDictionary = {
     filter_people: string;
     filter_rooms: string;
     filters: string;
-    attach: string;
+    view: string;
     uploading: string;
+    save_to_device: string;
+    save_to_files: string;
+    saving: string;
+    saved: string;
+    save_failed: string;
+    save_shared: string;
+    save_refused: string;
     reply: string;
     react: string;
+    more_emoji: string;
     replying_to: string;
     cancel_reply: string;
     reply_unknown: string;
+    /** Text of the alert for an invitation; its title is the conversation's name. */
+    invited: string;
+    mute: string;
+    unmute: string;
+    auto_on: string;
+    auto_off: string;
+    elsewhere: string;
+    use_here: string;
   };
   /** Jellyfin music player (src/modules/jellyfin). */
   jellyfin: {
@@ -4353,6 +4369,11 @@ export type RawDictionary = {
     copy_failed:          string;
     native_share:         string;
     share_as_post:        string;
+    matrix:               string;
+    matrix_to:            string;
+    matrix_pick:          string;
+    matrix_copy:          string;
+    matrix_sent:          string;
     email:                string;
     email_client:         string;
     email_site:           string;

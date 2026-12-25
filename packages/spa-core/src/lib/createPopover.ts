@@ -79,6 +79,8 @@ export function createPopover(options: { placement?: Placement } = {}) {
   return {
     open,
     setOpen,
+    /** The panel is in place and visible — only now can it take the focus. */
+    positioned,
     style,
     ref: (el: ReferenceElement) => { anchorEl = el; },
     floating: (el: HTMLElement) => { floatEl = el; },

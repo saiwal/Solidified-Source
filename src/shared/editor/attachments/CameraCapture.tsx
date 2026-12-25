@@ -1,6 +1,7 @@
 import {
   createSignal,
   onCleanup,
+  onSettled,
   Show,
   type Component,
 } from "solid-js";
@@ -103,8 +104,8 @@ const CameraCapture: Component<Props> = (props) => {
     revokeCaptured();
   });
 
-  // Start camera on mount
-  startCamera(mode());
+  // Not in the body: it writes signals, which Solid's dev runtime refuses there.
+  onSettled(() => { void startCamera("photo"); });
 
   // ── Switch mode ──────────────────────────────────────────────────────────────
 

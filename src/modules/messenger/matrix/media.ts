@@ -3,18 +3,30 @@
 // Encrypted rooms send `file` (EncryptedFile) instead of `url`: checked
 // against its SHA-256 and AES-CTR decrypted here, since the SDK doesn't.
 import type { EncryptedFile } from "matrix-js-sdk/lib/@types/media.js";
-import { client } from "./client";
+import { createSignal } from "solid-js";
+import { client, type sdk } from "./client";
 import { decryptAttachment, encryptAttachment, safeType } from "./media-crypto";
 
 export type MediaSource = { url?: string; file?: EncryptedFile };
 
-let authMedia: Promise<boolean> | null = null;
+// What the homeserver supports, per client: the next sign-in may be elsewhere.
+type ServerInfo = { authMedia: Promise<boolean>; maxUpload: Promise<number | undefined> };
+const servers = new WeakMap<sdk.MatrixClient, ServerInfo>();
+function serverInfo(c: sdk.MatrixClient): ServerInfo {
+  let s = servers.get(c);
+  if (!s) {
+    // Unknown (offline?): ask again next time.
+    const authMedia = c.isVersionSupported("v1.11").catch(() => { servers.delete(c); return false; });
+    s = { authMedia, maxUpload: authMedia.then((auth) => c.getMediaConfig(auth)).then((m) => m["m.upload.size"]).catch(() => undefined) };
+    servers.set(c, s);
+  }
+  return s;
+}
 
 async function fetchMxc(mxc: string, thumb?: { w: number; h: number }): Promise<{ data: ArrayBuffer; type: string }> {
   const c = client();
   if (!c) throw new Error("not signed in");
-  authMedia ??= c.isVersionSupported("v1.11").catch(() => false);
-  const auth = await authMedia;
+  const auth = await serverInfo(c).authMedia;
   const url = c.mxcUrlToHttp(mxc, thumb?.w, thumb?.h, thumb ? "scale" : undefined, false, true, auth);
   if (!url) throw new Error("bad mxc url");
   const r = await fetch(url, auth ? { headers: { Authorization: `Bearer ${c.getAccessToken()}` } } : {});
@@ -53,7 +65,12 @@ export function mediaUrl(src: MediaSource, mimetype: string | undefined, thumb?:
 const msgtypeFor = (mime: string) =>
   mime.startsWith("image/") ? "m.image" : mime.startsWith("video/") ? "m.video" : mime.startsWith("audio/") ? "m.audio" : "m.file";
 
-let maxUpload: Promise<number | undefined> | null = null;
+/** Throws when a file is over the homeserver's limit — ask before downloading a hub file, too. */
+export async function checkSize(name: string, size: number): Promise<void> {
+  const c = client();
+  const limit = c && await serverInfo(c).maxUpload;
+  if (limit && size > limit) throw new Error(`${name}: ${(size / 1048576).toFixed(1)} MB > ${(limit / 1048576).toFixed(1)} MB`);
+}
 
 /**
  * Upload one file and post it to the room — encrypted first when the room is.
@@ -63,10 +80,7 @@ let maxUpload: Promise<number | undefined> | null = null;
 export async function sendAttachment(roomId: string, f: File, onProgress?: (fraction: number) => void): Promise<void> {
   const c = client();
   if (!c) throw new Error("not signed in");
-  authMedia ??= c.isVersionSupported("v1.11").catch(() => false);
-  maxUpload ??= authMedia.then((auth) => c.getMediaConfig(auth)).then((m) => m["m.upload.size"]).catch(() => undefined);
-  const limit = await maxUpload;
-  if (limit && f.size > limit) throw new Error(`${f.name}: ${Math.round(f.size / 1048576)} MB > ${Math.round(limit / 1048576)} MB`);
+  await checkSize(f.name, f.size);
 
   const mime = f.type || "application/octet-stream";
   const msgtype = msgtypeFor(mime);
@@ -92,4 +106,22 @@ export async function sendAttachment(roomId: string, f: File, onProgress?: (frac
     content.url = up.content_uri;
   }
   await c.sendMessage(roomId, content as never);
+}
+
+// ── transfers ─────────────────────────────────────────────────────────────────
+
+/** The upload in progress, shown in its room even if you left and came back. */
+export type Transfer = { roomId: string; label: string; fraction: number };
+const [transfer, setTransfer] = createSignal<Transfer | null>(null);
+export { transfer };
+let last: Promise<void> = Promise.resolve();
+
+/** Run uploads one at a time, in order. A failed one is reported; the rest go on. */
+export function enqueue(roomId: string, label: string, run: (onProgress: (fraction: number) => void) => Promise<unknown>, onError: (e: Error) => void): void {
+  last = last.then(async () => {
+    setTransfer({ roomId, label, fraction: 0 });
+    try { await run((fraction) => setTransfer({ roomId, label, fraction })); }
+    catch (e) { onError(e as Error); }
+    finally { setTransfer(null); }
+  });
 }

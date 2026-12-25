@@ -16,7 +16,7 @@ import { getNavIcon } from "@/shared/views/NavItem";
 import { NavUtilityIcons } from "@/shared/views/NavUtilities";
 import { switchToChannel } from "@/shared/views/ChannelSwitcher";
 import BrandBlock from "@/shared/views/layout/BrandBlock";
-import { categoryApps, groupNavItems, pinnedNavItems } from "@/shared/views/layout/app-categories";
+import { anyUnread, categoryApps, groupNavItems, pinnedNavItems } from "@/shared/views/layout/app-categories";
 
 const str = (v: string | (() => string)) => (typeof v === "function" ? v() : v);
 
@@ -128,6 +128,9 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
               trigger={(trigger, open) => (
                 <button type="button" {...trigger} class="hz-topbar-tab flex shrink-0 items-center gap-1 px-4">
                   {t("layout.apps")}
+                  <Show when={!open() && groups().some((g) => anyUnread(g.items))}>
+                    <span class="w-1.5 h-1.5 rounded-full bg-accent" />
+                  </Show>
                   <MdOutlineExpand_more size={16} class={open() ? "rotate-180" : ""} />
                 </button>
               )}
@@ -144,6 +147,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                         {(item) => (
                           <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
                             {str(item.label)}
+                            <CountBadge n={Number(item.badge?.() ?? 0)} class="ml-auto" />
                           </MenuItem>
                         )}
                       </For>

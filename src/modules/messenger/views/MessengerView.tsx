@@ -41,7 +41,7 @@ import { groupThreads, groupName, groupMatches, shortTime, type DmGroup } from "
 import DmPane, { PinButton, decodeHtmlEntities, toRecipient } from "../DmPane";
 import { usePins, setPinned } from "../pins";
 import { toast } from "@utsukta/spa-core/store/toast";
-import { matrixEnabled } from "../matrix-session";
+import { matrixEnabled, matrixUnread } from "../matrix-session";
 import NewDmPane from "../NewDmPane";
 import RoomPane from "../RoomPane";
 import { Button } from "@ui/Button";
@@ -306,6 +306,16 @@ export default function MessengerView() {
   const section = (text: string) => (
     <p class="hz-msgr-section px-3 pt-2 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted">{text}</p>
   );
+  /** With a dot while something under it is unread. An accessor: a plain value
+   *  would rebuild every tab, focus included, whenever it changes. */
+  const tabLabel = (text: string, unread: () => boolean) => (
+    <span class="inline-flex items-center gap-1.5">
+      {text}
+      <Show when={unread()}>
+        <span class="w-1.5 h-1.5 rounded-full bg-accent in-aria-selected:bg-current" />
+      </Show>
+    </span>
+  );
   const canPin = () => !!auth()?.isLocal;
 
   // One conversation row. The pin sits beside the link, not inside it.
@@ -369,19 +379,9 @@ export default function MessengerView() {
             value={tab()}
             onChange={setTab}
             items={[
-              {
-                value: "dms" as const,
-                label: (
-                  <span class="inline-flex items-center gap-1.5">
-                    {t("messenger.tab_dms")}
-                    <Show when={groups().some((g) => g.unread)}>
-                      <span class="w-1.5 h-1.5 rounded-full bg-accent" />
-                    </Show>
-                  </span>
-                ),
-              },
+              { value: "dms" as const, label: tabLabel(t("messenger.tab_dms"), () => groups().some((g) => g.unread)) },
               ...(roomsOn() ? [{ value: "rooms" as const, label: t("messenger.tab_rooms") }] : []),
-              ...(matrixOn() ? [{ value: "matrix" as const, label: t("matrix.title") }] : []),
+              ...(matrixOn() ? [{ value: "matrix" as const, label: tabLabel(t("matrix.title"), () => matrixUnread() > 0) }] : []),
             ]}
           />
           </Show>

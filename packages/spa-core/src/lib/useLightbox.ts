@@ -7,10 +7,14 @@ const IMAGE_LINK = /\/photos?\/|\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i;
 const HZ_PHOTO = /(\/photo\/[^/?#]+)-[1-3](\.[a-z]+)?(?=[?#]|$)/i;
 const MIN_SIZE = 64; // skip emoji, smilies, avatars
 
+/** For an image whose page src is only a preview and can't be turned into the
+ *  original by its url (Matrix's blob: ones): how to get the original. */
+export const fullImage = new WeakMap<HTMLImageElement, () => Promise<string>>();
+
 function eligible(img: HTMLImageElement): boolean {
   if (!img.complete || img.dataset.nsfwSrc) return false;
   if (img.naturalWidth < MIN_SIZE || img.naturalHeight < MIN_SIZE) return false;
-  if (img.closest('.share-avatar')) return false;
+  if (img.closest('.share-avatar, .emoji, [data-no-zoom]')) return false;
   const a = img.closest('a');
   return !a || IMAGE_LINK.test(a.href);
 }
@@ -37,6 +41,8 @@ export function useLightbox(ref: () => HTMLElement | undefined) {
       e.stopPropagation();
 
       const imgs = Array.from(el.querySelectorAll('img')).filter(eligible);
+      // A chat keeps its newest message first in the DOM: page as it reads.
+      if (getComputedStyle(el).flexDirection === 'column-reverse') imgs.reverse();
       const items = imgs.map(img => ({
         src: img.currentSrc.replace(HZ_PHOTO, '$1-0$2'),
         msrc: img.currentSrc,
@@ -75,6 +81,17 @@ export function useLightbox(ref: () => HTMLElement | undefined) {
         dialog.addEventListener('cancel', keepDialog);
         pswp.on('destroy', () => dialog.removeEventListener('cancel', keepDialog));
       }
+      // Escape closes the viewer and only that: capture + stop, as in
+      // useDropdown, or the same press also leaves the conversation or
+      // minimizes the docked window behind it.
+      const onEsc = (ev: KeyboardEvent) => {
+        if (ev.key !== 'Escape') return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        pswp.close();
+      };
+      document.addEventListener('keydown', onEsc, true);
+      pswp.on('destroy', () => document.removeEventListener('keydown', onEsc, true));
       // The full-size image is larger than the thumbnail we measured; feed its
       // real dimensions back so zoom levels go up to 1:1 of the original.
       pswp.on('loadComplete', ({ slide, content }) => {
@@ -88,6 +105,17 @@ export function useLightbox(ref: () => HTMLElement | undefined) {
         slide.calculateSize();
         slide.updateContentSize(true);
         slide.zoomTo(slide.zoomLevels.initial, undefined, 0);
+      });
+      // Swapped into the shown <img>, so the preview stays up until it's there
+      // (and for good if it fails); onLoaded() then runs the handler above.
+      pswp.on('change', async () => {
+        const content = pswp.currSlide?.content;
+        const src = content && await fullImage.get(imgs[content.index])?.().catch(() => undefined);
+        const shown = content?.element;
+        if (!src || !(shown instanceof HTMLImageElement) || shown.src === src) return;
+        items[content!.index].src = src;
+        shown.onload = () => content!.onLoaded();
+        shown.src = src;
       });
       pswp.init();
     };

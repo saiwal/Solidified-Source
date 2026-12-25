@@ -8,6 +8,15 @@ export interface ShareEmbed {
   code: string;
 }
 
+/** A file on this hub, for sending a copy of it elsewhere. */
+export interface HubFile {
+  url: string;
+  name: string;
+  /** Known for cloud files; a photo's come with the download. */
+  type?: string;
+  size?: number;
+}
+
 /**
  * Everything the share modal needs about the thing being shared. Built by the
  * shareTargetFor*() factories in src/shared/lib/shareLinks.ts so call sites
@@ -36,6 +45,8 @@ export interface ShareTarget {
    * common case, public in the photo table but gated by its album.
    */
   restricted?: boolean;
+  /** Photos and files: the thing itself, for people who can't open hub links. */
+  file?: HubFile;
 }
 
 // Global — lets any entity (post, article, card, photo, file, webpage) open

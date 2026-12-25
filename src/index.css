@@ -541,7 +541,7 @@
 }
 
 /* useLightbox: images in post/article/card bodies open a zoomable viewer. */
-.hz-lightbox img:not(.share-avatar) {
+.hz-lightbox img:not(.share-avatar, .emoji, [data-no-zoom]) {
   cursor: zoom-in;
 }
 

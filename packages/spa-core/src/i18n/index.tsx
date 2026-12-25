@@ -148,6 +148,8 @@ const t = ((key: string, args?: Record<string, unknown>) => {
   }
   return args ? i18n.resolveTemplate(v, args as any) : v;
 }) as i18n.Translator<Dictionary>;
+/** t() for code outside components (an alert, a timer). Load the namespace first. */
+export { t as translate };
 
 const setLocale = (l: Locale) => {
   try {

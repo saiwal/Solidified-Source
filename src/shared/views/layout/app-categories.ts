@@ -2,6 +2,9 @@ import { moduleIdForPath } from "@utsukta/spa-core/module-registry";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import type { NavApp } from "@utsukta/spa-core/lib/nav-api";
 
+/** For the dot on a closed menu or group: it hides the unread badges of the apps in it. */
+export const anyUnread = (items: NavItemDef[]): boolean => items.some((i) => (i.badge?.() ?? 0) > 0);
+
 /**
  * App-drawer categories for the mobile nav. Deliberately a presentation-layer
  * mapping (not a `NavItemDef` field) so adding a module doesn't require every

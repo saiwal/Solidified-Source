@@ -1,8 +1,10 @@
 // src/modules/messenger/index.ts
+import { createEffect, createRoot } from "solid-js";
 import { registerModule } from "@utsukta/spa-core/module-registry";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { chatNavBadge } from "@/modules/chat/unread";
+import { loadSession, matrixEnabled, matrixUnread } from "./matrix-session";
 
 const messengerView = () => import("./views/MessengerView");
 
@@ -26,8 +28,17 @@ registerModule({
     path: "/messenger",
     href: () => `/messenger/${usePageNick()()}`,
     context: "local",
-    badge: chatNavBadge, // unread rooms on your own channel
+    // Unread rooms on your own channel, and unread Matrix conversations.
+    badge: () => (chatNavBadge() ?? 0) + matrixUnread() || undefined,
     hidden: false, // SPA-exclusive item: owner nav needs the explicit false (see inbox)
   },
   permissions: [],
 });
+
+// Matrix connects by itself only for those who chose that (the Matrix tab's ⋯
+// menu), and once the page has had time to load: it's about 9 MB of code.
+createRoot(() => createEffect(() => matrixEnabled() && !!loadSession()?.auto, (auto) => {
+  if (!auto) return;
+  const timer = setTimeout(() => void import("./matrix/client").then((m) => m.connectQuietly()).catch(() => {}), 3000);
+  return () => clearTimeout(timer);
+}));

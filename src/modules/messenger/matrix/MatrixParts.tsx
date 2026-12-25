@@ -7,7 +7,8 @@
 //   /dm/<mxid>    open the DM with them, or /new prefilled if there is none (chat buttons link here)
 //   /new          start a DM
 //   /login        SSO return leg (?loginToken=)
-import { For, Match, Show, Switch, createMemo, createSignal, onSettled, createEffect, untrack } from "solid-js";
+import { For, Match, Show, Switch, createMemo, createSignal, onSettled, createEffect, untrack, useContext } from "solid-js";
+import { Dynamic } from "@solidjs/web";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useQuery } from "@utsukta/spa-core/lib/query";
@@ -23,23 +24,38 @@ import { Field, Input } from "@ui/Field";
 import { Menu, MenuItem } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Spinner } from "@ui/Spinner";
-import { MdOutlineAdd, MdOutlineDevices, MdOutlineHome, MdOutlineKey, MdOutlineLogout } from "solid-icons/md";
+import { MdOutlineAdd, MdOutlineDevices, MdOutlineHome, MdOutlineKey, MdOutlineLogout, MdOutlineSync, MdOutlineSync_disabled } from "solid-icons/md";
 import { Chip } from "@ui/Chip";
 import { MxcAvatar } from "./MatrixMedia";
 import {
-  client, directRoomIds, discover, findDirect, finishSso, loginFlows, loginWithPassword, logout, needsRecovery,
-  openDirect, recover, resume, sdk, serverOf, startSelfVerification, startSso, tick, verification,
+  client, directRoomIds, discover, elsewhere, findDirect, finishSso, loginFlows, loginWithPassword, logout, needsRecovery,
+  openDirect, recover, resume, sdk, serverOf, startSelfVerification, startSso, tick, unreadIn, verification,
 } from "./client";
+import { BELL } from "./alerts";
 import Verification from "./Verification";
-import { hasMatrixSession } from "../matrix-session";
+import { hasMatrixSession, loadSession, setAutoConnect } from "../matrix-session";
 import Timeline from "./Timeline";
 import ComposerModal from "@/shared/editor/components/ComposerModal";
+import { ComposerFrameContext } from "@/shared/views/modal-host";
+import { chatNotifyMode, cycleChatNotify, NOTIFY_ICON } from "@/modules/chat/notify";
 
 const [booting, setBooting] = createSignal(true);
 function boot() {
+  if (!client()) setBooting(true);
   void resume()
     .catch((e) => toast.error((e as Error).message))
     .finally(() => setBooting(false));
+}
+
+/** Matrix runs in one browser tab at a time (claim() in client.ts), and now that's another one. */
+function Elsewhere() {
+  const { t } = useI18n();
+  return (
+    <div class="flex-1 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-muted">
+      <p>{t("matrix.elsewhere")}</p>
+      <Button size="sm" onClick={boot}>{t("matrix.use_here")}</Button>
+    </div>
+  );
 }
 
 const SPACE_KEY = "hz-matrix-space";
@@ -114,7 +130,7 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
       invites: all.filter((r) => r.getMyMembership() === sdk.KnownMembership.Invite),
       list: all.filter((r) =>
         r.getMyMembership() === sdk.KnownMembership.Join && !r.isSpaceRoom()
-        && (f === "all" || (f === "unreads" ? unread(r) > 0 : f === "people" ? direct.has(r.roomId) : !direct.has(r.roomId)))),
+        && (f === "all" || (f === "unreads" ? unreadIn(r) > 0 : f === "people" ? direct.has(r.roomId) : !direct.has(r.roomId)))),
     };
   });
   const nothing = () => !rooms().invites.length && !rooms().list.length;
@@ -126,7 +142,11 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
   const verify = () => void startSelfVerification().catch((e) => toast.error((e as Error).message));
   const [recovering, setRecovering] = createSignal(false);
 
-  const unread = (r: sdk.Room) => { tick(); return r.getUnreadNotificationCount(sdk.NotificationCountType.Total); };
+  // New-message alerts, for all of Matrix; a single room is muted in its header.
+  const bell = () => chatNotifyMode(...BELL);
+  const [auto, setAuto] = createSignal(untrack(() => !!loadSession()?.auto));
+  const toggleAuto = () => { setAutoConnect(!auto()); setAuto(!auto()); };
+
   const row = (r: sdk.Room) => (
     <a
       href={`${props.base}/${encodeURIComponent(r.roomId)}`}
@@ -134,8 +154,8 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
       class={["hz-item flex items-center gap-3 mx-2 px-2 py-2 rounded-lg transition-colors", { "bg-elevated": props.activeRoom === r.roomId, "hover:bg-elevated/60": props.activeRoom !== r.roomId }]}
     >
       <MxcAvatar mxc={r.getMxcAvatarUrl() ?? r.getAvatarFallbackMember()?.getMxcAvatarUrl()} name={r.name} size={9} />
-      <span class={["flex-1 min-w-0 text-sm text-txt truncate", { "font-semibold": unread(r) > 0 }]}>{r.name}</span>
-      <CountBadge n={unread(r)} />
+      <span class={["flex-1 min-w-0 text-sm text-txt truncate", { "font-semibold": unreadIn(r) > 0 }]}>{r.name}</span>
+      <CountBadge n={unreadIn(r)} />
     </a>
   );
   const railBtn = (active: boolean) =>
@@ -148,6 +168,10 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
         <div class="flex-1 flex flex-col items-center justify-center gap-2 text-muted text-sm">
           <Spinner />{t("matrix.connecting")}
         </div>
+      </Match>
+      <Match when={elsewhere()}>
+        {/* Beside an open conversation, the notice is over there. */}
+        <Show when={!props.activeRoom}><Elsewhere /></Show>
       </Match>
       <Match when={!client()}>
         <Login base={props.base} />
@@ -178,10 +202,16 @@ export function MatrixList(props: { base: string; query: string; activeRoom?: st
                 <h2 class="text-base font-semibold text-txt truncate">{currentSpace()?.name ?? t("matrix.home")}</h2>
                 <p class="text-[0.6875rem] text-muted truncate">{client()!.getUserId()}</p>
               </div>
+              <IconButton label={t(`chat.notify_${bell()}`) as string} size="sm" pressed={bell() !== "silent"} onClick={() => void cycleChatNotify(...BELL)}>
+                <Dynamic component={NOTIFY_ICON[bell()]} size={18} />
+              </IconButton>
               <IconButton label={t("matrix.new_dm") as string} size="sm" onClick={() => navigate(`${props.base}/new`)}>
                 <MdOutlineAdd size={18} />
               </IconButton>
-              <Menu label={t("matrix.title") as string} class="w-60">
+              <Menu label={t("matrix.title") as string} class="w-72">
+                <MenuItem icon={auto() ? <MdOutlineSync_disabled size={16} /> : <MdOutlineSync size={16} />} onClick={toggleAuto}>
+                  {t(auto() ? "matrix.auto_off" : "matrix.auto_on")}
+                </MenuItem>
                 <MenuItem icon={<MdOutlineDevices size={16} />} onClick={verify}>{t("matrix.verify_start")}</MenuItem>
                 <MenuItem icon={<MdOutlineKey size={16} />} onClick={() => setRecovering(true)}>{t("matrix.recovery_title")}</MenuItem>
                 <MenuItem danger icon={<MdOutlineLogout size={16} />} onClick={() => void logout().then(() => navigate(props.base))}>
@@ -357,10 +387,13 @@ export function MatrixPane(props: { base: string; segs: string[] }) {
     navigate(existing ? `${at.base}/${encodeURIComponent(existing)}` : `${at.base}/new?mxid=${encodeURIComponent(mxid)}`, { replace: true });
   });
   // Not signed in: the list column shows the login form.
-  createEffect(() => (!booting() && !client() && props.segs[0] !== "login" ? props.base : null), (to) => { if (to) navigate(to, { replace: true }); });
+  createEffect(() => (!booting() && !client() && !elsewhere() && props.segs[0] !== "login" ? props.base : null), (to) => { if (to) navigate(to, { replace: true }); });
 
   return (
     <Switch fallback={<div class="flex-1 flex items-center justify-center"><Spinner /></div>}>
+      <Match when={elsewhere()}>
+        <Elsewhere />
+      </Match>
       <Match when={ready() && props.segs[0] === "new"}>
         <NewDm base={props.base} />
       </Match>
@@ -447,12 +480,15 @@ function NewDm(props: { base: string }) {
  *  modal, page or minimized, and it stays open across navigation. */
 export function MatrixWindow(props: { roomId: string; onClose: () => void }) {
   onSettled(() => { void (boot)(); });
-  const name = () => { tick(); return client()?.getRoom(props.roomId)?.name ?? ""; };
-  // Signed out (or the app switched off) elsewhere: nothing left to show.
-  createEffect(() => !booting() && !client(), (gone) => { if (gone) props.onClose(); });
+  const room = () => { tick(); return client()?.getRoom(props.roomId); };
+  const name = createMemo((last: string = "") => room()?.name ?? last); // kept while another tab has the client
+  const frame = useContext(ComposerFrameContext);
+  createEffect(() => { const r = room(); return r ? unreadIn(r) : 0; }, (n) => { frame?.setUnread(n); });
+  // Signed out: nothing left to show.
+  createEffect(() => !booting() && !client() && !elsewhere(), (gone) => { if (gone) props.onClose(); });
   return (
     <ComposerModal title={name()} onClose={props.onClose} widthClass="max-w-3xl">
-      <Show when={client()} fallback={<div class="flex-1 flex items-center justify-center"><Spinner /></div>}>
+      <Show when={client()} fallback={elsewhere() ? <Elsewhere /> : <div class="flex-1 flex items-center justify-center"><Spinner /></div>}>
         <Timeline roomId={props.roomId} />
       </Show>
     </ComposerModal>

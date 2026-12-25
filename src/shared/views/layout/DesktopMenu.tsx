@@ -19,7 +19,7 @@ import BrandBlock from "./BrandBlock";
 import CoverCard from "./CoverCard";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { FavoriteStar } from "../FavoriteStar";
-import { categoryApps, favoriteTarget, groupNavItems, pinnedNavItems } from "./app-categories";
+import { anyUnread, categoryApps, favoriteTarget, groupNavItems, pinnedNavItems } from "./app-categories";
 
 // Which rail group is expanded (at most one: opening another closes it) —
 // a per-browser convenience, so best-effort.
@@ -339,8 +339,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
                           class="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-muted hover:text-txt hover:bg-elevated transition-colors"
                         >
                           <span class="flex-1 min-w-0 truncate text-left">{t(group.labelKey)}</span>
-                          {/* A collapsed group would hide its apps' unread badges. */}
-                          <Show when={!openGroups().has(group.id) && group.items.some((i) => (i.badge?.() ?? 0) > 0)}>
+                          <Show when={!openGroups().has(group.id) && anyUnread(group.items)}>
                             <span class="w-1.5 h-1.5 rounded-full bg-accent" />
                           </Show>
                           <span aria-hidden="true" class="flex">

@@ -7,6 +7,7 @@ import { helpable } from "@utsukta/spa-core/lib/helpable";
 import type { LayoutChrome } from "@utsukta/spa-core/lib/useLayoutChrome";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { moduleIdForPath } from "@utsukta/spa-core/module-registry";
+import { CountBadge } from "@ui/Badge";
 import { Collapsible } from "@ui/Collapsible";
 import { SearchField } from "@ui/SearchField";
 import { IconButton } from "@ui/Button";
@@ -44,17 +45,19 @@ export const tileClass =
   "hz-tile group flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 " +
   "text-txt hover:bg-elevated active:bg-elevated transition-colors";
 
-export function TileFace(props: { icon: JSX.Element; label: string }) {
+export function TileFace(props: { icon: JSX.Element; label: string; badge?: number }) {
   return (
     <>
       <span
         aria-hidden="true"
-        class="hz-tile-icon w-12 h-12 rounded-2xl bg-elevated border border-rim shrink-0
+        class="hz-tile-icon relative w-12 h-12 rounded-2xl bg-elevated border border-rim shrink-0
                flex items-center justify-center text-muted
                group-data-[active]:bg-accent-muted group-data-[active]:border-accent
                group-data-[active]:text-accent-txt"
       >
         {props.icon}
+        {/* On the left: the drawer's favorite star takes the right corner. */}
+        <CountBadge n={props.badge ?? 0} class="absolute -top-1.5 -left-1.5" />
       </span>
       <span class="hz-tile-label w-full text-center text-[0.6875rem] leading-tight line-clamp-2 break-words">
         {props.label}
@@ -78,7 +81,7 @@ function AppTile(props: {
         onClick={props.onNavigate}
         class={`${tileClass} data-active:!text-accent-txt`}
       >
-        <TileFace icon={getNavIcon(props.item.icon, 24)} label={labelOf(props.item)} />
+        <TileFace icon={getNavIcon(props.item.icon, 24)} label={labelOf(props.item)} badge={props.item.badge?.()} />
       </a>
       {/* Touch has no hover, so the star is always there — filled marks a
           favorite. A sibling of the link, not inside it. */}

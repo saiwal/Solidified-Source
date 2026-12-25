@@ -423,10 +423,13 @@ function parseDavErrorMessage(xml: string): string | null {
   return ta.value.trim() || null;
 }
 
+/** `ifNew`: fail rather than replace a file of that name. The server decides
+ *  what counts as the same name — its database may ignore case and accents. */
 export async function uploadFile(
   dirPath: string,
   file: File,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  ifNew = false,
 ): Promise<void> {
   const url = dirPath.endsWith("/") ? dirPath : dirPath + "/";
   await new Promise<void>((resolve, reject) => {
@@ -434,6 +437,7 @@ export async function uploadFile(
     xhr.open("PUT", url + encodeURIComponent(file.name));
     xhr.withCredentials = true;
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    if (ifNew) xhr.setRequestHeader("If-None-Match", "*");
     if (onProgress)
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));

@@ -60,10 +60,12 @@ export const isRemoteChatUnread = (bm: ChatBookmark): boolean =>
 // ── Nav badge: unread rooms on your own channel + bookmarked remote rooms ──
 
 // The query cache isn't reactive; this signal re-runs the badge whenever a
-// chat-rooms list lands (from the poll below or any room-list widget).
+// chat-rooms list lands (from the poll below or any room-list widget). Success
+// only: "fetch started" arrives while the component using the list is being
+// built, where Solid 2 forbids writes, and in dev its throw stops that fetch.
 const [cacheTick, bumpCache] = createSignal(undefined, { equals: false });
 queryClient.getQueryCache().subscribe((e) => {
-  if (e.type === "updated" && e.query.queryKey[0] === "chat-rooms") bumpCache();
+  if (e.type === "updated" && e.action.type === "success" && e.query.queryKey[0] === "chat-rooms") bumpCache();
 });
 
 const POLL_MS = 60_000;

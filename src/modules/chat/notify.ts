@@ -1,10 +1,12 @@
 // src/modules/chat/notify.ts
 // Per-room new-message alerts for chat windows: a chime, a browser
 // notification ("push"), or nothing. Remembered per room in localStorage.
+// Matrix (messenger/matrix/alerts.ts) has one entry for all its rooms.
 // For a local channel "push" is the room's Web Push (ChatFed, on the hub) —
 // ChatRoomPane derives it from that and stores only sound/silent here.
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
 import { desktopNotifySupported } from "@utsukta/spa-core/lib/desktopNotify";
+import { MdOutlineNotifications_active, MdOutlineNotifications_off, MdOutlineVolume_up } from "solid-icons/md";
 
 export type ChatNotifyMode = "sound" | "push" | "silent";
 export const NEXT_MODE: Record<ChatNotifyMode, ChatNotifyMode> = {
@@ -12,6 +14,11 @@ export const NEXT_MODE: Record<ChatNotifyMode, ChatNotifyMode> = {
   push: "silent",
   silent: "sound",
 };
+export const NOTIFY_ICON = {
+  sound: MdOutlineVolume_up,
+  push: MdOutlineNotifications_active,
+  silent: MdOutlineNotifications_off,
+} as const;
 
 const [modes, setModes] = persistedSignal<Record<string, ChatNotifyMode>>(
   "hz-chat-notify",
@@ -23,9 +30,9 @@ const [modes, setModes] = persistedSignal<Record<string, ChatNotifyMode>>(
   JSON.stringify,
 );
 
-const key = (nick: string, roomId: number) => `${nick}:${roomId}`;
+const key = (nick: string, roomId: number | string) => `${nick}:${roomId}`;
 
-export const chatNotifyMode = (nick: string, roomId: number): ChatNotifyMode =>
+export const chatNotifyMode = (nick: string, roomId: number | string): ChatNotifyMode =>
   modes()[key(nick, roomId)] ?? "silent";
 
 /**
@@ -33,7 +40,7 @@ export const chatNotifyMode = (nick: string, roomId: number): ChatNotifyMode =>
  * gesture both the AudioContext and the permission prompt need. Push is
  * skipped when the browser can't or won't show notifications.
  */
-export async function cycleChatNotify(nick: string, roomId: number): Promise<ChatNotifyMode> {
+export async function cycleChatNotify(nick: string, roomId: number | string): Promise<ChatNotifyMode> {
   let next = NEXT_MODE[chatNotifyMode(nick, roomId)];
   if (next === "sound") void audio()?.resume();
   if (next === "push") {
@@ -60,7 +67,9 @@ function audio(): AudioContext | undefined {
   }
 }
 
-/** A short two-note chime, synthesised so there is no asset to ship. */
+let rang = 0;
+/** A short two-note chime, synthesised so there is no asset to ship. One per
+ *  burst: several messages often arrive together. */
 function chime(): void {
   const ac = audio();
   if (!ac) return;
@@ -70,6 +79,8 @@ function chime(): void {
     ac.resume().then(() => { if (ac.state === "running") chime(); }, () => {});
     return;
   }
+  if (Date.now() - rang < 1500) return;
+  rang = Date.now();
   const t0 = ac.currentTime;
   [880, 1320].forEach((freq, i) => {
     const osc = ac.createOscillator();
@@ -85,21 +96,27 @@ function chime(): void {
   });
 }
 
+/** `tag`: what a newer alert replaces (default: the same title). `url`: where a
+ *  click leads if the service worker has to show it. */
 export function alertNewMessage(
   mode: ChatNotifyMode,
-  opts: { title: string; body: string; icon?: string; onClick: () => void },
+  opts: { title: string; body: string; icon?: string; tag?: string; url?: string; onClick: () => void },
 ): void {
   if (mode === "sound") chime();
   else if (mode === "push" && desktopNotifySupported() && Notification.permission === "granted") {
+    // renotify: else the replacement of one still in the tray shows up silently.
+    const options = { body: opts.body, icon: opts.icon, tag: opts.tag ?? `chat:${opts.title}`, renotify: true };
     try {
-      const n = new Notification(opts.title, { body: opts.body, icon: opts.icon, tag: `chat:${opts.title}` });
+      const n = new Notification(opts.title, options);
       n.onclick = () => {
         window.focus();
         opts.onClick();
         n.close();
       };
     } catch {
-      // the constructor throws on some platforms (e.g. Android Chrome)
+      // The constructor throws on some platforms (e.g. Android Chrome), where
+      // only a service worker may show one; ours opens `data.url` on click.
+      if (opts.url) void navigator.serviceWorker?.ready.then((sw) => sw.showNotification(opts.title, { ...options, data: { url: opts.url } }));
     }
   }
 }

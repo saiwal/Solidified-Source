@@ -21,7 +21,7 @@ import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { getNavIcon } from "../NavItem";
 import { switchToChannel } from "../ChannelSwitcher";
 import AppDrawer, { TileFace, tileClass } from "./AppDrawer";
-import { pinnedNavItems } from "./app-categories";
+import { anyUnread, pinnedNavItems } from "./app-categories";
 
 function labelOf(item: NavItemDef): string {
   return typeof item.label === "function" ? item.label() : item.label;
@@ -149,7 +149,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
                   onClick={() => setFavOpen(false)}
                   class={`${tileClass} data-active:!text-accent-txt`}
                 >
-                  <TileFace icon={getNavIcon(item.icon, 24)} label={labelOf(item)} />
+                  <TileFace icon={getNavIcon(item.icon, 24)} label={labelOf(item)} badge={item.badge?.()} />
                 </a>
               )}
             </For>
@@ -311,8 +311,11 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
                       : "text-muted hover:bg-elevated"
                   }`}
         >
-          <span aria-hidden="true" class="flex">
+          <span aria-hidden="true" class="relative flex">
             <MdFillGrid_view size={22} />
+            <Show when={!moreOpen() && anyUnread(navItems())}>
+              <span class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-accent" />
+            </Show>
           </span>
           <span class="max-w-full truncate">{t("layout.apps")}</span>
         </button>

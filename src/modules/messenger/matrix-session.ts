@@ -4,6 +4,7 @@
 // token never leaves this browser (the hub stores nothing). It sits in
 // localStorage, which XSS could read, but so could it read the SDK's
 // IndexedDB stores beside it.
+import { createSignal, untrack } from "solid-js";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { frontendFeatureEnabled, getModule } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
@@ -16,6 +17,8 @@ export interface MatrixSession {
   accessToken: string;
   /** Store prefix, per device. Absent on sessions from before it was. */
   db?: string;
+  /** Connect when the hub opens, not only once Matrix is opened. */
+  auto?: boolean;
 }
 
 const key = (uid: number) => `hz-matrix:${uid}`;
@@ -41,11 +44,17 @@ export function clearSession(uid: number): void {
 }
 
 export const hasMatrixSession = () => !!loadSession();
+
+/** The user's choice, kept with the login: see MatrixSession.auto. */
+export function setAutoConnect(auto: boolean): void {
+  const s = loadSession();
+  if (s) saveSession({ ...s, auto });
+}
 export { currentUid };
 
-/** client.ts sets `logout` while a client runs, so a live session can be
- *  ended from here without importing the SDK. */
-export const live: { logout?: () => Promise<void> } = {};
+/** client.ts sets these while a client runs in this tab, so a live session can
+ *  be ended or asked from here without importing the SDK. */
+export const live: { logout?: () => Promise<void>; unread?: () => number } = {};
 
 /** Delete the SDK's sync + crypto databases whose name contains `match`. Not
  *  awaited: a delete waits for open connections, i.e. for the page to go. */
@@ -82,3 +91,24 @@ export const dbPrefix = (s: MatrixSession) => s.db ?? accountPrefix(s.uid, s.use
 /** The Matrix app (modules/matrix) is switched on for this user — Settings → Integrations. */
 export const matrixEnabled = () =>
   !!getModule("matrix") && frontendFeatureEnabled(getModule("matrix")!.frontendFeature, "matrix", disabledFrontendModules());
+
+// ── Unread conversations, for the menu ────────────────────────────────────────
+// One browser tab runs Matrix (see claim() in matrix/client.ts). It tells the
+// others its count, so the badge is the same in every tab.
+type Count = { uid: number; n: number };
+const [counts, setCounts] = createSignal<Record<number, number>>({});
+const note = ({ uid, n }: Count) => setCounts((c) => ({ ...c, [uid]: n }));
+const bus = new BroadcastChannel("hz-matrix");
+bus.onmessage = ({ data }: MessageEvent<Count | "?">) => {
+  if (data !== "?") note(data);
+  else if (live.unread) tellUnread(live.unread());
+};
+bus.postMessage("?");
+
+export function tellUnread(n: number): void {
+  const count = { uid: untrack(currentUid), n };
+  note(count);
+  bus.postMessage(count);
+}
+
+export const matrixUnread = (): number => (matrixEnabled() && counts()[currentUid()]) || 0;

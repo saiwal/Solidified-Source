@@ -15,7 +15,7 @@ export const menuPanelClass =
   "hz-menu z-50 min-w-48 max-h-(--float-max-h) overflow-y-auto rounded-2xl bg-surface/95 backdrop-blur-xl shadow-2xl ring-1 ring-rim/60 p-2";
 export const menuItemClass =
   "hz-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-left " +
-  "hover:bg-elevated/70 focus:bg-elevated/70 focus:outline-none " +
+  "hover:bg-elevated/70 focus-visible:bg-elevated/70 focus:outline-none " +
   "aria-disabled:opacity-60 aria-disabled:pointer-events-none disabled:opacity-60 disabled:pointer-events-none";
 
 const MenuContext = createContext<{ close: () => void } | null>(null);
@@ -49,9 +49,7 @@ function MenuPanel(props: {
 
   // Focus the first item once the panel is in place, so the keyboard user
   // lands inside the menu (a mouse user never sees the difference).
-  createEffect(pop.open, (isOpen) => {
-    if (isOpen) queueMicrotask(() => items()[0]?.focus({ preventScroll: true }));
-  });
+  createEffect(pop.positioned, (shown) => { if (shown) items()[0]?.focus({ preventScroll: true }); });
 
   const onKeyDown = (e: KeyboardEvent) => {
     // A text field inside the menu (TrackMenu's "new playlist") keeps its keys.

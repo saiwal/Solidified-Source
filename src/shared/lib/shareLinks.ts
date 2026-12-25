@@ -129,8 +129,6 @@ export function shareTargetForCard(nick: string, c: ArticleLike): ShareTarget {
   };
 }
 
-/** Swap the Hubzilla size suffix (-0/-1/-2/-3) in a photo URL. */
-
 type PhotoLike = Pick<Photo, "resource_id" | "title" | "description" | "src"> & {
   filename?: string;
   is_private?: boolean;
@@ -155,6 +153,7 @@ export function shareTargetForPhoto(nick: string, p: PhotoLike): ShareTarget {
     embed: [{ labelKey: "share.embed_bbcode", code: `[zmg]${medium}[/zmg]` }],
     lockview: { type: "photo", id: p.resource_id },
     restricted: p.is_private === true,
+    file: { url: variantSrc(p.src, 0), name: p.filename || `${p.resource_id}.jpg` },
   };
 }
 
@@ -182,6 +181,7 @@ export function shareTargetForFile(nick: string, f: FileMeta): ShareTarget {
     // Folders too: an attach row carries its own ACL, and a shared folder
     // link is as guest-worthy as a file one.
     lockview: f.id ? { type: "attach", id: f.id } : undefined,
+    file: f.is_dir ? undefined : { url: davPath(nick, f.display_path), name: f.filename, type: f.filetype, size: f.filesize },
   };
 }
 

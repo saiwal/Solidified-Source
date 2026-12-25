@@ -24,9 +24,7 @@ export function Popover(props: PopoverProps) {
   };
 
   // A keyboard user lands inside the panel; Escape returns to the trigger.
-  createEffect(pop.open, (isOpen) => {
-    if (isOpen) queueMicrotask(() => panelEl?.focus());
-  });
+  createEffect(pop.positioned, (shown) => { if (shown) panelEl?.focus({ preventScroll: true }); });
 
   const trigger: PopoverTriggerProps = {
     ref: (el) => {

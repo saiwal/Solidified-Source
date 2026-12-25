@@ -418,7 +418,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 }
 .hz-popover { border-left-color: var(--lcars-lavender); }
 .hz-menu-item { border-radius: 0; text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-menu-item:is(:hover, :focus) { background: var(--lcars-peach); color: #000; }
+.hz-menu-item:is(:hover, :focus-visible) { background: var(--lcars-peach); color: #000; }
 .hz-menu-separator { height: 4px; border: 0; border-radius: 9999px; background: var(--lcars-violet); }
 .hz-progress { background: var(--color-elevated); }
 

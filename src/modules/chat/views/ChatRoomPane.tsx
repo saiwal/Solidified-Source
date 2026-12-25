@@ -20,7 +20,7 @@ import { fetchRooms, setRoomPush } from "../api";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
-import { MdFillBookmark, MdFillChat, MdFillLock, MdFillLock_open, MdFillPeople, MdOutlineBookmark_border, MdOutlineLogout, MdOutlineNotifications_active, MdOutlineNotifications_off, MdOutlineTimer, MdOutlineVolume_up } from "solid-icons/md";
+import { MdFillBookmark, MdFillChat, MdFillLock, MdFillLock_open, MdFillPeople, MdOutlineBookmark_border, MdOutlineLogout, MdOutlineTimer } from "solid-icons/md";
 import ChatComposer from "../ChatComposer";
 import { uploadChatMedia } from "../chatAttach";
 import DOMPurify from "dompurify";
@@ -33,7 +33,7 @@ import { createPopover } from "@utsukta/spa-core/lib/createPopover";
 import AclPicker, { entryKey, aclModeFrom, aclEntryKeys, aclPayload, fetchAclNames, type AclMode, type AclEntry } from "@/shared/editor/components/AclPicker";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { ComposerFrameContext, openChat, openRemoteChat } from "@/shared/views/modal-host";
-import { alertNewMessage, chatNotifyMode, cycleChatNotify, setChatNotify, NEXT_MODE } from "../notify";
+import { alertNewMessage, chatNotifyMode, cycleChatNotify, setChatNotify, NEXT_MODE, NOTIFY_ICON } from "../notify";
 import { Button, IconButton, buttonClass } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Avatar } from "@ui/Avatar";
@@ -136,11 +136,6 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 		// Can't push (no permission/support): sound → silent, skipping push.
 		if (!ok && next === "push") toast.error(t("chat.remote_push_failed"));
 	}
-	const NOTIFY_ICON = {
-		sound: MdOutlineVolume_up,
-		push: MdOutlineNotifications_active,
-		silent: MdOutlineNotifications_off,
-	} as const;
 	// Only alert for messages newer than what the room loaded with, and only
 	// while you aren't looking: tab hidden/unfocused or window minimized.
 	let alertedId = -1;

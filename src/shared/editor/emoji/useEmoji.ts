@@ -7,7 +7,7 @@
  */
 
 import { createSignal, createMemo } from "solid-js";
-import { getEmojiMap, addRecentEmoji, type EmojiEntry } from "@utsukta/spa-core/store/emoji-store";
+import { getEmojiMap, addRecentEmoji, emojiChar, type EmojiEntry } from "@utsukta/spa-core/store/emoji-store";
 import { getCaretRect } from "../mention/useMention";
 
 export type { EmojiEntry };
@@ -59,7 +59,9 @@ export interface EmojiState {
   close:         () => void;
 }
 
-export function useEmoji(): EmojiState {
+/** `unicode`: for text that leaves the hub's own formats (Matrix) — offers only
+ *  emoji with a Unicode character, and insertTextarea() inserts that. */
+export function useEmoji(opts: { unicode?: boolean } = {}): EmojiState {
   const [query,     setQuery]     = createSignal<string | null>(null);
   const [rect,      setRect]      = createSignal<DOMRect | null>(null);
   const [activeIdx, setActiveIdx] = createSignal(0);
@@ -69,7 +71,7 @@ export function useEmoji(): EmojiState {
     if (q === null) return [];
     const map = getEmojiMap();
     const lq = q.toLowerCase();
-    const entries = Object.values(map);
+    const entries = Object.values(map).filter(e => !opts.unicode || emojiChar(e));
     const starts = entries.filter(e => e.shortname.slice(1).startsWith(lq));
     const contains = entries.filter(e => !e.shortname.slice(1).startsWith(lq) && e.shortname.includes(lq));
     return [...starts, ...contains].slice(0, 8);
@@ -160,7 +162,7 @@ export function useEmoji(): EmojiState {
 
   function insertTextarea(entry: EmojiEntry, ta: HTMLTextAreaElement, setBody: (v: string) => void) {
     addRecentEmoji(entry.shortname);
-    const tag = entry.shortname;
+    const tag = (opts.unicode && emojiChar(entry)) || entry.shortname;
     const cursor = ta.selectionStart;
     const before = ta.value.slice(0, cursor);
     const colonIdx = before.lastIndexOf(":");

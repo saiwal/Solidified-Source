@@ -1,12 +1,13 @@
-import { createSignal, createMemo, Show, For, lazy, type Component } from "solid-js";
+import { createSignal, createMemo, Loading, Show, For, lazy, type Component } from "solid-js";
 import {
   MdOutlineContent_copy,
+  MdOutlineForum,
   MdOutlineIos_share,
   MdOutlineMail,
   MdOutlineSend,
 } from "solid-icons/md";
 import { BiRegularRepost } from "solid-icons/bi";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { ensureNamespaces, useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
@@ -14,11 +15,14 @@ import type { ShareTarget } from "@utsukta/spa-core/store/share";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { fetchLockview, grantGuest, revokeGuest } from "@utsukta/spa-core/lib/lockview-api";
 import { saveToken, newTokenValue, fetchTokens } from "@/modules/directory/tokens/api";
+import { hasMatrixSession, matrixEnabled } from "@/modules/messenger/matrix-session";
 
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Button, IconButton } from "@ui/Button";
 import { Field, Input, Select, Textarea } from "@ui/Field";
+import { Spinner } from "@ui/Spinner";
 const PostComposer = lazy(() => import("@/shared/editor/composers/PostComposer"));
+const MatrixShare = lazy(() => Promise.all([import("@/modules/messenger/matrix/MatrixShare"), ensureNamespaces(["matrix"])]).then(([m]) => m));
 
 interface Props {
   target: ShareTarget;
@@ -42,6 +46,7 @@ const ShareModal: Component<Props> = (props) => {
 
   const [composerOpen, setComposerOpen] = createSignal(false);
   const [emailOpen, setEmailOpen] = createSignal(false);
+  const [matrixOpen, setMatrixOpen] = createSignal(false);
   const [to, setTo] = createSignal("");
   const [note, setNote] = createSignal("");
   const [sending, setSending] = createSignal(false);
@@ -201,6 +206,11 @@ const ShareModal: Component<Props> = (props) => {
     return `mailto:?subject=${encodeURIComponent(props.target.title)}&body=${encodeURIComponent(body)}`;
   }
 
+  const matrixText = () => {
+    const url = shareUrl(), title = props.target.title;
+    return [title === url ? "" : title, url, ...guestLines()].filter(Boolean).join("\n");
+  };
+
   async function sendFromSite(e: Event) {
     e.preventDefault();
     if (sending()) return;
@@ -287,7 +297,21 @@ const ShareModal: Component<Props> = (props) => {
                     <span>{t("share.email_site")}</span>
                   </button>
                 </Show>
+
+                <Show when={matrixEnabled() && hasMatrixSession()}>
+                  <button type="button" class={rowBtn} aria-expanded={matrixOpen() ? "true" : "false"} onClick={() => setMatrixOpen(v => !v)}>
+                    <MdOutlineForum size={17} class="text-muted" />
+                    <span>{t("share.matrix")}</span>
+                  </button>
+                </Show>
               </div>
+
+              <Show when={matrixOpen()}>
+                <Loading fallback={<Spinner />}>
+                  {/* A guest link is for opening the original; otherwise a private file only arrives as a copy. */}
+                  <MatrixShare text={matrixText()} file={activeGuest() ? undefined : props.target.file} onSent={() => setMatrixOpen(false)} />
+                </Loading>
+              </Show>
 
               {/* Server-side email form */}
               <Show when={emailOpen()}>
