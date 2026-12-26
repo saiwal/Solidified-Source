@@ -9,6 +9,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { Switch } from "@ui/Toggle";
 import { Card } from "@ui/Card";
+import LedgerSkeleton from "./LedgerSkeleton";
 import { Badge } from "@ui/Badge";
 
 export default function AddonsSection() {
@@ -26,7 +27,7 @@ export default function AddonsSection() {
 
   return (
     <SubPageContent panel={true} title={t("admin.addons_title")} description={t("admin.addons_desc")}>
-      <AsyncBoundary fallback={<Skeleton />}><Show when={addons()}>
+      <AsyncBoundary fallback={<LedgerSkeleton class="p-3" />}><Show when={addons()}>
         {(list) => (
           <div class="space-y-2">
             <p class="text-sm text-muted">{list().length} {t("admin.addons_found")}</p>
@@ -95,15 +96,5 @@ export default function AddonsSection() {
         )}
       </Show></AsyncBoundary>
     </SubPageContent>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div class="space-y-2 animate-pulse">
-      {Array.from({ length: 4 }, () => (
-        <div class="h-16 rounded-lg border border-rim bg-elevated/30" />
-      ))}
-    </div>
   );
 }

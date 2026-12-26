@@ -1,5 +1,5 @@
 import { useSearchParams } from "@solidjs/router";
-import { Show, onSettled, Switch, Match, For, createEffect, untrack } from "solid-js";
+import { Show, onSettled, Switch, Match, createEffect, untrack } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import {
   threads,
@@ -37,6 +37,7 @@ import { toggleVerb, repeatItem } from "@/shared/stream/store/actions-store";
 import { MdFillPublic } from "solid-icons/md";
 import { useScrollStyle } from "@utsukta/spa-core/store/scroll-style";
 import { Button } from "@ui/Button";
+import { LoadMore } from "@ui/LoadMore";
 import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
 import { setReaction } from "@/shared/stream/store/createStreamStore";
 import { PageSearchButton } from "@/shared/views/search/CommandPalette";
@@ -91,7 +92,6 @@ export default function PubstreamContentWidget() {
       ? ["created", "commented", "top", "hot", "discussed", "controversial"]
       : ["created", "commented"];
   const scrollStyle = useScrollStyle();
-  let sentinel!: HTMLDivElement;
 
   onSettled(() => {
     if (threads().length === 0) loadPubstream(untrack(tag) || undefined); // one-shot seed
@@ -105,17 +105,6 @@ export default function PubstreamContentWidget() {
 
   // New public posts: right away where the hub runs the live layer, else polled.
   createEffect(tag, (currentTag) => watchPubstream(currentTag || undefined));
-
-  createEffect(() => scrollStyle() === "endless", (endless) => {
-    if (!endless || !sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) loadMore(untrack(tag) || undefined); },
-      { rootMargin: "200px" },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  });
-
 
   function clearTag() {
     setTag("");
@@ -202,7 +191,7 @@ export default function PubstreamContentWidget() {
                 <TimelinePlaceholder />
               </Match>
               <Match when={true}>
-                <For each={Array(5).fill(0)}>{() => <FeedPlaceholder />}</For>
+                <FeedPlaceholder count={5} />
               </Match>
             </Switch>
           }
@@ -212,11 +201,7 @@ export default function PubstreamContentWidget() {
               posts={threads()}
               viewMode={viewMode()}
               handlers={handlers}
-              appendingCount={
-                loading() && threads().length > 0 && viewMode() === "masonry"
-                  ? 3
-                  : undefined
-              }
+              appending={loading() && threads().length > 0}
             />
           </Show>
         </Show>
@@ -224,35 +209,16 @@ export default function PubstreamContentWidget() {
           <LoadFailed retry={() => void (threads().length ? loadMore : loadPubstream)(tag() || undefined)} />
         </Show>
 
-        {/* Append skeleton while loading more */}
-        <Show
-          when={
-            loading() && threads().length > 0 && viewMode() !== "masonry"
-          }
-        >
-          <Switch>
-            <Match when={viewMode() === "list"}>
-              <ListPlaceholder count={3} />
-            </Match>
-            <Match when={viewMode() === "timeline"}>
-              <div class="mt-8">
-                <TimelinePlaceholder count={2} />
-              </div>
-            </Match>
-            <Match when={true}>
-              <For each={Array(2).fill(0)}>{() => <FeedPlaceholder />}</For>
-            </Match>
-          </Switch>
-        </Show>
-
-        <div ref={sentinel} class="h-1" />
-
-        <Show when={!loading() && !error() && hasMore() && threads().length > 0 && scrollStyle() === "load_more"}>
-          <div class="flex justify-center mt-6 mb-2">
-            <Button variant="ghost" onClick={() => loadMore(tag() || undefined)}>
-              {t("pubstream.load_more")}
-            </Button>
-          </div>
+        <Show when={scrollStyle()} keyed>
+          {(style) => (
+            <LoadMore
+              auto={style === "endless"}
+              hasMore={!error() && hasMore() && threads().length > 0}
+              loading={loading()}
+              onClick={() => void loadMore(tag() || undefined)}
+              label={t("pubstream.load_more")}
+            />
+          )}
         </Show>
 
         <Show when={!loading() && !hasMore() && threads().length > 0}>

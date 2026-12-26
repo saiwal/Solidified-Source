@@ -10,7 +10,6 @@ import { Menu, MenuItem } from "@ui/Menu";
 import { Card } from "@ui/Card";
 import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
-import { Skeleton, SkeletonText } from "@ui/Skeleton";
 
 interface Props {
   entry: DirectoryEntry;
@@ -165,22 +164,6 @@ const DirectoryCard: Component<Props> = (props) => {
 };
 
 export default DirectoryCard;
-
-export function CardSkeleton() {
-  return (
-    <div class="rounded-xl border border-rim bg-surface p-4 space-y-3">
-      <div class="flex items-center gap-3">
-        <Skeleton rounded="full" tone="overlay" class="w-12 h-12" />
-        <div class="flex-1 space-y-2">
-          <Skeleton tone="overlay" class="h-4 w-3/4" />
-          <Skeleton tone="overlay" class="h-3 w-1/2" />
-        </div>
-      </div>
-      <SkeletonText lines={2} tone="overlay" />
-    </div>
-  );
-}
-
 
 function stripTags(html: string): string {
   // DOMParser documents are inert (no scripts, no image loads); textContent also decodes &amp; etc.

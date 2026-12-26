@@ -5,7 +5,7 @@ import { Show, For } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
-import { SkeletonRows } from "@/shared/views/ui";
+import { Skeleton } from "@ui/Skeleton";
 import { fetchSeriesList } from "../api";
 import { EmptyState } from "@ui/EmptyState";
 import { cardClass } from "@ui/Card";
@@ -23,7 +23,18 @@ export default function SeriesIndexView() {
 
   return (
       <div class={"hz-series-index max-w-3xl mx-auto " +cardClass()}>
-        <AsyncBoundary fallback={<SkeletonRows count={4} />}>
+        <AsyncBoundary fallback={
+          <div class="space-y-0.5" aria-hidden="true">
+            <For each={[1, 2, 3, 4]}>
+              {() => (
+                <div class="hz-series-index-row flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span><Skeleton class="h-3.5 w-40" /></span>
+                  <Skeleton class="h-3 w-14" />
+                </div>
+              )}
+            </For>
+          </div>
+        }>
           <Show
             when={data().length > 0}
             fallback={<EmptyState>{t("articles.series_no_series")}</EmptyState>}

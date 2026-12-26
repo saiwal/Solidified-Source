@@ -274,6 +274,11 @@ Reference: `Art`, `landscapeUrl()` in `jellyfin/ui.tsx` and `jellyfin/api.ts`.
 
 Reference: `SkeletonGrid`, `SkeletonRows`, `SkeletonShelf` in `jellyfin/ui.tsx`.
 
+- A skeleton carries the loaded markup's `hz-*` hooks (`hz-dir-grid`,
+  `hz-article-entry`…) and the same nesting: overlay themes re-lay lists out
+  through them, so one without shows three columns for a single-column list.
+  Leave out `hz-item` (the j/k keys walk it). For `ListRow` lists use
+  `ListRowSkeletons` (`src/shared/views/ui.tsx`).
 - Skeletons shaped like the content that's coming, never a "Loading…" line for
   a whole page.
 - Load in sections: each shelf or panel appears when its own data lands.

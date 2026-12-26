@@ -1,4 +1,4 @@
-import { For, Show, Switch, Match, createSignal, createMemo, onSettled, untrack } from "solid-js";
+import { For, Show, Switch, Match, createEffect, createSignal, createMemo, onSettled, untrack } from "solid-js";
 import {
   connections, loading, loadingMore, total,
   loadConnections, loadMoreConnections,
@@ -39,7 +39,7 @@ import { ListRow } from "@ui/ListRow";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Toggle } from "@ui/Toggle";
-import { Skeleton } from "@ui/Skeleton";
+import { ListRowSkeletons } from "@/shared/views/ui";
 import { ChatMenuItems } from "@/shared/views/ChatApps";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -392,23 +392,6 @@ function DetailField(props: { label: string; value: string }) {
   );
 }
 
-function RowsSkeleton() {
-  return (
-    <div class="space-y-0.5">
-      <For each={Array(8).fill(0)}>
-        {() => (
-          <div class="flex items-center gap-3 px-3 py-2">
-            <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-            <div class="flex-1 space-y-2">
-              <Skeleton tone="overlay" class="h-3.5 w-1/3" />
-              <Skeleton tone="overlay" class="h-3 w-1/2" />
-            </div>
-          </div>
-        )}
-      </For>
-    </div>
-  );
-}
 
 // ── Section ───────────────────────────────────────────────────────────────────
 
@@ -448,7 +431,10 @@ export default function ConnectionsSection() {
     }
   });
 
-  onSettled(() => {
+  // Observing afresh after each page re-checks a sentinel that never left the
+  // screen (a page shorter than it). Keyed on the count, so a failed page
+  // isn't retried in a loop.
+  createEffect(() => connections().length, () => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         // Same reason the feeds suspend endless scroll while arranging widgets
@@ -543,7 +529,7 @@ export default function ConnectionsSection() {
       {/* ── Results ── */}
       <Switch>
         <Match when={connections().length === 0 && loading()}>
-          <RowsSkeleton />
+          <ListRowSkeletons count={8} class="hz-conn-list -mx-3" />
         </Match>
         <Match when={connections().length === 0}>
           <EmptyState>{t("directory.no_connections")}</EmptyState>

@@ -9,6 +9,7 @@ import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import { Switch } from "@ui/Toggle";
 import { Card } from "@ui/Card";
+import { Skeleton } from "@ui/Skeleton";
 
 interface FeatureEntry {
   name: string;
@@ -96,7 +97,7 @@ export default function FeaturesSection() {
       </Show>
 
       <Show when={query.isPending}>
-        <Skeleton />
+        <FeaturesSkeleton />
       </Show>
 
       <Show when={query.data && grouped().length === 0}>
@@ -160,18 +161,29 @@ function FeatureRow(props: {
   );
 }
 
-function Skeleton() {
+function FeaturesSkeleton() {
   return (
-    <div class="space-y-2 animate-pulse">
-      {[...Array(4)].map(() => (
-        <div class="flex items-center gap-4 rounded-lg border border-rim px-4 py-3">
-          <div class="flex-1 space-y-1.5">
-            <div class="h-4 w-40 rounded bg-elevated" />
-            <div class="h-3 w-64 rounded bg-elevated" />
+    <div class="space-y-8" aria-hidden="true">
+      <For each={[3, 4]}>
+        {(rows) => (
+          <div class="space-y-3">
+            <Skeleton class="h-3 w-24" />
+            <div class="space-y-2">
+              <For each={Array(rows).fill(0)}>
+                {() => (
+                  <Card class="flex items-start gap-4 px-4 py-3">
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                      <Skeleton class="h-4 w-40" />
+                      <Skeleton class="h-3 w-64 max-w-full" />
+                    </div>
+                    <Skeleton rounded="full" class="h-5 w-9" />
+                  </Card>
+                )}
+              </For>
+            </div>
           </div>
-          <div class="h-6 w-11 rounded-full bg-elevated" />
-        </div>
-      ))}
+        )}
+      </For>
     </div>
   );
 }

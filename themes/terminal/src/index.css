@@ -361,7 +361,7 @@ input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.6; cursor: def
   background-color: var(--color-base);
 }
 /* … and these are frames. */
-:where(.hz-post, .hz-post-tile, .hz-post-skeleton, .hz-composer, .hz-nameplate, .hz-profile-full, .hz-setgroup, .hz-catcard, .hz-imprint-sec,
+:where(.hz-post, .hz-post-tile, .hz-composer, .hz-nameplate, .hz-profile-full, .hz-setgroup, .hz-catcard, .hz-imprint-sec,
     .hz-modal-panel:has(> .hz-card-header:first-child),
     .hz-article-page, .hz-card-page, .hz-page, .hz-help-doc, .hz-wiki-entry) {
   --cap: 0.75rem;
@@ -404,7 +404,7 @@ dialog::backdrop { background: transparent; }
    Who and when stand in the top rule, what you can do in the last row. */
 /* What you can do stands inside the frame: over a wallpaper, words in the bottom
    rule left its lower edge ragged. */
-.hz-post, .hz-post-tile, .hz-post-skeleton { --foot: 0px; }
+.hz-post, .hz-post-tile { --foot: 0px; }
 .hz-post { --pad: 2.5ch; margin-bottom: 1.5rem; }
 /* j/k focuses a post: the cursor is a bright frame. */
 .hz-post:is(:focus-visible, :has(:focus-visible)) { --line: var(--color-txt); }
@@ -1420,7 +1420,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-setgroup-desc { padding-inline: 1ch; font-size: inherit; }
 .hz-setgroup-head + * { padding-inline: 2ch; }
 /* One switch in a card of its own is a line of a list. */
-.hz-card:has(> .hz-switch) { margin-block: 0; border: 0; padding: 0.25rem 0; background: transparent; }
+.hz-card:has(> :is(.hz-switch, .hz-skeleton)) { margin-block: 0; border: 0; padding: 0.25rem 0; background: transparent; }
 .hz-card:has(> .hz-switch) .font-medium { font-weight: 400; }
 .hz-subpage h3 { color: var(--color-txt); font-weight: 700; }
 .hz-field-label { font-weight: 700; }
@@ -1534,6 +1534,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-shop { columns: 1; max-width: 64rem; margin-inline: auto; }
 .hz-shop-entry { flex-direction: row; align-items: center; gap: 2ch; margin: 0; padding: 0.25rem 1ch; }
 .hz-shop-entry > .hz-btn { width: auto; }
+.hz-shop-buy { width: 14ch; height: 1.5rem; }  /* the button, still loading */
 .hz-shop-photo { width: 3rem; height: 3rem; object-fit: cover; flex-shrink: 0; }
 .hz-shop-text { flex: 1; min-width: 0; display: flex; align-items: baseline; }
 .hz-shop-text > * { margin: 0; font-size: inherit; }
@@ -1662,10 +1663,9 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 
 /* Loading: rows of dots, no pulse. */
 .animate-pulse { animation: none; }
-:is(.hz-skeleton, .animate-pulse.bg-surface:empty, .hz-post-skeleton :is(.bg-accent-muted, .bg-elevated), .hz-row-skeleton :is(.bg-accent-muted, .bg-elevated)) {
+:is(.hz-skeleton, .animate-pulse.bg-surface:empty) {
   background: radial-gradient(circle, var(--color-rim) 1px, transparent 1.5px) 0 0 / 9px 0.75rem;
 }
-.hz-post-skeleton { padding: 2rem 2.5ch; }
 
 /* Nothing there: one dim line at the left edge. */
 .hz-empty { align-items: flex-start; gap: 0; padding: 0.5rem 1ch; text-align: left; font-size: inherit; }
@@ -1786,6 +1786,9 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 /* ── The composer, the palette, the key table ──────────────────────── */
 .hz-composer-header { height: 1.5rem; padding: 0 1ch; border: 0; background: transparent; }
 .hz-composer-header > * { background: var(--color-base); padding-inline: 1ch; }
+/* An open post stops at the window's lines: its fill hid them, and full screen the
+   rule between post and comments ran on past the bottom one. */
+.hz-composer > :has(> .hz-glass-clear) { padding: 0 1px calc(var(--row) / 2 + 1px); }
 /* ComposerShell: the text on the page's ground, the last row in the bottom rule. */
 .hz-composer [class*="@container/composer"] { padding: 0.5rem 2ch 0; }
 .hz-composer .contents > :last-child:has(.hz-submit-split) { min-height: var(--row); margin: 0 -1ch; padding: 0; }

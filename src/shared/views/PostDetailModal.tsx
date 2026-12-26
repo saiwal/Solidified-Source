@@ -2,6 +2,7 @@
 import RelatedPostsFooter from "@/shared/stream/components/RelatedPostsFooter";
 import { createEffect, createMemo, createSignal, Show, onSettled, useContext, type Component } from "solid-js";
 import PostCard from "../stream/components/PostCard";
+import PostSkeleton from "../stream/components/PostSkeleton";
 import type { StreamHandlers } from "../stream/types";
 import type { ThreadNode } from "@utsukta/spa-core/lib/thread";
 import { buildThreadTree, appendNewBranches, mergeReplies, applyBranchMeta } from "@utsukta/spa-core/lib/thread";
@@ -483,22 +484,7 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
             onClick={(e) => { e.stopPropagation(); handleBodyClick(e); }}
           >
             <Show when={nodeLoading() && !nodeData()}>
-              <div class="space-y-4 animate-pulse">
-                <div class="bg-surface rounded-2xl p-5">
-                  <div class="flex gap-3 mb-4">
-                    <div class="w-11 h-11 rounded-full bg-elevated" />
-                    <div class="flex-1 space-y-2 pt-1">
-                      <div class="h-3 bg-elevated rounded w-1/3" />
-                      <div class="h-3 bg-elevated rounded w-1/4" />
-                    </div>
-                  </div>
-                  <div class="space-y-2">
-                    <div class="h-3 bg-elevated rounded" />
-                    <div class="h-3 bg-elevated rounded w-5/6" />
-                    <div class="h-3 bg-elevated rounded w-4/6" />
-                  </div>
-                </div>
-              </div>
+              <PostSkeleton seamless split={split()} />
             </Show>
 
             <Show when={nodeError()}>

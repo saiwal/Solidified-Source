@@ -1,5 +1,5 @@
 // src/modules/channel/widgets/ChannelFeedWidget.tsx
-import { createMemo, For, lazy, Loading, Show, Switch, Match } from "solid-js";
+import { createMemo, lazy, Loading, Show, Switch, Match } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useSearchParams } from "@solidjs/router";
 import {
@@ -21,7 +21,9 @@ import { ViewSwitcher } from "@/shared/stream/filters";
 import { activeView, includedViews } from "../feed-views";
 import ChannelFeedShell from "./ChannelFeedShell";
 
-// Only fetched on channels that include these layouts.
+// Only fetched on channels that include these layouts. Each brings its own
+// skeleton, so nothing stands in for the chunk itself: a feed skeleton would
+// flash the wrong page.
 const NewspaperMasthead = lazy(() => import("./NewspaperFeed").then((m) => ({ default: m.NewspaperMasthead })));
 const NewspaperBody = lazy(() => import("./NewspaperFeed").then((m) => ({ default: m.NewspaperBody })));
 const ScrapbookBody = lazy(() => import("./ScrapbookFeed"));
@@ -61,7 +63,7 @@ function ChannelFeedBody(props: { mode: ViewMode }) {
             <TimelinePlaceholder />
           </Match>
           <Match when={true}>
-            <For each={Array(5).fill(0)}>{() => <FeedPlaceholder />}</For>
+            <FeedPlaceholder count={5} />
           </Match>
         </Switch>
       }
@@ -80,26 +82,9 @@ function ChannelFeedBody(props: { mode: ViewMode }) {
         posts={mainPosts()}
         viewMode={props.mode}
         handlers={streamHandlers}
-        appendingCount={
-          loadingMore() && props.mode === "masonry" ? 6 : undefined
-        }
+        appending={loadingMore()}
       />
 
-      <Show when={loadingMore() && props.mode !== "masonry"}>
-        <Switch>
-          <Match when={props.mode === "list"}>
-            <ListPlaceholder count={4} />
-          </Match>
-          <Match when={props.mode === "timeline"}>
-            <div class="mt-8">
-              <TimelinePlaceholder count={2} />
-            </div>
-          </Match>
-          <Match when={true}>
-            <For each={Array(3).fill(0)}>{() => <FeedPlaceholder />}</For>
-          </Match>
-        </Switch>
-      </Show>
     </Show>
   );
 }
@@ -129,10 +114,10 @@ export default function ChannelFeedWidget(props: { config?: Record<string, unkno
         body={() => (
           <Switch fallback={<ChannelFeedBody mode={view()} />}>
             <Match when={view() === "newspaper"}>
-              <Loading fallback={<FeedPlaceholder />}><NewspaperBody categories={categories()} /></Loading>
+              <Loading><NewspaperBody categories={categories()} /></Loading>
             </Match>
             <Match when={view() === "scrapbook"}>
-              <Loading fallback={<FeedPlaceholder />}><ScrapbookBody /></Loading>
+              <Loading><ScrapbookBody /></Loading>
             </Match>
           </Switch>
         )}

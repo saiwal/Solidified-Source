@@ -92,7 +92,7 @@ export function SkeletonCards(props: { count?: number; shape?: string; wrap?: st
 
 export function SkeletonGrid(props: { count?: number; shape?: string }) {
   return (
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-7">
       <SkeletonCards count={props.count ?? 10} shape={props.shape} />
     </div>
   );

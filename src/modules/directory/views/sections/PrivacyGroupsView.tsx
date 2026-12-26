@@ -36,7 +36,7 @@ import { ListRow } from "@ui/ListRow";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Toggle } from "@ui/Toggle";
-import { Skeleton } from "@ui/Skeleton";
+import { ListRowSkeletons } from "@/shared/views/ui";
 import { Spinner } from "@ui/Spinner";
 
 // ── Create dialog ─────────────────────────────────────────────────────────────
@@ -237,19 +237,7 @@ const PrivacyGroupsView: Component = () => {
       <Show
         when={!loading()}
         fallback={
-          <div class="space-y-0.5">
-            <For each={[1, 2, 3]}>
-              {() => (
-                <div class="flex items-center gap-3 px-3 py-2">
-                  <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton tone="overlay" class="h-3.5 w-1/4" />
-                    <Skeleton tone="overlay" class="h-3 w-1/3" />
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
+          <ListRowSkeletons icon class="hz-group-loading -mx-3" />
         }
       >
         <Show

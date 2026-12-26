@@ -226,13 +226,19 @@ export function issueLine(founded: string | null | undefined, now = new Date()):
 
 export interface CategoryGroup { name: string; slug: string; posts: Post[] }
 
-export function WireItemPlaceholder() {
+// WireItem's own boxes: dateline, headline, copy, byline, rule.
+function WireItemPlaceholder() {
   return (
-    <div class="break-inside-avoid mb-5 space-y-1.5 animate-pulse">
-      <div class="h-2 bg-accent-muted rounded w-1/3" />
-      <div class="h-3.5 bg-accent-muted rounded w-full" />
-      <div class="h-3 bg-accent-muted rounded w-full" />
-      <div class="h-3 bg-accent-muted rounded w-4/5" />
+    <div class="break-inside-avoid mb-5" aria-hidden="true">
+      <div class="space-y-2 animate-pulse">
+        <div class="h-2 bg-accent-muted rounded w-1/3" />
+        <div class="h-3.5 bg-accent-muted rounded w-4/5" />
+        <div class="h-3 bg-accent-muted rounded w-full" />
+        <div class="h-3 bg-accent-muted rounded w-3/5" />
+        <div class="h-2.5 bg-accent-muted rounded w-1/4 mt-4" />
+        <div class="h-2.5 bg-accent-muted rounded w-1/5" />
+      </div>
+      <div class="mt-3 border-b border-rim" />
     </div>
   );
 }
@@ -354,6 +360,8 @@ export function Masthead(props: {
   tagline?: string;
   /** Pinned posts, teased in a strip above the nameplate (a paper's skybox). */
   pinned?: Post[];
+  /** The profile is on its way: hold the address line's and emblem's place. */
+  loading?: boolean;
 }) {
   const { t, locale } = useI18n();
   const nick = usePageNick();
@@ -372,7 +380,7 @@ export function Masthead(props: {
       <Show when={props.pinned?.length}>
         <Skybox posts={props.pinned!} />
       </Show>
-      <Show when={props.address}>
+      <Show when={props.address} fallback={<Show when={props.loading}><div class="h-4 mb-2" /></Show>}>
         {(addr) => (
           <div class="flex justify-end mb-2">
             <button
@@ -391,7 +399,10 @@ export function Masthead(props: {
         )}
       </Show>
       <div class="flex items-center justify-center gap-3 sm:gap-5 min-w-0">
-        <Show when={props.emblem}>
+        <Show
+          when={props.emblem}
+          fallback={<Show when={props.loading}><div class="shrink-0 size-[clamp(2.75rem,9vw,4.5rem)] rounded-full bg-accent-muted animate-pulse" /></Show>}
+        >
           {(src) => (
             <a href={`/profile/${nick()}`} title={masthead()} class="shrink-0 rounded-full hover:opacity-80 transition-opacity">
               <img
@@ -438,9 +449,9 @@ export function Masthead(props: {
 
 export function NewspaperPlaceholder() {
   return (
-    <div class="max-w-6xl mx-auto animate-pulse">
-      <div class="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-6 pb-8 border-b-2 border-txt/10">
-        <div>
+    <div class="hz-newspaper max-w-6xl mx-auto" aria-hidden="true">
+      <div class="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-6 pb-8 border-b-2 border-txt/80">
+        <div class="order-2 md:order-1 animate-pulse">
           <div class="h-8 bg-accent-muted rounded w-5/6 mb-2" />
           <div class="h-8 bg-accent-muted rounded w-3/4 mb-4" />
           <div class="space-y-2">
@@ -449,13 +460,13 @@ export function NewspaperPlaceholder() {
             <div class="h-3 bg-accent-muted rounded w-5/6" />
           </div>
         </div>
-        <div class="h-56 md:h-full bg-accent-muted rounded-sm" />
+        <div class="order-1 md:order-2 h-56 md:h-full bg-accent-muted rounded-sm animate-pulse" />
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 py-6 border-b-2 border-txt/10">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 py-6 border-b-2 border-txt/80">
         <For each={Array(4).fill(0)}>
           {() => (
-            <div class="flex gap-3">
+            <div class="flex gap-3 animate-pulse">
               <div class="w-16 h-16 shrink-0 rounded-sm bg-accent-muted" />
               <div class="flex-1 space-y-1.5">
                 <div class="h-3.5 bg-accent-muted rounded w-full" />
@@ -467,7 +478,7 @@ export function NewspaperPlaceholder() {
         </For>
       </div>
 
-      <div class="columns-1 sm:columns-2 gap-x-8 pt-6">
+      <div class="columns-1 sm:columns-2 gap-x-8 pt-8">
         <For each={Array(4).fill(0)}>{() => <WireItemPlaceholder />}</For>
       </div>
     </div>
@@ -478,6 +489,8 @@ export default function NewspaperView(props: {
   posts: ThreadNode[];
   handlers: StreamHandlers;
   categoryGroups?: CategoryGroup[];
+  /** The next page is loading: end the wire copy in skeletons. */
+  appending?: boolean;
 }) {
   const { t, locale } = useI18n();
   const open = (post: Pick<Post, "uuid">) => openPost(post.uuid);
@@ -566,11 +579,14 @@ export default function NewspaperView(props: {
         >
           <div class="min-w-0">
             {/* Wire copy */}
-            <Show when={wireCopy().length > 0}>
+            <Show when={wireCopy().length > 0 || props.appending}>
               <div class="columns-1 sm:columns-2 gap-x-8">
                 <For each={wireCopy()}>
                   {(post) => <WireItem post={post} onOpen={() => open(post)} handlers={props.handlers} />}
                 </For>
+                <Show when={props.appending}>
+                  <For each={Array(4).fill(0)}>{() => <WireItemPlaceholder />}</For>
+                </Show>
               </div>
             </Show>
           </div>

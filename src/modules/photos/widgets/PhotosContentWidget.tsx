@@ -910,14 +910,14 @@ function AlbumSkeleton(props: { mode: ViewMode }) {
         </div>
       }
     >
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div class="hz-album-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         <For each={Array(8).fill(0)}>
           {() => (
-            <div class="rounded-xl overflow-hidden border border-rim">
-              <div class="aspect-square bg-surface animate-pulse" />
+            <div class="hz-album-card rounded-xl overflow-hidden bg-surface border border-rim">
+              <div class="hz-album-thumb aspect-square bg-overlay animate-pulse" />
               <div class="p-2.5 flex flex-col gap-1.5">
-                <div class="h-3.5 w-20 bg-surface animate-pulse rounded" />
-                <div class="h-3 w-12 bg-surface animate-pulse rounded" />
+                <div class="h-3.5 w-20 bg-elevated animate-pulse rounded" />
+                <div class="h-3 w-12 bg-elevated animate-pulse rounded" />
               </div>
             </div>
           )}

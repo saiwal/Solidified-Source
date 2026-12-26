@@ -1,4 +1,4 @@
-import { createEffect, onCleanup, Show, For, Switch, Match, untrack } from "solid-js";
+import { createEffect, onCleanup, Show, Switch, Match, untrack } from "solid-js";
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -20,6 +20,7 @@ import {
 } from "../store";
 import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button } from "@ui/Button";
+import { LoadMore } from "@ui/LoadMore";
 const handlers: StreamHandlers = {
   onLike:           handleLike,
   onDislike:        handleDislike,
@@ -39,7 +40,6 @@ export default function NetworkContentWidget() {
   const scrollStyle = useScrollStyle();
   const [searchParams, setSearchParams] = useSearchParams();
   let initialized = false;
-  let sentinel!: HTMLDivElement;
 
   createEffect(() => auth.loading, (loading) => {
     if (loading) return;
@@ -72,16 +72,6 @@ export default function NetworkContentWidget() {
 
   onCleanup(() => resetPosts());
 
-  createEffect(() => scrollStyle() === "endless", (endless) => {
-    if (!endless || !sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) loadMore(); },
-      { rootMargin: "200px" },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  });
-
   return (
     <div class="relative">
       <StreamFilters />
@@ -108,7 +98,7 @@ export default function NetworkContentWidget() {
               <TimelinePlaceholder />
             </Match>
             <Match when={true}>
-              <For each={Array(5).fill(0)}>{() => <FeedPlaceholder />}</For>
+              <FeedPlaceholder count={5} />
             </Match>
           </Switch>
         }
@@ -118,43 +108,27 @@ export default function NetworkContentWidget() {
             posts={posts()}
             viewMode={viewMode()}
             handlers={handlers}
-            appendingCount={
-              loadingMore() && viewMode() === "masonry" ? 6 : undefined
-            }
+            appending={loadingMore()}
           />
         </Show>
         <Show when={failed()}><LoadFailed retry={retry} /></Show>
-
-        <Show when={loadingMore() && viewMode() !== "masonry"}>
-          <Switch>
-            <Match when={viewMode() === "list"}>
-              <ListPlaceholder count={4} />
-            </Match>
-            <Match when={viewMode() === "timeline"}>
-              <div class="mt-8">
-                <TimelinePlaceholder count={2} />
-              </div>
-            </Match>
-            <Match when={true}>
-              <For each={Array(3).fill(0)}>{() => <FeedPlaceholder />}</For>
-            </Match>
-          </Switch>
-        </Show>
-
-        <Show when={hasMore() && !failed() && !loadingMore() && scrollStyle() === "load_more"}>
-          <div class="flex justify-center py-4">
-            <Button variant="ghost" onClick={loadMore}>
-              {t("network.load_more")}
-            </Button>
-          </div>
-        </Show>
 
         <Show when={!hasMore() && posts().length > 0}>
           <p class="text-center py-4 text-sm text-muted">{t("network.all_caught_up")}</p>
         </Show>
       </Show>
 
-      <div ref={sentinel} class="h-1" />
+      <Show when={scrollStyle()} keyed>
+        {(style) => (
+          <LoadMore
+            auto={style === "endless"}
+            hasMore={!loading() && !failed() && hasMore()}
+            loading={loadingMore()}
+            onClick={() => void loadMore()}
+            label={t("network.load_more")}
+          />
+        )}
+      </Show>
     </div>
   );
 }

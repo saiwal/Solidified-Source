@@ -3,6 +3,7 @@ import { usePageNick } from '@utsukta/spa-core/store/site-config';
 import { tab, switchTab, loading, loadCatalog, selectedOrder } from '../store';
 import { CatalogGrid, CartContents, MyOrders } from '../views/Shop';
 import { MyShop, OrderDetail } from '../views/Seller';
+import { Skeleton } from "@ui/Skeleton";
 
 export default function CartContentWidget() {
   const pageNick = usePageNick();
@@ -44,14 +45,17 @@ const SKELETON_HEIGHTS = ['h-28', 'h-40', 'h-24', 'h-48', 'h-32', 'h-36'];
 
 function CatalogSkeleton() {
   return (
-    <div class="columns-1 sm:columns-2 lg:columns-3 gap-4">
+    // Shop.tsx's entries, hooks included
+    <div class="hz-shop columns-1 sm:columns-2 lg:columns-3 gap-4" aria-hidden="true">
       <For each={SKELETON_HEIGHTS}>
         {(h) => (
-          <div class="break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 animate-pulse">
-            <div class={`w-full ${h} bg-surface rounded-xl mb-3`} />
-            <div class="h-4 bg-surface rounded w-3/4 mb-2" />
-            <div class="h-4 bg-surface rounded w-1/3 mb-3" />
-            <div class="h-9 bg-surface rounded-xl" />
+          <div class="hz-shop-entry break-inside-avoid mb-4 bg-elevated border border-rim rounded-2xl p-4 flex flex-col gap-3">
+            <Skeleton rounded="xl" tone="surface" class={`hz-shop-photo w-full ${h}`} />
+            <div class="hz-shop-text space-y-2">
+              <div class="hz-shop-name"><Skeleton tone="surface" class="h-4 w-32 max-w-full" /></div>
+              <div class="hz-shop-price"><Skeleton tone="surface" class="h-4 w-16" /></div>
+            </div>
+            <Skeleton rounded="lg" tone="surface" class="hz-shop-buy w-full h-9" />
           </div>
         )}
       </For>

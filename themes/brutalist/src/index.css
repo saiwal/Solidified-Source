@@ -439,7 +439,7 @@ input[type="checkbox"]:not(.appearance-none, .sr-only):checked::before { content
 /* ... and ends in a rule: the one its last panel draws, or this. */
 #main-content > div > .min-w-0,
 #main-content .slot-grid:not(.slot-grid-packed) > [data-widget] { box-shadow: 0 var(--r) 0 var(--ink); }
-#main-content :is([data-widget], .min-w-0):has(.hz-feed, .hz-masonry, .hz-post-skeleton, .hz-error-page, .hz-error, .hz-empty:not(.py-2, .hz-card *), .hz-catcard, .hz-tray, .hz-photo-grid, .hz-album-grid, .hz-shop) { background: none; box-shadow: none; }
+#main-content :is([data-widget], .min-w-0):has(.hz-feed, .hz-masonry, .hz-error-page, .hz-error, .hz-empty:not(.py-2, .hz-card *), .hz-catcard, .hz-tray, .hz-photo-grid, .hz-album-grid, .hz-shop) { background: none; box-shadow: none; }
 /* (Tailwind's space-y is a bottom margin on all but the last child.) */
 #main-content :is(.space-y-2, .space-y-3, .space-y-4, .space-y-5, .space-y-6):has(> .hz-card, > * > .hz-card, > .hz-item) > * { margin-block: 0; }
 #main-content :is(.space-y-2, .space-y-3, .space-y-4, .space-y-5, .space-y-6):has(> .hz-card, > * > .hz-card, > .hz-item) > * + * { margin-top: var(--r); }
@@ -985,7 +985,7 @@ div:has(> .hz-deck-title) > a:first-child { margin: 0; border-bottom: var(--rule
 /* Network as a list: votes, title, name and date are the columns of one
    table; "new" is an accent cell where the row starts. */
 .hz-list-row { border: 0; }
-.hz-list .hz-item + .hz-item { border-top: var(--row); }
+.hz-list :is(.hz-item, .hz-row-skeleton) + :is(.hz-item, .hz-row-skeleton) { border-top: var(--row); }
 .hz-list-votes { width: 3.5rem; padding: .25rem 0; border-color: var(--ink); background: none; }
 .hz-list-score { color: var(--ink); font: 900 1.375rem/1 var(--brut-display); }
 .hz-list-votes + div { display: grid; grid-template: repeat(4, auto) / minmax(0, 1fr) 15rem 8.5rem; }
@@ -1022,7 +1022,7 @@ div:has(> .hz-deck-title) > a:first-child { margin: 0; border-bottom: var(--rule
 .hz-tl-dot { display: none; }
 .hz-tl-dot + div { margin-left: .75rem; }
 .hz-tl-card { padding: 1rem var(--pad) .5rem; border: 0; }
-.hz-timeline .hz-item + .hz-item .hz-tl-card { border-top: var(--row); }
+.hz-timeline :is(.hz-item + .hz-item, .hz-tl-day ~ .relative + .relative) .hz-tl-card { border-top: var(--row); }
 .hz-tl-title { font-size: 1.375rem; }
 .hz-tl-excerpt { max-width: 43rem; margin: 0; color: var(--ink); font-size: 1.0625rem; }
 .hz-tl-foot { margin-top: .5rem; padding-top: 0; border: 0; }
@@ -1884,7 +1884,6 @@ dialog.inset-0 { background: color-mix(in srgb, var(--ink) 60%, transparent); }
   :is(.hz-skeleton, .animate-pulse:is([class*="bg-"]):not(:has(> *)), .animate-pulse :is([class*="bg-accent-muted"], [class*="bg-elevated"], [class*="bg-overlay"])) { animation: hz-brut-hatch 1.2s steps(6) infinite; }
 }
 @keyframes hz-brut-hatch { to { background-position: 18px 0; } }
-.hz-post-skeleton { padding: 0; }
 .hz-routing { height: 6px; }
 .hz-routing > div { animation-timing-function: steps(8) !important; }
 

@@ -20,6 +20,7 @@ import { Input, Select } from "@ui/Field";
 import { Card, CardHeader } from "@ui/Card";
 import { Badge } from "@ui/Badge";
 import { Menu, MenuItem } from "@ui/Menu";
+import { Skeleton } from "@ui/Skeleton";
 
 export default function BookmarksContentWidget() {
   const { t } = useI18n();
@@ -124,21 +125,25 @@ export default function BookmarksContentWidget() {
     <div class="max-w-3xl mx-auto space-y-6">
 
       <Show when={menus.loading && totalCount() === 0}>
-        <div class="space-y-4">
+        <div class="hz-bm-section space-y-4" aria-hidden="true">
           <For each={[1, 2]}>{() => (
-            <div class="bg-surface border border-rim rounded-2xl overflow-hidden animate-pulse">
-              <CardHeader>
-                <div class="h-3.5 bg-elevated rounded w-32" />
+            <Card raised class="hz-bm-box overflow-hidden">
+              <CardHeader class="hz-bm-head flex items-center gap-2">
+                <span class="hz-bm-title"><Skeleton class="h-3.5 w-32" /></span>
               </CardHeader>
-              <div class="divide-y divide-rim">
+              <div class="hz-bm-list divide-y divide-rim">
                 <For each={[1, 2, 3]}>{() => (
-                  <div class="px-4 py-3 flex items-center gap-3">
-                    <div class="h-3 bg-elevated rounded flex-1" />
-                    <div class="h-3 bg-elevated rounded w-16" />
+                  <div class="hz-bm-item px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      <div class="flex-1 min-w-0 space-y-2">
+                        <Skeleton class="h-3.5 w-48 max-w-full" />
+                        <Skeleton class="h-3 w-64 max-w-full" />
+                      </div>
+                    </div>
                   </div>
                 )}</For>
               </div>
-            </div>
+            </Card>
           )}</For>
         </div>
       </Show>

@@ -21,6 +21,7 @@ import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { ChatAppsButton } from "@/shared/views/ChatApps";
 import { fitVars } from "@/shared/lib/fit-vars";
+import { Skeleton } from "@ui/Skeleton";
 
 type ChannelProfile = {
   channel_name: string;
@@ -115,7 +116,7 @@ export default function ProfileView(props: { full?: boolean; nick?: string; prev
         { label: t("nav.settings"), icon: MdOutlineSettings, href: "/settings", show: isOwner() },
       ]} />
       </Show>
-      <AsyncBoundary quiet fallback={<ProfileSkeleton />}>
+      <AsyncBoundary quiet fallback={<ProfileSkeleton full={props.full} />}>
       {/* Keyed: the cards read the profile once at setup, so a refetched
           profile has to remount them. */}
       <Show when={p()} keyed>
@@ -668,23 +669,20 @@ function FollowButton(props: { p: ChannelProfile; isVisitor: boolean }) {
   );
 }
 
-function ProfileSkeleton() {
+function ProfileSkeleton(props: { full?: boolean }) {
   return (
-    <div class="rounded-2xl overflow-hidden bg-surface border border-rim shadow-sm animate-pulse">
-      <div class="h-36 bg-overlay" />
-      <div class="pt-12 px-5 pb-5">
-        <div class="flex items-start justify-between">
-          <div class="space-y-2">
-            <div class="h-5 w-36 bg-overlay rounded" />
-            <div class="h-3.5 w-24 bg-overlay rounded" />
-          </div>
-          <div class="h-8 w-24 bg-overlay rounded-full" />
-        </div>
-        <div class="mt-3 space-y-2">
-          <div class="h-3 bg-overlay rounded w-full" />
-          <div class="h-3 bg-overlay rounded w-4/5" />
+    <Card raised class={`${props.full ? "hz-profile-full" : "hz-nameplate"} overflow-hidden`} aria-hidden="true">
+      <div class="hz-profile-cover relative bg-overlay" style="aspect-ratio: 3 / 1;">
+        <div class="absolute -bottom-10 left-5">
+          <Skeleton rounded="full" class="hz-avatar hz-profile-avatar w-20 h-20 ring-4 ring-surface" />
         </div>
       </div>
-    </div>
+      <div class="hz-profile-namerow pt-12 px-5 pb-5 flex items-start justify-between gap-3">
+        <div class="space-y-2">
+          <div class="hz-profile-name"><Skeleton tone="overlay" class="h-5 w-36" /></div>
+          <div class="hz-profile-addr"><Skeleton tone="overlay" class="h-3.5 w-44" /></div>
+        </div>
+      </div>
+    </Card>
   );
 }

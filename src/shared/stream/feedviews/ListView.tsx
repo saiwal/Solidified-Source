@@ -25,6 +25,7 @@ import CardShell from "../CardShell";
 import { excerptOf } from "./postExcerpt";
 import { Button, IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
+import { Skeleton } from "@ui/Skeleton";
 import { Avatar } from "@ui/Avatar";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 
@@ -807,28 +808,35 @@ function InboxRow(props: {
 
 function ListRowPlaceholder() {
   return (
-    <div class="hz-row-skeleton flex items-stretch border-b border-rim last:border-0 animate-pulse">
-      <div class="flex flex-col items-center justify-center gap-1 w-10 shrink-0 bg-surface/60 border-r border-rim px-1 py-3">
-        <div class="w-3 h-3 bg-accent-muted rounded" />
-        <div class="w-4 h-2 bg-accent-muted rounded" />
-        <div class="w-3 h-3 bg-accent-muted rounded" />
+    <div class="hz-list-row flex items-stretch border-b border-rim last:border-0" aria-hidden="true">
+      <div class="hz-list-votes flex flex-col items-center justify-center w-10 shrink-0 bg-surface/60 border-r border-rim px-1 py-2 self-stretch">
+        <Skeleton class="w-3.5 h-3.5" />
       </div>
-
-      <div class="flex-1 flex flex-col px-3 pt-2.5 pb-1.5 gap-1.5">
-        <div class="h-3 bg-accent-muted rounded w-2/3" />
-        <div class="h-2.5 bg-accent-muted rounded w-full" />
-        <div class="h-2.5 bg-accent-muted rounded w-4/5" />
-        <div class="flex items-center gap-1.5 mt-0.5">
-          <div class="w-4 h-4 rounded-full bg-accent-muted shrink-0" />
-          <div class="h-2 bg-accent-muted rounded w-20" />
-          <div class="h-2 bg-accent-muted rounded w-10" />
+      <div class="flex-1 min-w-0 flex flex-col">
+        <div class="flex-1 min-w-0 px-3 pt-2.5 pb-1.5 space-y-0.5">
+          <div class="hz-list-head flex items-center gap-1.5 min-w-0">
+            <div class="hz-list-title flex items-center h-5 min-w-0"><Skeleton class="h-3 w-72 max-w-full" /></div>
+          </div>
+          <div class="hz-list-meta flex items-center gap-1.5 pt-0.5">
+            <Skeleton rounded="full" class="hz-avatar w-4 h-4" />
+            <div class="truncate"><Skeleton class="h-2.5 w-20" /></div>
+            <div class="hz-list-date"><Skeleton class="h-2.5 w-14" /></div>
+          </div>
         </div>
-        <div class="flex items-center gap-2 mt-0.5">
-          <div class="h-5 bg-accent-muted rounded w-14" />
-          <div class="h-5 bg-accent-muted rounded w-20" />
+        <div class="hz-list-actions flex items-center gap-0.5 px-2 pb-1.5">
+          <For each={[0, 1]}>{() => <span class="flex items-center h-7 px-2"><Skeleton class="h-2.5 w-14" /></span>}</For>
         </div>
       </div>
     </div>
+  );
+}
+
+// Wrapped one by one, as CardShell wraps the real rows.
+function ListRowPlaceholders(props: { count: number }) {
+  return (
+    <For each={Array(props.count).fill(0)}>
+      {() => <div class="hz-row-skeleton"><ListRowPlaceholder /></div>}
+    </For>
   );
 }
 
@@ -837,6 +845,7 @@ function ListRowPlaceholder() {
 export default function ListView(props: {
   posts: ThreadNode[];
   handlers: StreamHandlers;
+  appendingCount?: number;
 }) {
   const { t } = useI18n();
   const auth = useAuth();
@@ -886,6 +895,7 @@ export default function ListView(props: {
             </CardShell>
           )}
         </For>
+        <ListRowPlaceholders count={props.appendingCount ?? 0} />
       </Card>
     </>
   );
@@ -893,10 +903,8 @@ export default function ListView(props: {
 
 export function ListPlaceholder(props: { count?: number }) {
   return (
-    <Card raised class="overflow-hidden max-w-5xl mx-auto">
-      <For each={Array(props.count ?? 8).fill(0)}>
-        {() => <ListRowPlaceholder />}
-      </For>
+    <Card raised class="hz-list overflow-clip max-w-5xl mx-auto">
+      <ListRowPlaceholders count={props.count ?? 8} />
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 // The newspaper layout of channel.feed: masthead (above the toolbar) and paper.
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { nick, channelCreated, posts, loading, loadingMore, streamHandlers } from "../store";
 import { fetchChannelPosts, fetchProfile } from "../api";
 import { fetchCategories } from "@/shared/stream/components/CategoryWidget";
@@ -8,7 +8,6 @@ import NewspaperView, {
   type CategoryGroup,
   Masthead,
   NewspaperPlaceholder,
-  WireItemPlaceholder,
 } from "@/shared/stream/feedviews/NewspaperView";
 
 const POSTS_PER_SECTION = 4;
@@ -48,12 +47,8 @@ export function NewspaperBody(props: { categories: string[] }) {
         posts={posts()}
         handlers={streamHandlers}
         categoryGroups={props.categories.length ? categoryGroups() : undefined}
+        appending={loadingMore()}
       />
-      <Show when={loadingMore()}>
-        <div class="max-w-6xl mx-auto columns-1 sm:columns-2 gap-x-8 pt-6">
-          <For each={Array(2).fill(0)}>{() => <WireItemPlaceholder />}</For>
-        </div>
-      </Show>
     </Show>
   );
 }
@@ -69,6 +64,7 @@ export function NewspaperMasthead() {
       address={profile()?.xchan_addr}
       tagline={profile()?.pdesc}
       pinned={posts().filter((p) => p.pinned)}
+      loading={profile.loading}
     />
   );
 }

@@ -10,6 +10,7 @@ import { buildDelegateSwitchUrl } from "../api";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button, IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
+import { Skeleton } from "@ui/Skeleton";
 import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 
@@ -122,11 +123,11 @@ const DelegateCard: Component<{ delegate: ManagedDelegate }> = (props) => {
 // ── Skeletons ─────────────────────────────────────────────────────────────────
 
 const ChannelSkeleton: Component = () => (
-  <Card class="flex items-center gap-3 p-3">
-    <div class="w-10 h-10 rounded-full bg-elevated animate-pulse shrink-0" />
-    <div class="flex-1 space-y-2">
-      <div class="h-3 w-32 rounded bg-elevated animate-pulse" />
-      <div class="h-2.5 w-24 rounded bg-elevated animate-pulse" />
+  <Card class="hz-title-row flex items-center gap-3 p-3" aria-hidden="true">
+    <div class="relative shrink-0"><Skeleton rounded="full" class="hz-avatar hz-face w-10 h-10" /></div>
+    <div class="flex-1 min-w-0 space-y-2">
+      <div class="hz-title-head"><span class="hz-title-name"><Skeleton class="h-3.5 w-32" /></span></div>
+      <Skeleton class="h-3 w-24" />
     </div>
   </Card>
 );

@@ -20,7 +20,7 @@ import { EmptyState } from "@ui/EmptyState";
 import { ListRow } from "@ui/ListRow";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
-import { Skeleton } from "@ui/Skeleton";
+import { ListRowSkeletons } from "@/shared/views/ui";
 
 /**
  * Guest Access — /directory/guest-access.
@@ -32,10 +32,11 @@ import { Skeleton } from "@ui/Skeleton";
 export default function GuestAccessSection() {
   const { t, locale } = useI18n();
 
-  const [data, { refetch }] = createAsyncResource("guest-tokens", fetchTokens);
+  const [data, { refetch, peek }] = createAsyncResource("guest-tokens", fetchTokens);
   const tokens = () => data()?.tokens ?? [];
-  const roles  = () => data()?.meta.roles ?? [];
-  const quota  = () => data()?.meta.quota;
+  const roles  = () => peek()?.meta.roles ?? [];
+  // peek: shown outside the boundary, where data() would hold back the whole section.
+  const quota  = () => peek()?.meta.quota;
 
   return (
     <Section
@@ -56,19 +57,7 @@ export default function GuestAccessSection() {
 
       <AsyncBoundary
         fallback={
-          <div class="space-y-0.5">
-            <For each={[1, 2]}>
-              {() => (
-                <div class="flex items-center gap-3 px-3 py-2">
-                  <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton tone="overlay" class="h-3.5 w-1/4" />
-                    <Skeleton tone="overlay" class="h-3 w-1/3" />
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
+          <ListRowSkeletons count={2} icon class="-mx-3" />
         }
       >
         <Show

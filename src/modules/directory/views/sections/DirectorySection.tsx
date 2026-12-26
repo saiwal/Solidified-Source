@@ -9,12 +9,12 @@ import {
   safe, setSafe,
   pubforums, setPubforums, globalDir, setGlobalDir,
 } from "../../people/filters";
-import DirectoryCard, { CardSkeleton } from "../DirectoryCard";
+import DirectoryCard from "../DirectoryCard";
 import DirectoryEntryModal from "../DirectoryEntryModal";
 import type { DirectoryEntry } from "../../people/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import CardShell from "@/shared/stream/CardShell";
-import { Section, SearchToggle } from "../Section";
+import { CardGridSkeleton, DIR_GRID, Section, SearchToggle } from "../Section";
 import { EmptyState } from "@ui/EmptyState";
 import { Tabs } from "@ui/Tabs";
 import { Chip } from "@ui/Chip";
@@ -141,9 +141,7 @@ export default function DirectorySection() {
 
       {/* ── Skeleton ── */}
       <Show when={loading()}>
-        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
-          <For each={Array(12).fill(0)}>{() => <CardSkeleton />}</For>
-        </div>
+        <CardGridSkeleton count={12} />
       </Show>
 
       {/* ── Results ── */}
@@ -156,7 +154,7 @@ export default function DirectorySection() {
           <Show when={showMap()}>
             <PlaceMap items={entries().map((e) => ({ place: e.location ?? "", name: e.name, open: () => setSelected(e) }))} />
           </Show>
-          <div class={["hz-dir-grid grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]", { hidden: showMap() }]}>
+          <div class={[DIR_GRID, { hidden: showMap() }]}>
             <For each={entries()}>
               {(entry) => <CardShell uuid={entry.hash} class="grid"><DirectoryCard entry={entry} onSelect={setSelected} /></CardShell>}
             </For>
@@ -171,9 +169,7 @@ export default function DirectorySection() {
         />
 
         <Show when={loadingMore() && !showMap()}>
-          <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
-            <For each={Array(6).fill(0)}>{() => <CardSkeleton />}</For>
-          </div>
+          <CardGridSkeleton count={6} />
         </Show>
 
         <Show when={!hasMore() && entries().length > 0}>

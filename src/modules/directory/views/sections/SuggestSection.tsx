@@ -3,8 +3,8 @@ import {
   entries, loading, loadingMore, hasMore, total,
   loadDirectory, loadMoreDirectory, resetDirectory,
 } from "../../people/store";
-import DirectoryCard, { CardSkeleton } from "../DirectoryCard";
-import { Section } from "../Section";
+import DirectoryCard from "../DirectoryCard";
+import { CardGridSkeleton, DIR_GRID, Section } from "../Section";
 import DirectoryEntryModal from "../DirectoryEntryModal";
 import type { DirectoryEntry } from "../../people/api";
 import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
@@ -32,9 +32,7 @@ export default function SuggestSection() {
       }
     >
       <Show when={loading()}>
-        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
-          <For each={Array(12).fill(0)}>{() => <CardSkeleton />}</For>
-        </div>
+        <CardGridSkeleton count={12} />
       </Show>
 
       <Show when={!loading()}>
@@ -42,7 +40,7 @@ export default function SuggestSection() {
           when={entries().length > 0}
           fallback={<EmptyState>{t("directory.no_suggestions")}</EmptyState>}
         >
-          <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+          <div class={DIR_GRID}>
             <For each={entries()}>
               {(entry) => <CardShell uuid={entry.hash} class="grid"><DirectoryCard entry={entry} onSelect={setSelected} /></CardShell>}
             </For>
@@ -57,9 +55,7 @@ export default function SuggestSection() {
         />
 
         <Show when={loadingMore()}>
-          <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
-            <For each={Array(6).fill(0)}>{() => <CardSkeleton />}</For>
-          </div>
+          <CardGridSkeleton count={6} />
         </Show>
 
         <Show when={!hasMore() && entries().length > 0}>

@@ -42,7 +42,7 @@ const main = () => document.getElementById("main-content");
 // item), and for a stream card the post inside it, which is what carries
 // data-uuid and the focus styling.
 function listItems(): HTMLElement[] {
-  const sel = ".hz-item, .hz-row, [role=row][tabindex]";
+  const sel = ".hz-item, .hz-row:not([aria-hidden] *), [role=row][tabindex]"; // not a skeleton's rows
   const items = [...(main()?.querySelectorAll<HTMLElement>(sel) ?? [])]
     .filter((el) => visible(el) && !el.parentElement?.closest(sel));
   // A column-reverse list (Matrix's timeline: newest first in the markup,

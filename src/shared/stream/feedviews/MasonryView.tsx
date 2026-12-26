@@ -1,6 +1,6 @@
 // src/shared/stream/feedviews/MasonryView.tsx
 import { For, Show, createSignal, createMemo, onSettled, untrack } from "solid-js";
-import { rowSpan, splitIntoColumns, useColumnCount as useMasonryColumnCount } from "@utsukta/spa-core/lib/masonry";
+import { rowSpan, useColumnCount as useMasonryColumnCount } from "@utsukta/spa-core/lib/masonry";
 import type { ThreadNode } from "@utsukta/spa-core/lib/thread";
 import { countAllComments, isRootPost } from "@utsukta/spa-core/lib/thread";
 import type { StreamHandlers } from "../types";
@@ -21,6 +21,7 @@ import { audienceOf, isDirectMessage as isDM, DmBadge, DmRecipients } from "@/sh
 import { EmptyState } from "@ui/EmptyState";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 import { Button } from "@ui/Button";
+import { Skeleton } from "@ui/Skeleton";
 function useColumnCount(el: () => HTMLElement | undefined): () => number {
   return useMasonryColumnCount(el, 16, 3);
 }
@@ -343,20 +344,17 @@ const SKELETON_HEIGHTS = [
 
 function SkeletonMasonryCard(props: { index: number }) {
   return (
-    <div class="hz-post-skeleton mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm animate-pulse">
-      <div class="flex items-center gap-2 mb-3">
-        <div class="w-7 h-7 rounded-full bg-accent-muted shrink-0" />
-        <div class="flex flex-col gap-1.5 min-w-0">
-          <div class="h-2.5 bg-accent-muted rounded w-24" />
-          <div class="h-2 bg-accent-muted rounded w-16" />
+    <div class="hz-post-tile relative mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm" aria-hidden="true">
+      <div class="hz-tile-head flex items-center gap-2 mb-3">
+        <Skeleton rounded="full" class="w-7 h-7" />
+        <div class="min-w-0">
+          <div class="hz-tile-author flex items-center h-4"><Skeleton class="h-2.5 w-24 max-w-full" /></div>
+          <div class="hz-tile-date flex items-center h-4"><Skeleton class="h-2 w-16" /></div>
         </div>
       </div>
-      <div
-        class={`${SKELETON_HEIGHTS[props.index % SKELETON_HEIGHTS.length]} bg-accent-muted rounded-lg`}
-      />
-      <div class="flex items-center gap-1 mt-3 pt-3 border-t border-rim">
-        <div class="h-2.5 bg-accent-muted rounded w-6" />
-        <div class="h-2.5 bg-accent-muted rounded w-6" />
+      <Skeleton rounded="lg" class={SKELETON_HEIGHTS[props.index % SKELETON_HEIGHTS.length]} />
+      <div class="hz-tile-actions flex items-center gap-1 mt-3 pt-3 border-t border-rim">
+        <span class="flex items-center h-7 px-2"><Skeleton class="h-2.5 w-6" /></span>
       </div>
     </div>
   );
@@ -414,7 +412,7 @@ export default function MasonryView(props: {
       >
         <For each={items()}>
           {(item) => (
-            <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0, 4)}>
+            <div class="min-w-0 [grid-row:span_var(--rows,60)]" ref={rowSpan(0, 4)}>
               <Show
                 when={item.kind === "post" ? item.post : null}
                 fallback={
@@ -441,29 +439,7 @@ export default function MasonryView(props: {
   );
 }
 
+// The grid itself with only skeletons in it, so both pack the same way.
 export function MasonryPlaceholder(props: { count?: number }) {
-  const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
-  const colCount = useColumnCount(gridEl);
-  const placeholders = createMemo(() =>
-    Array(props.count ?? 12)
-      .fill(0)
-      .map((_, i) => ({ i })),
-  );
-  const columns = createMemo(() =>
-    splitIntoColumns(placeholders(), colCount()),
-  );
-
-  return (
-    <div class="flex gap-3 items-start" ref={setGridEl}>
-      <For each={columns()}>
-        {(col) => (
-          <div class="flex-1 flex flex-col">
-            <For each={col}>
-              {({ i }) => <SkeletonMasonryCard index={i} />}
-            </For>
-          </div>
-        )}
-      </For>
-    </div>
-  );
+  return <MasonryView posts={[]} handlers={{} as StreamHandlers} appendingCount={props.count ?? 12} />;
 }

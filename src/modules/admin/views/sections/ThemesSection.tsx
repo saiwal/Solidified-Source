@@ -14,6 +14,7 @@ import { Switch } from "@ui/Toggle";
 import { Badge } from "@ui/Badge";
 import { Button } from "@ui/Button";
 import { Card } from "@ui/Card";
+import LedgerSkeleton from "./LedgerSkeleton";
 
 export default function ThemesSection() {
   const { t } = useI18n();
@@ -27,7 +28,7 @@ export default function ThemesSection() {
 
   return (
     <SubPageContent title={t("admin.themes_title")} description={t("admin.themes_desc")}>
-      <AsyncBoundary fallback={<Skeleton />}><Show when={result()}>
+      <AsyncBoundary fallback={<LedgerSkeleton class="p-5" />}><Show when={result()}>
         {(r) => (
           <div class="space-y-2">
             <p class="text-sm text-muted">{r().themes.length} {t("admin.themes_found")}</p>
@@ -96,15 +97,5 @@ export default function ThemesSection() {
         )}
       </Show></AsyncBoundary>
     </SubPageContent>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div class="space-y-2 animate-pulse">
-      {Array.from({ length: 4 }, () => (
-        <div class="h-16 rounded-lg border border-rim bg-elevated/30" />
-      ))}
-    </div>
   );
 }

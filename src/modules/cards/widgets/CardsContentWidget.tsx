@@ -32,6 +32,8 @@ import { fetchKanban } from "../api";
 import CardShell from "@/shared/stream/CardShell";
 import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button } from "@ui/Button";
+import { Card } from "@ui/Card";
+import { Skeleton, SkeletonText } from "@ui/Skeleton";
 
 // 20rem minimum column with a ceiling of 3 reproduces the density the old
 // `columns-1 sm:columns-2 lg:columns-3` gave: 3 columns across the full
@@ -52,7 +54,17 @@ function CardsBoardSkeleton() {
         {(col) => (
           <div class="flex-1 flex flex-col gap-4 min-w-0">
             <For each={col}>
-              {() => <div class="h-64 rounded-2xl bg-elevated animate-pulse" />}
+              {/* CardFace's parts and hooks */}
+              {() => (
+                <Card raised class="hz-catcard overflow-hidden flex flex-col">
+                  <div class="hz-catcard-inner p-4 flex flex-col gap-2 flex-1">
+                    <div class="hz-catcard-head flex items-center gap-2"><span><Skeleton class="h-4 w-20" /></span></div>
+                    <div class="hz-catcard-title"><Skeleton class="h-4 w-3/4" /></div>
+                    <div class="hz-catcard-text"><SkeletonText lines={2} /></div>
+                    <div class="hz-catcard-foot mt-auto flex items-center pt-2 border-t border-rim"><span><Skeleton class="h-3 w-24" /></span></div>
+                  </div>
+                </Card>
+              )}
             </For>
           </div>
         )}

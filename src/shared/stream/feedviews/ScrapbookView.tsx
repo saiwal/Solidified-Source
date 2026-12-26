@@ -1,8 +1,8 @@
 // src/shared/stream/feedviews/ScrapbookView.tsx
 // hz-scrap-*: hooks for overlay themes (gazette turns the notes into clippings).
-import { For, Show, createSignal, createMemo } from "solid-js";
+import { For, Show, createSignal, untrack } from "solid-js";
 import CardShell from "../CardShell";
-import { rowSpan, splitIntoColumns, useColumnCount } from "@utsukta/spa-core/lib/masonry";
+import { rowSpan, useColumnCount } from "@utsukta/spa-core/lib/masonry";
 import type { ThreadNode } from "@utsukta/spa-core/lib/thread";
 import { countAllComments, isRootPost } from "@utsukta/spa-core/lib/thread";
 import type { StreamHandlers } from "../types";
@@ -123,44 +123,34 @@ function StickyNote(props: { post: ThreadNode; rotate: string; color: string; ha
   );
 }
 
-const PLACEHOLDER_HEIGHTS = ["h-32", "h-44", "h-40", "h-28", "h-52", "h-36"];
-
-export function ScrapbookCardPlaceholder(props: { index: number }) {
+// A StickyNote with bars for ink, so themes that restyle the notes restyle it.
+function NotePlaceholder(props: { index: number }) {
+  const i = untrack(() => props.index);
   return (
     <div
-      class={`${ROTATIONS[props.index % ROTATIONS.length]} mb-5
-              bg-surface border border-rim p-3 shadow-sm animate-pulse`}
+      aria-hidden="true"
+      class={`hz-scrap-note ${ROTATIONS[i % ROTATIONS.length]} ${NOTE_COLORS[i % NOTE_COLORS.length]} mb-5 p-4 shadow-[0_4px_10px_rgba(0,0,0,0.2)] relative`}
     >
-      <div class={`w-full ${PLACEHOLDER_HEIGHTS[props.index % PLACEHOLDER_HEIGHTS.length]} bg-accent-muted rounded-sm`} />
-      <div class="h-3 bg-accent-muted rounded w-4/5 mt-2" />
-      <div class="flex items-center gap-2 mt-2">
-        <div class="h-2.5 bg-accent-muted rounded w-16" />
-        <div class="h-2.5 bg-accent-muted rounded w-10 ml-auto" />
+      <span class="hz-scrap-tape absolute -top-2 left-1/2 -translate-x-1/2 w-14 h-4 bg-neutral-100/60 dark:bg-neutral-100/50 rotate-2 shadow-sm" />
+      <div class="space-y-2 animate-pulse">
+        <For each={Array(1 + (i % 3)).fill(0)}>{() => <div class="h-3 rounded-sm bg-neutral-800/15" />}</For>
+        <div class="h-3 w-3/5 rounded-sm bg-neutral-800/15" />
+        <div class="h-2.5 w-2/5 rounded-sm bg-neutral-800/15 mt-4" />
       </div>
     </div>
   );
 }
 
-export function ScrapbookPlaceholder(props: { count?: number }) {
-  const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
-  const colCount = useColumnCount(gridEl, 16, 4);
-  const columns = createMemo(() => splitIntoColumns(Array(props.count ?? 8).fill(0), colCount()));
-  return (
-    <div class="max-w-6xl mx-auto">
-      <div class="flex gap-5 items-start" ref={setGridEl}>
-        <For each={columns()}>
-          {(col) => (
-            <div class="flex-1 flex flex-col min-w-0">
-              <For each={col}>{(_, i) => <ScrapbookCardPlaceholder index={i()} />}</For>
-            </div>
-          )}
-        </For>
-      </div>
-    </div>
-  );
+export function ScrapbookPlaceholder() {
+  return <ScrapbookView posts={[]} handlers={{} as StreamHandlers} appending={10} />;
 }
 
-export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: StreamHandlers }) {
+export default function ScrapbookView(props: {
+  posts: ThreadNode[];
+  handlers: StreamHandlers;
+  /** Skeleton notes to end in while more posts load. */
+  appending?: number;
+}) {
   const { t } = useI18n();
   const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
   const colCount = useColumnCount(gridEl, 16, 4);
@@ -170,7 +160,7 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
   return (
     <div class="max-w-6xl mx-auto">
       <Show
-        when={props.posts.length > 0}
+        when={props.posts.length > 0 || props.appending}
         fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}
       >
         <div
@@ -184,7 +174,7 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
               const rotate = pickFor(post.uuid, ROTATIONS);
               const onOpen = () => openPost(post.uuid);
               return (
-                <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0, 4)}>
+                <div class="min-w-0 [grid-row:span_var(--rows,60)]" ref={rowSpan(0, 4)}>
                   <CardShell uuid={post.uuid}>
                     {src ? (
                       <PhotoCard post={post} src={src} rotate={rotate} handlers={props.handlers} onOpen={onOpen} />
@@ -195,6 +185,9 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
                 </div>
               );
             }}
+          </For>
+          <For each={Array(props.appending ?? 0).fill(0)}>
+            {(_, i) => <div class="min-w-0 [grid-row:span_var(--rows,60)]" ref={rowSpan(0, 4)}><NotePlaceholder index={untrack(i)} /></div>}
           </For>
         </div>
       </Show>

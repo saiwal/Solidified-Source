@@ -11,25 +11,30 @@ import { rowSpan } from "@utsukta/spa-core/lib/masonry";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { StreamHandlers } from "@/shared/stream/types";
 import PostCard from "@/shared/stream/components/PostCard";
+import PostSkeleton from "@/shared/stream/components/PostSkeleton";
 import CardShell from "@/shared/stream/CardShell";
 import { openPost } from "@/shared/views/modal-host";
 import { EmptyState } from "@ui/EmptyState";
-import { SkeletonText } from "@ui/Skeleton";
 import { paginate } from "./paginate";
 
-/** Type being set, on the sheet the posts will stand on. */
-export function FeedPlaceholder() {
+/** Posts still loading, in the page's own columns. */
+function Setting(props: { count: number }) {
+  return (
+    <For each={Array(props.count).fill(0)}>
+      {() => <div class="min-w-0" ref={rowSpan(0, 4)}><PostSkeleton /></div>}
+    </For>
+  );
+}
+
+export function FeedPlaceholder(props: { count?: number }) {
   return (
     <div class="hz-feed max-w-3xl mx-auto">
-      <div class="hz-post-skeleton">
-        <SkeletonText lines={2} size="md" class="hz-gz-setting-head" />
-        <SkeletonText lines={7} />
-      </div>
+      <div class="hz-feed-page hz-feed-front"><Setting count={props.count ?? 1} /></div>
     </div>
   );
 }
 
-export default function FeedView(props: { posts: ThreadNode[]; handlers: StreamHandlers }) {
+export default function FeedView(props: { posts: ThreadNode[]; handlers: StreamHandlers; appendingCount?: number }) {
   const { t } = useI18n();
   const seen = new Map<string, number>();
   const pages = createMemo(() => paginate(props.posts, seen));
@@ -49,6 +54,7 @@ export default function FeedView(props: { posts: ThreadNode[]; handlers: StreamH
                   </div>
                 )}
               </For>
+              <Setting count={i === pages().length - 1 ? props.appendingCount ?? 0 : 0} />
             </div>
           </>
         )}

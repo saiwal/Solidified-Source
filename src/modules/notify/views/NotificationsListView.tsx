@@ -13,6 +13,7 @@ import { relativeTime } from "@utsukta/spa-core/lib/relativeTime";
 import { MdOutlineDone_all, MdOutlineNotifications_none } from "solid-icons/md";
 import PageActions from "@/shared/views/layout/PageActions";
 import { Card } from "@ui/Card";
+import BriefsSkeleton from "./BriefsSkeleton";
 import { Avatar } from "@ui/Avatar";
 import { ErrorState } from "@ui/ErrorState";
 
@@ -77,17 +78,7 @@ export default function NotificationsListView() {
 
       {/* Loading skeleton */}
       <Show when={entries.loading}>
-        <div class="bg-surface border border-rim rounded-2xl overflow-hidden animate-pulse divide-y divide-rim">
-          <For each={[1, 2, 3, 4]}>
-            {() => (
-              <div class="px-4 py-3 flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full bg-elevated shrink-0" />
-                <div class="h-3 bg-elevated rounded flex-1" />
-                <div class="h-3 bg-elevated rounded w-10" />
-              </div>
-            )}
-          </For>
-        </div>
+        <BriefsSkeleton />
       </Show>
 
       {/* Error state */}

@@ -12,27 +12,27 @@ export default function StreamList(props: {
   posts: ThreadNode[];
   viewMode: ViewMode;
   handlers: StreamHandlers;
-  // Masonry-only: trailing pagination-skeleton count, woven into the same
-  // column split as posts. See MasonryView.
-  appendingCount?: number;
+  // The next page is loading: each view ends in skeletons of its own, inside
+  // the same list, grid or timeline, so they stand where the posts will.
+  appending?: boolean;
 }) {
   return (
     <Switch>
       <Match when={props.viewMode === "feed"}>
-        <FeedView posts={props.posts} handlers={props.handlers} />
+        <FeedView posts={props.posts} handlers={props.handlers} appendingCount={props.appending ? 3 : 0} />
       </Match>
       <Match when={props.viewMode === "masonry"}>
         <MasonryView
           posts={props.posts}
           handlers={props.handlers}
-          appendingCount={props.appendingCount}
+          appendingCount={props.appending ? 6 : 0}
         />
       </Match>
       <Match when={props.viewMode === "list"}>
-        <ListView posts={props.posts} handlers={props.handlers} />
+        <ListView posts={props.posts} handlers={props.handlers} appendingCount={props.appending ? 4 : 0} />
       </Match>
       <Match when={props.viewMode === "timeline"}>
-        <TimelineView posts={props.posts} handlers={props.handlers} />
+        <TimelineView posts={props.posts} handlers={props.handlers} appendingCount={props.appending ? 2 : 0} />
       </Match>
     </Switch>
   );

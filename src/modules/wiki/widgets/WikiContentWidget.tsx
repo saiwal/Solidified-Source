@@ -14,6 +14,7 @@ import CardShell from "@/shared/stream/CardShell";
 import { Button, IconButton } from "@ui/Button";
 import { EmptyState } from "@ui/EmptyState";
 import { cardClass } from "@ui/Card";
+import { Skeleton } from "@ui/Skeleton";
 type SortField = "name" | "format";
 type SortDir   = "asc"  | "desc";
 
@@ -161,17 +162,6 @@ export default function WikiContentWidget() {
   return (
     <Show when={isList()}>
       <div class="space-y-4 max-w-3xl mx-auto p-4 pt-0">
-        {/* Loading */}
-        <Show when={wikisLoading()}>
-          <div class="space-y-2">
-            <For each={[1, 2, 3]}>
-              {() => (
-                <div class="bg-surface border border-rim rounded-xl p-4 h-16 animate-pulse" />
-              )}
-            </For>
-          </div>
-        </Show>
-
         {/* Permission denied */}
         <Show when={!wikisLoading() && wikisError() === "permission"}>
           <EmptyState>{t("wiki.no_permission")}</EmptyState>
@@ -183,7 +173,7 @@ export default function WikiContentWidget() {
         </Show>
 
         {/* Column headers + list */}
-        <Show when={!wikisLoading() && !wikisError() && wikis().length > 0}>
+        <Show when={wikisLoading() || (!wikisError() && wikis().length > 0)}>
           {/* One reading panel, like a webpage — readable over a wallpaper. */}
           <div class={`${cardClass()} p-1.5`}>
           <div class="flex items-center gap-3 px-3 pt-1.5 pb-2 mb-1 border-b border-rim text-[0.625rem] font-semibold uppercase tracking-wide text-muted select-none">
@@ -215,7 +205,17 @@ export default function WikiContentWidget() {
           </div>
 
           <div class="space-y-0.5">
-            <For each={sortedWikis()}>
+            <Show when={wikisLoading()}>
+              <For each={[1, 2, 3]}>
+                {() => (
+                  <div class="hz-wiki-vol flex items-center gap-3 px-3 py-3" aria-hidden="true">
+                    <span class="hz-wiki-vol-name flex-1 min-w-0"><Skeleton class="h-4 w-40 max-w-full" /></span>
+                    <span class="hidden sm:block w-24 shrink-0"><Skeleton class="h-3 w-16" /></span>
+                  </div>
+                )}
+              </For>
+            </Show>
+            <For each={wikisLoading() ? [] : sortedWikis()}>
               {(wiki) => (<CardShell uuid={`wiki:${wiki.url_name}`}>
                 {/* hz-wiki-vol*: hooks for overlay themes (gazette's shelf of volumes). */}
                 <div class="hz-wiki-vol flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors hover:bg-elevated">

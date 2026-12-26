@@ -73,6 +73,11 @@ export function useColumnCount(
  * `rowPx` is the container's auto-row height: 1 for the slots, 4 in the feeds,
  * which grow past the 10,000 grid lines Firefox stops at.
  *
+ * A feed's fallback for a card not measured yet is `var(--rows, 60)`, about a
+ * card's height, never 1: the first layout after a page lands runs before the
+ * observer, and with one-row cards the grid got shorter than the screen and the
+ * browser put the scroll position back to the top.
+ *
  * ponytail: one observer per item. Slots hold well under a dozen widgets; if a
  * slot ever gets big, share a single observer across the grid's children.
  */

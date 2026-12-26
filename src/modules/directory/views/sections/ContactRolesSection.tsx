@@ -30,7 +30,7 @@ import { ListRow } from "@ui/ListRow";
 import { LoadMore } from "@ui/LoadMore";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
-import { Skeleton } from "@ui/Skeleton";
+import { ListRowSkeletons } from "@/shared/views/ui";
 import { Spinner } from "@ui/Spinner";
 
 const PAGE = 50;
@@ -402,19 +402,7 @@ export default function ContactRolesSection() {
       <Show
         when={summary()}
         fallback={
-          <div class="space-y-0.5">
-            <For each={[1, 2, 3, 4]}>
-              {() => (
-                <div class="flex items-center gap-3 px-3 py-2">
-                  <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton tone="overlay" class="h-3.5 w-1/4" />
-                    <Skeleton tone="overlay" class="h-3 w-1/5" />
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
+          <ListRowSkeletons count={4} icon class="-mx-3" />
         }
       >
         <Show when={roles().length > 0} fallback={<EmptyState>{t("directory.no_roles")}</EmptyState>}>

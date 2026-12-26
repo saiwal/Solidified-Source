@@ -17,6 +17,7 @@ import ItemDiscussion from "@/shared/views/ItemDiscussion";
 import AttachmentList from "@/shared/stream/components/AttachmentList";
 import AuthorPopover from "@/shared/stream/components/AuthorPopover";
 import { cardClass } from "@ui/Card";
+import { Skeleton, SkeletonText } from "@ui/Skeleton";
 
 // Backlink targets come back as absolute z_root() URLs; the ones on this hub
 // are SPA routes, so navigate them client-side instead of reloading the app.
@@ -214,16 +215,17 @@ export default function CardView() {
 
 function CardViewSkeleton() {
   return (
-    <div class="space-y-6 animate-pulse">
-      <div class="h-4 bg-elevated rounded w-20" />
-      <div class="space-y-3 border-b border-rim pb-4">
-        <div class="h-8 bg-elevated rounded w-3/4" />
-        <div class="h-3 bg-elevated rounded w-1/3" />
-      </div>
-      <div class="space-y-2">
-        <For each={Array(8).fill(0)}>
-          {() => <div class="h-3 bg-elevated rounded w-full" />}
-        </For>
+    <div class="xl:flex xl:gap-8" aria-hidden="true">
+      <div class={`hz-card-page ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-4 sm:p-6 space-y-6`}>
+        <div class="hz-card-back w-fit"><Skeleton class="h-4 w-20" /></div>
+        <div class="hz-card-content space-y-4">
+          <Skeleton class="h-7 w-3/4" />
+          <SkeletonText lines={3} />
+        </div>
+        <div class="hz-card-meta space-y-2">
+          <Skeleton class="h-3.5 w-48" />
+          <Skeleton class="h-3.5 w-32" />
+        </div>
       </div>
     </div>
   );

@@ -892,7 +892,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
    page's own frame in miniature. Painted inside the box (::before), because
    .hz-post has content-visibility:auto, which clips at the padding edge.
    The ground stays opaque: a channel's wallpaper may lie behind it. */
-:where(.hz-post, .hz-post-skeleton, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note) {
+:where(.hz-post, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note) {
   --post-c: var(--lcars-lavender);
   position: relative;
   border: 0;
@@ -901,7 +901,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
   padding: 1.75rem 0 0.5rem var(--rail-in);
   background: var(--color-surface);
 }
-:where(.hz-post, .hz-post-skeleton, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note)::before {
+:where(.hz-post, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1619,18 +1619,16 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
    unlit cell instead, or a page that loads looks empty. */
 :where(:is(.animate-pulse, .animate-pulse *):is(.bg-surface, .bg-elevated, .bg-overlay):empty) { background: var(--lcars-cell); }
 /* Loading: the entry's own frame, unlit, its lines filling cell by cell. */
-.hz-post-skeleton { --post-c: var(--color-rim); padding-bottom: 0.75rem; animation: none; }
-.hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded {
+:is(.hz-post, .hz-post-tile, .hz-list-row, .hz-tl-card)[aria-hidden] { --post-c: var(--color-rim); }
+.hz-skeleton {
   --cells: repeating-linear-gradient(90deg, #000 0 1.1rem, transparent 1.1rem calc(1.1rem + 3px));
   border-radius: 0;
   background: linear-gradient(90deg, var(--lcars-violet) 50%, var(--lcars-cell) 0) 100% 0 / 200% 100%;
   mask: var(--cells);
 }
-:is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted:not(.rounded) { background: var(--lcars-cell); }
-.hz-post-skeleton .border-t { border-top: 2px solid var(--color-rim); }
-@media (prefers-reduced-motion: reduce) { .hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded { background-position: 50% 0; } }  /* half full, still */
+@media (prefers-reduced-motion: reduce) { .hz-skeleton { background-position: 50% 0; } }  /* half full, still */
 @media (prefers-reduced-motion: no-preference) {
-  .hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded { animation: hz-fill 1.6s steps(12) infinite; }
+  .hz-skeleton { animation: hz-fill 1.6s steps(12) infinite; }
   @keyframes hz-fill { from { background-position: 100% 0; } to { background-position: 0 0; } }
 }
 /* A gauge: the same cells, as full as the value says. */

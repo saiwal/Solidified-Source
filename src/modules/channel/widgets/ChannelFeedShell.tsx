@@ -35,6 +35,7 @@ import { useAuth, isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { openComposer } from "@/shared/views/modal-host";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { Button, IconButton } from "@ui/Button";
+import { LoadMore } from "@ui/LoadMore";
 import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
 import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { EmptyState } from "@ui/EmptyState";
@@ -164,19 +165,6 @@ export default function ChannelFeedShell(props: {
 
   onCleanup(() => resetPosts());
 
-  let sentinel!: HTMLDivElement;
-  createEffect(() => scrollStyle() === "endless", (endless) => {
-    if (!endless || !sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) loadMore();
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  });
-
   return (
     <>
       {props.header}
@@ -244,15 +232,17 @@ export default function ChannelFeedShell(props: {
       </Show>
       <Show when={failed()}><LoadFailed retry={retry} /></Show>
 
-      <Show when={!loading() && !failed() && hasMore() && !loadingMore() && scrollStyle() === "load_more"}>
-        <div class="flex justify-center py-4">
-          <Button variant="ghost" onClick={loadMore}>
-            {t("channel.load_more")}
-          </Button>
-        </div>
+      <Show when={scrollStyle()} keyed>
+        {(style) => (
+          <LoadMore
+            auto={style === "endless"}
+            hasMore={!loading() && !failed() && hasMore()}
+            loading={loadingMore()}
+            onClick={() => void loadMore()}
+            label={t("channel.load_more")}
+          />
+        )}
       </Show>
-
-      <div ref={sentinel} class="h-1" />
 
       <Show when={!hasMore() && posts().length > 0}>
         <EmptyState size="sm">{t("channel.all_caught_up")}</EmptyState>

@@ -14,6 +14,7 @@ import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button, IconButton } from "@ui/Button";
 import { cardClass } from "@ui/Card";
 import { ArticleByline } from "../components/ArticleByline";
+import { Skeleton } from "@ui/Skeleton";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -106,18 +107,16 @@ function ArticleEntry(props: { post: Post; nick: string; onOpen: () => void }) {
 
 // ── skeleton ──────────────────────────────────────────────────────────────────
 
-const bar = "rounded bg-elevated animate-pulse motion-reduce:animate-none";
-
+// Same hooks as ArticleEntry, so a theme's layout holds while loading.
 function ArticlesListSkeleton() {
   return (
-    <div class="space-y-3">
+    <div class="hz-articles space-y-3" aria-hidden="true">
       <For each={Array(5).fill(0)}>
         {(_, i) => (
-          <div class="space-y-2.5 rounded-2xl bg-elevated/40 p-5">
-            <div class={`h-5 ${bar}`} style={{ width: `${50 + ((i() * 13) % 30)}%` }} />
-            <div class={`h-3 w-full ${bar}`} />
-            <div class={`h-3 w-4/5 ${bar}`} />
-            <div class={`h-2.5 w-1/4 ${bar}`} />
+          <div class={`hz-article-entry p-6 ${cardClass()}`}>
+            <div class="hz-article-title text-lg"><Skeleton class="h-5 max-w-full" style={{ width: `${14 + ((i() * 5) % 9)}rem` }} /></div>
+            <div class="hz-article-standfirst mt-2.5"><Skeleton class="h-3.5 w-4/5" /></div>
+            <div class="hz-article-meta mt-4 flex items-center gap-x-3"><Skeleton class="h-3 w-40" /></div>
           </div>
         )}
       </For>

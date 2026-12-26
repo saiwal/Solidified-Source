@@ -98,7 +98,11 @@ export function useLayoutChrome(opts: { collapsiblePanel?: boolean } = {}) {
     if (scrollTicking) return;
     scrollTicking = true;
     requestAnimationFrame(() => {
-      setShowScrollTop((mainRef()?.scrollTop ?? 0) > 300);
+      // Off again only below 150: gazette's masthead shrinks on this (80-110px),
+      // which on a short page pulls the scroll back under 300, and with one
+      // threshold it grew and shrank in a loop.
+      const top = mainRef()?.scrollTop ?? 0;
+      setShowScrollTop((shown) => top > (shown ? 150 : 300));
       scrollTicking = false;
     });
   };

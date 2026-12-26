@@ -754,13 +754,13 @@ function SiteLogoField(props: { site: AdminSite }) {
 
 function Skeleton() {
   return (
-    <div class="space-y-4 animate-pulse">
+    <Card class="p-5 space-y-4 animate-pulse">
       {Array.from({ length: 8 }, () => (
         <div class="space-y-1.5">
           <div class="h-3.5 w-24 rounded bg-elevated" />
           <div class="h-9 w-full rounded-lg bg-elevated" />
         </div>
       ))}
-    </div>
+    </Card>
   );
 }

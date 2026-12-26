@@ -6,7 +6,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineDns } from "solid-icons/md";
 import CardShell from "@/shared/stream/CardShell";
 import { resetReveal } from "@/shared/stream/reveal";
-import { Section, SearchToggle } from "../Section";
+import { DIR_GRID, Section, SearchToggle } from "../Section";
 import { Select } from "@ui/Field";
 import { Tabs } from "@ui/Tabs";
 import { Badge } from "@ui/Badge";
@@ -23,16 +23,14 @@ const PlaceMap = lazy(() => import("@/shared/views/PlaceMap"));
 // the status colour; access is plain information.
 const REGISTER_TONE: Record<string, BadgeTone> = { open: "success", approve: "warning", closed: "neutral" };
 
-const GRID = "hz-dir-grid grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]";
-
 function SkeletonCard() {
   return (
-    <div class={`${cardClass()} p-4 space-y-3`}>
-      <div class="flex items-center gap-3">
-        <Skeleton tone="overlay" class="w-9 h-9 rounded-lg" />
-        <Skeleton tone="overlay" class="h-4 w-40" />
+    <div class={`hz-dir-card hz-hub-card ${cardClass()} block w-full p-4 space-y-3`} aria-hidden="true">
+      <div class="flex items-start gap-3">
+        <Skeleton rounded="lg" tone="overlay" class="hz-hub-initial w-9 h-9" />
+        <div class="min-w-0"><Skeleton tone="overlay" class="h-4 w-40 max-w-full" /></div>
       </div>
-      <div class="flex gap-2">
+      <div class="hz-hub-labels flex gap-1.5">
         <Skeleton tone="overlay" class="h-5 w-12" />
         <Skeleton tone="overlay" class="h-5 w-16" />
       </div>
@@ -164,7 +162,7 @@ export default function PubsitesView() {
 
       <AsyncBoundary
         fallback={
-          <div class={GRID}>
+          <div class={DIR_GRID}>
           <For each={Array(9).fill(0)}>{() => <SkeletonCard />}</For>
         </div>
         }
@@ -182,7 +180,7 @@ export default function PubsitesView() {
       </Show>
 
       <Show when={filtered().length > 0 && !showMap()}>
-        <div class={GRID}>
+        <div class={DIR_GRID}>
           <For each={filtered()}>{(site) => <CardShell uuid={site.url} class="grid"><HubCard site={site} onOpen={() => setSelected(site)} /></CardShell>}</For>
         </div>
       </Show>

@@ -1,7 +1,7 @@
 // The frame every directory section shares: one header row (title, tools,
 // page actions), an optional description, then the section's own content.
 // The mobile back bar already names the section, so the title is md+ only.
-import { createSignal, Show, untrack } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { createMediaQuery } from "@solid-primitives/media";
 import { MdOutlineClose, MdOutlineSearch } from "solid-icons/md";
@@ -10,7 +10,8 @@ import PageActions, { PageActionsLabel, type PageAction } from "@/shared/views/l
 import { IconButton } from "@ui/Button";
 import { SearchField } from "@ui/SearchField";
 
-import { cardClass } from "@ui/Card";
+import { Card, cardClass } from "@ui/Card";
+import { Skeleton, SkeletonText } from "@ui/Skeleton";
 export function Section(props: {
   title: string;
   description?: JSX.Element;
@@ -121,6 +122,34 @@ export function SearchToggle(props: {
         </Show>
       </form>
     </Show>
+  );
+}
+
+/** The grid of channel and hub cards. hz-dir-*: hooks for overlay themes. */
+export const DIR_GRID = "hz-dir-grid grid gap-3 grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]";
+
+/** DirectoryCards still loading: same grid, same parts, same hooks. */
+export function CardGridSkeleton(props: { count: number }) {
+  return (
+    <div class={DIR_GRID} aria-hidden="true">
+      <For each={Array.from({ length: props.count })}>
+        {() => (
+          <Card class="hz-dir-card flex flex-col overflow-hidden">
+            <div class="flex items-center gap-3 p-4 pb-3">
+              <Skeleton rounded="full" tone="overlay" class="hz-dir-avatar w-11 h-11" />
+              <div class="min-w-0 flex-1 space-y-2">
+                <Skeleton tone="overlay" class="h-3.5 w-32 max-w-full" />
+                <Skeleton tone="overlay" class="h-3 w-40 max-w-full" />
+              </div>
+            </div>
+            <div class="flex-1 px-4 pb-3"><SkeletonText lines={2} tone="overlay" /></div>
+            <div class="hz-dir-actions flex items-center gap-2 px-4 py-3 border-t border-rim mt-auto">
+              <Skeleton rounded="lg" tone="overlay" class="h-8 flex-1 min-w-24" />
+            </div>
+          </Card>
+        )}
+      </For>
+    </div>
   );
 }
 

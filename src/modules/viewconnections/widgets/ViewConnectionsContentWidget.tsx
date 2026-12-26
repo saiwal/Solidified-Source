@@ -14,6 +14,7 @@ import { Button } from "@ui/Button";
 import { cardClass } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
 import { EmptyState } from "@ui/EmptyState";
+import { Skeleton } from "@ui/Skeleton";
 
 const PAGE = 60;
 
@@ -96,10 +97,10 @@ function ConnectionCard(props: { conn: ChannelConn }) {
 
 function CardSkeleton() {
   return (
-    <div class="flex flex-col items-center rounded-2xl bg-surface border border-rim px-3 pt-5 pb-4 animate-pulse">
-      <div class="w-18 h-18 rounded-full bg-elevated" />
-      <div class="mt-4 h-3 w-24 rounded bg-elevated" />
-      <div class="mt-2 h-2.5 w-32 max-w-full rounded bg-elevated" />
+    <div class={`hz-staff-card ${cardClass()} flex flex-col items-center min-w-0 px-3 pt-5 pb-3`} aria-hidden="true">
+      <div class="relative"><Skeleton rounded="full" class="hz-avatar hz-staff-avatar w-18 h-18" /></div>
+      <div class="hz-staff-name mt-4 max-w-full"><Skeleton class="h-3 w-24 max-w-full" /></div>
+      <div class="hz-staff-addr mt-2 max-w-full"><Skeleton class="h-2.5 w-32 max-w-full" /></div>
     </div>
   );
 }
@@ -112,7 +113,7 @@ export default function ViewConnectionsContentWidget() {
 
   // Same key as the contact-card widget, so a visit from the channel page is a cache hit.
   const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile);
-  const [data] = createAsyncResource("channel-connections-all", () => nick(), (n: string) =>
+  const [data, { peek }] = createAsyncResource("channel-connections-all", () => nick(), (n: string) =>
     fetchConnections(n, 0, PAGE),
   );
 
@@ -123,7 +124,8 @@ export default function ViewConnectionsContentWidget() {
   createEffect(nick, () => { setMore([]); }, { defer: true });
 
   const conns = () => [...(data()?.connections ?? []), ...more()];
-  const total = () => data()?.total ?? 0;
+  // peek: the header shows it, and data() there would hold back the whole page.
+  const total = () => peek()?.total ?? 0;
 
   async function loadMore() {
     if (loadingMore()) return;
@@ -177,8 +179,8 @@ export default function ViewConnectionsContentWidget() {
 
       <AsyncBoundary
         fallback={
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            <For each={Array(8)}>{() => <CardSkeleton />}</For>
+          <div class="hz-staff-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <For each={Array(8).fill(0)}>{() => <CardSkeleton />}</For>
           </div>
         }
       >

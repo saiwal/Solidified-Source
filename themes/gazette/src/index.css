@@ -1124,7 +1124,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
       --gz-rule: linear-gradient(var(--color-rim), var(--color-rim));
       background: var(--gz-rule) 50% 1rem / 1px calc(100% - 2rem) no-repeat;
     }
-    .hz-feed-page > * { grid-row: span var(--rows, 1); }
+    .hz-feed-page > * { grid-row: span var(--rows, 60); } /* 60: see rowSpan, lib/masonry.ts */
     .hz-feed-front > :first-child { grid-column: span 2; background: var(--color-surface); }
     .hz-feed-page .hz-post { content-visibility: visible; }
     .hz-feed-page .hz-item { view-transition-name: none !important; }
@@ -1156,14 +1156,6 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 }
 .hz-new-posts .hz-btn { flex: 1; background: transparent; color: var(--color-txt); }
 .hz-new-posts .hz-btn:hover { background: var(--color-accent-muted); }
-
-/* ── Loading ───────────────────────────────────────────────────────
-   The placeholders stand one under the other: one sheet, type being set. */
-.hz-feed:has(> .hz-post-skeleton) + .hz-feed { border-top: 0; }
-.hz-feed > .hz-post-skeleton { padding-block: 1.25rem 1.5rem; border-top: 1px solid var(--color-txt); }
-.hz-feed > .hz-post-skeleton:first-child { margin-top: -1px; }
-.hz-gz-setting-head { max-width: 70%; margin-bottom: 1rem; }
-.hz-gz-setting-head > .hz-skeleton-line { height: 1.25rem !important; }
 
 /* ── Players: square, between ink rules ────────────────────────────
    In a narrow column the volume slider lay over the time; the mute button
@@ -3726,7 +3718,7 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 
 
 /* ── Groups are mailing lists: name, leader, how many. */
-.hz-row:has(a[href*="/privacy-groups/"]) {
+.hz-row:is(:has(a[href*="/privacy-groups/"]), .hz-group-loading *) {
   margin-inline: 0.75rem;
   padding-inline: 0;
   border-bottom: 1px solid var(--color-rim);

@@ -5,6 +5,9 @@ import SubPageLayout from "@/shared/views/SubPageLayout";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
 import { CONNECTIONS_ITEMS } from "../index";
 import { Skeleton } from "@ui/Skeleton";
+import { cardClass } from "@ui/Card";
+import { ListRowSkeletons } from "@/shared/views/ui";
+import { CardGridSkeleton } from "./Section";
 
 const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
   "connections":    lazy(() => import("./sections/ConnectionsSection")),
@@ -70,7 +73,7 @@ export default function ConnectionsShellView() {
 
   return (
     <SubPageLayout base="/directory" items={CONNECTIONS_ITEMS} activeKey={activeKey()} help={(p) => `connections.${p}`}>
-      <Loading fallback={<SectionSkeleton />}>
+      <Loading fallback={<SectionSkeleton grid={["people", "suggest", "hubs"].includes(activeKey())} />}>
         <Show
           when={groupId() !== null}
           fallback={<Dynamic component={SECTIONS[activeKey()]} />}
@@ -85,21 +88,14 @@ export default function ConnectionsShellView() {
   );
 }
 
-function SectionSkeleton() {
+// The section's chunk on its way: the frame every section shares (Section.tsx).
+function SectionSkeleton(props: { grid: boolean }) {
   return (
     <div class="max-w-5xl mx-auto px-4 md:px-6 py-6 space-y-4">
       <Skeleton class="hidden md:block h-7 w-48" />
-      <div class="space-y-0.5">
-        {[...Array(5)].map(() => (
-          <div class="flex items-center gap-3 px-3 py-2">
-            <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-            <div class="flex-1 space-y-2">
-              <Skeleton tone="overlay" class="h-3.5 w-1/3" />
-              <Skeleton tone="overlay" class="h-3 w-1/2" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <Show when={props.grid} fallback={<div class={`${cardClass()} p-2`}><ListRowSkeletons count={5} class="-mx-3" /></div>}>
+        <CardGridSkeleton count={6} />
+      </Show>
     </div>
   );
 }

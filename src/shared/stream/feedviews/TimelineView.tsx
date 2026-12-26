@@ -13,6 +13,7 @@ import { MdFillPush_pin, MdOutlineFavorite_border } from "solid-icons/md";
 import CardShell from "../CardShell";
 import { EmptyState } from "@ui/EmptyState";
 import { Button } from "@ui/Button";
+import { Skeleton, SkeletonText } from "@ui/Skeleton";
 import { audienceOf } from "@/shared/stream/components/DmMeta";
 
 type Entry =
@@ -135,55 +136,57 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
 
 function TimelineCardPlaceholder() {
   return (
-    <div class="hz-post-skeleton bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm animate-pulse">
-      <div class="h-4 bg-accent-muted rounded w-3/4" />
-      <div class="space-y-2 mt-2">
-        <div class="h-3 bg-accent-muted rounded w-full" />
-        <div class="h-3 bg-accent-muted rounded w-5/6" />
-      </div>
-      <div class="flex items-end justify-between gap-3 mt-4 pt-3 border-t border-rim">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-accent-muted shrink-0" />
-          <div class="space-y-1">
-            <div class="h-3 bg-accent-muted rounded w-24" />
-            <div class="h-2.5 bg-accent-muted rounded w-16" />
+    <div class="hz-tl-card relative bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm" aria-hidden="true">
+      <SkeletonText lines={2} class="hz-tl-excerpt mt-2" />
+      <div class="hz-tl-foot flex items-end justify-between gap-3 mt-4 pt-3 border-t border-rim">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <Skeleton rounded="full" class="w-8 h-8" />
+          <div class="min-w-0">
+            <div class="hz-tl-author flex items-center h-5"><Skeleton class="h-3 w-24 max-w-full" /></div>
+            <div class="hz-tl-date flex items-center h-3.5"><Skeleton class="h-2.5 w-16" /></div>
           </div>
         </div>
-        <div class="h-3 bg-accent-muted rounded w-16 shrink-0" />
+        <Skeleton class="h-3 w-6" />
       </div>
     </div>
+  );
+}
+
+function TimelineCardPlaceholders(props: { count: number }) {
+  return (
+    <For each={Array(props.count).fill(0)}>
+      {() => (
+        <div class="relative">
+          <div class="hz-tl-dot absolute left-4 sm:left-6 top-7 w-3 h-3 -translate-x-1/2 rounded-full bg-accent-muted ring-4 ring-base z-10" />
+          <div class="ml-9 sm:ml-14">
+            <TimelineCardPlaceholder />
+          </div>
+        </div>
+      )}
+    </For>
   );
 }
 
 export function TimelinePlaceholder(props: { count?: number }) {
   return (
-    <div class="max-w-3xl mx-auto">
+    <div class="hz-timeline max-w-3xl mx-auto">
       <div class="relative">
         <div
-          class="absolute left-4 sm:left-6 top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-rim"
+          class="hz-tl-rail absolute left-4 sm:left-6 top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-rim"
           aria-hidden="true"
         />
         <div class="space-y-8">
-          <div class="relative flex items-center gap-3 pl-0">
-            <span class="relative z-10 ml-1 sm:ml-3 h-6 w-44 rounded-full bg-accent-muted animate-pulse" />
+          <div class="hz-tl-day relative flex items-center gap-3 pl-0">
+            <span class="hz-tl-day-label relative z-10 ml-1 sm:ml-3 px-3 py-1 rounded-full bg-elevated text-xs"><Skeleton class="h-4 w-32" /></span>
           </div>
-          <For each={Array(props.count ?? 4).fill(0)}>
-            {() => (
-              <div class="relative">
-                <div class="absolute left-4 sm:left-6 top-7 w-3 h-3 -translate-x-1/2 rounded-full bg-accent-muted ring-4 ring-base z-10" />
-                <div class="ml-9 sm:ml-14">
-                  <TimelineCardPlaceholder />
-                </div>
-              </div>
-            )}
-          </For>
+          <TimelineCardPlaceholders count={props.count ?? 4} />
         </div>
       </div>
     </div>
   );
 }
 
-export default function TimelineView(props: { posts: ThreadNode[]; handlers: StreamHandlers }) {
+export default function TimelineView(props: { posts: ThreadNode[]; handlers: StreamHandlers; appendingCount?: number }) {
   const { t, locale } = useI18n();
   const entries = createMemo(() => buildEntries(props.posts, locale()));
 
@@ -216,6 +219,7 @@ export default function TimelineView(props: { posts: ThreadNode[]; handlers: Str
                 )
               }
             </For>
+            <TimelineCardPlaceholders count={props.appendingCount ?? 0} />
           </div>
         </div>
       </Show>

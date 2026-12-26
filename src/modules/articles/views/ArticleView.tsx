@@ -43,6 +43,7 @@ import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import PageActions, { useMobileActions } from "@/shared/views/layout/PageActions";
 
 import { cardClass } from "@ui/Card";
+import { Skeleton } from "@ui/Skeleton";
 // ── delete confirm ────────────────────────────────────────────────────────────
 
 function DeleteDialog(props: { uuid: string; onDeleted: () => void; onCancel: () => void }) {
@@ -566,23 +567,26 @@ export default function ArticleView() {
   );
 }
 
-const bar = "rounded bg-elevated animate-pulse motion-reduce:animate-none";
-
 function ArticleViewSkeleton() {
   return (
-    <div class="max-w-3xl space-y-8">
-      <div class={`h-4 w-16 ${bar}`} />
-      <div class="space-y-3">
-        <div class={`h-7 w-3/4 ${bar}`} />
-        <div class={`h-4 w-2/3 ${bar}`} />
-        <div class={`h-3 w-32 ${bar}`} />
-        <div class={`h-3 w-24 ${bar}`} />
-        <div class={`h-10 w-36 rounded-full ${bar}`} />
-      </div>
-      <div class="space-y-2.5">
-        <For each={Array(8).fill(0)}>
-          {(_, i) => <div class={`h-3 ${bar}`} style={{ width: `${80 + ((i() * 7) % 20)}%` }} />}
-        </For>
+    <div class="xl:flex xl:gap-8" aria-hidden="true">
+      <div class={`hz-article-page ${cardClass()} min-w-0 flex-1 max-w-none xl:max-w-3xl p-4 sm:p-6`}>
+        <div class="space-y-8">
+          <div class="flex items-center"><Skeleton class="h-4 w-16" /></div>
+          <div class="hz-article-head space-y-3">
+            <Skeleton class="h-7 w-3/4" />
+            <Skeleton class="h-4 w-2/3" />
+            <div class="hz-article-byline mt-2 py-3 border-y border-rim space-y-2">
+              <Skeleton class="h-3.5 w-32" />
+              <Skeleton class="h-3 w-48" />
+            </div>
+          </div>
+          <div class="hz-article-body space-y-2.5">
+            <For each={Array(8).fill(0)}>
+              {(_, i) => <Skeleton class="h-3" style={{ width: `${80 + ((i() * 7) % 20)}%` }} />}
+            </For>
+          </div>
+        </div>
       </div>
     </div>
   );

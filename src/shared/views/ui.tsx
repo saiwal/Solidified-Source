@@ -1,5 +1,7 @@
 import { For } from "solid-js";
 import { MdFillArrow_back } from "solid-icons/md";
+import { ListRow } from "@ui/ListRow";
+import { Skeleton } from "@ui/Skeleton";
 
 // The quiet control vocabulary from design-guidelines.md, kept as strings for
 // call sites not yet on <Button>/<IconButton> (@ui/Button is the one source).
@@ -21,6 +23,28 @@ export function SkeletonRows(props: { count?: number }) {
             </div>
             <div class={`h-3 w-8 ${bar}`} />
           </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/**
+ * Placeholder for a list of `ListRow`s. Built from the real row, so a theme that
+ * restyles rows restyles these too. `icon`: the rows lead with an icon disc
+ * (which some themes drop) rather than a photo. `class`: the loaded list's own.
+ */
+export function ListRowSkeletons(props: { count?: number; icon?: boolean; class?: string }) {
+  return (
+    <div class={`space-y-0.5 ${props.class ?? ""}`} aria-hidden="true">
+      <For each={Array.from({ length: props.count ?? 3 })}>
+        {() => (
+          <ListRow
+            class="items-center!"
+            leading={<Skeleton rounded="full" tone={props.icon ? "elevated" : "overlay"} class="hz-avatar w-10 h-10" />}
+            title={<Skeleton tone="overlay" class="h-3.5 w-40 max-w-full" />}
+            subtitle={<Skeleton tone="overlay" class="h-3 w-56 max-w-full" />}
+          />
         )}
       </For>
     </div>

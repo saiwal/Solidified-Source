@@ -37,7 +37,7 @@ import { Menu, MenuItem } from "@ui/Menu";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { SearchField } from "@ui/SearchField";
 import { Toggle } from "@ui/Toggle";
-import { Skeleton } from "@ui/Skeleton";
+import { ListRowSkeletons } from "@/shared/views/ui";
 import { Spinner } from "@ui/Spinner";
 
 // ── Channel picker ────────────────────────────────────────────────────────────
@@ -315,19 +315,7 @@ const SourcesSection: Component = () => {
     >
       <AsyncBoundary
         fallback={
-          <div class="space-y-0.5">
-            <For each={[1, 2, 3]}>
-              {() => (
-                <div class="flex items-center gap-3 px-3 py-2">
-                  <Skeleton rounded="full" tone="overlay" class="w-10 h-10 shrink-0" />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton tone="overlay" class="h-3.5 w-1/4" />
-                    <Skeleton tone="overlay" class="h-3 w-1/2" />
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
+          <ListRowSkeletons class="-mx-3" />
         }
       >
         <Show

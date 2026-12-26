@@ -6,7 +6,8 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useViewerRole, usePageNick } from "@utsukta/spa-core/store/site-config";
 import { Modal, modalPanelClass } from "@ui/Modal";
-import { SkeletonRows, BackLink } from "@/shared/views/ui";
+import { BackLink } from "@/shared/views/ui";
+import { Skeleton } from "@ui/Skeleton";
 import { Motion, pop } from "@/shared/views/anim";
 import { fetchSeriesDetail, renameSeries, reorderSeries } from "../api";
 import { articlePath } from "@/shared/lib/shareLinks";
@@ -127,7 +128,21 @@ export default function SeriesView() {
           ]} />
         </div>
 
-        <AsyncBoundary fallback={<SkeletonRows count={5} />}>
+        <AsyncBoundary fallback={
+          <div class={`hz-series-parts p-2 space-y-0.5 ${cardClass()}`} aria-hidden="true">
+            <For each={[1, 2, 3, 4, 5]}>
+              {() => (
+                <div class="hz-series-part flex items-start gap-3 px-3 py-3">
+                  <span class="hz-series-num w-7 shrink-0"><Skeleton class="h-5 w-4" /></span>
+                  <div class="flex-1 min-w-0 space-y-2">
+                    <Skeleton class="h-4 w-3/5" />
+                    <Skeleton class="h-3 w-40" />
+                  </div>
+                </div>
+              )}
+            </For>
+          </div>
+        }>
           <Show
             when={order().length > 0}
             fallback={<EmptyState>{t("articles.series_no_series")}</EmptyState>}
