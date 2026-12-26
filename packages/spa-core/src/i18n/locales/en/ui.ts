@@ -24,6 +24,7 @@ export const ui: RawDictionary["ui"] = {
   pwa_update:             "Update available — reload to apply",
   outbox_queued:          "Offline — it will be sent when the connection is back",
   outbox_sent:            "Sent {{count}} queued post(s)",
+  outbox_waiting:         "A queued post has not been sent yet ({{error}}). It stays in the queue.",
   outbox_failed:          "A queued post could not be sent ({{error}}). Tap to copy its text.",
   dismiss_notification:   "Dismiss notification",
   notifications:          "Notifications",

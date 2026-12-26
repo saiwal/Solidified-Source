@@ -237,7 +237,9 @@ export async function logout(serverSide = true): Promise<void> {
   if (s) clearSession(s.uid);
   // No running client (never started, or start failed): the keys are still on disk.
   if (!c) return void (s && await dropDatabases(dbPrefix(s)));
-  if (serverSide) await c.logout(true).catch(() => {});
+  // A homeserver that doesn't answer must not hold up the rest, nor the hub
+  // logout waiting for it.
+  if (serverSide) await Promise.race([c.logout(true).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
   c.stopClient();
   if (s) await c.clearStores({ cryptoDatabasePrefix: dbPrefix(s) }).catch(() => {});
   letGo?.();

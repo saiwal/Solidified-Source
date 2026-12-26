@@ -11,8 +11,7 @@ import { CAPABILITIES, type EditorTab } from "@/shared/editor/types/editor.types
 import { type AclMode } from "@/shared/editor/components/AclPicker";
 import { useAclState, useDefaultAclMode, splitAclEntries } from "@/shared/editor/components/useAclState";
 import { storageGet, storageSet, storageDel } from "@utsukta/spa-core/lib/storage";
-import { apiError } from "@utsukta/spa-core/lib/fetch";
-import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
+import { apiError, apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useMentionEmojiWiring } from "@/shared/editor/mention/useMentionEmojiWiring";
 import { useI18n } from "@utsukta/spa-core/i18n";
 
@@ -189,17 +188,12 @@ export function useHqComposer() {
     }
 
     try {
-      const csrf = await getCsrfToken();
-      const res = await fetch("/spa/item", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify(payload),
-      });
+      const res = await apiFetch("/spa/item", { method: "POST", body: JSON.stringify(payload) });
       if (!res.ok) throw await apiError(res);
-      const json = await res.json().catch(() => ({})) as { data?: { post?: unknown } };
+      const json = await res.json().catch(() => ({})) as { data?: { post?: unknown }; queued?: boolean };
       if (!json.data?.post) { toast.error(t("editor.server_failure")); return; }
-      toast.success(t("editor.post_published"));
+      // Queued offline (lib/outbox.ts) — the outbox says so itself.
+      if (!json.queued) toast.success(t("editor.post_published"));
       resetComposer();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("editor.submit_failed"));

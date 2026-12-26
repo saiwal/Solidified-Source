@@ -366,6 +366,9 @@ export function useNavActionItems(): () => NavItemDef[] {
       moderate: "/moderate",
       manage: "/manage",
       login: "/login",
+      // Core's own page signs out as well, but leaves everything saved on this
+      // device; ours (LogoutView) clears it.
+      logout: "/logout",
     };
 
     return ACTION_ORDER.filter((key) => {

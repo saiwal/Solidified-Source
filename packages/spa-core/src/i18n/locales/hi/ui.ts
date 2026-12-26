@@ -24,6 +24,7 @@ export const ui: RawDictionary["ui"] = {
   pwa_update:             "अपडेट उपलब्ध है — लागू करने के लिए पुनः लोड करें",
   outbox_queued:          "ऑफ़लाइन — कनेक्शन लौटने पर भेजा जाएगा",
   outbox_sent:            "{{count}} प्रतीक्षारत पोस्ट भेजी गईं",
+  outbox_waiting:         "एक प्रतीक्षारत पोस्ट अभी नहीं भेजी गई ({{error}})। वह कतार में बनी रहेगी।",
   outbox_failed:          "एक प्रतीक्षारत पोस्ट नहीं भेजी जा सकी ({{error}})। टेक्स्ट कॉपी करने के लिए टैप करें।",
   dismiss_notification:   "सूचना खारिज करें",
   notifications:          "सूचनाएँ",

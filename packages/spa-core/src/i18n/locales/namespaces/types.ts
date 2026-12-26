@@ -324,6 +324,7 @@ export type RawDictionary = {
     pwa_update:              string;
     outbox_queued:           string;
     outbox_sent:             string;
+    outbox_waiting:          string;
     outbox_failed:           string;
     dismiss_notification:    string;
     notifications:           string;

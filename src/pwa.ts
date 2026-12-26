@@ -3,7 +3,7 @@ import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { notifCount } from "@utsukta/spa-core/lib/notificationCount";
-import { OUTBOX_EVENT, flushOutbox, type OutboxEvent } from "@utsukta/spa-core/lib/outbox";
+import { OUTBOX_EVENT, flushOutbox, setOutboxOwner, type OutboxEvent } from "@utsukta/spa-core/lib/outbox";
 import { REACHABILITY_EVENT } from "@utsukta/spa-core/lib/offline-fallback";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { openComposer } from "@/shared/views/modal-host";
@@ -31,10 +31,12 @@ export function usePWA() {
     const d = (e as CustomEvent<OutboxEvent>).detail;
     if (d.kind === "queued") toast.info(t("ui.outbox_queued"));
     else if (d.kind === "sent") toast.success(t("ui.outbox_sent", { count: String(d.count) }));
+    else if (d.kind === "waiting") toast.warning(t("ui.outbox_waiting", { error: d.error }), 0);
     else toast.error(t("ui.outbox_failed", { error: d.error }), 0, () => void navigator.clipboard?.writeText(d.body));
   };
   const flush = () =>
-    void flushOutbox((path, body) => apiFetch(path, { method: "POST", body }, false)).catch(() => {});
+    void flushOutbox((path, body, who) =>
+      apiFetch(path, { method: "POST", body, headers: { "X-Spa-Observer": who } }, false)).catch(() => {});
   const onReachable = (e: Event) => { if ((e as CustomEvent<boolean>).detail) flush(); };
   window.addEventListener(OUTBOX_EVENT, onOutbox);
   window.addEventListener(REACHABILITY_EVENT, onReachable);
@@ -42,6 +44,12 @@ export function usePWA() {
     window.removeEventListener(OUTBOX_EVENT, onOutbox);
     window.removeEventListener(REACHABILITY_EVENT, onReachable);
   });
+
+  // A visitor from another hub can comment here too, so theirs count as well.
+  createEffect(
+    () => auth()?.hash || auth()?.observerHash || "",
+    (who) => { setOutboxOwner(who); flush(); },
+  );
 
   // The installed app's icon carries the unread count, like a native app's.
   // Chromium only (and only once installed); elsewhere the API is absent.
@@ -60,7 +68,6 @@ export function usePWA() {
   createEffect(
     () => auth()?.uid ?? 0,
     (uid) => {
-      if (uid) flush();
       if (!uid || !navigator.storage?.persist) return;
       navigator.storage.persisted()
         .then((done) => done || navigator.storage.persist())

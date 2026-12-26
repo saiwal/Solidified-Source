@@ -149,6 +149,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
     const augmentedBody = fileTags ? `${body}\n${fileTags}` : body;
 
     let sentUuid: string | undefined;
+    let queued = false;
     const send = async (contactAllow: string[]): Promise<number> => {
       const res = await apiFetch("/spa/item", {
         method: "POST",
@@ -169,10 +170,12 @@ const DMComposer: Component<DMComposerProps> = (props) => {
       if (!res.ok) throw await apiError(res);
       const json = (await res.json().catch(() => ({}))) as {
         data?: { post?: { iid?: number; uuid?: string } };
+        queued?: boolean;
       };
       if (!json.data?.post) {
         throw new Error(t("editor.server_failure"));
       }
+      if (json.queued) queued = true;
       if (!sentUuid) sentUuid = json.data.post.uuid;
       return json.data.post.iid ?? 0;
     };
@@ -203,7 +206,8 @@ const DMComposer: Component<DMComposerProps> = (props) => {
 
     // A delayed DM is stored with item_delayed = 1, so it appears nowhere until
     // the cron publishes it — say so, or sending looks like it did nothing.
-    toast.success(t(publishAt() ? "editor.dm_scheduled" : "editor.dm_sent"));
+    // Queued offline (lib/outbox.ts), it says so itself.
+    if (!queued) toast.success(t(publishAt() ? "editor.dm_scheduled" : "editor.dm_sent"));
     props.onSent?.(iid, sentUuid);
     attach.clear();
     props.onClose();

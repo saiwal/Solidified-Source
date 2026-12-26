@@ -46,7 +46,9 @@ const OUT_DIR = path.resolve(__dirname, SW_OUT_DIR_REL);
 // chunk ids that silently stopped matching whenever chunk boundaries moved —
 // the precache had crept to 7.4 MB.
 // messenger/matrix/: the Matrix tab (matrix-js-sdk + 7.8 MB crypto wasm), lazy behind its tab.
-const HEAVY_TOOLS = /\/excalidraw\/|ImageEditor|\/messenger\/matrix\/|matrix-js-sdk|matrix-sdk-crypto|rust-crypto/;
+// mermaid by name too: its shared chunks have no node_modules/ in their key, so
+// the walk below took 18 of them (0.6 MB) for the app's own.
+const HEAVY_TOOLS = /\/excalidraw\/|ImageEditor|\/messenger\/matrix\/|matrix-js-sdk|matrix-sdk-crypto|rust-crypto|mermaid/;
 const manifest = JSON.parse(fs.readFileSync(path.join(OUT_DIR, '.vite/manifest.json'), 'utf8'));
 const shell = new Set();
 const visit = (key) => {
@@ -157,17 +159,26 @@ const { count, size } = await generateSW({
         expiration: { maxEntries: 20, maxAgeSeconds: 30 * 86400 },
         cacheableResponse: { statuses: [200] },
         matchOptions: { ignoreVary: true },
-        // Nothing cached for *this* URL: serve the shell warmed at install
-        // (see SHELL_URL below). Every SPA route gets the same HTML, so any
-        // deep link boots offline. handlerDidError only fires when the network
-        // genuinely failed, so online navigations to real Hubzilla endpoints
-        // (/cloud downloads, classic pages, OWA) are untouched — which is why
-        // this is not workbox's navigateFallback.
+        // Nothing cached for *this* URL: serve the start page. Every SPA route
+        // gets the same HTML, so any deep link boots offline. handlerDidError
+        // only fires when the network genuinely failed, so online navigations
+        // to real Hubzilla endpoints (/cloud downloads, classic pages, OWA)
+        // are untouched — which is why this is not workbox's navigateFallback.
         plugins: [
           {
+            // A proxy's "502 Bad Gateway" page is the hub being down, not an
+            // answer from it: thrown, it counts as the network failing.
+            fetchDidSucceed: async ({ response }) => {
+              if (response.status >= 502) throw new Error(`hub down: ${response.status}`);
+              return response;
+            },
             handlerDidError: async () =>
+              // Newest first: visited since this build took over, …
               (await caches.match('/hq', { cacheName: 'app-shell', ignoreVary: true })) ||
-              // Warm failed at install; any earlier real navigation will do.
+              // … else as warmed at install (below). Its own cache, because
+              // here twenty other pages pushed it out …
+              (await caches.match('/hq', { cacheName: 'hz-shell', ignoreVary: true })) ||
+              // … and if the warm failed, any earlier real navigation will do.
               caches.match('/', { cacheName: 'app-shell', ignoreVary: true }),
           },
         ],
@@ -179,13 +190,16 @@ const { count, size } = await generateSW({
       // photo stays viewable after its permissions are tightened), ETag/304,
       // and no-store for one the viewer shouldn't keep. StaleWhileRevalidate
       // overrode all of that: a network request per image per render even on a
-      // cache hit, stored for 30 days. On a public post with several embedded
-      // images that is a php-fpm request per image per viewer, indefinitely.
+      // cache hit. On a public post with several embedded images that is a
+      // php-fpm request per image per viewer, indefinitely.
+      // So: no request within core's day, one after it (usually a 304), and
+      // the copy is kept for a month only to be shown while the hub can't be
+      // reached.
       urlPattern: /\/photo\//,
       handler: 'CacheFirst',
       options: {
         cacheName: 'hz-photos',
-        expiration: { maxEntries: 500, maxAgeSeconds: 86400 },
+        expiration: { maxEntries: 500, maxAgeSeconds: 30 * 86400 },
         cacheableResponse: { statuses: [200] },
         // /photo/ responses carry Vary too — see the theme-api rule above.
         matchOptions: { ignoreVary: true },
@@ -196,6 +210,22 @@ const { count, size } = await generateSW({
               /no-store|private/i.test(response.headers.get('Cache-Control') || '')
                 ? null
                 : response,
+            // Over a day old: ask the hub first …
+            cachedResponseWillBeUsed: async ({ cachedResponse }) =>
+              cachedResponse && Date.now() - Date.parse(cachedResponse.headers.get('Date')) < 864e5
+                ? cachedResponse
+                : null,
+            // … which may have withdrawn it: then the copy goes too.
+            fetchDidSucceed: async ({ request, response }) => {
+              if (response.status >= 502) throw new Error(`hub down: ${response.status}`);
+              if (response.status === 403 || response.status === 404) {
+                await (await caches.open('hz-photos')).delete(request, { ignoreVary: true });
+              }
+              return response;
+            },
+            // No answer: an old photo beats a broken image.
+            handlerDidError: async ({ request }) =>
+              caches.match(request, { cacheName: 'hz-photos', ignoreVary: true }),
           },
         ],
       },
@@ -274,7 +304,7 @@ const PUSH_SW_SNIPPET = `
 self.addEventListener('install', function (event) {
   event.waitUntil(
     Promise.all([
-      ['/hq', 'app-shell'],
+      ['/hq', 'hz-shell'],
       ['/spa/pconfig', 'theme-api'],
       ['/spa/nav', 'theme-api'],
     ].map(function (pair) {
@@ -303,18 +333,10 @@ self.addEventListener('install', function (event) {
 
 // Navigation entries name the content-hashed chunks of the build that served
 // them; once this SW's precache replaces those chunks, an old entry boots
-// nothing offline. Keep only the /hq shell warmed above — the navigation
-// route's handlerDidError serves it for every other URL.
+// nothing offline. The /hq warmed above is in a cache of its own — the
+// navigation route's handlerDidError serves it for every URL.
 self.addEventListener('activate', function (event) {
-  event.waitUntil(
-    caches.open('app-shell').then(function (cache) {
-      return cache.keys().then(function (reqs) {
-        return Promise.all(reqs.map(function (req) {
-          return new URL(req.url).pathname === '/hq' ? null : cache.delete(req);
-        }));
-      });
-    })
-  );
+  event.waitUntil(caches.delete('app-shell'));
 });
 
 self.addEventListener('push', function (event) {

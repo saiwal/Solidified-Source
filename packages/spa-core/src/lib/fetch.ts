@@ -29,7 +29,7 @@ export async function apiFetch(path: string, init: RequestInit = {}, queueOfflin
       headers: await buildHeaders(),
     });
   } catch (err) {
-    // No network at all (the CSRF fetch or the POST threw): a new post or
+    // Hub not reached (the CSRF fetch or the POST threw): a new post or
     // comment goes to the outbox instead of failing — see outbox.ts.
     if (queueOffline && (err as Error)?.name !== 'AbortError'
       && typeof init.body === 'string' && isQueueable(method, path)) {

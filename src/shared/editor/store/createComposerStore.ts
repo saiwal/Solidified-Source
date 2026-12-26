@@ -1,11 +1,11 @@
 import { truncateError } from "@utsukta/spa-core/lib/fetch";
 import { createSignal, onCleanup, useContext, createEffect, untrack } from "solid-js";
 import { toast } from "@utsukta/spa-core/store/toast";
-import { storageGet, storageSet, storageDel } from "@utsukta/spa-core/lib/storage";
+import { storageGet, storageSet, storageDel, storageKeys } from "@utsukta/spa-core/lib/storage";
 import { channelKey } from "@utsukta/spa-core/store/auth-store";
 import { saveServerDraft, deleteServerDraft } from "../api/drafts";
 import { isEncryptedBody } from "@utsukta/spa-core/lib/postCrypto";
-import { ComposerFrameContext, isFreshScope } from "@/shared/views/modal-host";
+import { ComposerFrameContext, composerEntries, isFreshScope } from "@/shared/views/modal-host";
 import { guardEmbeds, type Audience } from "../insert/embedGuard";
 import type { MimeType, ComposerMeta } from "../types/editor.types";
 import { translate } from "@utsukta/spa-core/i18n";
@@ -128,6 +128,26 @@ export function createComposerStore(
   },
 ) {
   const DRAFT_KEY = untrack(() => channelKey(`draft:${scope}`)); // fixed per composer
+  // What a fresh composer holds that the hub could not take as a draft. Closed,
+  // or gone with the app, nothing would show that text again: its scope is
+  // never reopened. So the next blank composer of the same kind starts with it.
+  const UNSAVED_KEY = untrack(() => channelKey(`unsaved:${scope}`));
+  const keepsUnsaved = isFreshScope(scope) && options?.autosave !== false;
+  const dropLocal = () => { storageDel(DRAFT_KEY); storageDel(UNSAVED_KEY); };
+
+  async function takeUnsaved(): Promise<SavedDraft | null> {
+    const kind = (key: string) => key.slice(0, key.lastIndexOf(":")); // all but openComposer's token
+    // ponytail: one still open in another tab isn't known here, and shows up in
+    // both; a Web Lock per scope would tell.
+    const open = untrack(() => composerEntries().map((e) => channelKey(`unsaved:${e.scope}`)));
+    const key = (await storageKeys()).filter((k) => kind(k) === kind(UNSAVED_KEY) && !open.includes(k)).pop();
+    if (!key) return null;
+    const draft = await storageGet<SavedDraft | null>(key, null);
+    // Moved, not dropped: kept until the hub has it, or it is sent or discarded.
+    await storageSet(UNSAVED_KEY, draft);
+    await storageDel(key);
+    return draft;
+  }
 
   const [body, setBody]         = createSignal(options?.initialBody ?? options?.seedBody ?? "");
   const [title, setTitle]       = createSignal(options?.initialTitle ?? "");
@@ -172,6 +192,10 @@ export function createComposerStore(
   // priority over the regular auto-save; fall back to auto-save if none present.
   const PENDING_KEY = untrack(() => channelKey(`pending-draft:${scope}`));
   storageGet<SavedDraft | null>(PENDING_KEY, null).then(async (pending) => {
+    if (!pending && !options?.initialBody && keepsUnsaved) {
+      pending = await takeUnsaved();
+      restoredLocal = !!pending;
+    }
     if (pending && !options?.initialBody) {
       setBody(pending.body);
       setTitle(pending.title);
@@ -179,7 +203,7 @@ export function createComposerStore(
       setSlug(pending.slug);
       setCategory(pending.category);
       setMimetype(pending.mimetype);
-      setLoadedDraftId(pending.id);
+      setLoadedDraftId(pending.id || null); // "" = the hub never had it
       setLoadedDraftCreated(pending.created);
       if (isEncryptedBody(pending.body)) setTab("source");
       if (pending.extra) setRestoredExtra(pending.extra);
@@ -270,15 +294,16 @@ export function createComposerStore(
 
   // A fresh composer's local snapshot is never restored (its scope is never
   // reopened blank), so closing it moves the content to the server draft —
-  // the one place it can be found again — and drops the snapshot once saved.
+  // the one place it can be found again, or UNSAVED_KEY without a hub — and
+  // drops the snapshot.
   let submitted = false;
   let disposed = false;
   onCleanup(() => { disposed = true; });
   if (isFreshScope(scope)) onCleanup(() => untrack(() => {
     const draftBody = options?.autosaveBody?.() ?? body();
-    if (submitted || !draftBody.trim()) return void storageDel(DRAFT_KEY);
+    if (submitted || !draftBody.trim()) return dropLocal();
     void saveAsDraft(options?.autosaveExtra?.() ?? undefined, options?.autosaveBody?.(), true)
-      .then((ok) => { if (ok) storageDel(DRAFT_KEY); });
+      .then((ok) => { if (ok || keepsUnsaved) storageDel(DRAFT_KEY); });
   }));
 
   async function submit(extra: ComposerMeta = {}, bodyOverride?: string) {
@@ -321,7 +346,7 @@ export function createComposerStore(
       setSummary("");
       setSlug("");
       setCategory("");
-      storageDel(DRAFT_KEY);
+      dropLocal();
     } catch (err) {
       submitted = false;
       // Closed while sending, and it failed: keep the text.
@@ -343,7 +368,7 @@ export function createComposerStore(
     setError(null);
     setLoadedDraftId(null);
     setLoadedDraftCreated(null);
-    storageDel(DRAFT_KEY);
+    dropLocal();
   }
 
   function makeDraftPreview(b: string): string {
@@ -388,9 +413,11 @@ export function createComposerStore(
     setDraftSaving((n) => n + 1);
     const serverMid = await saveServerDraft(tempDraft, scope).finally(() => setDraftSaving((n) => n - 1));
     if (!serverMid) {
+      if (keepsUnsaved) await storageSet(UNSAVED_KEY, tempDraft);
       if (!silent) toast.error(translate("editor.draft_save_failed"));
       return false;
     }
+    if (keepsUnsaved) void storageDel(UNSAVED_KEY);
     const draft: SavedDraft = { ...tempDraft, id: serverMid, serverMid };
     setLoadedDraftId(serverMid);
     setLoadedDraftCreated(draft.created);

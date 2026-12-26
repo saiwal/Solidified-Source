@@ -1,5 +1,5 @@
 import { onSettled } from "solid-js";
-import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
+import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { clearOfflineData } from "@utsukta/spa-core/lib/offline-fallback";
 import { clearMessageStore } from "@utsukta/spa-core/lib/message-store";
 import { clearOutbox } from "@utsukta/spa-core/lib/outbox";
@@ -11,26 +11,26 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 export default function LogoutView() {
   const { t } = useI18n();
   onSettled(() => { void (async () => {
-    try {
-      const csrf = await getCsrfToken();
-      await fetch("/spa/logout", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrf,
-        },
-        body: JSON.stringify({}),
-      });
-    } catch {
-      // ignore — redirect regardless
+    // The session ends first, so that nothing still polling saves private data
+    // again behind the clean-up.
+    const out: { data?: { returned?: boolean } } | null =
+      await apiFetch("/spa/logout", { method: "POST", body: "{}" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+    // Even if that failed: the user asked to leave this device.
+    const wipe: Promise<unknown>[] = [clearOfflineData(), clearMessageStore()];
+    // Not a delegate handed back their own session: that one goes on.
+    if (!out?.data?.returned) {
+      forgetJellyfin();
+      // The unread badge on the installed app's icon outlives the page.
+      (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
+      wipe.push(clearOutbox(), forgetMatrix(), forgetVault());
     }
-    // Even if the POST failed: the user asked to leave this device.
-    forgetJellyfin();
-    // The unread badge on the installed app's icon outlives the page.
-    (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
-    await Promise.all([clearOfflineData(), clearMessageStore(), clearOutbox(), forgetMatrix(), forgetVault()]).catch(() => {});
-    window.location.href = "/login";
+    await Promise.allSettled(wipe);
+    // To the start page like core's own logout; it knows where to send whom,
+    // but needs the hub for that. replace(): going Back to /logout would load
+    // core's, and end the next session.
+    window.location.replace(out ? "/" : "/login");
   })(); });
 
   return (

@@ -3,7 +3,7 @@ import assert from "node:assert";
 
 (globalThis as any).location = { href: "https://example.org/network" };
 
-const { isCacheableGet, isSpaUrl, oldestBeyondCap } = await import("./offline-fallback.ts");
+const { isCacheableGet, isSpaUrl, isGatewayError, oldestBeyondCap } = await import("./offline-fallback.ts");
 
 assert(isCacheableGet("GET", "/spa/network?star=1"));
 assert(isCacheableGet("get", "https://example.org/spa/hq-messages?offset=0"));
@@ -21,6 +21,14 @@ assert(!isCacheableGet("GET", "/photo/abc"));
 assert(isSpaUrl("/spa/item"));
 assert(isSpaUrl("/spa/network?dbegin=x"));
 assert(!isSpaUrl("/api/z/1.0/channel/stream"));
+
+// a proxy speaking for a dead hub is not the hub; the API's own 502/503 is
+const answer = (status: number, type?: string) => new Response("", { status, headers: type ? { "Content-Type": type } : {} });
+for (const s of [502, 503, 504, 521]) assert(isGatewayError(answer(s, "text/html")), String(s));
+assert(isGatewayError(answer(503)));
+assert(!isGatewayError(answer(503, "application/json")));
+assert(!isGatewayError(answer(500, "text/html")));
+assert(!isGatewayError(answer(200, "text/html")));
 
 // the cap drops the oldest writes; a missing stamp counts as oldest
 assert.deepEqual(oldestBeyondCap(["a", "b", "c", "d"], [30, 10, undefined, 20], 2), ["c", "b"]);

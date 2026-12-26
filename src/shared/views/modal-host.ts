@@ -177,7 +177,8 @@ export interface OpenComposerSpec {
   mode?: ComposerMode;
   /** A blank composer: `scope` is a base ("post:new") the host makes unique,
    *  handed to the composer as `scopeKey`. Never dedupes, never restores a
-   *  local snapshot — an unfinished one is found in the drafts widget. */
+   *  local snapshot — an unfinished one is found in the drafts widget. Only
+   *  text the hub could not take as a draft opens in the next blank one. */
   fresh?: boolean;
 }
 

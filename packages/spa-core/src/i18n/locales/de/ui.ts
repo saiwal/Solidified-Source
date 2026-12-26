@@ -24,6 +24,7 @@ export const ui: RawDictionary["ui"] = {
   pwa_update:             "Update verfügbar — zum Anwenden neu laden",
   outbox_queued:          "Offline — wird gesendet, sobald die Verbindung zurück ist",
   outbox_sent:            "{{count}} wartende(r) Beitrag/Beiträge gesendet",
+  outbox_waiting:         "Ein wartender Beitrag wurde noch nicht gesendet ({{error}}). Er bleibt in der Warteschlange.",
   outbox_failed:          "Ein wartender Beitrag konnte nicht gesendet werden ({{error}}). Tippen, um den Text zu kopieren.",
   dismiss_notification:   "Benachrichtigung verwerfen",
   notifications:          "Benachrichtigungen",

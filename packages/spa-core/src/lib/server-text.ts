@@ -15,6 +15,7 @@ export const API_TEXTS: Texts = {
   "Permission denied": ["Keine Berechtigung", "अनुमति नहीं है"],
   "Access denied": ["Zugriff verweigert", "पहुँच की अनुमति नहीं है"],
   "Authentication required": ["Bitte melde dich an", "कृपया साइन इन करें"],
+  "Signed in as another channel": ["Du bist mit einem anderen Kanal angemeldet", "आप किसी दूसरे चैनल से साइन इन हैं"],
   "Not logged in": ["Du bist nicht angemeldet", "आप साइन इन नहीं हैं"],
   "You do not have access to perform this operation": ["Dazu fehlt dir die Berechtigung", "आपको यह कार्य करने की अनुमति नहीं है"],
   "Owner access required": ["Das darf nur der Kanalinhaber", "यह केवल चैनल स्वामी कर सकते हैं"],
