@@ -348,9 +348,9 @@ export default function WikiPageView() {
       <FloatingPageList nick={params.nick} wikiName={params.wikiName} pageName={params.pageName} />
 
       {/* ── Sidebar: page list ──────────────────────────────────────────── */}
-      <aside class={`${cardClass()} hidden md:flex flex-col w-52 shrink-0 gap-2 p-3 self-start`}>
+      <aside class="hidden md:block w-52 shrink-0">
         {/* hz-wiki-*: hooks for overlay themes (gazette's reference volume). */}
-        <Card class="hz-wiki-contents p-3 space-y-1 sticky top-20">
+        <Card class="hz-wiki-contents p-3 space-y-1 sticky top-4">
           <Show when={currentWiki()}>
             <div class="hz-wiki-contents-title text-xs font-semibold uppercase tracking-wide text-muted mb-2 truncate">
               {currentWiki()!.name}

@@ -171,7 +171,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
         data?: { post?: { iid?: number; uuid?: string } };
       };
       if (!json.data?.post) {
-        throw new Error("Server reported failure. Check Hubzilla logs.");
+        throw new Error(t("editor.server_failure"));
       }
       if (!sentUuid) sentUuid = json.data.post.uuid;
       return json.data.post.iid ?? 0;
@@ -284,7 +284,7 @@ const DMComposer: Component<DMComposerProps> = (props) => {
           meta={
             <>
               {/* ── To: field ── */}
-              <div>
+              <div data-audience="direct">
                 <RecipientField
                   entries={recipients}
                   onAdd={addTo(setRecipients)}

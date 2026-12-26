@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { THEMES, type ThemeId } from "@utsukta/spa-core/types/theme.types";
+import { schemeLabel } from "@utsukta/spa-core/lib/scheme-label";
 import { FONT_SIZES, FONT_FAMILIES, type FontSize } from "@utsukta/spa-core/lib/typography";
 import { RADIUS_MAP, type CornerRadius } from "@utsukta/spa-core/lib/corner-radius";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -115,7 +116,7 @@ export default function AppearanceStep(props: {
                     <span class="w-3 h-3 rounded-full bg-accent" />
                     <span class="w-3 h-3 rounded-full bg-elevated border border-rim" />
                   </div>
-                  <span class="block text-[0.625rem] text-txt truncate">{th.label}</span>
+                  <span class="block text-[0.625rem] text-txt truncate">{schemeLabel(th.id)}</span>
                   <Show when={selected()}>
                     <div class="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-accent text-accent-fg flex items-center justify-center">
                       <MdFillCheck class="w-2.5 h-2.5" />

@@ -1,4 +1,6 @@
 import { apiFetch, apiError } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 
 export type ConnectionStatus =
   | "pending"
@@ -92,7 +94,7 @@ export async function fetchConnections(params: {
   if (params.limit)  q.set("limit",  String(params.limit));
 
   const res = await apiFetch(`/spa/connections?${q}`);
-  if (!res.ok) throw await apiError(res, "connections");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
   return { connections: body.data, meta: body.meta };
 }
@@ -116,7 +118,7 @@ export async function approveConnection(abookId: number): Promise<void> {
     method: "POST",
     body: "{}",
   });
-  if (!res.ok) throw await apiError(res, "approve");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
 }
 
 export async function refreshConnection(abookId: number): Promise<void> {
@@ -124,12 +126,12 @@ export async function refreshConnection(abookId: number): Promise<void> {
     method: "POST",
     body: "{}",
   });
-  if (!res.ok) throw await apiError(res, "refresh");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
 }
 
 export async function deleteConnection(abookId: number): Promise<void> {
   const res = await apiFetch(`/spa/connections/${abookId}`, { method: "DELETE" });
-  if (!res.ok) throw await apiError(res, "delete");
+  if (!res.ok) throw await apiError(res, translate("ui.err_delete"));
 }
 
 export interface NewConnection {
@@ -147,7 +149,7 @@ export async function connectToChannel(url: string): Promise<NewConnection> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message ?? `connect HTTP ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.err_connect")} (${res.status})`);
   }
   const body = await res.json();
   return body.data as NewConnection;
@@ -186,19 +188,23 @@ export interface ConnectionPerms {
   perms: PermEntry[];
 }
 
+/** The three roles every hub has come with an English label; your own keep the name you gave them. */
+export const roleName = (name: string, label: string) => hubText(`connection.role_${name}`, label);
+
 export async function fetchPermcats(): Promise<Permcat[]> {
   const res = await apiFetch("/spa/connections/permcats");
-  if (!res.ok) throw await apiError(res, "permcats");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
-  return body.data as Permcat[];
+  return (body.data as Permcat[]).map((r) => ({ ...r, label: roleName(r.name, r.label) }));
 }
 
 /** Roles with member counts, plus how many connections have no role. */
 export async function fetchRoleSummary(): Promise<{ roles: Permcat[]; unassigned: number }> {
   const res = await apiFetch("/spa/connections/permcats");
-  if (!res.ok) throw await apiError(res, "permcats");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
-  return { roles: body.data as Permcat[], unassigned: body.meta?.unassigned ?? 0 };
+  const roles = (body.data as Permcat[]).map((r) => ({ ...r, label: roleName(r.name, r.label) }));
+  return { roles, unassigned: body.meta?.unassigned ?? 0 };
 }
 
 export async function createPermcat(name: string): Promise<Permcat> {
@@ -208,7 +214,7 @@ export async function createPermcat(name: string): Promise<Permcat> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message ?? `create permcat HTTP ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.err_save")} (${res.status})`);
   }
   const body = await res.json();
   return body.data as Permcat;
@@ -217,7 +223,7 @@ export async function createPermcat(name: string): Promise<Permcat> {
 export async function fetchPermcatDetail(name: string): Promise<PermcatDetail> {
   const q = new URLSearchParams({ name });
   const res = await apiFetch(`/spa/connections/permcats?${q}`);
-  if (!res.ok) throw await apiError(res, "permcat detail");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
   return body.data as PermcatDetail;
 }
@@ -229,7 +235,7 @@ export async function updatePermcatPerms(name: string, perms: string[]): Promise
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message ?? `update permcat HTTP ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.err_save")} (${res.status})`);
   }
   const body = await res.json();
   return body.data as Permcat;
@@ -240,7 +246,7 @@ export async function setDefaultPermcat(name: string, isDefault: boolean): Promi
     method: "POST",
     body: JSON.stringify({ name, set_default: isDefault }),
   });
-  if (!res.ok) throw await apiError(res, "set default permcat");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
   const body = await res.json();
   return body.data as Permcat;
 }
@@ -252,7 +258,7 @@ export async function assignPermcatToGroup(name: string, gid: number): Promise<{
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message ?? `assign to group HTTP ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.err_save")} (${res.status})`);
   }
   const body = await res.json();
   return body.data as { assigned: number };
@@ -263,19 +269,19 @@ export async function deletePermcat(name: string): Promise<void> {
   const res = await apiFetch(`/spa/connections/permcats?${q}`, {
     method: "DELETE",
   });
-  if (!res.ok) throw await apiError(res, "delete permcat");
+  if (!res.ok) throw await apiError(res, translate("ui.err_delete"));
 }
 
 export async function fetchConnectionPerms(abookId: number): Promise<ConnectionPerms> {
   const res = await apiFetch(`/spa/connections/${abookId}/perms`);
-  if (!res.ok) throw await apiError(res, "perms");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
   return body.data as ConnectionPerms;
 }
 
 export async function fetchConnectionGroups(abookId: number): Promise<number[]> {
   const res = await apiFetch(`/spa/connections/${abookId}/groups`);
-  if (!res.ok) throw await apiError(res, "groups");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
   return body.data as number[];
 }
@@ -298,5 +304,5 @@ export async function updateConnection(
     method: "POST",
     body: JSON.stringify(fields),
   });
-  if (!res.ok) throw await apiError(res, "update");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
 }

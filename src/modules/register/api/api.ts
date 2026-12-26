@@ -1,3 +1,5 @@
+import { translate } from "@utsukta/spa-core/i18n";
+
 export interface RegisterConfig {
   policy: number;
   closed: boolean;
@@ -48,7 +50,7 @@ export async function fetchRegateState(token: string): Promise<RegateState> {
     credentials: "include",
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error?.message ?? "Invalid verification link");
+  if (!res.ok) throw new Error(json.error?.message ?? translate("auth.invalid_verify_link"));
   return json.data as RegateState;
 }
 
@@ -60,13 +62,13 @@ export async function submitRegate(token: string, pin: string): Promise<RegateRe
     body: JSON.stringify({ pin }),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error?.message ?? "Verification failed");
+  if (!res.ok) throw new Error(json.error?.message ?? translate("auth.verify_failed"));
   return json.data as RegateResult;
 }
 
 export async function fetchRegisterConfig(): Promise<RegisterConfig> {
   const res = await fetch("/spa/register", { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to load registration form");
+  if (!res.ok) throw new Error(translate("auth.load_register_error"));
   const json = await res.json();
   return json.data as RegisterConfig;
 }
@@ -80,7 +82,7 @@ export async function submitRegister(payload: RegisterPayload): Promise<Register
   });
   const json = await res.json();
   if (!res.ok) {
-    throw new Error(json.error?.message ?? "Registration failed");
+    throw new Error(json.error?.message ?? translate("auth.register_failed"));
   }
   return json.data as RegisterResult;
 }

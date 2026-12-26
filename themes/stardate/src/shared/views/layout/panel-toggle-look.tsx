@@ -6,7 +6,7 @@ import type { PanelToggleLook } from "@/shared/views/layout/panel-toggle-look";
  * (--side-c) tucks 2px into the rail's outer edge (no seam), vertically centred;
  * collapsed, pill and rail slide together until the pill meets the screen
  * edge. Just an arrow icon (a label made it too long); unread notifications
- * add the count on an alert-red pill at its top-left.
+ * add the count on an orange pill at its top-left.
  *
  * Open, 32px wide and centred on the rail, which is the panel's 10px left
  * border: its centre is 283px from the right, so right = 283 - 16 = 267px.
@@ -27,7 +27,7 @@ export const look: PanelToggleLook = {
       {count && (
         <span
           class="absolute -top-1.5 right-3.5 flex h-4 min-w-4 items-center justify-center px-1
-                 leading-none tabular-nums rounded-full bg-(--lcars-red) text-black text-xs"
+                 leading-none tabular-nums rounded-full bg-(--lcars-orange) text-black text-xs"
         >
           {count}
         </span>

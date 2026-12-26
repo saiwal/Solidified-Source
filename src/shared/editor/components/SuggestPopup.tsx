@@ -8,6 +8,7 @@
 import { For, type Component } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 export interface SuggestPopupProps {
   items: string[];
@@ -17,6 +18,7 @@ export interface SuggestPopupProps {
 }
 
 const SuggestPopup: Component<SuggestPopupProps> = (props) => {
+  const { t } = useI18n();
   const style = () => {
     const r = props.anchorRect;
     const width = Math.max(r.width, 160);
@@ -32,7 +34,7 @@ const SuggestPopup: Component<SuggestPopupProps> = (props) => {
       <div
         style={style()}
         role="listbox"
-        aria-label="Suggestions"
+        aria-label={t("editor.suggestions")}
         // RichEditor's Tab-to-indent yields to an open popup (Tab picks the suggestion).
         data-suggest-popup
         class="bg-surface border border-rim rounded-xl shadow-2xl overflow-hidden py-1"

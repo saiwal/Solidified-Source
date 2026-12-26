@@ -11,6 +11,7 @@ import { toast } from '@utsukta/spa-core/store/toast';
 import type { Connection, ConnectionFilter, ConnectionOrder } from './api';
 import { fetchConnections } from './api';
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export const LIMIT = 20;
 
@@ -48,7 +49,7 @@ export async function loadConnections() {
     currentStart = data.connections.length;
     setHasMore(data.connections.length >= LIMIT);
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Unknown error');
+    toast.error(err instanceof Error ? err.message : translate("ui.error_title"));
     setConnections([]);
   } finally {
     setLoading(false);

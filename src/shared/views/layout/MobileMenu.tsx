@@ -328,7 +328,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
             disabled={hidesRightSidebar()}
             aria-expanded={(rightOpen()) ? "true" : "false"}
             aria-controls="right-sidebar"
-            aria-label={rightOpen() ? "Close panel" : "Open panel"}
+            aria-label={rightOpen() ? t("layout.close_panel") : t("layout.open_panel")}
             class={`hz-mobilebar-btn flex-1 min-w-0 px-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl
                     text-[0.625rem] font-medium transition-colors
                     ${

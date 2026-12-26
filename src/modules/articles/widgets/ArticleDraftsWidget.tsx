@@ -74,7 +74,6 @@ export default function ArticleDraftsWidget() {
         deleteTitle={t("articles.delete_draft")}
         untitledText={t("articles.untitled")}
         emptyDraftText={t("articles.empty_draft")}
-        badgeClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
         badgeLabel={(scope) => scopeParts(scope).action === "edit" ? t("articles.draft_edit") : t("articles.draft_new")}
         onLoad={loadDraft}
       />

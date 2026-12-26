@@ -41,7 +41,7 @@ export default function ImportChannelView() {
         body: fd,
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Import failed");
+      if (!res.ok) throw new Error(json?.error?.message ?? t("settings.portability_import_failed"));
 
       toast.success(t("settings.portability_import_success"));
       window.location.href = json.data?.redirect ?? "/";
@@ -75,7 +75,7 @@ export default function ImportChannelView() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Migration failed");
+      if (!res.ok) throw new Error(json?.error?.message ?? t("settings.portability_import_failed"));
 
       toast.success(t("settings.portability_import_success"));
       window.location.href = json.data?.redirect ?? "/";
@@ -86,10 +86,10 @@ export default function ImportChannelView() {
   }
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center py-8">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center py-8">
       <Card raised class="w-full max-w-lg p-6 sm:p-8 space-y-4">
         <div class="mb-2 text-center">
-          <h1 class="text-xl font-bold text-txt">{t("settings.portability_import_title")}</h1>
+          <h1 class="hz-module-title text-xl font-bold text-txt">{t("settings.portability_import_title")}</h1>
           <p class="text-sm text-muted mt-1">{t("settings.portability_import_desc")}</p>
         </div>
 

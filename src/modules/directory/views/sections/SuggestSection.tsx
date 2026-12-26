@@ -7,7 +7,7 @@ import DirectoryCard, { CardSkeleton } from "../DirectoryCard";
 import { Section } from "../Section";
 import DirectoryEntryModal from "../DirectoryEntryModal";
 import type { DirectoryEntry } from "../../people/api";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import CardShell from "@/shared/stream/CardShell";
 import { LoadMore } from "@ui/LoadMore";
 import { EmptyState } from "@ui/EmptyState";
@@ -27,7 +27,7 @@ export default function SuggestSection() {
       title={t("directory.suggestions")}
       description={
         <Show when={!loading() && total() > 0}>
-          <span class="tabular-nums">{total().toLocaleString()}</span> {t("directory.suggestions_count")}
+          <span class="tabular-nums">{total().toLocaleString(currentLocale())}</span> {t("directory.suggestions_count")}
         </Show>
       }
     >

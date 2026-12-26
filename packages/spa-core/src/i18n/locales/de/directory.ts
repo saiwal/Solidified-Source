@@ -96,6 +96,7 @@ export const directory: RawDictionary["directory"] = {
   access_free:          "Kostenlos",
   access_tiered:        "Gestaffelt",
   access_paid:          "Kostenpflichtig",
+  access_private:       "Privat",
   reg_open:             "Offen",
   reg_approve:          "Genehmigung",
   reg_closed:           "Geschlossen",
@@ -239,4 +240,6 @@ export const directory: RawDictionary["directory"] = {
   follow_connecting:    "Verbindung wird hinzugefügt…",
   follow_no_url:        "Keine Kanaladresse angegeben.",
   follow_needs_local:   "Melde dich mit einem Kanal auf diesem Hub an, um Verbindungen hinzuzufügen.",
+  censor_failed: "Zensieren fehlgeschlagen",
+  years_old: "{{n}} Jahre alt",
 };

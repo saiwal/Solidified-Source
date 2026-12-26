@@ -87,7 +87,7 @@ function CalendarForm(props: {
       await props.onSubmit(name().trim(), color());
       props.onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Save failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_save"));
     } finally {
       setBusy(false);
     }
@@ -143,7 +143,7 @@ function CalendarRow(props: {
       bumpCalendarRefresh();
     } catch {
       setEnabled(!next);
-      toast.error("Failed to toggle calendar");
+      toast.error(t("calendar.toggle_failed"));
     }
   }
 
@@ -151,11 +151,11 @@ function CalendarRow(props: {
     setBusy(true);
     try {
       await deleteCdavCalendar(cal().id as number, cal().instanceId!);
-      toast.success("Calendar deleted");
+      toast.success(t("calendar.cal_deleted"));
       setDialog("");
       props.onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Delete failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_delete"));
     } finally {
       setBusy(false);
     }
@@ -167,11 +167,11 @@ function CalendarRow(props: {
     setBusy(true);
     try {
       await shareCdavCalendar(cal().id as number, cal().instanceId!, shareHash(), shareAccess());
-      toast.success("Calendar shared");
+      toast.success(t("calendar.cal_shared"));
       setShareHash("");
       props.onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Share failed");
+      toast.error(err instanceof Error ? err.message : t("calendar.share_failed"));
     } finally {
       setBusy(false);
     }
@@ -182,7 +182,7 @@ function CalendarRow(props: {
       await unshareCdavCalendar(cal().id as number, cal().instanceId!, hash);
       props.onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Unshare failed");
+      toast.error(err instanceof Error ? err.message : t("calendar.unshare_failed"));
     }
   }
 
@@ -229,7 +229,7 @@ function CalendarRow(props: {
           onClose={() => setDialog("")}
           onSubmit={async (name, color) => {
             await editCdavCalendar(cal().id as number, cal().instanceId!, name, color);
-            toast.success("Calendar updated");
+            toast.success(t("calendar.cal_updated"));
             props.onRefresh();
           }}
         />
@@ -513,7 +513,7 @@ export default function CdavCalendarWidget() {
           onClose={() => setDialog("")}
           onSubmit={async (name, color) => {
             await createCdavCalendar(name, color);
-            toast.success("Calendar created");
+            toast.success(t("calendar.cal_created"));
             refetch();
           }}
         />

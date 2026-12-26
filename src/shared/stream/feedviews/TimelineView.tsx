@@ -13,6 +13,7 @@ import { MdFillPush_pin, MdOutlineFavorite_border } from "solid-icons/md";
 import CardShell from "../CardShell";
 import { EmptyState } from "@ui/EmptyState";
 import { Button } from "@ui/Button";
+import { audienceOf } from "@/shared/stream/components/DmMeta";
 
 type Entry =
   | { kind: "day"; key: string; label: string }
@@ -57,6 +58,7 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
   return (
     <div
       onClick={props.onOpen}
+      data-audience={audienceOf(p)}
       class={["hz-tl-card relative bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-lg\n             hover:-translate-y-0.5 transition-all cursor-pointer", { "border-l-4 border-l-accent/50": !isRootPost(p) }]}
       // Flat (unthreaded) reply: same card, with an accent rail down its left edge.
     >
@@ -133,7 +135,7 @@ function TimelineCard(props: { post: ThreadNode; handlers: StreamHandlers; onOpe
 
 function TimelineCardPlaceholder() {
   return (
-    <div class="bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm animate-pulse">
+    <div class="hz-post-skeleton bg-surface border border-rim rounded-2xl p-5 sm:p-6 shadow-sm animate-pulse">
       <div class="h-4 bg-accent-muted rounded w-3/4" />
       <div class="space-y-2 mt-2">
         <div class="h-3 bg-accent-muted rounded w-full" />

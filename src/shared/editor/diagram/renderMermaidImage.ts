@@ -5,6 +5,7 @@
  * gets an ordinary hosted image, since remote hubs and ActivityPub readers
  * won't run mermaid.
  */
+import { translate } from "@utsukta/spa-core/i18n";
 import { loadMermaid } from "@utsukta/spa-core/lib/hydrateMermaid";
 
 export class DiagramRenderError extends Error {}
@@ -39,7 +40,7 @@ export function unwrapDiagram(source: string): string {
 export async function renderMermaidSvg(source: string): Promise<string> {
   const mermaid = await loadMermaid();
   const text = source.trim();
-  if (!text) throw new DiagramRenderError("Enter a diagram first.");
+  if (!text) throw new DiagramRenderError(translate("editor.diagram_preview_empty"));
   try {
     // Throws on a syntax error instead of drawing mermaid's error graphic.
     await mermaid.parse(text);
@@ -72,7 +73,7 @@ export async function renderMermaidToPngFile(
   const vb = (svgEl.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
   const width = Math.max(1, Math.ceil(vb[2] || 0));
   const height = Math.max(1, Math.ceil(vb[3] || 0));
-  if (width <= 1 || height <= 1) throw new DiagramRenderError("Could not measure the diagram.");
+  if (width <= 1 || height <= 1) throw new DiagramRenderError(translate("editor.render_failed"));
   svgEl.setAttribute("width", String(width));
   svgEl.setAttribute("height", String(height));
   svgEl.removeAttribute("style"); // drops mermaid's max-width
@@ -83,7 +84,7 @@ export async function renderMermaidToPngFile(
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new DiagramRenderError("Could not rasterize the diagram."));
+      img.onerror = () => reject(new DiagramRenderError(translate("editor.render_failed")));
       img.src = url;
     });
 
@@ -91,7 +92,7 @@ export async function renderMermaidToPngFile(
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new DiagramRenderError("Canvas is unavailable in this browser.");
+    if (!ctx) throw new DiagramRenderError(translate("editor.render_failed"));
     // mermaid's SVG background is transparent; dark-themed readers would get
     // black lines on their dark page.
     ctx.fillStyle = "#fff";
@@ -105,7 +106,7 @@ export async function renderMermaidToPngFile(
       // A tainted canvas (an SVG feature the browser won't rasterize safely).
       blob = null;
     }
-    if (!blob) throw new DiagramRenderError("Could not export the rendered diagram.");
+    if (!blob) throw new DiagramRenderError(translate("editor.render_failed"));
     return { file: new File([blob], `diagram-${Date.now()}.png`, { type: "image/png" }), width, height };
   } finally {
     URL.revokeObjectURL(url);

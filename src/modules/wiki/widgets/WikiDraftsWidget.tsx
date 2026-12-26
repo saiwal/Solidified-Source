@@ -37,7 +37,6 @@ export default function WikiDraftsWidget() {
         deleteTitle={t("wiki.delete_draft")}
         untitledText={t("wiki.untitled")}
         emptyDraftText={t("wiki.empty_draft")}
-        badgeClassName="bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/25"
         badgeLabel={(scope) => {
           const { wikiName } = scopeParts(scope);
           return wikiName ? decodeURIComponent(wikiName) : t("wiki.draft_label");

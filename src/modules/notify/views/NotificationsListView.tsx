@@ -63,7 +63,7 @@ export default function NotificationsListView() {
       {/* Page header */}
       <div class="flex items-center gap-3">
         <MdOutlineNotifications_none class="w-5 h-5 text-accent shrink-0" />
-        <h1 class="hz-briefs-title text-lg font-semibold text-txt">{t("notify.all_title")}</h1>
+        <h1 class="hz-module-title hz-briefs-title text-lg font-semibold text-txt">{t("notify.all_title")}</h1>
         <Show when={!entries.loading && (entries() ?? []).length > 0}>
           <span class="text-xs text-muted tabular-nums ml-auto">
             {(entries() ?? []).length}

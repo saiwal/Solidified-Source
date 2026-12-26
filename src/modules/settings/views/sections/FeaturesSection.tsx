@@ -5,7 +5,8 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
 import { setFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import { Switch } from "@ui/Toggle";
 import { Card } from "@ui/Card";
 
@@ -14,6 +15,7 @@ interface FeatureEntry {
   label: string;
   description: string;
   group: string;
+  group_key: string;
   enabled: boolean;
   /** Set by the hub admin (feature_lock); the member's own toggle has no effect. */
   locked?: boolean;
@@ -28,7 +30,7 @@ const NAV_AFFECTING_FEATURES = new Set(["nav_channel_select"]);
 
 async function fetchFeatures(): Promise<FeaturesData> {
   const res = await apiFetch("/spa/settings/features");
-  if (!res.ok) throw new Error(`Failed to load: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return data as FeaturesData;
 }
@@ -45,7 +47,7 @@ export default function FeaturesSection() {
     const list = query.data?.features ?? [];
     const map = new Map<string, FeatureEntry[]>();
     for (const f of list) {
-      const g = f.group || "";
+      const g = hubText(`hub.group_${f.group_key}`, f.group || "");
       if (!map.has(g)) map.set(g, []);
       map.get(g)!.push(f);
     }
@@ -58,7 +60,7 @@ export default function FeaturesSection() {
         method: "POST",
         body: JSON.stringify({ feature: name, enabled: enabled ? 0 : 1 }),
       });
-      if (!res.ok) throw new Error("Failed to toggle");
+      if (!res.ok) throw new Error(t("settings.feat_toggle_failed"));
     },
     onSuccess: (_data, { name, enabled }) => {
       // Patch the cache in place — cheaper than invalidating and refetching
@@ -140,9 +142,9 @@ function FeatureRow(props: {
   return (
     <Card class="flex items-start gap-4 px-4 py-3">
       <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-txt">{f.label}</p>
+        <p class="text-sm font-medium text-txt">{hubText(`hub.feat_${f.name}`, f.label)}</p>
         <Show when={f.description}>
-          <p class="text-xs text-muted mt-0.5 leading-relaxed">{f.description}</p>
+          <p class="text-xs text-muted mt-0.5 leading-relaxed">{hubText(`hub.feat_${f.name}_desc`, f.description)}</p>
         </Show>
         <Show when={f.locked}>
           <p class="text-xs text-muted mt-1 italic">{t("settings.feat_locked")}</p>

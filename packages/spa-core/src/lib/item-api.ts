@@ -2,6 +2,7 @@
 import { apiFetch, apiError } from "./fetch";
 import { savePosts, getStoredPost } from './message-store';
 import type { CommentOrder } from '../store/comment-order';
+import { translate } from "../i18n";
 
 const BASE = '/spa/item';
 
@@ -28,7 +29,7 @@ export async function fetchDisplayItem(id: string): Promise<any> {
     const data = json.data ?? json;
     if (data.error) throw new Error(data.error);
     // An article, card or webpage: not a post, it has its own page.
-    if (data.redirect) throw Object.assign(new Error("This item has its own page"), { redirect: String(data.redirect) });
+    if (data.redirect) throw Object.assign(new Error(translate("post.own_page")), { redirect: String(data.redirect) });
     void savePosts([data.post]);
     return data.post;
   } catch (err) {
@@ -271,12 +272,12 @@ export const apiSaveToFolder = (uuid: string, name: string, remove = false): Pro
 
 export const apiVotePoll = (uuid: string, answer: string | string[]) =>
   post<{ success?: boolean; error?: string }>(`${BASE}/${encodeId(uuid)}/vote`, { answer })
-    .then(r => { if (!r.success) throw new Error(r.error || 'Vote failed'); });
+    .then(r => { if (!r.success) throw new Error(r.error || translate("post.poll_vote_failed")); });
 
 export const apiFollowPost = (uuid: string): Promise<void> =>
   post<{ success?: boolean; error?: string }>(`${BASE}/${encodeId(uuid)}/follow`)
-    .then(r => { if (!r.success) throw new Error(r.error || 'Follow failed'); });
+    .then(r => { if (!r.success) throw new Error(r.error || translate("ui.err_connect")); });
 
 export const apiUnfollowPost = (uuid: string): Promise<void> =>
   post<{ success?: boolean; error?: string }>(`${BASE}/${encodeId(uuid)}/unfollow`)
-    .then(r => { if (!r.success) throw new Error(r.error || 'Unfollow failed'); });
+    .then(r => { if (!r.success) throw new Error(r.error || translate("ui.err_unfollow")); });

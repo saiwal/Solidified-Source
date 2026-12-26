@@ -40,6 +40,8 @@ export const chat: RawDictionary["chat"] = {
   write_message:    "Write a message… (Enter to send)",
   typing:           "{{names}} typing…",
   online_count:     "online",
+  presence_online:  "Online",
+  presence_away:    "Away",
   status_online:    "Online (click to go away)",
   status_away:      "Away (click to go online)",
   // Bookmarks
@@ -70,4 +72,13 @@ export const chat: RawDictionary["chat"] = {
   // Pinned rooms widget
   expire_never:     "Never expires",
   expire_label:     "Expires in",
+  create_failed: "Failed to create room",
+  notify_invited: "Notify invited members",
+  notify_name: "Notify {{name}}",
+  expire_set: "Set",
+  never: "Never",
+  room_with: "Chat with {{names}}",
+  started_message: "I've started a chatroom for us.",
+  join_here: "Join here",
+  invited_message: "You've been invited to the chatroom {{room}}",
 };

@@ -4,7 +4,7 @@ import { fetchEvents, type CalEvent } from "@/modules/calendar/api";
 import { openEvent } from "@/shared/views/modal-host";
 import DayDetailModal from "@/modules/calendar/views/DayDetailModal";
 import { localDay, todayKey, evTitle } from "@/modules/calendar/views/calUtils";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineAdd, MdOutlineCalendar_today } from "solid-icons/md";
 import { IconButton, iconButtonClass } from "@ui/Button";
 import { WidgetShell } from "@ui/WidgetShell";
@@ -24,7 +24,7 @@ function next30DaysRange() {
 }
 
 function fmtMonth(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short" });
+  return new Date(iso).toLocaleDateString(currentLocale(), { month: "short" });
 }
 
 function fmtDay(iso: string) {
@@ -33,7 +33,7 @@ function fmtDay(iso: string) {
 
 function fmtTime(iso: string, allDay: boolean, allDayLabel: string) {
   if (allDay) return allDayLabel;
-  return new Date(iso).toLocaleTimeString(undefined, {
+  return new Date(iso).toLocaleTimeString(currentLocale(), {
     hour: "numeric",
     minute: "2-digit",
   });

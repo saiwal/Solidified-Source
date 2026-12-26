@@ -23,7 +23,7 @@ export default function WeatherConfig(props: WidgetConfigProps) {
           type="text"
           value={location()}
           maxlength={100}
-          placeholder="Berlin, Germany"
+          placeholder="Berlin"
           onInput={(e) => setLocation(e.currentTarget.value)}
         />
       </label>

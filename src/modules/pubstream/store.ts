@@ -1,7 +1,6 @@
 // src/modules/pubstream/store.ts
 import { createSignal, createStore, reconcile, createOptimisticStore, createRoot, action, deep, flush } from "solid-js";
-import { resetReveal, prependWithMotion, visibleUuids, onCardVisible, readerBusy } from "@/shared/stream/reveal";
-import { toast } from "@utsukta/spa-core/store/toast";
+import { resetReveal, prependWithMotion, visibleUuids, onCardVisible, readerBusy, holdsNew } from "@/shared/stream/reveal";
 import { fetchPubstream, type PubstreamMeta } from "./api";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { buildThreadTree } from "@utsukta/spa-core/lib/thread";
@@ -13,6 +12,7 @@ import type { ViewMode } from "@/shared/stream/types";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 import { livePoll } from "@/shared/stream/store/livePoll";
 import { RANKED_ORDERS, resolveRange, rangeToDbegin, type SortOrder, type SortRange } from "@/shared/stream/filters/ranked";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const PAGE_LIMIT = 20;
@@ -111,9 +111,8 @@ export async function loadPubstream(tag?: string, net?: string): Promise<void> {
       rebuildThreads(fresh);
       setLoading(false); }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Failed to load public stream";
-    toast.error(msg);
-    { setError(msg); setLoading(false); }
+    { setPosts([]); setThreads([]); setNewPosts([]); // the last tag's or sort's, not this one's
+      setError(e instanceof Error ? e.message : translate("ui.load_failed")); setLoading(false); }
   }
 }
 
@@ -122,6 +121,7 @@ export async function loadMore(tag?: string, net?: string): Promise<void> {
   if (loading() || !hasMore()) return;
   const nextPage = page() + 1;
   setLoading(true);
+  setError(null);
 
   try {
     const data = await fetchPubstream({ page: nextPage, limit: PAGE_LIMIT, tag, net, ...sortParams() });
@@ -134,9 +134,7 @@ export async function loadMore(tag?: string, net?: string): Promise<void> {
       rebuildThreads(combined);
       setLoading(false); }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Failed to load more";
-    toast.error(msg);
-    { setError(msg); setLoading(false); }
+    { setError(e instanceof Error ? e.message : translate("ui.load_failed")); setLoading(false); }
   }
 }
 
@@ -171,7 +169,7 @@ async function checkForNew(tag?: string): Promise<void> {
 function autoFlush(): void {
   flush(); // checkForNew's setNewPosts is batched: read what it wrote
   const top = threads()[0];
-  if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy()) return;
+  if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy() || holdsNew(top.uuid)) return;
   flushNewPosts("nearest");
 }
 

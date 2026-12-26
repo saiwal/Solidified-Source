@@ -11,7 +11,7 @@ export default function PollCard(props: PollCardProps) {
     currentTotal, votesFor, pctFor, toggleOption, submit } = usePollCard(props);
 
   return (
-    <Card class="mt-3 p-3 space-y-2 text-sm">
+    <Card class="hz-poll mt-3 p-3 space-y-2 text-sm">
       <For each={props.poll.options}>
         {(option) => {
           const isSelected  = () => selected().includes(option.name);
@@ -23,8 +23,9 @@ export default function PollCard(props: PollCardProps) {
             <button
               type="button"
               disabled={!canVote()}
+              aria-pressed={canVote() || voted() ? (isSelected() ? "true" : "false") : undefined}
               onClick={() => toggleOption(option.name)}
-              class={`w-full text-left rounded-md border px-3 py-2 relative overflow-hidden transition-colors
+              class={`hz-poll-row w-full text-left rounded-md border px-3 py-2 relative overflow-hidden transition-colors
                 ${canVote()
                   ? isSelected()
                     ? "border-accent bg-accent/10"
@@ -32,14 +33,14 @@ export default function PollCard(props: PollCardProps) {
                   : "cursor-default border-rim"}`}
             >
               <div
-                class="absolute inset-y-0 left-0 bg-accent/15 transition-all duration-500"
+                class="hz-poll-bar absolute inset-y-0 left-0 bg-accent/15 transition-all duration-500"
                 style={{ width: `${pct()}%` }}
               />
               <div class="relative flex items-center justify-between gap-2">
                 <span class={`truncate ${isVotedFor() ? "font-semibold text-accent" : "text-txt"}`}>
                   {option.name}
                 </span>
-                <span class="shrink-0 text-muted text-xs tabular-nums">
+                <span class="hz-poll-pct shrink-0 text-muted text-xs tabular-nums">
                   {pct()}% · {votes()}
                 </span>
               </div>
@@ -48,7 +49,7 @@ export default function PollCard(props: PollCardProps) {
         }}
       </For>
 
-      <div class="flex items-center justify-between gap-3 pt-1">
+      <div class="hz-poll-foot flex items-center justify-between gap-3 pt-1">
         <span class="text-xs text-muted">
           {currentTotal() === 1 ? t("post.poll_votes_one") : t("post.poll_votes", { count: currentTotal() })}
           <Show when={closed()}>

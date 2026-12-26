@@ -22,6 +22,7 @@ import type { JSX } from "@solidjs/web";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { useDropdown } from "@utsukta/spa-core/lib/useDropdown";
+import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button, iconButtonClass } from "@ui/Button";
 
 const PANEL =
@@ -62,6 +63,7 @@ export function ColorPicker(props: {
   clearLabel?: string;
   onClear?: () => void;
 }) {
+  const { t } = useI18n();
   const { open, toggle, setOpen, floatStyle, setTriggerRef, setPanelRef } =
     useDropdown({ placement: "top-start", offset: 4 });
 
@@ -107,7 +109,7 @@ export function ColorPicker(props: {
             <input type="color" class="w-6 h-6 bg-transparent cursor-pointer"
                    onClick={(e) => e.stopPropagation()}
                    onChange={(e) => pick(e.currentTarget.value)} />
-            <span>Custom…</span>
+            <span>{t("ui.custom")}…</span>
           </label>
         </div>
         </Portal>

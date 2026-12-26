@@ -171,7 +171,7 @@ export default function NotepadContentWidget() {
       </Show>
 
       <Card
-        class={`hz-notes overflow-clip ${wide() ? "flex h-[calc(100dvh-12rem)] min-h-[26rem]" : ""} ${
+        class={`hz-notes overflow-clip ${wide() ? "flex h-[calc(100dvh-12rem-var(--hz-frame))] min-h-[26rem]" : ""} ${
           // "Translucent surfaces" blurs the card, and a blurred box would
           // keep the full-screen composer inside it.
           zenMode() ? "[backdrop-filter:none]!" : ""

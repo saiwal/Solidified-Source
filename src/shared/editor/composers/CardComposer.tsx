@@ -278,7 +278,7 @@ export default function CardComposer(props: Props) {
       return { scope: "private" };
     }
     if (acl.allowEntries().size === 0)
-      throw new Error("Select at least one connection or group to allow.");
+      throw new Error(t("editor.acl_custom_requires_allow"));
     const cAllow: string[] = [];
     const gAllow: string[] = [];
     const cDeny: string[]  = [];
@@ -316,7 +316,7 @@ export default function CardComposer(props: Props) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
-      throw new Error(err?.error?.message ?? err?.error ?? "Save failed");
+      throw new Error(err?.error?.message ?? err?.error ?? t("ui.err_save"));
     }
 
     attach.clear();

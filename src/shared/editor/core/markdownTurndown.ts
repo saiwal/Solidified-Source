@@ -18,6 +18,7 @@
 
 import { shareToken } from "../insert/embedTokens";
 import TurndownService from "turndown";
+import { bbText } from "@utsukta/spa-core/lib/bbcode-text";
 
 export const markdownTurndown = new TurndownService({
   headingStyle: "atx",
@@ -297,7 +298,7 @@ markdownTurndown.addRule("bbList", {
 markdownTurndown.addRule("bbQuote", {
   filter: (node) => node.nodeName === "BLOCKQUOTE" && !!quoteAuthor(node as unknown as Element),
   replacement: (content, node) => asHtml
-    ? `\n\n${quoteAuthor(node as unknown as Element)} wrote:\n\n${content.trim().replace(/^/gm, "> ")}\n\n`
+    ? `\n\n${quoteAuthor(node as unknown as Element)} ${bbText().wrote}\n\n${content.trim().replace(/^/gm, "> ")}\n\n`
     : `\n\n[quote=${quoteAuthor(node as unknown as Element)}]${content.trim()}[/quote]\n\n`,
 });
 

@@ -8,6 +8,7 @@ import { isEncryptedBody } from "@utsukta/spa-core/lib/postCrypto";
 import { ComposerFrameContext, isFreshScope } from "@/shared/views/modal-host";
 import { guardEmbeds, type Audience } from "../insert/embedGuard";
 import type { MimeType, ComposerMeta } from "../types/editor.types";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export type SubmitFn = (body: string, meta: ComposerMeta) => Promise<void>;
 
@@ -325,7 +326,7 @@ export function createComposerStore(
       submitted = false;
       // Closed while sending, and it failed: keep the text.
       if (disposed && isFreshScope(scope)) void saveAsDraft(undefined, submitBody, true);
-      const msg = truncateError(err instanceof Error ? err.message : "Submit failed");
+      const msg = truncateError(err instanceof Error ? err.message : translate("editor.submit_failed"));
       setError(msg);
       toast.error(msg);
     } finally {
@@ -387,7 +388,7 @@ export function createComposerStore(
     setDraftSaving((n) => n + 1);
     const serverMid = await saveServerDraft(tempDraft, scope).finally(() => setDraftSaving((n) => n - 1));
     if (!serverMid) {
-      if (!silent) toast.error("Failed to save draft");
+      if (!silent) toast.error(translate("editor.draft_save_failed"));
       return false;
     }
     const draft: SavedDraft = { ...tempDraft, id: serverMid, serverMid };

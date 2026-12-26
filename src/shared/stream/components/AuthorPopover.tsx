@@ -8,11 +8,12 @@ import { useAuth, isAdmin, isSelf as isViewer } from "@utsukta/spa-core/store/au
 import { useNavViewer, useInstalledApps } from "@utsukta/spa-core/store/nav-store";
 import { isAppInstalled } from "@utsukta/spa-core/module-registry";
 import { addConnection } from "@/modules/directory/people/api";
-import { fetchConnectionByAddress } from "@/modules/directory/connections/api";
+import { fetchConnectionByAddress, roleName } from "@/modules/directory/connections/api";
 import type { Connection } from "@/modules/directory/connections/api";
 import ConnectionEditorModal from "@/shared/views/ConnectionEditorModal";
 import { openComposer } from "@/shared/views/modal-host";
-import { createRoom } from "@/modules/chat/api";
+import { createRoom, roomInviteBody, roomNameFor } from "@/modules/chat/api";
+import { shortSpan } from "@utsukta/spa-core/lib/date";
 import { blockChannel, blockChannelFromSite, SUPERBLOCK_APP, type BlockDuration } from "@utsukta/spa-core/lib/blocklist-api";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -45,15 +46,6 @@ type ConnState =
   | { tag: "connected"; conn: Connection | null }
   | { tag: "not_connected" }
   | { tag: "just_connected" };
-
-function buildChatRoomName(names: string[]): string {
-  if (names.length === 0) return "Chat";
-  if (names.length === 1) return `Chat with ${names[0]}`;
-  if (names.length === 2) return `Chat with ${names[0]} and ${names[1]}`;
-  if (names.length === 3) return `Chat with ${names[0]}, ${names[1]}, and ${names[2]}`;
-  const more = names.length - 3;
-  return `Chat with ${names[0]}, ${names[1]}, ${names[2]}, and ${more} more`;
-}
 
 export default function AuthorPopover(props: Props) {
   const { t, locale } = useI18n();
@@ -241,7 +233,7 @@ export default function AuthorPopover(props: Props) {
     setChatCreating(true);
     try {
       const room = await createRoom(nick, {
-        name: buildChatRoomName([props.name, navViewer()?.name].filter(Boolean) as string[]),
+        name: roomNameFor([props.name, navViewer()?.name].filter(Boolean) as string[]),
         expire: chatExpire(),
         visibility: "custom",
         allow_cid: [hash],
@@ -250,7 +242,7 @@ export default function AuthorPopover(props: Props) {
       if (sendInvite()) {
         const roomUrl = `${window.location.origin}/chat/${nick}/${room.id}`;
         const fd = new FormData();
-        fd.append("body", `I've started a chatroom for us. [url=${roomUrl}]Join here[/url]`);
+        fd.append("body", roomInviteBody(roomUrl));
         fd.append("mimetype", "text/bbcode");
         fd.append("obj_type", "Note");
         fd.append("profile_uid", String(uid));
@@ -410,7 +402,7 @@ export default function AuthorPopover(props: Props) {
                         </span>
                       </Show>
                       <Show when={conn.role}>
-                        <span class="text-[0.625rem] text-muted capitalize">{conn.role}</span>
+                        <span class="text-[0.625rem] text-muted capitalize">{roleName(conn.role, conn.role)}</span>
                       </Show>
                     </div>
                   );
@@ -558,20 +550,14 @@ export default function AuthorPopover(props: Props) {
               <div class="px-3 pb-3 border-t border-rim/50 pt-2 space-y-2">
                 <p class="text-[0.6875rem] text-muted">{t("chat.expire_after")}</p>
                 <div class="flex gap-1.5 flex-wrap items-center">
-                  {([
-                    [0,     "Never"],
-                    [5,     "5m"],
-                    [60,    "1h"],
-                    [1440,  "24h"],
-                    [10080, "1w"],
-                  ] as [number, string][]).map(([val, label]) => (
+                  {[0, 5, 60, 1440, 10080].map((val) => (
                     <Button
                       variant="ghost"
                       size="sm"
                       pressed={chatExpire() === val && !chatCustomMode()}
                       onClick={() => { setChatExpire(val); setChatCustomMode(false); }}
                     >
-                      {label}
+                      {val ? shortSpan(val * 60, locale()) : t("chat.never")}
                     </Button>
                   ))}
                   <Button
@@ -580,7 +566,7 @@ export default function AuthorPopover(props: Props) {
                     pressed={chatCustomMode()}
                     onClick={() => { setChatCustomMode(true); setChatExpire(parseInt(chatCustomInput()) || 60); }}
                   >
-                    Custom
+                    {t("ui.custom")}
                   </Button>
                   <Show when={chatCustomMode()}>
                     <Input size="sm" class="w-16" type="number" min="1" max="10080" value={chatCustomInput()} onInput={(e) => {
@@ -596,7 +582,7 @@ export default function AuthorPopover(props: Props) {
                     onChange={(e) => setSendInvite(e.currentTarget.checked)}
                     class="accent-accent w-3.5 h-3.5 cursor-pointer"
                   />
-                  <span class="text-[0.6875rem] text-muted">Notify {props.name}</span>
+                  <span class="text-[0.6875rem] text-muted">{t("chat.notify_name", { name: props.name })}</span>
                 </label>
                 <Button size="sm" class="w-full" onClick={handleStartChat}>
                   {t("chat.create")}

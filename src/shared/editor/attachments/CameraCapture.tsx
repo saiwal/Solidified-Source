@@ -274,7 +274,7 @@ const CameraCapture: Component<Props> = (props) => {
                 class="flex items-center gap-1.5 text-sm text-muted hover:text-txt transition-colors"
               >
                 <MdOutlineChevron_left class="w-4 h-4" />
-                Back
+                {t("ui.back")}
               </button>
               <span class="text-sm font-semibold text-txt">{String(t("editor.cam_edit"))}</span>
             </div>
@@ -367,7 +367,7 @@ const CameraCapture: Component<Props> = (props) => {
                 <Show when={stage() === "captured" && capturedUrl() && mode() === "photo"}>
                   <img
                     src={capturedUrl()!}
-                    alt="Captured photo"
+                    alt={t("editor.cam_captured")}
                     class="w-full h-full object-contain"
                   />
                 </Show>

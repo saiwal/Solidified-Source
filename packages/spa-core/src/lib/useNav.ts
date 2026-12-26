@@ -14,6 +14,7 @@ import { isAdmin } from "../store/auth-store";
 import type { NavItemDef } from "../types/module.types";
 import type { NavActions, NavChannelTab, NavApp } from "../lib/nav-api";
 import { biToNavIcon } from "../lib/nav-api";
+import { appLabel } from "./app-labels";
 import { getRoutes, getSpaExclusiveNavItems, getModule, moduleIdForPath } from "../module-registry";
 import { useI18n } from "../i18n";
 import { useViewerRole } from "../store/site-config";
@@ -95,21 +96,30 @@ function tabToNavItem(tab: NavChannelTab, t: (key: string) => string): NavItemDe
 // (The server's label is translated in the *account's* Hubzilla language, which
 // need not be the SPA locale, so this is what keeps the nav in one language.)
 //
-// Only for the module's own entry point, though — its navItem path, or the app
-// its appUrlSlug names. A module may also own alias routes for *other* apps —
-// the directory module answers /connections so pasted classic links work — and
-// relabelling those made the Connections app render as a second "Directory".
-function appToNavItem(app: NavApp): NavItemDef {
+// Only for the module's own entry point, though — its navItem path (alone or
+// with a channel's nick after it), or the app its appUrlSlug names. A module
+// may also own alias routes for *other* apps — the directory module answers
+// /connections so pasted classic links work — and relabelling those made the
+// Connections app render as a second "Directory".
+function appToNavItem(app: NavApp, t: (key: string) => string): NavItemDef {
   const href = toSpaHref(app.url);
   const path = urlToPath(href);
   const mod = getModule(moduleIdForPath(path));
   const isEntryPoint =
-    mod?.navItem?.path === path ||
+    (!!mod?.navItem && `${path}/`.startsWith(`${mod.navItem.path}/`)) ||
     (!!mod?.appUrlSlug && app.url_raw?.includes(mod.appUrlSlug));
+  // An app URL outside the module's own path (/cdav/calendar vs /cal/<nick>)
+  // would never be the current link there: use the module's.
+  const nav = isEntryPoint ? mod?.navItem : undefined;
+  // The Apps page's own translation of the app's name; a personal app has none.
+  const appName = () => {
+    const name = appLabel(app.name, t);
+    return name === app.name ? app.label : name;
+  };
   return {
-    label: (isEntryPoint ? mod?.navItem?.label : undefined) ?? app.label,
+    label: nav?.label ?? appName,
     icon: biToNavIcon(app.bi_icon),
-    href,
+    href: nav && !path.startsWith(nav.path) ? nav.href : href,
     path,
   };
 }
@@ -211,12 +221,12 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
   const installedApps = useInstalledApps();
   const viewerRole = useViewerRole();
   const { t } = useI18n();
-  const tabT = t as (key: string) => string;
+  const anyT = t as (key: string) => string;
 
   // With a front page set, /channel/:nick leads there (ChannelView), so the
   // Channel tab asks for the posts outright.
   const channelTabs = () => (channelNav()?.channel_tabs ?? []).map((tab) => {
-    const item = tabToNavItem(tab, tabT);
+    const item = tabToNavItem(tab, anyT);
     return tab.id === "stream" && channelNav()?.front_page ? { ...item, href: `${item.href}?stream=1` } : item;
   });
 
@@ -240,7 +250,7 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
       const tabHrefs = new Set(tabs.map((i) => i.href));
       const sysApps = systemApps()
         .filter((a) => isSpaApp(a, spaRoots))
-        .map((a) => appToNavItem(a))
+        .map((a) => appToNavItem(a, anyT))
         .filter((i) => !tabHrefs.has(i.href));
       // Divider between the channel's own tabs and the site-wide apps.
       if (tabs.length && sysApps.length) sysApps[0] = { ...sysApps[0], separatorBefore: true };
@@ -259,7 +269,7 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
           (installed.size === 0 || installed.has(a.url_raw)),
       );
       const items: NavItemDef[] = [...filteredPinned, ...filteredFeatured].map((a) =>
-        appToNavItem(a),
+        appToNavItem(a, anyT),
       );
 
       // SPA-exclusive modules (no appUrlSlug) opt in with hidden: false. They
@@ -283,7 +293,7 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
     // Visitor (anon/remote) not on a channel → system apps only
     return systemApps()
       .filter((a) => isSpaApp(a, spaRoots))
-      .map((a) => appToNavItem(a));
+      .map((a) => appToNavItem(a, anyT));
   });
 }
 

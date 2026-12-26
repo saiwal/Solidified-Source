@@ -79,8 +79,9 @@ function ToastItem(props: { toast: Toast }) {
       role="alert"
       aria-live="assertive"
       onClick={clickable ? () => props.toast.onClick!() : undefined}
+      data-type={props.toast.type}
       class={`
-        flex items-start gap-3 w-80 max-w-[calc(100vw-2rem)]
+        hz-toast flex items-start gap-3 w-80 max-w-[calc(100vw-2rem)]
         rounded-xl border shadow-lg overflow-hidden
         ${s.bg} ${s.border}
         animate-[toast-in_0.2s_ease-out]
@@ -88,12 +89,12 @@ function ToastItem(props: { toast: Toast }) {
       `}
     >
       {/* Colour stripe */}
-      <div class={`w-1 self-stretch shrink-0 ${s.bar}`} />
+      <div class={`hz-toast-bar w-1 self-stretch shrink-0 ${s.bar}`} />
 
       {/* Icon + message */}
       <div class={`flex items-start gap-2.5 flex-1 py-3 pr-1 min-w-0 ${s.icon}`}>
         <span class="mt-0.5"><ToastIcon type={props.toast.type} /></span>
-        <p class={`text-sm leading-snug break-words flex-1 ${s.text}`}>
+        <p class={`hz-toast-text text-sm leading-snug break-words flex-1 ${s.text}`}>
           {props.toast.message}
         </p>
       </div>

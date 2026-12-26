@@ -28,7 +28,7 @@ export const nav: RawDictionary["nav"] = {
   games:         "गेम्स",
   excalidraw:    "Excalidraw",
   openstreetmap: "OpenStreetMap",
-  jellyfin:      "Jellyfin",
+  jellyfin:      "जेलीफ़िन",
   matrix: "Matrix",
   inbox_desc: "फ़ोल्डर, फ़िल्टर और ऑफ़लाइन पठन के साथ एकीकृत संदेश इनबॉक्स।",
   messenger: "मैसेंजर",

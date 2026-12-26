@@ -1,4 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
+import { useI18n } from "@utsukta/spa-core/i18n";
 import type { StreamAttachment } from "@utsukta/spa-core/types/post.types";
 import { classifyPreview } from "@utsukta/spa-core/lib/filePreview";
 import FilePreviewModal from "@/shared/views/FilePreviewModal";
@@ -38,6 +39,7 @@ function photoDisplayUrl(href: string): string {
 }
 
 export default function AttachmentList(props: { attachments: StreamAttachment[]; compact?: boolean }) {
+  const { t } = useI18n();
   const [open, setOpen] = createSignal(false);
   const [previewing, setPreviewing] = createSignal<StreamAttachment | null>(null);
 
@@ -46,20 +48,15 @@ export default function AttachmentList(props: { attachments: StreamAttachment[];
   const files  = () => props.attachments.filter((a) => !a.type.startsWith("image/") && !a.type.startsWith("text/html"));
 
   const label = () => {
-    const img = images().length;
-    const lnk = links().length;
-    const fil = files().length;
-    const parts: string[] = [];
-    if (img > 0) parts.push(`${img} image${img !== 1 ? "s" : ""}`);
-    if (lnk > 0) parts.push(`${lnk} link${lnk !== 1 ? "s" : ""}`);
-    if (fil > 0) parts.push(`${fil} file${fil !== 1 ? "s" : ""}`);
-    return parts.join(", ");
+    const n = (count: number, kind: "images" | "links" | "files") =>
+      count === 0 ? [] : count === 1 ? [t(`post.${kind}_one`)] : [t(`post.${kind}_n`, { count: String(count) })];
+    return [...n(images().length, "images"), ...n(links().length, "links"), ...n(files().length, "files")].join(", ");
   };
 
   return (
     <div class="mt-2">
       {/* Toggle button */}
-      <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
+      <Button variant="ghost" size="sm" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen((v) => !v)}>
         <PaperclipIcon />
         <span>{label()}</span>
         <ChevronIcon open={open()} />
@@ -100,7 +97,7 @@ export default function AttachmentList(props: { attachments: StreamAttachment[];
                       <FileIcon type={file.type} />
                       <div class="min-w-0">
                         <div class="truncate text-xs font-medium">
-                          {safeDecode(file.title) || "File"}
+                          {safeDecode(file.title) || t("post.attachment_file")}
                         </div>
                         <Show when={file.length && file.length !== "0"}>
                           <div class="text-[0.625rem] text-muted">{formatBytes(file.length)}</div>
@@ -144,7 +141,7 @@ export default function AttachmentList(props: { attachments: StreamAttachment[];
         {(file) => (
           <FilePreviewModal
             url={file().href}
-            filename={safeDecode(file().title) || "File"}
+            filename={safeDecode(file().title) || t("post.attachment_file")}
             mimetype={file().type}
             sizeBytes={parseInt(file().length, 10) || undefined}
             onClose={() => setPreviewing(null)}
@@ -190,10 +187,11 @@ function LinkChip(props: { link: StreamAttachment }) {
 }
 
 function ImageChip(props: { img: StreamAttachment; compact?: boolean }) {
+  const { t } = useI18n();
   const [failed, setFailed] = createSignal(false);
   const [open, setOpen] = createSignal(false);
   const displayUrl = photoDisplayUrl(props.img.href);
-  const filename = () => safeDecode(props.img.title) || "Image";
+  const filename = () => safeDecode(props.img.title) || t("post.attachment_image");
 
   return (
     <>

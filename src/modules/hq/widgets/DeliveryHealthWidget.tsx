@@ -13,7 +13,7 @@ import type { DataTableColumn } from "@utsukta/spa-core/types/ui.types";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import formatPostDate from "@utsukta/spa-core/lib/date";
@@ -26,7 +26,7 @@ interface Health {
 
 async function fetchHealth(): Promise<Health> {
   const res = await apiFetch("/spa/delivery");
-  if (!res.ok) throw new Error(`delivery ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data as Health;
 }
 
@@ -35,7 +35,7 @@ interface Failure { name: string; recip: string; result: string; time: string; m
 
 async function fetchSite(site: string): Promise<{ site: string; failures: Failure[] }> {
   const res = await apiFetch(`/spa/delivery?site=${encodeURIComponent(site)}`);
-  if (!res.ok) throw new Error(`delivery ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data;
 }
 

@@ -1,6 +1,7 @@
 // Invite — email an invitation code to prospective members.
 // Backend: packages/spa-core/php/Api/Handlers/Invite.php
 
+import { translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 
 /** One rendered email template, in one language. */
@@ -63,7 +64,7 @@ async function unwrap<T>(res: Response, fallback: string): Promise<T> {
 
 export async function fetchInviteInfo(): Promise<InviteInfo> {
   const res = await apiFetch("/spa/invite");
-  return unwrap<InviteInfo>(res, "Failed to load invitations");
+  return unwrap<InviteInfo>(res, translate("ui.load_failed"));
 }
 
 /** Dry run — validates the recipient list without sending or storing anything. */
@@ -75,7 +76,7 @@ export async function checkRecipients(
     method: "POST",
     body: JSON.stringify({ recipients, expire }),
   });
-  return unwrap<CheckResult>(res, "Failed to check recipients");
+  return unwrap<CheckResult>(res, translate("ui.error_title"));
 }
 
 export async function sendInvites(input: InviteInput): Promise<SendResult> {
@@ -83,5 +84,5 @@ export async function sendInvites(input: InviteInput): Promise<SendResult> {
     method: "POST",
     body: JSON.stringify(input),
   });
-  return unwrap<SendResult>(res, "Failed to send invitations");
+  return unwrap<SendResult>(res, translate("ui.error_title"));
 }

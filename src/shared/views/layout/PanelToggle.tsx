@@ -33,7 +33,7 @@ export default function PanelToggle(props: { chrome: ReturnType<typeof useLayout
         onClick={togglePanel}
         aria-expanded={panelShown() ? "true" : "false"}
         aria-controls="right-sidebar"
-        aria-label={panelShown() ? "Close panel" : count() ? `Open panel, ${count()} ${t("nav.notifications")}` : "Open panel"}
+        aria-label={panelShown() ? t("layout.close_panel") : count() ? `${t("layout.open_panel")}, ${count()} ${t("nav.notifications")}` : t("layout.open_panel")}
         ref={helpable(() => "nav.panel")}
         class={`hz-panel-toggle absolute z-50 ${showsMobileSidebarFab() ? "flex" : "hidden lg:flex"}
                 ${look.button(panelShown(), count())}`}

@@ -169,6 +169,20 @@ for (const src of CORPUS) {
   assert.equal(bb(bbcodeToHtml(once)), once, `not a fixed point: ${JSON.stringify(src)}`);
 }
 
+// The words the renderer adds itself come out in the reader's language and
+// must not come back as an authored title or quote author — nor when the
+// language changes between the two steps.
+for (const lang of ["en", "de", "hi"]) {
+  for (const src of ["[spoiler]x[/spoiler]", "[open]x[/open]", "[quote=Jane]hi[/quote]"]) {
+    doc.documentElement.lang = lang;
+    const html = bbcodeToHtml(src);
+    doc.documentElement.lang = "en";
+    const want = lang === "en" ? /Spoiler|Click to|wrote:/ : lang === "de" ? /Spoiler|klicken|schrieb:/ : /[\u0900-\u097f]/;
+    assert.match(html, want, `${lang}: ${html}`);
+    assert.equal(bb(html), src, `${lang}: ${JSON.stringify(bb(html))}`);
+  }
+}
+
 // [zvideo]/[zaudio] ride as raw embeds (sourceToHtml) — a bare <video> could
 // only come back as [video]url[/video], losing the z and the poster.
 {

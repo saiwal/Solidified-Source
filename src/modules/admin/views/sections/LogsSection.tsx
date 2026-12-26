@@ -4,7 +4,7 @@ import { useSearchParams } from "@solidjs/router";
 import SubPageContent from "@/shared/views/SubPageContent";
 import { fetchAdminLogs, saveLogSettings } from "../../api";
 import type { AdminLogs, LogEntry, LogLevel } from "../../types";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { Button } from "@ui/Button";
 import PageActions, { useMobileActions } from "@/shared/views/layout/PageActions";
@@ -71,11 +71,11 @@ function fmtTimestamp(ts: string | null): { short: string; full: string } {
   if (!ts) return { short: "—", full: "" };
   const d = new Date(ts);
   if (isNaN(d.getTime())) return { short: ts, full: ts };
-  const time = d.toLocaleTimeString(undefined, { hour12: false });
+  const time = d.toLocaleTimeString(currentLocale(), { hour12: false });
   const today = d.toDateString() === new Date().toDateString();
   return {
-    short: today ? time : `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${time}`,
-    full: d.toLocaleString(),
+    short: today ? time : `${d.toLocaleDateString(currentLocale(), { month: "short", day: "numeric" })} ${time}`,
+    full: d.toLocaleString(currentLocale()),
   };
 }
 
@@ -428,7 +428,7 @@ function LogSettings(props: { meta: Meta; onSaved: () => void }) {
             type="text"
             value={logfile()}
             onInput={(e) => setLogfile(e.currentTarget.value)}
-            placeholder="e.g. log/hub.log"
+            placeholder={t("ui.example", { text: "log/hub.log" })}
           />
         </label>
 

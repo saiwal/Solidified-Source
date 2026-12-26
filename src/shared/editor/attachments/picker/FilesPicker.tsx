@@ -3,7 +3,7 @@ import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { listFolderMeta } from "@/modules/files/api";
 import type { FileMeta } from "@/modules/files/api";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineArticle, MdOutlineCheck, MdOutlineChevron_right } from "solid-icons/md";
 import { EmptyState } from "@ui/EmptyState";
 
@@ -162,7 +162,7 @@ const FilesPicker: Component<Props> = (props) => {
                       <span class="text-sm text-txt truncate block">{item.filename}</span>
                       <span class="text-[0.625rem] text-muted">
                         {formatBytes(item.filesize)}
-                        {item.edited ? ` · ${new Date(item.edited).toLocaleDateString()}` : ""}
+                        {item.edited ? ` · ${new Date(item.edited).toLocaleDateString(currentLocale())}` : ""}
                       </span>
                     </span>
                     <Show when={selected()}>

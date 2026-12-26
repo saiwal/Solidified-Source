@@ -1,4 +1,5 @@
 import { apiFetch } from '@utsukta/spa-core/lib/fetch';
+import { translate } from '@utsukta/spa-core/i18n';
 
 /** What an access product hands its buyer. `groups` are privacy-group hashes. */
 export interface Grants {
@@ -179,7 +180,7 @@ async function cartGet<T>(path: string): Promise<T> {
   const res = await apiFetch(`/spa/cart/${path}`);
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as { error?: { message?: string } };
-    throw new Error(err?.error?.message ?? `Cart error ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
   }
   return (await res.json()).data as T;
 }
@@ -191,7 +192,7 @@ async function cartPost<T>(path: string, body: Record<string, unknown> = {}): Pr
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as { error?: { message?: string } };
-    throw new Error(err?.error?.message ?? `Cart error ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
   }
   return (await res.json()).data as T;
 }

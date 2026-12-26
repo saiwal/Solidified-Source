@@ -49,7 +49,7 @@ export { viewMode };
 // channel:<nick> carries public wall items, articles included (Api/Live.php streamEvents).
 const store = createStreamStore<ArticleParams>(articlesFetcher, () => (nick() ? `channel:${nick()}` : null));
 export const {
-  posts, loading, loadingMore, hasMore, newPosts, profileUid,
+  posts, loading, failed, retry, loadingMore, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling,
 } = store;
 

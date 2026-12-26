@@ -1,10 +1,12 @@
+import { translate } from "@utsukta/spa-core/i18n";
+
 export interface ResetTokenState {
   valid: boolean;
 }
 
 export async function fetchPasswordResetToken(): Promise<string> {
   const res = await fetch("/spa/password-reset", { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to load form");
+  if (!res.ok) throw new Error(translate("auth.load_form_error"));
   const json = await res.json();
   return json.data?.token ?? "";
 }
@@ -19,7 +21,7 @@ export async function requestPasswordReset(email: string, token: string): Promis
 
   const json = await res.json();
   if (!res.ok) {
-    throw new Error(json.error?.message ?? "Request failed");
+    throw new Error(json.error?.message ?? translate("auth.reset_request_failed"));
   }
 }
 
@@ -28,7 +30,7 @@ export async function fetchResetTokenState(token: string): Promise<ResetTokenSta
     credentials: "include",
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error?.message ?? "Invalid reset link");
+  if (!res.ok) throw new Error(json.error?.message ?? translate("auth.invalid_reset_link"));
   return json.data as ResetTokenState;
 }
 
@@ -46,6 +48,6 @@ export async function confirmPasswordReset(
 
   const json = await res.json();
   if (!res.ok) {
-    throw new Error(json.error?.message ?? "Password reset failed");
+    throw new Error(json.error?.message ?? translate("auth.reset_failed"));
   }
 }

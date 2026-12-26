@@ -1,4 +1,5 @@
 import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface CdavCalendar {
   id: number | "channel_calendar";
@@ -43,7 +44,7 @@ export interface CdavCalendarsData {
 
 export async function fetchCdavCalendars(): Promise<CdavCalendarsData> {
   const res = await fetch("/spa/cal/calendars", { credentials: "include" });
-  if (!res.ok) throw new Error(`Failed to load calendars: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as CdavCalendarsData;
 }

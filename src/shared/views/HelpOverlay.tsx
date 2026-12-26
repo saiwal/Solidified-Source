@@ -32,7 +32,7 @@ export default function HelpOverlay() {
     <>
       <Show when={helpMode()}>
         <Portal mount={topLayer()}>
-          <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999]
+          <div class="hz-help-hint fixed top-4 left-1/2 -translate-x-1/2 z-[9999]
                       flex items-center gap-3 px-4 py-2.5 rounded-xl
                       bg-accent text-accent-fg text-sm shadow-lg">
             <span>{t("help.click_for_help")}</span>

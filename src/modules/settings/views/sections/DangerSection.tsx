@@ -42,10 +42,10 @@ export default function DangerSection() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Failed");
+      if (!res.ok) throw new Error(json?.error?.message ?? t("ui.error_title"));
       window.location.href = json.data?.redirect ?? "/";
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : t("ui.error_title"));
       setBusy(false);
     }
   };
@@ -64,9 +64,7 @@ export default function DangerSection() {
               {t("settings.danger_remove_channel")}
             </h3>
             <p class="text-xs text-danger-txt mt-1">
-              Permanently deletes <strong>{data()!.name}</strong> (@
-              {data()!.nick}) and all its posts, connections, and data. This
-              cannot be undone.
+              {t("settings.danger_remove_desc", { name: data()!.name, nick: data()!.nick })}
             </p>
           </div>
 

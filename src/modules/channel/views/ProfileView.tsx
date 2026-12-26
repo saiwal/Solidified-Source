@@ -20,6 +20,7 @@ import { Card } from "@ui/Card";
 import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { ChatAppsButton } from "@/shared/views/ChatApps";
+import { fitVars } from "@/shared/lib/fit-vars";
 
 type ChannelProfile = {
   channel_name: string;
@@ -182,7 +183,7 @@ function ProfileHeader(props: {
       {/* Name row */}
       <div class="hz-profile-namerow pt-12 px-5 flex items-start justify-between gap-3">
         <div>
-          <h1 class="hz-profile-name text-lg font-bold leading-tight text-txt">{p.channel_name}</h1>
+          <h1 class="hz-profile-name text-lg font-bold leading-tight text-txt" style={fitVars(p.channel_name)}>{p.channel_name}</h1>
           <AddressRow address={p.xchan_addr || p.channel_address} />
           <Show when={p.pdesc}>
             <p class="hz-profile-pdesc text-xs text-muted mt-0.5 italic">{p.pdesc}</p>
@@ -627,7 +628,7 @@ function FollowButton(props: { p: ChannelProfile; isVisitor: boolean }) {
       when={!connected()}
       fallback={
         <div class="flex items-center gap-2">
-          <span class={`${base} ${pending() ? pendingCls : connectedCls}`}>
+          <span class={`hz-connect ${base} ${pending() ? pendingCls : connectedCls}`}>
             {pending() ? t("connection.pending") : t("channel.connected")}
           </span>
           {/* No DM while the request is unapproved — post_mail isn't granted

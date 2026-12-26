@@ -139,7 +139,7 @@ export default function KanbanBoard(props: { nick: string }) {
     try {
       yield saveKanbanBoards(props.nick, next);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Saving boards failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_save"));
       return;
     }
     yield invalidate(configKey());
@@ -170,7 +170,7 @@ export default function KanbanBoard(props: { nick: string }) {
       // Retag first: if this fails the board keeps its name and its cards.
       await renameBoard(props.nick, from, to);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Rename failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_rename"));
       return;
     }
     await persistBoards(boards().map((b) => (b.name === from ? { ...b, name: to } : b)));
@@ -197,7 +197,7 @@ export default function KanbanBoard(props: { nick: string }) {
     try {
       await renameDeck(props.nick, from, to);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Rename failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_rename"));
       return;
     }
     await persistColumns(columnNames().map((n) => (n === from ? to : n)));

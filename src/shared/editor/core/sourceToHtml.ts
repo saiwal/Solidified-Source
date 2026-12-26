@@ -4,6 +4,7 @@ import { marked } from "marked";
 import "./markedExtended";
 import DOMPurify from "dompurify";
 import { bbcodeToHtml } from "@utsukta/spa-core/lib/bbcode";
+import { bbText } from "@utsukta/spa-core/lib/bbcode-text";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { SCAN_RE, MATCH_RE, loadKatex } from "@utsukta/spa-core/lib/hydrateLatex";
 import { emojify } from "@utsukta/spa-core/lib/emojify";
@@ -118,7 +119,7 @@ function editableBbcodeHtml(raw: string, tag: string): string {
   if (tag === "spoiler" || tag === "open") {
     // bbcode.ts wraps a spoiler body in a <blockquote>, which turndown would
     // read back as "> "; the toolbar's <div> shape is the one that round-trips.
-    const label = /^\[\w+=["']?(.*?)["']?\]$/i.exec(open)?.[1] || (tag === "open" ? "Click to open/close" : "Spoiler");
+    const label = /^\[\w+=["']?(.*?)["']?\]$/i.exec(open)?.[1] || bbText()[tag];
     return `<details${tag === "open" ? ' class="bb-open"' : ""}><summary>${escHtml(label)}</summary><div>${markdownToEditorHtml(inner)}</div></details>`;
   }
   return bbcodeToHtml(`${open}\x02[/${tag}]`)
@@ -238,7 +239,7 @@ export const compactShareEmbed = (id: string) => {
     ? shareEmbed(`data-share-id="${id}"`, renderShareHtml(cached))
     : shareEmbed(
         `data-share-id="${id}" data-share-pending="1"`,
-        `<div class="bb-share bb-share-compact">\u{1F501} Shared post #${id}</div>`,
+        `<div class="bb-share bb-share-compact">\u{1F501} ${bbText().sharedPost} #${id}</div>`,
       );
 };
 
@@ -248,7 +249,7 @@ export const compactCardEmbed = (id: string) => {
     ? cardEmbed(`data-card-id="${id}"`, renderShareHtml(cached))
     : cardEmbed(
         `data-card-id="${id}" data-card-pending="1"`,
-        `<div class="bb-card-compact">\u{1F5C2}\uFE0F Card embed #${id}</div>`,
+        `<div class="bb-card-compact">\u{1F5C2}\uFE0F ${bbText().cardEmbed} #${id}</div>`,
       );
 };
 

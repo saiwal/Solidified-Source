@@ -9,12 +9,13 @@
 // sidebar (which doubles as the drag-and-drop target list), the toolbar and
 // Empty Trash. Filtering is the right-sidebar filter panel (InboxFiltersWidget),
 // which writes the URL this view reads.
-import { createSignal, createMemo, onSettled, onCleanup, Show, type Component } from "solid-js";
+import { createSignal, createMemo, onSettled, onCleanup, For, Show, type Component } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useOnlineStatus } from "@utsukta/spa-core/lib/useOnlineStatus";
+import { keyLabel, liveHints } from "@utsukta/spa-core/lib/shortcuts";
 import { syncInbox, setInboxActive, syncProgress } from "@utsukta/spa-core/lib/message-store";
 import { liveSubscribeUser } from "@utsukta/spa-core/lib/live";
 import { toast } from "@utsukta/spa-core/store/toast";
@@ -268,7 +269,7 @@ export default function InboxView() {
           Kept as tall as the chrome allows — the reader fills this same box. */}
       <div
         // Reading panel, like a webpage — readable over a wallpaper.
-        class={[`hz-inbox ${cardClass()} flex flex-col overflow-hidden`, { "h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem]": !reading() }]}
+        class={[`hz-inbox ${cardClass()} flex flex-col overflow-hidden`, { "h-[calc(100dvh-13.375rem-var(--hz-frame))] md:h-[calc(100dvh-10.625rem-var(--hz-frame))] lg:h-[calc(100dvh-8rem-var(--hz-frame))] min-h-[20rem]": !reading() }]}
       >
         <div class="px-4 py-1.5 shrink-0 flex items-center justify-end gap-2 border-b border-rim">
           <Show when={!online()}>
@@ -335,11 +336,18 @@ export default function InboxView() {
           folders={folderNames()}
           unread={params().unread === "1"}
           filters={filters()}
-          onFocusSearch={() => document.querySelector<HTMLInputElement>("[data-stream-filter-search]")?.focus()}
         />
 
-        <p class="hidden md:block shrink-0 px-3.5 py-1 text-[0.625rem] text-muted border-t border-rim truncate">
-          {t("hq.shortcuts_hint")}
+        {/* What the keys do to the focused row, with your own keys. */}
+        <p class="hz-inbox-keys hidden md:block shrink-0 px-3.5 py-1 text-[0.625rem] text-muted border-t border-rim truncate">
+          <For each={liveHints(reading() ? ["inbox", "list", "reader"] : ["inbox", "list"])}>
+            {(h) => (
+              <span class="mr-3">
+                <kbd class="font-mono text-txt">{h.keys.map(keyLabel).join("/")}</kbd>{" "}
+                {t(h.hint as Parameters<typeof t>[0])}
+              </span>
+            )}
+          </For>
         </p>
 
         {/* Drag chip. Portalled so the list's own overflow can't clip it, and

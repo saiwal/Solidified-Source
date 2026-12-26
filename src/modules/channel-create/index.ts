@@ -7,7 +7,7 @@ import { registerModule } from "@utsukta/spa-core/module-registry";
 // GET /api/new-channel call instead.
 registerModule({
   id: "channel-create",
-  i18n: ["settings"],
+  i18n: ["settings", "hub"],
   routes: [{ path: "/new_channel", component: () => import("./views/NewChannelView") }],
   slots: {},
   permissions: [],

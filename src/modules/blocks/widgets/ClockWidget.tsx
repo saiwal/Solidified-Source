@@ -6,7 +6,7 @@
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { WidgetProps } from "@utsukta/spa-core/types/module.types";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Card } from "@ui/Card";
 import { WidgetShell } from "@ui/WidgetShell";
 
@@ -43,7 +43,7 @@ export default function ClockWidget(props: WidgetProps) {
 
   const zoneTime = (tz: string) => {
     try {
-      return new Intl.DateTimeFormat(undefined, {
+      return new Intl.DateTimeFormat(currentLocale(), {
         timeZone: tz,
         hour: "2-digit",
         minute: "2-digit",
@@ -71,7 +71,7 @@ export default function ClockWidget(props: WidgetProps) {
 
   const clockTime = () => {
     try {
-      return new Intl.DateTimeFormat(undefined, {
+      return new Intl.DateTimeFormat(currentLocale(), {
         timeZone: timezone(),
         hour: "2-digit",
         minute: "2-digit",
@@ -84,7 +84,7 @@ export default function ClockWidget(props: WidgetProps) {
 
   const clockDate = () => {
     try {
-      return new Intl.DateTimeFormat(undefined, {
+      return new Intl.DateTimeFormat(currentLocale(), {
         timeZone: timezone(),
         weekday: "short",
         month: "short",

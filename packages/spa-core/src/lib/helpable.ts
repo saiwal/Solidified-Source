@@ -1,5 +1,5 @@
 // src/shared/lib/helpable.ts
-import { onCleanup } from "solid-js";
+import { createEffect, onCleanup } from "solid-js";
 import { useHelpMode } from "../store/help-mode";
 
 const targets = new WeakMap<Element, () => string | undefined>();
@@ -44,34 +44,22 @@ export function helpable(target: () => string | undefined) {
     e.stopPropagation();
   };
 
-  // Only undo what we set, so an element's own inline styles survive.
-  let lit = false;
-  const clear = () => {
-    if (!el || !lit) return;
-    lit = false;
-    el.style.outline = "";
-    el.style.outlineOffset = "";
-    el.style.borderRadius = "";
-    el.style.cursor = "";
-  };
+  // The look is the theme's (index.css, "Help mode"): everything with help
+  // carries data-help while help mode is on, and "here" is the one a click opens.
+  const mark = (v: "" | "here") => { if (el?.hasAttribute("data-help")) el.setAttribute("data-help", v); };
+  createEffect(() => helpMode() && !!target(), (on) => { el?.toggleAttribute("data-help", on); });
 
-  // mouseover (not mouseenter) so the outline moves to a nested target and
-  // back as the pointer crosses into and out of it.
-  const onMouseOver = (e: MouseEvent) => {
-    if (!helpMode() || !el || innermost(e) !== el) return clear();
-    lit = true;
-    el.style.outline = "2px solid #60a5fa";
-    el.style.outlineOffset = "2px";
-    el.style.borderRadius = "6px";
-    el.style.cursor = "help";
-  };
+  // mouseover (not mouseenter) so the mark moves to a nested target and back
+  // as the pointer crosses into and out of it.
+  const onMouseOver = (e: MouseEvent) => mark(innermost(e) === el ? "here" : "");
+  const onLeave = () => mark("");
 
   onCleanup(() => {
     el?.removeEventListener("click", onClick, true);
     el?.removeEventListener("mousedown", onPress, true);
     el?.removeEventListener("pointerdown", onPress, true);
     el?.removeEventListener("mouseover", onMouseOver);
-    el?.removeEventListener("mouseleave", clear);
+    el?.removeEventListener("mouseleave", onLeave);
   });
 
   return (node: HTMLElement) => {
@@ -81,6 +69,6 @@ export function helpable(target: () => string | undefined) {
     node.addEventListener("mousedown", onPress, true);
     node.addEventListener("pointerdown", onPress, true);
     node.addEventListener("mouseover", onMouseOver);
-    node.addEventListener("mouseleave", clear);
+    node.addEventListener("mouseleave", onLeave);
   };
 }

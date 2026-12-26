@@ -7,7 +7,7 @@ import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import type { WidgetProps } from "@utsukta/spa-core/types/module.types";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Card } from "@ui/Card";
 import { WidgetShell } from "@ui/WidgetShell";
 import { Spinner } from "@ui/Spinner";
@@ -37,7 +37,7 @@ async function fetchFeed(params: { url: string; count: number }): Promise<Feed> 
 function itemDate(published: string | null): string {
   if (!published) return "";
   const d = new Date(published);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString(currentLocale());
 }
 
 export default function RssWidget(props: WidgetProps) {

@@ -1,6 +1,7 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface ProfileListItem {
   id: number;
@@ -67,7 +68,7 @@ export interface ProfilesListResult {
 
 export async function fetchProfiles(): Promise<ProfilesListResult> {
   const res = await apiFetch("/spa/profiles");
-  if (!res.ok) throw new Error(`Failed to load profiles: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   const meta = json.meta ?? {};
   return {
@@ -79,7 +80,7 @@ export async function fetchProfiles(): Promise<ProfilesListResult> {
 
 export async function fetchProfile(id: string | number): Promise<ProfileData> {
   const res = await apiFetch(`/spa/profiles/${id}`);
-  if (!res.ok) throw new Error(`Failed to load profile: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return data as ProfileData;
 }
@@ -89,7 +90,7 @@ export async function createProfile(profile_name: string): Promise<number> {
     method: "POST",
     body: JSON.stringify({ profile_name }),
   });
-  if (!res.ok) throw new Error("Failed to create profile");
+  if (!res.ok) throw new Error(translate("profiles.create_error"));
   const { data } = await res.json();
   invalidateProfileViews();
   return data.id as number;
@@ -116,7 +117,7 @@ export async function saveProfile(
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Save failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_save"));
   }
   invalidateProfileViews();
 }
@@ -128,7 +129,7 @@ export async function deleteProfile(id: string | number): Promise<void> {
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Delete failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_delete"));
   }
   invalidateProfileViews();
 }
@@ -144,7 +145,7 @@ export interface ProfileContact {
 /** Connections assigned to this profile (abook_profile). */
 export async function fetchProfileContacts(id: number): Promise<ProfileContact[]> {
   const res = await apiFetch(`/spa/profiles/${id}/contacts`);
-  if (!res.ok) throw new Error(`Failed to load profile contacts: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data ?? [];
 }
 
@@ -154,7 +155,7 @@ export async function toggleProfileContact(id: number, abookId: number): Promise
     method: "POST",
     body: JSON.stringify({ abook_id: abookId }),
   });
-  if (!res.ok) throw new Error(`Failed to update profile contact: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
 }
 
 /**
@@ -171,7 +172,7 @@ export async function bulkProfileContacts(
     method: "POST",
     body: JSON.stringify({ ...source, mode, dry_run: dryRun }),
   });
-  if (!res.ok) throw new Error(`Failed to update profile contacts: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   return (await res.json()).data;
 }
 
@@ -220,14 +221,14 @@ export function uploadPhoto(
           invalidateProfileViews();
           resolve((json.data ?? {}) as AvatarUploadResult);
         } catch {
-          reject(new Error("Invalid upload response"));
+          reject(new Error(translate("ui.err_upload")));
         }
       } else {
-        reject(new Error(`Upload failed: ${xhr.status}`));
+        reject(new Error(`${translate("ui.err_upload")} (${xhr.status})`));
       }
     };
 
-    xhr.onerror = () => reject(new Error("Upload network error"));
+    xhr.onerror = () => reject(new Error(translate("ui.err_network")));
     xhr.send(fd);
   });
 }

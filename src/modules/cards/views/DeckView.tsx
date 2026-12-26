@@ -36,7 +36,7 @@ export default function DeckView() {
     try {
       yield reorderDeck(nick(), name(), next.map((a) => a.uuid));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Reorder failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_reorder"));
       return;
     }
     yield invalidate(key());
@@ -57,7 +57,7 @@ export default function DeckView() {
       await renameDeck(nick(), name(), to.trim());
       window.location.href = `/cards/${nick()}/deck/${encodeURIComponent(to.trim())}`;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Rename failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_rename"));
     }
   }
 

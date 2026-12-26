@@ -1,3 +1,4 @@
+import { pageLang } from "./date.ts";
 // shared/lib/parseEventBBCode.ts
 
 export interface EventData {
@@ -49,7 +50,7 @@ export function extractEventData(body: string): {
 export function formatEventDate(raw: string): string {
   if (!raw) return "";
   const d = new Date(raw.replace(" ", "T") + "Z"); // treat as UTC
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(pageLang(), {
     weekday: "long", year: "numeric", month: "long", day: "numeric",
   });
 }

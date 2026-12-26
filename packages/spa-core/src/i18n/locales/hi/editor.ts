@@ -431,4 +431,18 @@ export const editor: RawDictionary["editor"] = {
   insert_kinds_list: "सामग्री सूची",
   insert_list: "सूची डालें",
   insert_list_hint: "आपकी सामग्री नियम के अनुसार दिखाता है और ख़ुद अपडेट रहता है। संपादन में लिंक दिखता है, पेज पर सूची।",
+  // Errors
+  acl_custom_requires_allow: "अनुमति देने के लिए कम से कम एक कनेक्शन या समूह चुनें।",
+  submit_failed: "भेजना विफल रहा।",
+  server_failure: "सर्वर ने विफलता बताई। Hubzilla के लॉग देखें।",
+  draft_save_failed: "मसौदा सहेजा नहीं जा सका",
+  excalidraw_saved_no_acl: "सहेजा गया, पर अनुमतियाँ सेट नहीं हो सकीं",
+  render_failed: "इसे चित्र में नहीं बदला जा सका।",
+  excalidraw_alt: "Excalidraw चित्र",
+  diagram_alt: "Mermaid आरेख {{kind}}",
+  encrypt_failed: "एन्क्रिप्ट करना विफल रहा",
+  decrypt_failed: "डिक्रिप्ट करना विफल रहा",
+  decrypt_wrong: "गलत पासवर्ड या ख़राब संदेश",
+  suggestions: "सुझाव",
+  cam_captured: "खींची गई फ़ोटो",
 };

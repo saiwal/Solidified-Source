@@ -6,6 +6,7 @@ import {
   posts,
   loading,
   hasMore,
+  error,
   disabled,
   meta,
   loadPubstream,
@@ -27,6 +28,7 @@ import { MasonryPlaceholder } from "@/shared/stream/feedviews/MasonryView";
 import { ListPlaceholder } from "@/shared/stream/feedviews/ListView";
 import { FeedPlaceholder } from "@/shared/stream/feedviews/FeedView";
 import { TimelinePlaceholder } from "@/shared/stream/feedviews/TimelineView";
+import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { exitCard } from "@/shared/stream/reveal";
 import StreamList from "@/shared/stream/feedviews/StreamList";
 import { ViewSwitcher, SortSelect, type SortOrder } from "@/shared/stream/filters";
@@ -142,7 +144,7 @@ export default function PubstreamContentWidget() {
     >
       <div class="hz-wire">
         {/* Single toolbar row */}
-        <div class="hz-wire-bar grid grid-cols-2 items-center gap-1 mb-4 max-w-5xl mx-auto">
+        <div class="hz-stream-bar hz-wire-bar grid grid-cols-2 items-center gap-1 mb-4 max-w-5xl mx-auto">
 
           {/* Left: title + firehose badge */}
           <div class="flex items-center gap-2 flex-wrap">
@@ -178,9 +180,9 @@ export default function PubstreamContentWidget() {
         </div>
 
         <Show when={newThreadCount() > 0}>
-          <div class="sticky top-2 z-10 flex justify-center">
+          <div class="hz-new-posts sticky top-2 z-10 flex justify-center">
             <Button onClick={() => flushNewPosts()}>
-              ↑ {newThreadCount()} {t("pubstream.new_posts")}
+              ↑ {newThreadCount()} {newThreadCount() === 1 ? t("pubstream.new_post") : t("pubstream.new_posts")}
             </Button>
           </div>
         </Show>
@@ -205,16 +207,21 @@ export default function PubstreamContentWidget() {
             </Switch>
           }
         >
-          <StreamList
-            posts={threads()}
-            viewMode={viewMode()}
-            handlers={handlers}
-            appendingCount={
-              loading() && threads().length > 0 && viewMode() === "masonry"
-                ? 3
-                : undefined
-            }
-          />
+          <Show when={!error() || threads().length > 0}>
+            <StreamList
+              posts={threads()}
+              viewMode={viewMode()}
+              handlers={handlers}
+              appendingCount={
+                loading() && threads().length > 0 && viewMode() === "masonry"
+                  ? 3
+                  : undefined
+              }
+            />
+          </Show>
+        </Show>
+        <Show when={error()}>
+          <LoadFailed retry={() => void (threads().length ? loadMore : loadPubstream)(tag() || undefined)} />
         </Show>
 
         {/* Append skeleton while loading more */}
@@ -240,7 +247,7 @@ export default function PubstreamContentWidget() {
 
         <div ref={sentinel} class="h-1" />
 
-        <Show when={!loading() && hasMore() && threads().length > 0 && scrollStyle() === "load_more"}>
+        <Show when={!loading() && !error() && hasMore() && threads().length > 0 && scrollStyle() === "load_more"}>
           <div class="flex justify-center mt-6 mb-2">
             <Button variant="ghost" onClick={() => loadMore(tag() || undefined)}>
               {t("pubstream.load_more")}

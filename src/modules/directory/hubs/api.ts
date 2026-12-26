@@ -1,3 +1,4 @@
+import { translate } from "@utsukta/spa-core/i18n";
 export type PubSite = {
   url: string;
   urltext: string;
@@ -15,7 +16,7 @@ export type PubSite = {
 
 export async function fetchPubsites(): Promise<PubSite[]> {
   const res = await fetch('/spa/pubsites');
-  if (!res.ok) throw new Error('Failed to fetch pubsites');
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   const d = json.data ?? json; // unwrap data envelope
   return d.sites ?? [];
@@ -55,7 +56,7 @@ export type HubInfo = {
 
 export async function fetchHubInfo(host: string): Promise<HubInfo> {
   const res = await fetch(`/spa/pubsites/info?host=${encodeURIComponent(host)}`);
-  if (!res.ok) throw new Error(`hub info: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data ?? json;
 }

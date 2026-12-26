@@ -11,7 +11,7 @@ import Slot from "./shared/views/Slot";
  * drag-to-reorder, scroll tracking, focus restoration) so any theme's
  * Layout.tsx only has to write markup, not reimplement that logic.
  *
- * Deliberately NOT included here (see solidified's ~750-line Layout.tsx
+ * Deliberately NOT included here (see solidified's shared/views/layout/AppShell.tsx
  * for the full pattern to build toward): HelpOverlay, ToastContainer,
  * ConnectionRequestModalHost, FeedModalHost, RemoteAuthBanner, the mobile
  * "more" overflow drawer, the desktop action-items overlay, the channel

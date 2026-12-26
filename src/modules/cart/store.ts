@@ -20,6 +20,7 @@ import {
   fulfillOrderItem as apiFulfill, cancelOrderItem as apiCancel,
 } from './api';
 import { toast } from '@utsukta/spa-core/store/toast';
+import { translate } from '@utsukta/spa-core/i18n';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -96,7 +97,7 @@ export async function loadCatalog(nickname: string) {
     setOrder(ord);
     setPaymentConfig(pc);
   } catch (err) {
-    const msg = 'Failed to load store. Make sure the cart addon is enabled for this channel.';
+    const msg = translate("cart.load_failed");
     setError(msg);
     toast.error(msg);
     console.error('[cart] loadCatalog failed', err);
@@ -154,7 +155,7 @@ export async function setItemOptions(sku: string, options: Record<string, string
   try {
     setOrder(await apiSetOptions(n, sku, options));
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Failed to save.');
+    toast.error(err instanceof Error ? err.message : translate("ui.err_save"));
   }
 }
 
@@ -166,9 +167,9 @@ export async function checkout(paymentHint = '') {
   try {
     await apiCheckout(n, paymentHint);
     setOrder(prev => prev ? { ...prev, checked_out: true } : prev);
-    toast.success('Order placed! The seller will be in touch.');
+    toast.success(`${translate("cart.order_placed")} ${translate("cart.order_placed_note")}`);
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Checkout failed.');
+    toast.error(err instanceof Error ? err.message : translate("cart.checkout_failed"));
   }
 }
 
@@ -177,7 +178,7 @@ export async function checkout(paymentHint = '') {
 export async function paypalCreateOrder(): Promise<string> {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   const { paypal_order_id } = await apiPaypalCreate(n, hash);
   return paypal_order_id;
 }
@@ -187,42 +188,42 @@ export async function paypalCreateOrder(): Promise<string> {
 export async function razorpayCreateOrder(): Promise<{ razorpay_order_id: string; key_id: string; amount: number; currency: string }> {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   return apiRzpCreate(n, hash);
 }
 
 export async function razorpayVerify(rzpOrderId: string, rzpPaymentId: string, rzpSignature: string) {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   await apiRzpVerify(n, rzpOrderId, rzpPaymentId, rzpSignature, hash);
   setOrder(prev => prev ? { ...prev, checked_out: true, paid: true } : prev);
-  toast.success('Payment successful!');
+  toast.success(translate("cart.payment_success"));
 }
 
 export async function cashfreeCreateOrder(customerPhone: string): Promise<{ payment_session_id: string; mode: string }> {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   return apiCfCreate(n, hash, customerPhone);
 }
 
 export async function cashfreeVerify() {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   await apiCfVerify(n, hash);
   setOrder(prev => prev ? { ...prev, checked_out: true, paid: true } : prev);
-  toast.success('Payment successful!');
+  toast.success(translate("cart.payment_success"));
 }
 
 export async function paypalCapture(paypalOrderId: string) {
   const n    = nick();
   const hash = order()?.hash;
-  if (!n || !hash) throw new Error('No active order');
+  if (!n || !hash) throw new Error(translate("cart.no_active_order"));
   await apiPaypalCapture(n, paypalOrderId, hash);
   setOrder(prev => prev ? { ...prev, checked_out: true, paid: true } : prev);
-  toast.success('Payment successful!');
+  toast.success(translate("cart.payment_success"));
 }
 
 // ── Payment settings (seller) ─────────────────────────────────────────────────
@@ -234,7 +235,7 @@ export async function loadPaymentSettings() {
   try {
     setPaymentSettings(await apiFetchSettings(n));
   } catch (err) {
-    toast.error('Failed to load payment settings.');
+    toast.error(translate("cart.payment_settings_load_failed"));
     console.error('[cart] loadPaymentSettings failed', err);
   } finally {
     setPaymentSettingsLoading(false);
@@ -249,9 +250,9 @@ export async function savePaymentSettings(settings: PaymentSettings) {
     setPaymentSettings(updated);
     // Refresh public config so PayPal button appears/disappears immediately
     setPaymentConfig(await fetchPaymentConfig(n));
-    toast.success('Settings saved.');
+    toast.success(translate("cart.settings_saved"));
   } catch (err) {
-    toast.error('Failed to save settings.');
+    toast.error(translate("cart.settings_save_failed"));
     console.error('[cart] savePaymentSettings failed', err);
   }
 }
@@ -267,7 +268,7 @@ export async function loadMyOrders() {
     setMyOrders(orders);
     setMySubs(subs);
   } catch {
-    toast.error('Failed to load orders.');
+    toast.error(translate("cart.orders_load_failed"));
   } finally {
     setMyOrdersLoading(false);
   }
@@ -292,7 +293,7 @@ export async function loadSubscribers() {
   try {
     setSubscribers(await fetchSubscribers(n));
   } catch {
-    toast.error('Failed to load subscribers.');
+    toast.error(translate("cart.subscribers_load_failed"));
   }
 }
 
@@ -302,7 +303,7 @@ export async function manageSubscriber(id: number, action: 'extend' | 'revoke') 
   try {
     setSubscribers(await apiManageSubscriber(n, id, action));
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Failed to update subscription.');
+    toast.error(err instanceof Error ? err.message : translate("cart.sub_update_failed"));
   }
 }
 
@@ -313,7 +314,7 @@ export async function loadGroups() {
   try {
     setGroups(await fetchGroups(n));
   } catch {
-    toast.error('Failed to load privacy groups.');
+    toast.error(translate("cart.groups_load_failed"));
   }
 }
 
@@ -326,7 +327,7 @@ export async function loadSellerOrders() {
   try {
     setSellerOrders(await fetchSellerOrders(n));
   } catch {
-    toast.error('Failed to load orders.');
+    toast.error(translate("cart.orders_load_failed"));
   } finally {
     setOrdersLoading(false);
   }
@@ -339,7 +340,7 @@ export async function loadSellerOrder(hash: string) {
   try {
     setSelectedOrder(await fetchSellerOrder(n, hash));
   } catch {
-    toast.error('Failed to load order.');
+    toast.error(translate("cart.order_load_failed"));
   } finally {
     setOrderDetailLoading(false);
   }
@@ -353,9 +354,9 @@ export async function markOrderPaid(hash: string) {
     setSelectedOrder(updated);
     setSellerOrders(prev => prev.map(o => o.hash === hash ? updated : o));
     loadSummary();
-    toast.success('Order marked as paid.');
+    toast.success(translate("cart.order_marked_paid"));
   } catch {
-    toast.error('Failed to mark order paid.');
+    toast.error(translate("cart.mark_paid_failed"));
   }
 }
 
@@ -365,7 +366,7 @@ export async function addOrderNote(hash: string, text: string) {
   try {
     setSelectedOrder(await apiAddNote(n, hash, text));
   } catch {
-    toast.error('Failed to add note.');
+    toast.error(translate("cart.note_failed"));
   }
 }
 
@@ -374,9 +375,9 @@ export async function fulfillItem(hash: string, itemId: number) {
   if (!n) return;
   try {
     setSelectedOrder(await apiFulfill(n, hash, itemId));
-    toast.success('Item fulfilled.');
+    toast.success(translate("cart.fulfilled_toast"));
   } catch {
-    toast.error('Failed to fulfill item.');
+    toast.error(translate("cart.fulfill_failed"));
   }
 }
 
@@ -385,9 +386,9 @@ export async function cancelItem(hash: string, itemId: number) {
   if (!n) return;
   try {
     setSelectedOrder(await apiCancel(n, hash, itemId));
-    toast.success('Item cancelled.');
+    toast.success(translate("cart.cancelled_toast"));
   } catch {
-    toast.error('Failed to cancel item.');
+    toast.error(translate("cart.cancel_failed"));
   }
 }
 
@@ -407,7 +408,7 @@ export async function loadManagedCatalog() {
   try {
     setManagedCatalog(await fetchCatalogAll(n));
   } catch {
-    toast.error('Failed to load catalog.');
+    toast.error(translate("cart.catalog_load_failed"));
   } finally {
     setCatalogManageLoading(false);
   }
@@ -420,9 +421,9 @@ export async function saveCatalogItemAction(item: CatalogItemInput) {
     const updated = await apiSaveCatalogItem(n, item);
     setManagedCatalog(updated);
     setCatalog(updated.filter(i => i.active !== false));
-    toast.success('Item saved.');
+    toast.success(translate("cart.item_saved"));
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Failed to save item.');
+    toast.error(err instanceof Error ? err.message : translate("cart.item_save_failed"));
   }
 }
 
@@ -433,9 +434,9 @@ export async function deleteCatalogItemAction(sku: string) {
     const updated = await apiDeleteCatalogItem(n, sku);
     setManagedCatalog(updated);
     setCatalog(updated.filter(i => i.active !== false));
-    toast.success('Item deleted.');
+    toast.success(translate("cart.item_deleted"));
   } catch {
-    toast.error('Failed to delete item.');
+    toast.error(translate("cart.item_delete_failed"));
   }
 }
 
@@ -447,7 +448,7 @@ export async function toggleCatalogItemAction(sku: string) {
     setManagedCatalog(updated);
     setCatalog(updated.filter(i => i.active !== false));
   } catch {
-    toast.error('Failed to update item.');
+    toast.error(translate("cart.item_update_failed"));
   }
 }
 

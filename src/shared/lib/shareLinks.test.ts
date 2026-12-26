@@ -7,6 +7,8 @@ import { registerHooks } from "node:module";
 // Vite's "@/" alias and extensionless specifiers, as in files/pathHelpers.test.ts.
 registerHooks({
   resolve(spec, ctx, next) {
+    // The dictionaries are a .tsx module only Vite can load.
+    if (/(^|\/)i18n$/.test(spec)) return { url: "data:text/javascript,export const translate = (k) => k", shortCircuit: true };
     if (spec.startsWith("@/")) return next(new URL(`../../${spec.slice(2)}.ts`, import.meta.url).href, ctx);
     return spec.startsWith(".") && !/\.[a-z]+$/i.test(spec) ? next(`${spec}.ts`, ctx) : next(spec, ctx);
   },

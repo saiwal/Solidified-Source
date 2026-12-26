@@ -1,5 +1,6 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import type { StreamAttachment } from "@utsukta/spa-core/types/post.types";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export type Note = {
   id: number;
@@ -51,7 +52,7 @@ export async function fetchNotes(
   const res = await apiFetch(`/spa/notes?${params.toString()}`);
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Failed to fetch notes");
+    throw new Error(err?.error?.message ?? translate("notepad.load_failed"));
   }
   return res.json() as Promise<NotesResponse>;
 }
@@ -63,7 +64,7 @@ export async function deleteNote(uuid: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error ?? "Delete failed");
+    throw new Error(err?.error ?? translate("ui.err_delete"));
   }
 }
 
@@ -75,7 +76,7 @@ export async function createNote(body: string, mimetype: string, category: strin
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Save failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -86,5 +87,5 @@ export async function starNote(uuid: string, starred: boolean): Promise<void> {
   });
   const json = await res.json().catch(() => null);
   // Item.php can answer 200 with a top-level error.
-  if (!res.ok || json?.error) throw new Error(json?.error?.message ?? json?.error ?? "Star failed");
+  if (!res.ok || json?.error) throw new Error(json?.error?.message ?? json?.error ?? translate("ui.err_save"));
 }

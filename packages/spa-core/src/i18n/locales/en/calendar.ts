@@ -105,4 +105,13 @@ export const calendar: RawDictionary["calendar"] = {
   export: "Export",
   edit: "Edit",
   retry: "Retry",
+  // CdavCalendarWidget, EventCreatorModal
+  toggle_failed: "Failed to toggle calendar",
+  cal_created: "Calendar created",
+  cal_updated: "Calendar updated",
+  cal_deleted: "Calendar deleted",
+  cal_shared: "Calendar shared",
+  share_failed: "Share failed",
+  unshare_failed: "Unshare failed",
+  end_before_start: "End time must not be before start time.",
 };

@@ -174,12 +174,12 @@ export default function WikiContentWidget() {
 
         {/* Permission denied */}
         <Show when={!wikisLoading() && wikisError() === "permission"}>
-          <EmptyState>You don't have permission to view these wikis.</EmptyState>
+          <EmptyState>{t("wiki.no_permission")}</EmptyState>
         </Show>
 
         {/* Empty */}
         <Show when={!wikisLoading() && !wikisError() && wikis().length === 0}>
-          <EmptyState>No wikis yet.</EmptyState>
+          <EmptyState>{t("wiki.no_wikis")}</EmptyState>
         </Show>
 
         {/* Column headers + list */}

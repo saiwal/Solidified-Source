@@ -150,7 +150,7 @@ const TagWidget: Component<TagWidgetProps> = (props) => {
                     style={{ "font-size": `${size}px`, ...rainbowStyle(tag.name, props.rainbow) }}
                     class={`leading-tight ${props.rainbow ? "" : "hover:bg-accent hover:text-accent-fg"}`}
                     onClick={() => props.onTagClick?.(tag.name)}
-                    title={`${tag.count} post${tag.count !== 1 ? "s" : ""}`}
+                    title={`${t("widgets.subscribe_posts")}: ${tag.count}`}
                   >
                     <span>#{tag.name}</span>
                   </Chip>

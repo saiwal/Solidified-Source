@@ -397,7 +397,7 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
     },
     async onEdit(mid, payload) {
       const found = findInTree(nodeData(), mid);
-      if (!found?.uuid) throw new Error("Item not found");
+      if (!found?.uuid) throw new Error(t("ui.err_not_found"));
       await apiEditItem(found.uuid, payload);
       await loadNode(props.uuid);
     },

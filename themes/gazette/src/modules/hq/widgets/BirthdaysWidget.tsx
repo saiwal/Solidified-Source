@@ -6,7 +6,7 @@
 // in ../../../index.css.
 import { For, Show } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
@@ -15,7 +15,7 @@ interface Birthday { id: number; hash: string; name: string; photo: string; addr
 
 async function fetchBirthdays(): Promise<Birthday[]> {
   const res = await apiFetch("/spa/connections/birthdays");
-  if (!res.ok) throw new Error(`birthdays ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data as Birthday[];
 }
 

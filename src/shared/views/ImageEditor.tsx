@@ -3,6 +3,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import FilerobotImageEditor from "filerobot-image-editor";
 import { TABS, TOOLS } from "react-filerobot-image-editor";
 import { Button } from "@ui/Button";
+import { imageEditorText } from "./imageEditorText";
 
 // input.utils.js in @scaleflex/ui hardcodes lightPalette for input bg/text/border,
 // completely bypassing the theme object. Inject CSS overrides using the stable
@@ -169,7 +170,7 @@ async function cropFromSource(
 }
 
 export default function ImageEditor(props: ImageEditorProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   let container!: HTMLDivElement;
   let skipButton: HTMLButtonElement | undefined;
   let skipHome: HTMLElement | null = null;
@@ -197,6 +198,8 @@ export default function ImageEditor(props: ImageEditorProps) {
     editor = new FilerobotImageEditor(container, {
       source: objectUrl,
       theme: buildTheme(),
+      translations: imageEditorText(untrack(locale)),
+      useBackendTranslations: false,
       defaultSavedImageName: "",
 
       onSave: async (savedImageData, designState) => {

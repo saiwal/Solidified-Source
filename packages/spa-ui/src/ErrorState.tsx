@@ -3,6 +3,7 @@
 import { Show } from "solid-js";
 import type { ErrorStateProps } from "@utsukta/spa-core/types/ui.types";
 import { Button } from "@ui/Button";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export function ErrorState(props: ErrorStateProps) {
   return (
@@ -19,7 +20,7 @@ export function ErrorState(props: ErrorStateProps) {
       </Show>
       <Show when={props.retry}>
         <Button variant="ghost" size="sm" onClick={props.retry}>
-          {props.retryLabel ?? "Retry"}
+          {props.retryLabel ?? translate("ui.retry")}
         </Button>
       </Show>
     </div>

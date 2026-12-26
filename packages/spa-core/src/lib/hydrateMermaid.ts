@@ -21,13 +21,48 @@ export function loadMermaid() {
       // Bodies arrive from federated peers: "strict" keeps mermaid's own
       // sanitiser on and disables click callbacks / raw HTML labels.
       securityLevel: "strict",
-      // ponytail: theme picked once at first load; diagrams already on screen
-      // don't recolour on a theme switch — re-render on change if that matters.
-      theme: document.documentElement.classList.contains("dark") ? "dark" : "default",
+      // The page's colours come per diagram (pageTheme), so the composer's
+      // light-on-white export starts from a clean config.
     });
     return mermaid;
   });
   return mermaidPromise;
+}
+
+/** A CSS colour as #rrggbb: mermaid's own colour maths can't read color-mix()
+ *  or oklch(), so the browser resolves it and one canvas pixel shows it. */
+function hex(css: string): string {
+  const probe = document.body.appendChild(document.createElement("i"));
+  probe.style.color = css;
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  ctx.fillStyle = getComputedStyle(probe).color;
+  probe.remove();
+  ctx.fillRect(0, 0, 1, 1);
+  return "#" + [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+
+/** The reader's colour scheme and typeface, as mermaid's per-diagram directive. */
+// ponytail: read when drawn; diagrams already on screen keep their colours
+// through a scheme switch. Re-render on change if that matters.
+function pageTheme(at: Element): string {
+  const c = (name: string) => hex(`var(--color-${name})`);
+  const tint = (name: string) => hex(`color-mix(in srgb, var(--color-${name}) 40%, var(--color-surface))`);
+  const [txt, line, raised] = [c("txt"), c("muted"), c("elevated")];
+  const slices = ["accent", "success", "warning", "danger", "muted"].map(tint);
+  const themeVariables: Record<string, string | boolean> = {
+    darkMode: document.documentElement.classList.contains("dark"),
+    background: c("surface"),
+    primaryColor: raised, primaryTextColor: txt, primaryBorderColor: line,
+    secondaryColor: slices[0], tertiaryColor: c("base"),
+    lineColor: line, textColor: txt, edgeLabelBackground: raised,
+    noteBkgColor: slices[2], noteTextColor: txt, noteBorderColor: line,
+    pieOpacity: "1", pieStrokeColor: line, pieOuterStrokeColor: line,
+    pieSectionTextColor: txt, pieTitleTextColor: txt, pieLegendTextColor: txt,
+  };
+  slices.forEach((s, i) => { themeVariables[`pie${i + 1}`] = themeVariables[`cScale${i}`] = s; });
+  // Quotes would end mermaid's directive string early.
+  const fontFamily = getComputedStyle(at).fontFamily.replace(/["']/g, "");
+  return `%%{init: ${JSON.stringify({ theme: "base", fontFamily, themeVariables: { ...themeVariables, fontFamily } })}}%%\n`;
 }
 
 /** Replaces every mermaid code block under `root` with a rendered diagram. */
@@ -39,6 +74,7 @@ export function hydrateMermaid(root: HTMLElement): void {
 
   void loadMermaid().then((mermaid) => {
     const nodes: HTMLElement[] = [];
+    const theme = pageTheme(root);
     for (const code of blocks) {
       const pre = code.parentElement;
       // Re-rendered (or already hydrated) while mermaid was loading.
@@ -47,7 +83,9 @@ export function hydrateMermaid(root: HTMLElement): void {
       div.className = "mermaid";
       // bbcode.ts turns indentation into &nbsp; even inside [code]; mermaid's
       // lexer wants real spaces.
-      div.textContent = (code.textContent ?? "").replace(/ /g, " ");
+      // The directive goes after a "---" front matter block, which must come first.
+      div.textContent = (code.textContent ?? "").replace(/ /g, " ")
+        .replace(/^(\s*---\r?\n[\s\S]*?\n---\s*\n)?/, (front) => front.trimStart() + theme);
       pre.replaceWith(div);
       nodes.push(div);
     }

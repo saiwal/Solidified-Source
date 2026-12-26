@@ -7,6 +7,7 @@ import { storageGet, storageSet, storageDel } from "@utsukta/spa-core/lib/storag
 import { channelKey } from "@utsukta/spa-core/store/auth-store";
 import { bbAlt } from "./insertHelpers";
 import { autoPoster } from "./videoPoster";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Serialisable subset saved to IDB ─────────────────────────────────────────
 // File objects and blob: URLs are ephemeral and cannot survive a page reload,
@@ -243,7 +244,7 @@ export function createAttachmentStore(nick: string, scope: string): AttachmentSt
           }
           applyAcl(res.hash);
         } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : "Upload failed";
+          const msg = err instanceof Error ? err.message : translate("ui.err_upload");
           update(item.id, { status: "error", error: msg });
           if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
         }
@@ -365,7 +366,7 @@ export function createAttachmentStore(nick: string, scope: string): AttachmentSt
 
   async function setPoster(id: string, frame: File): Promise<Attachment | undefined> {
     const res = await wallAttach(nick, frame);
-    if (!res.isPhoto || !res.src) throw new Error("Poster upload failed");
+    if (!res.isPhoto || !res.src) throw new Error(translate("ui.err_upload"));
     applyAcl(res.hash);
     // ponytail: the replaced poster photo stays in the wall album; delete it via the Photos API if the clutter matters
     update(id, { posterUrl: res.src, posterHash: res.hash, thumbUrl: res.src });

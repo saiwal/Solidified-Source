@@ -64,7 +64,7 @@ const LatexComposerModal: Component<Props> = (props) => {
     setUploading(true);
     const res = await wallAttach(currentNick(), file);
     const url = res.isPhoto && res.src ? res.src : null;
-    if (!url) throw new LatexRenderError("Upload succeeded but returned no image URL.");
+    if (!url) throw new LatexRenderError(t("ui.err_upload"));
     const alt = source().trim().replace(/[[\]"\r\n]/g, " ").slice(0, 160);
     // width alone (no height) keeps the raster's aspect ratio — same
     // convention as a hand-resized image (see htmlToSource.ts's img case).

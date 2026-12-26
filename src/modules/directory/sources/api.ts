@@ -2,6 +2,7 @@
 // channel and redistributed to your own connections.
 // Backend: packages/spa-core/php/Api/Handlers/Sources.php
 
+import { translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 
 /** src_xchan value meaning "any connection". */
@@ -44,7 +45,7 @@ async function unwrap<T>(res: Response, fallback: string): Promise<T> {
 
 export async function fetchSources(): Promise<Source[]> {
   const res = await apiFetch("/spa/sources");
-  return unwrap<Source[]>(res, "Failed to load sources");
+  return unwrap<Source[]>(res, translate("ui.load_failed"));
 }
 
 export async function saveSource(input: SourceInput): Promise<Source> {
@@ -52,10 +53,10 @@ export async function saveSource(input: SourceInput): Promise<Source> {
     method: "POST",
     body: JSON.stringify(input),
   });
-  return unwrap<Source>(res, "Failed to save source");
+  return unwrap<Source>(res, translate("ui.err_save"));
 }
 
 export async function deleteSource(id: number): Promise<void> {
   const res = await apiFetch(`/spa/sources/${id}`, { method: "DELETE" });
-  await unwrap<unknown>(res, "Failed to delete source");
+  await unwrap<unknown>(res, translate("ui.err_delete"));
 }

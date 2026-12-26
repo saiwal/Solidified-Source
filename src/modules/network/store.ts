@@ -48,7 +48,7 @@ const store = createStreamStore<NetworkParams>(fetchNetworkStream, () => {
   return h ? `user:${h}` : null;
 });
 export const {
-  posts, loading, loadingMore, refreshing, hasMore, newPosts, profileUid,
+  posts, loading, failed, retry, loadingMore, refreshing, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling, softRefresh,
 } = store;
 

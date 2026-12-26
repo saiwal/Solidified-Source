@@ -64,8 +64,8 @@ const ExcalidrawComposerModal: Component<Props> = (props) => {
       const res = await wallAttach(currentNick(), file);
       if (mode === "image") {
         const url = res.isPhoto && res.src ? res.src : null;
-        if (!url) throw new Error("Upload succeeded but returned no image URL.");
-        props.onInsert(`[img ${bbAlt("Excalidraw drawing")}]${url}[/img]`);
+        if (!url) throw new Error(t("ui.err_upload"));
+        props.onInsert(`[img ${bbAlt(t("editor.excalidraw_alt"))}]${url}[/img]`);
       } else {
         props.onInsert(`[attachment]${res.hash},${res.revision}[/attachment]`);
       }

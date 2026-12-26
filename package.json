@@ -25,6 +25,7 @@
     "theme:create": "node scripts/create-theme.mjs",
     "test:php": "bash scripts/test-php.sh",
     "check:help": "node scripts/check-help-targets.mjs",
+    "check:hooks": "node scripts/check-hooks.mjs",
     "check:keymap": "node --experimental-strip-types --no-warnings scripts/check-keymap.mjs"
   },
   "dependencies": {

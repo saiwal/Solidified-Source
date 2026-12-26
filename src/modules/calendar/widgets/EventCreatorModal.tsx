@@ -183,7 +183,7 @@ export default function EventCreatorModal(props: Props) {
         : undefined;
 
       if (endIso && endIso < startIso) {
-        toast.error("End time must not be before start time.");
+        toast.error(t("calendar.end_before_start"));
         setSubmitting(false);
         return;
       }
@@ -193,7 +193,7 @@ export default function EventCreatorModal(props: Props) {
       let aclPayload: Pick<CreateEventInput, "scope" | "contact_allow" | "group_allow" | "contact_deny" | "group_deny"> = {};
       if (isNativeTarget()) {
         if (acl.mode() === "custom" && acl.allowEntries().size === 0) {
-          throw new Error("Select at least one connection or group to allow.");
+          throw new Error(t("editor.acl_custom_requires_allow"));
         }
         const allow = splitAclEntries(acl.allowEntries());
         const deny = splitAclEntries(acl.denyEntries());
@@ -266,8 +266,8 @@ export default function EventCreatorModal(props: Props) {
       widthClass="max-w-md"
       fitContent
     >
-      {/* Form */}
-      <form onSubmit={handleSubmit} class="flex-1 p-6 flex flex-col gap-5 overflow-y-auto min-h-0">
+      {/* Form. hz-event-*: hooks for overlay themes. */}
+      <form onSubmit={handleSubmit} class="hz-event-form flex-1 p-6 flex flex-col gap-5 overflow-y-auto min-h-0">
 
         {/* Calendar picker — only shown when creating and multiple options exist */}
         <Show when={!isEdit && calendarOptions().length > 1}>
@@ -298,7 +298,7 @@ export default function EventCreatorModal(props: Props) {
         </Show>
 
         {/* Title */}
-        <div class="flex flex-col gap-1">
+        <div class="hz-event-title flex flex-col gap-1">
           <Field label={t("calendar.title_label")} size="sm">
             <Input
             class="w-full"

@@ -20,6 +20,7 @@ import { Button, IconButton } from "@ui/Button";
 
 import { cardClass } from "@ui/Card";
 import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
+import { fitVars } from "@/shared/lib/fit-vars";
 function rangeForView(view: ViewType, anchor: Date): CalRange {
   if (view === "list") {
     const now = new Date();
@@ -136,13 +137,13 @@ export default function CalendarContentWidget() {
   // The time grids scroll inside a window-sized box, so "scroll to 7am" has
   // something to scroll and the day headers stay put.
   // Panel (readable over a wallpaper); week/day scroll inside it.
-  const gridBox = `${cardClass()} overflow-hidden h-[calc(100dvh-15rem)] min-h-[26rem]`;
+  const gridBox = `${cardClass()} overflow-hidden h-[calc(100dvh-15rem-var(--hz-frame))] min-h-[26rem]`;
 
   return (
     <div class="flex flex-col gap-4 max-w-5xl mx-auto">
       {/* Period + navigation */}
       <div class="flex items-center gap-1 flex-wrap">
-        <h2 class="hz-cal-period text-base font-semibold text-txt mr-auto tabular-nums">{periodLabel()}</h2>
+        <h2 class="hz-cal-period text-base font-semibold text-txt mr-auto tabular-nums" style={fitVars(periodLabel())}>{periodLabel()}</h2>
         <Show when={viewType() !== "list"}>
           <IconButton label={t("calendar.previous")} onClick={() => navigate(-1)}>
             <MdFillChevron_left size={20} />

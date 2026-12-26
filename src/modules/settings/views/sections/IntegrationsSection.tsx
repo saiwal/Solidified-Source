@@ -7,8 +7,8 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { getNavIcon, biToNavIcon } from "@/shared/views/NavItem";
 import { MdOutlineSettings } from "solid-icons/md";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
-import { useI18n } from "@utsukta/spa-core/i18n";
-import { appLabel } from "@utsukta/spa-core/lib/app-labels";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
+import { appDescription, appLabel } from "@utsukta/spa-core/lib/app-labels";
 import { appNavigable } from "@utsukta/spa-core/lib/useNav";
 import NsfwConfigModal from "./NsfwConfigModal";
 import CardsConfigModal from "./CardsConfigModal";
@@ -53,7 +53,7 @@ async function appAction(name: string, action: AppAction, enabled?: boolean): Pr
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `Server error ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
   }
 }
 
@@ -102,7 +102,7 @@ export default function IntegrationsSection() {
     const apps: Row[] = (query.data?.apps ?? []).map((app) => ({
       key: `app:${app.name}`,
       label: appLabel(app.name, t),
-      description: app.description,
+      description: appDescription(app.name, app.description),
       icon: <AppIcon app={app} />,
       enabled: app.installed,
       frontend: false,
@@ -148,7 +148,7 @@ export default function IntegrationsSection() {
       refetchNavData();
     },
     onError: (e) => {
-      toast.error(e instanceof Error ? e.message : "Unknown error");
+      toast.error(e instanceof Error ? e.message : t("ui.error_title"));
     },
   }));
 
@@ -184,7 +184,7 @@ export default function IntegrationsSection() {
           items={TABS.map((tab) => ({ value: tab.value, label: t(tab.labelKey as any) }))}
         />
         <Input
-          class="flex-1 min-w-1"
+          class="flex-1 min-w-40"
           type="search"
           placeholder={t("settings.integ_search_placeholder")}
           value={search()}

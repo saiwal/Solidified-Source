@@ -1,5 +1,6 @@
 // src/modules/cal/api.ts
 import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface CalEvent {
   id: number;
@@ -66,7 +67,7 @@ export async function fetchEvents(
   const res = await fetch(`/spa/cal/${nick}${qs ? `?${qs}` : ""}`, {
     credentials: "same-origin",
   });
-  if (!res.ok) throw new Error(`Calendar fetch failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return (json.data ?? []) as CalEvent[];
 }

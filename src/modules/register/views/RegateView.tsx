@@ -45,7 +45,7 @@ export default function RegateView() {
   };
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center py-8">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center py-8">
       <Card raised class="w-full max-w-md p-8">
 
         {/* Brand */}
@@ -57,7 +57,7 @@ export default function RegateView() {
           >
             Hz
           </div>
-          <h1 class="text-2xl font-bold text-txt">{t("auth.regate_title")}</h1>
+          <h1 class="hz-module-title text-2xl font-bold text-txt">{t("auth.regate_title")}</h1>
         </div>
 
         <AsyncBoundary
@@ -122,7 +122,7 @@ export default function RegateView() {
                   </Show>
 
                   <form onSubmit={handleSubmit} class="space-y-4">
-                    <div class="space-y-1">
+                    <div class="hz-gate-row space-y-1">
                       <label class="text-sm font-medium text-txt" for="regate-pin">
                         {t("auth.regate_code_label")}
                       </label>

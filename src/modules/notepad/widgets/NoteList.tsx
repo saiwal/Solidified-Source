@@ -39,7 +39,7 @@ function JotLine() {
       }
       await refreshNotes();
     } catch (e: any) {
-      toast.error(e.message ?? "Save failed");
+      toast.error(e.message ?? t("ui.err_save"));
     } finally {
       setSaving(false);
     }

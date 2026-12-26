@@ -7,6 +7,10 @@ export function isDirectMessage(post: Pick<Post, "flags">): boolean {
   return post.flags.includes("direct_message");
 }
 
+/** Who can read a post, for data-audience: a theme may colour by it. */
+export const audienceOf = (post: Pick<Post, "flags">) =>
+  isDirectMessage(post) ? "direct" : post.flags?.includes("private") ? "restricted" : "public";
+
 // Card/row-root accent for a DM — a distinct left border + subtle tint so it
 // reads as a letter, not a social post. Takes priority over the flat-reply
 // accent (same border-l-2 slot) wherever both could apply — a DM is a

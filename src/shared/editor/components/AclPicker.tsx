@@ -180,6 +180,8 @@ const AclPicker: Component<AclPickerProps> = (props) => {
         class="wide:py-1"
         ref={setTriggerRef}
         data-tour={props.dataTour}
+        // Who will read it, for a theme that colours the composer by it.
+        data-audience={props.mode === "public" ? "public" : "restricted"}
         onClick={toggle}
         title={current().label()}
       >

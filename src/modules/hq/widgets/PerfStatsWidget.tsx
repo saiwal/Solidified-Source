@@ -37,7 +37,7 @@ export default function PerfStatsPanel(props: { config?: Record<string, unknown>
 }
 
 function PerfStatsPanelInner(props: { style: PlotStyle }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [points, setPoints] = createSignal<TimePoint[]>([]);
   const [latest, setLatest] = createSignal<PerfStats | null>(null);
   const [error, setError] = createSignal<string | null>(null);
@@ -77,12 +77,12 @@ function PerfStatsPanelInner(props: { style: PlotStyle }) {
       lastFetch = Date.now();
       setAge(0);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "fetch failed");
+      setError(e instanceof Error ? e.message : t("ui.load_failed"));
     }
   }
 
   // Only toast on the first error, not every polling cycle
-  createEffect(error, (err, prev) => { if (err && !prev) toast.error(`Performance stats: ${err}`); });
+  createEffect(error, (err, prev) => { if (err && !prev) toast.error(`${t("hq.server_performance")}: ${err}`); });
 
   onSettled(() => {
     fetchStats();
@@ -160,7 +160,7 @@ function PerfStatsPanelInner(props: { style: PlotStyle }) {
         latest() ? (
           <span class="flex items-center gap-1.5 text-xs text-muted">
             <span class={`w-1.5 h-1.5 rounded-full ${error() ? "bg-danger" : "bg-success animate-pulse"}`} />
-            {error() ? "error" : age() < 3 ? "live" : `${age()}s ago`}
+            {error() ? t("hq.perf_error") : age() < 3 ? t("hq.perf_live") : new Intl.RelativeTimeFormat(locale(), { style: "narrow" }).format(-age(), "second")}
           </span>
         ) : undefined
       }
@@ -185,12 +185,12 @@ function PerfStatsPanelInner(props: { style: PlotStyle }) {
           const lastPt = pts[pts.length - 1];
 
           const graphs = [
-            { label: "Load 1m",      value: s.loadavg[0].toFixed(2), color: "#60a5fa", data: pts.map(p => p.la1) },
-            { label: "Load 5m",      value: s.loadavg[1].toFixed(2), color: "#34d399", data: pts.map(p => p.la5) },
-            { label: "Load 15m",     value: s.loadavg[2].toFixed(2), color: "#a78bfa", data: pts.map(p => p.la15) },
-            { label: "DB queries/s", value: lastPt?.dbRate != null ? String(lastPt.dbRate) : "—", color: "#f59e0b", data: pts.filter(p => p.dbRate != null).map(p => p.dbRate as number) },
-            { label: "Out queue",    value: String(s.outqueue),   color: "#f87171", data: pts.map(p => p.outqueue) },
-            { label: "Work queue",   value: String(s.workqsz),    color: "#fb923c", data: pts.map(p => p.workqsz) },
+            { label: t("hq.perf_load", { n: 1 }),      value: s.loadavg[0].toFixed(2), color: "#60a5fa", data: pts.map(p => p.la1) },
+            { label: t("hq.perf_load", { n: 5 }),      value: s.loadavg[1].toFixed(2), color: "#34d399", data: pts.map(p => p.la5) },
+            { label: t("hq.perf_load", { n: 15 }),     value: s.loadavg[2].toFixed(2), color: "#a78bfa", data: pts.map(p => p.la15) },
+            { label: t("hq.perf_db"), value: lastPt?.dbRate != null ? String(lastPt.dbRate) : "—", color: "#f59e0b", data: pts.filter(p => p.dbRate != null).map(p => p.dbRate as number) },
+            { label: t("hq.perf_outqueue"),    value: String(s.outqueue),   color: "#f87171", data: pts.map(p => p.outqueue) },
+            { label: t("hq.perf_workqueue"),   value: String(s.workqsz),    color: "#fb923c", data: pts.map(p => p.workqsz) },
           ];
 
           return (
@@ -203,7 +203,7 @@ function PerfStatsPanelInner(props: { style: PlotStyle }) {
                     <div class="mt-1 h-7">
                       <Show
                         when={g.data.length > 1}
-                        fallback={<p class="text-[0.6875rem] text-muted leading-7">collecting…</p>}
+                        fallback={<p class="text-[0.6875rem] text-muted leading-7">{t("hq.perf_collecting")}</p>}
                       >
                         <Sparkline data={g.data} color={g.color} />
                       </Show>

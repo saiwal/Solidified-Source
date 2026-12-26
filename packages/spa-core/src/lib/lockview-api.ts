@@ -1,4 +1,5 @@
 import { apiFetch } from "./fetch";
+import { translate } from "../i18n";
 
 export { scopeLabel } from "./scope-label";
 
@@ -55,7 +56,7 @@ export async function grantGuest(
     body: JSON.stringify({ atoken_id: atokenId }),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error?.message || "Could not add the guest");
+  if (!res.ok) throw new Error(json?.error?.message || translate("share.guest_add_failed"));
   return json.data as LockviewGuest;
 }
 
@@ -71,6 +72,6 @@ export async function revokeGuest(
     body: JSON.stringify({ atoken_id: atokenId }),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error?.message || "Could not remove the guest");
+  if (!res.ok) throw new Error(json?.error?.message || translate("share.guest_remove_failed"));
   return json.data as { id: number; name: string };
 }

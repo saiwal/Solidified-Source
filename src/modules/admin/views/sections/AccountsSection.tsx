@@ -9,7 +9,7 @@ import {
   fetchAdminServiceClasses, setAccountServiceClass, setAccountExpires, setAccountPassword,
 } from "../../api";
 import type { AdminAccount, AdminPendingAccount } from "../../types";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Button, IconButton } from "@ui/Button";
 import { Field, Input, Select } from "@ui/Field";
 import { MenuItem, MenuSeparator } from "@ui/Menu";
@@ -52,14 +52,14 @@ export default function AccountsSection() {
             <Show when={r().pending?.length > 0}>
               <section class="space-y-3">
                 <h3 class="text-sm font-semibold text-txt flex items-center gap-2">
-                  Pending registrations
+                  {t("admin.stat_pending")}
                   <Badge tone="warning">
                     {r().pending.length}
                   </Badge>
                 </h3>
 
                 <DataTable
-                  columns={pendingColumns(pendingAct)}
+                  columns={pendingColumns(t, pendingAct)}
                   rows={r().pending}
                   rowKey={(reg) => reg.reg_id}
                   class="rounded-lg border border-rim"
@@ -71,8 +71,8 @@ export default function AccountsSection() {
             <section class="space-y-3">
               <p class="text-sm text-muted">
                 {r().meta.root_count === 0
-                  ? "No accounts"
-                  : `Showing ${r().meta.offset + 1}–${r().meta.offset + r().data.length} of ${r().meta.root_count}`}
+                  ? t("admin.acc_none")
+                  : t("admin.showing_n_of", { n: `${r().meta.offset + 1}–${r().meta.offset + r().data.length}`, total: r().meta.root_count })}
               </p>
 
               <DataTable
@@ -134,7 +134,7 @@ function accountColumns(
     },
     { key: "channels", header: t("admin.col_channels"), width: 9, class: "text-muted truncate", cell: (acc) => acc.channels || "—" },
     { key: "created", header: t("admin.col_created"), width: 7, class: "text-muted", cell: (acc) => fmtDate(acc.account_created) },
-    { key: "lastlog", header: "Last login", width: 7, class: "text-muted", cell: (acc) => fmtDate(acc.account_lastlog) },
+    { key: "lastlog", header: t("admin.col_last_login"), width: 7, class: "text-muted", cell: (acc) => fmtDate(acc.account_lastlog) },
     { key: "class", header: t("admin.col_service_class"), width: 8, class: "text-muted truncate", cell: (acc) => acc.account_service_class || "—" },
     { key: "expires", header: t("admin.col_expires"), width: 7, class: "text-muted", cell: (acc) => fmtDate(acc.account_expires) },
     {
@@ -148,34 +148,35 @@ function accountColumns(
 }
 
 function pendingColumns(
+  t: Translate,
   pendingAct: (reg_id: number, action: "approve" | "deny") => void,
 ): DataTableColumn<AdminPendingAccount>[] {
   return [
     {
       key: "email",
-      header: "Email",
+      header: t("admin.col_email"),
       class: "text-txt",
       cell: (reg) => (
         <>
           <div class="truncate" title={reg.reg_email}>{reg.reg_email}</div>
           <Show when={reg.msg}>
             <p class="text-xs text-muted">
-              <span class="font-medium text-txt">Message:</span> {reg.msg}
+              <span class="font-medium text-txt">{t("admin.acc_message")}</span> {reg.msg}
             </p>
           </Show>
         </>
       ),
     },
-    { key: "requested", header: "Requested", width: 7, class: "text-muted", cell: (reg) => fmtDate(reg.reg_created) },
+    { key: "requested", header: t("admin.acc_requested"), width: 7, class: "text-muted", cell: (reg) => fmtDate(reg.reg_created) },
     { key: "ip", header: "IP", width: 9, class: "text-muted font-mono text-xs truncate", cell: (reg) => reg.reg_atip || "—" },
     {
       key: "status",
-      header: "Status",
+      header: t("admin.col_status"),
       width: 7,
       cell: (reg) => (
         <div class="flex flex-wrap gap-1">
-          <Show when={reg.unverified}><Badge tone="warning">Unverified</Badge></Show>
-          <Show when={reg.expired}><Badge tone="danger">Expired</Badge></Show>
+          <Show when={reg.unverified}><Badge tone="warning">{t("admin.acc_unverified")}</Badge></Show>
+          <Show when={reg.expired}><Badge tone="danger">{t("admin.stat_expired")}</Badge></Show>
           <Show when={!reg.unverified && !reg.expired}><span class="text-muted">—</span></Show>
         </div>
       ),
@@ -187,8 +188,8 @@ function pendingColumns(
       class: "flex justify-end gap-1.5",
       cell: (reg) => (
         <>
-          <Button variant="ghost" size="sm" onClick={() => pendingAct(reg.reg_id, "approve")}>Approve</Button>
-          <Button variant="danger" size="sm" onClick={() => pendingAct(reg.reg_id, "deny")}>Deny</Button>
+          <Button variant="ghost" size="sm" onClick={() => pendingAct(reg.reg_id, "approve")}>{t("admin.acc_approve")}</Button>
+          <Button variant="danger" size="sm" onClick={() => pendingAct(reg.reg_id, "deny")}>{t("admin.acc_deny")}</Button>
         </>
       ),
     },
@@ -280,7 +281,7 @@ function AccountEditModal(props: {
       }
       props.onSaved();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
       setSaving(false);
     }
   }
@@ -311,7 +312,7 @@ function AccountEditModal(props: {
               <For each={classes()?.classes ?? []}>
               {(c) => (
               <option value={c.name}>
-              {c.name}{c.properties.price ? ` (${c.properties.price.toFixed(2)}/mo)` : ""}
+              {c.name}{c.properties.price ? ` (${t("ui.per_month", { price: c.properties.price.toFixed(2) })})` : ""}
               </option>
               )}
               </For>
@@ -376,7 +377,7 @@ function AccountEditModal(props: {
 
           <div class="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={props.onClose}>
-              Cancel
+              {t("ui.cancel_btn")}
             </Button>
             <Button size="sm" type="submit" disabled={saving()}>
               {saving() ? t("admin.saving") : t("admin.save")}
@@ -390,7 +391,7 @@ function AccountEditModal(props: {
 function fmtDate(s: string) {
   if (!s || s === "0001-01-01 00:00:00") return "—";
   try {
-    return new Date(s).toLocaleDateString();
+    return new Date(s).toLocaleDateString(currentLocale());
   } catch {
     return "—";
   }

@@ -1,6 +1,7 @@
 import { mapActivityToPost } from "@utsukta/spa-core/lib/activity.mapper";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface ArticleListResponse {
   meta: { offset: number; limit: number; root_count: number; can_create?: boolean };
@@ -26,7 +27,7 @@ export async function fetchArticles(
   if (params.series) q.set("series", params.series);
   const qs = q.toString();
   const res = await fetch(`/spa/articles/${nick}${qs ? `?${qs}` : ""}`);
-  if (!res.ok) throw new Error("Failed to fetch articles");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     articles: (json.data ?? []).map(mapActivityToPost),
@@ -43,7 +44,7 @@ export interface SeriesSummary {
 
 export async function fetchSeriesList(nick: string): Promise<SeriesSummary[]> {
   const res = await fetch(`/spa/articles/${nick}/series`);
-  if (!res.ok) throw new Error("Failed to fetch series");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data?.series ?? [];
 }
@@ -53,7 +54,7 @@ export async function fetchSeriesDetail(
   name: string,
 ): Promise<{ name: string; articles: Post[] }> {
   const res = await fetch(`/spa/articles/${nick}/series/${encodeURIComponent(name)}`);
-  if (!res.ok) throw new Error("Failed to fetch series");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     name: json.data?.name ?? name,
@@ -68,7 +69,7 @@ export async function renameSeries(nick: string, from: string, to: string): Prom
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Rename failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_rename"));
   }
 }
 
@@ -83,7 +84,7 @@ export async function reorderSeries(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Reorder failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_reorder"));
   }
 }
 
@@ -94,7 +95,7 @@ export async function fetchArticle(
   const res = await fetch(
     `/spa/articles/${nick}?uuid=${encodeURIComponent(uuid)}`,
   );
-  if (!res.ok) throw new Error("Failed to fetch article");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     article: mapActivityToPost(json.data.article),
@@ -114,7 +115,7 @@ export interface ArticleRevision {
 /** Revisions, newest first. Only the owner and the editors may read them. */
 export async function fetchArticleHistory(nick: string, uuid: string): Promise<ArticleRevision[]> {
   const res = await fetch(`/spa/articles/${nick}/history/${encodeURIComponent(uuid)}`);
-  if (!res.ok) throw new Error("Failed to fetch history");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data?.revisions ?? [];
 }
@@ -127,7 +128,7 @@ export async function restoreArticleRevision(nick: string, uuid: string, at: str
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Restore failed");
+    throw new Error(err?.error?.message ?? translate("articles.history_restore_failed"));
   }
 }
 
@@ -148,7 +149,7 @@ export async function reviewArticle(
   });
   if (!res.ok) {
     const j = await res.json().catch(() => null);
-    throw new Error(j?.error?.message ?? "Review failed");
+    throw new Error(j?.error?.message ?? translate("articles.review_failed"));
   }
 }
 
@@ -159,6 +160,6 @@ export async function deleteArticle(uuid: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error ?? "Delete failed");
+    throw new Error(err?.error ?? translate("ui.err_delete"));
   }
 }

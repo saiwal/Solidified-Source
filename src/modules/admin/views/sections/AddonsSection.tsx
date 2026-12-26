@@ -76,7 +76,7 @@ export default function AddonsSection() {
                         // void: the refetch lands after the toggle resolves, so re-syncing on
                         // settle would flick the switch back until it does.
                         onChange={() => void onToggle(addon.slug)}
-                        label={addon.active ? "Disable" : "Enable"}
+                        label={addon.active ? t("admin.disable") : t("admin.enable")}
                       />
                     </div>
                    </div>

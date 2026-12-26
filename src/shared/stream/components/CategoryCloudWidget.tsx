@@ -73,7 +73,7 @@ const CategoryCloudWidget: Component<CategoryWidgetProps> = (props) => {
                     style={{ "font-size": `${size}px`, ...rainbowStyle(cat.name, props.rainbow) }}
                     class={`leading-tight ${props.rainbow ? "" : "hover:bg-accent hover:text-accent-fg"}`}
                     onClick={() => props.onCategoryClick?.(cat.slug)}
-                    title={`${cat.count} post${cat.count !== 1 ? "s" : ""}`}
+                    title={`${t("widgets.subscribe_posts")}: ${cat.count}`}
                   >
                     {cat.name}
                   </Chip>

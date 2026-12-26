@@ -37,7 +37,7 @@ function AllTopics() {
   return (
     <div class="max-w-5xl mx-auto p-4">
       <section class={`${cardClass()} overflow-clip`}>
-        <h1 class="px-5 py-4 text-xl font-bold text-txt border-b border-rim">{t("graph.topics")}</h1>
+        <h1 class="hz-module-title px-5 py-4 text-xl font-bold text-txt border-b border-rim">{t("graph.topics")}</h1>
         <Show when={!topics.error} fallback={<ErrorState class="m-4" message={t("ui.load_failed")} retry={() => void refetch()} />}>
           <Show when={topics()} fallback={<SkeletonText class="p-5" lines={5} />}>
             <Show when={topics()!.length} fallback={<EmptyState>{t("graph.topics_empty")}</EmptyState>}>

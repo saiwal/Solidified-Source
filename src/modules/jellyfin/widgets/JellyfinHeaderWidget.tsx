@@ -44,7 +44,7 @@ export default function JellyfinHeaderWidget() {
   return (
     <div class="max-w-5xl mx-auto">
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h1 class="text-xl font-bold text-txt">{isConnected() && !adding() ? session()?.name || "Jellyfin" : "Jellyfin"}</h1>
+        <h1 class="hz-module-title text-xl font-bold text-txt">{isConnected() && !adding() ? session()?.name || "Jellyfin" : "Jellyfin"}</h1>
 
         <Show when={isConnected() && !adding()}>
           <Tabs

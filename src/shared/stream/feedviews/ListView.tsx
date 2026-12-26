@@ -1,6 +1,7 @@
 // src/shared/stream/feedviews/ListView.tsx
 import { zrl } from "@utsukta/spa-core/lib/zid";
-import { For, Show, createSignal, onSettled } from "solid-js";
+import { isolate } from "@utsukta/spa-core/lib/isolate";
+import { For, Show, createSignal, lazy, onSettled } from "solid-js";
 import type { ThreadNode } from "@utsukta/spa-core/lib/thread";
 import { countAllComments, flattenThread, isRootPost } from "@utsukta/spa-core/lib/thread";
 import { useThreadMode } from "@utsukta/spa-core/store/thread-mode";
@@ -13,42 +14,25 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import DOMPurify from "dompurify";
 import { handleNsfwToggleClick } from "@utsukta/spa-core/lib/nsfw";
 import { markItemSeen, markItemOpened, wasOpened, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
-import CommentComposer from "@/shared/editor/composers/CommentComposer";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
 import { useListBehavior } from "@utsukta/spa-core/store/list-behavior";
 import { MdFillKeyboard_arrow_down, MdFillPush_pin, MdOutlineChat_bubble_outline, MdOutlineExpand_more, MdOutlineCheck, MdOutlineOpen_in_new, MdOutlineRefresh, MdOutlineReply, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
-import { isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
-import { parseEventData } from "@utsukta/spa-core/lib/activity.mapper";
+import { audienceOf, isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
 
 import { openPost } from "@/shared/views/modal-host";
 import CardShell from "../CardShell";
+import { excerptOf } from "./postExcerpt";
 import { Button, IconButton } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 
+const CommentComposer = isolate(lazy(
+  () => import("@/shared/editor/composers/CommentComposer"),
+));
+
 // ── helpers ───────────────────────────────────────────────────────────────────
-
-function stripHtml(html: string): string {
-  const raw = html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const el = document.createElement("textarea");
-  el.innerHTML = raw;
-  return el.value;
-}
-
-// Event posts embed [event-summary]/[event-description]/… bbcode tags
-// straight in the body — stripHtml(p.body) would leak those tags as literal
-// text into the row preview, so event rows preview the description instead.
-function rowPreview(p: ThreadNode): string {
-  if (p.bodyNsfw) return "Hidden content — open to view";
-  const ev = p.eventData ?? (p.body.includes("[event-summary]") ? parseEventData(p.body) : undefined);
-  if (ev) return ev.description ? stripHtml(ev.description).slice(0, 160) : "";
-  return stripHtml(p.body).slice(0, 160);
-}
 
 function getParticipants(thread: ThreadNode) {
   return [
@@ -150,6 +134,7 @@ function RowDetails(props: {
           variant="ghost"
           size="sm"
           pressed={p.viewerRepeated || repeatArmed()}
+          data-armed={repeatArmed() ? "" : undefined}
           onClick={onRepeat}
           title={repeatArmed() ? t("post.repeat_confirm") : t("post.repeat")}
         >
@@ -176,7 +161,7 @@ function RowDetails(props: {
                  text-muted hover:text-txt hover:bg-elevated transition-colors min-w-0"
         >
           <MdOutlineRefresh class="w-3 h-3 shrink-0" />
-          <span>via</span>
+          <span>{t("post.via")}</span>
           <span class="font-medium truncate max-w-[120px]">{p.via!.name}</span>
         </a>
       </Show>
@@ -206,7 +191,7 @@ function ListRow(props: {
   onOpenModal: () => void;
 }) {
   const p = props.post;
-  const preview = () => rowPreview(p);
+  const preview = () => excerptOf(p, 160);
   const replyCount = () =>
     p.children.length > 0
       ? Math.max(countAllComments(p.children), p.commentCount ?? 0)
@@ -251,6 +236,7 @@ function ListRow(props: {
   return (
     <div
       ref={rowRef}
+      data-audience={audienceOf(p)}
       class={["hz-list-row group flex items-stretch border-b border-rim last:border-0 hover:bg-overlay transition-colors", { "border-l-2 border-l-accent/40": isFlatReply() }]}
     >
       <VoteGutter post={p} handlers={props.handlers} />
@@ -263,7 +249,7 @@ function ListRow(props: {
           <div class="hz-list-head flex items-center gap-1.5 min-w-0">
             <Show when={p.flags.includes("unseen") && !wasOpened(p.uuid)}>
               <span class="shrink-0 inline-flex px-1.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-accent text-accent-fg leading-none">
-                New
+                {t("post.new_badge")}
               </span>
             </Show>
             <Show
@@ -647,7 +633,7 @@ function InboxRow(props: {
     }
   }
 
-  const preview = () => rowPreview(p);
+  const preview = () => excerptOf(p, 160);
   const isUnread = () => !p.viewerLiked && replyCount() === 0;
   const isPinned = () => p.pinned ?? false;
   // A non-root item can only reach the top-level posts array in a flat
@@ -658,6 +644,7 @@ function InboxRow(props: {
   return (
     <div
       ref={rowRef}
+      data-audience={audienceOf(p)}
       class={["hz-list-row group border-b border-rim last:border-0 flex items-stretch hover:bg-overlay transition-colors", {
         "bg-accent-muted/10": expanded(),
         "border-l-2 border-l-violet-500/60 bg-violet-500/[0.04]": isDirectMessage(),
@@ -820,7 +807,7 @@ function InboxRow(props: {
 
 function ListRowPlaceholder() {
   return (
-    <div class="flex items-stretch border-b border-rim last:border-0 animate-pulse">
+    <div class="hz-row-skeleton flex items-stretch border-b border-rim last:border-0 animate-pulse">
       <div class="flex flex-col items-center justify-center gap-1 w-10 shrink-0 bg-surface/60 border-r border-rim px-1 py-3">
         <div class="w-3 h-3 bg-accent-muted rounded" />
         <div class="w-4 h-2 bg-accent-muted rounded" />

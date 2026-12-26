@@ -10,7 +10,7 @@ import { EmptyState } from "@ui/EmptyState";
 export function FeedPlaceholder() {
   return (
     <div class="max-w-3xl mx-auto">
-    <div class="animate-pulse bg-surface border border-rim rounded-2xl p-5 mb-4 shadow-sm">
+    <div class="hz-post-skeleton animate-pulse bg-surface border border-rim rounded-2xl p-5 mb-4 shadow-sm">
       <div class="flex items-start gap-3">
         <div class="w-11 h-11 rounded-full bg-accent-muted shrink-0 ring-1 ring-rim" />
         <div class="flex flex-col gap-1.5 pt-1">

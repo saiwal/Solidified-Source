@@ -34,7 +34,7 @@ export default function LocationsSection() {
       await queryClient.invalidateQueries({ queryKey: ["settings", "locations"] });
     },
     onError: (e) => {
-      toast.error(e instanceof Error ? e.message : "Unknown error");
+      toast.error(e instanceof Error ? e.message : t("ui.error_title"));
     },
   }));
 

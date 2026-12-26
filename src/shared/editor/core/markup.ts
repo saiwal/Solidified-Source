@@ -1,3 +1,4 @@
+import { bbText } from "@utsukta/spa-core/lib/bbcode-text";
 import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
 import type { MimeType } from "../types/editor.types";
 
@@ -90,7 +91,7 @@ const TABLE: Record<Kind, Row> = {
   // Markdown's ">" carries no attribution, so a *named* quote has no markdown
   // spelling — the same split markdownTurndown's bbQuote rule makes.
   quoteAuthor: { bb: (a) => ({ open: `[quote=${a}]`, close: "[/quote]" }),
-                 html: (a) => ({ open: `<span class="bb-quote">${a} wrote:</span><blockquote>`,
+                 html: (a) => ({ open: `<span class="bb-quote">${a} ${bbText().wrote}</span><blockquote>`,
                                  close: "</blockquote>" }) },
   h:           { bb: (a) => ({ open: `[${a}]`, close: `[/${a}]` }),
                  md: (a) => ({ prefix: "#".repeat(Number(a[1]) || 1) + " " }),
@@ -115,9 +116,9 @@ const TABLE: Record<Kind, Row> = {
   table: {
     bb: (arg) => {
       const { cols, rows } = grid(arg);
-      const head = "[tr]" + cells(cols, (i) => `[th]Header ${i + 1}[/th]`).join("") + "[/tr]";
+      const head = "[tr]" + cells(cols, (i) => `[th]${bbText().header} ${i + 1}[/th]`).join("") + "[/tr]";
       const body = cells(rows, (r) =>
-        "[tr]" + cells(cols, (c) => `[td]Cell ${r + 1}-${c + 1}[/td]`).join("") + "[/tr]").join("\n");
+        "[tr]" + cells(cols, (c) => `[td]${bbText().cell} ${r + 1}-${c + 1}[/td]`).join("") + "[/tr]").join("\n");
       return { text: `[table border=1]\n${head}\n${body}\n[/table]\n` };
     },
     // GFM, which is what the WYSIWYG tab's table rule emits.
@@ -125,21 +126,21 @@ const TABLE: Record<Kind, Row> = {
       const { cols, rows } = grid(arg);
       const row = (c: string[]) => `| ${c.join(" | ")} |`;
       return { text: [
-        row(cells(cols, (i) => `Header ${i + 1}`)),
+        row(cells(cols, (i) => `${bbText().header} ${i + 1}`)),
         row(cells(cols, () => "---")),
-        ...cells(rows, (r) => row(cells(cols, (c) => `Cell ${r + 1}-${c + 1}`))),
+        ...cells(rows, (r) => row(cells(cols, (c) => `${bbText().cell} ${r + 1}-${c + 1}`))),
       ].join("\n") + "\n" };
     },
     html: (arg) => {
       const { cols, rows } = grid(arg);
-      const head = "<tr>" + cells(cols, (i) => `<th>Header ${i + 1}</th>`).join("") + "</tr>";
+      const head = "<tr>" + cells(cols, (i) => `<th>${bbText().header} ${i + 1}</th>`).join("") + "</tr>";
       const body = cells(rows, (r) =>
-        "<tr>" + cells(cols, (c) => `<td>Cell ${r + 1}-${c + 1}</td>`).join("") + "</tr>").join("");
+        "<tr>" + cells(cols, (c) => `<td>${bbText().cell} ${r + 1}-${c + 1}</td>`).join("") + "</tr>").join("");
       return { text: `<table border="1">${head}${body}</table>\n` };
     },
   },
   spoiler: { bb: (a) => ({ open: a ? `[spoiler=${a}]` : "[spoiler]", close: "[/spoiler]" }),
-             html: (a) => ({ open: `<details><summary>${a || "Spoiler"}</summary><div>`,
+             html: (a) => ({ open: `<details><summary>${a || bbText().spoiler}</summary><div>`,
                              close: "</div></details>" }) },
 };
 

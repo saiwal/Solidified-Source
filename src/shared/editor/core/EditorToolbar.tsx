@@ -26,6 +26,7 @@ import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-fronte
 import { escapeHtml, fetchLinkMeta, linkMetaToBbcode, linkMetaToHtml } from "../lib/linkMeta";
 import { bbAlt, bbcodeToInsert, readAlt } from "../attachments/insertHelpers";
 import { bbcodeToHtml } from "@utsukta/spa-core/lib/bbcode";
+import { bbText } from "@utsukta/spa-core/lib/bbcode-text";
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { normalizeMime } from "@utsukta/spa-core/lib/mimetypes";
 import type { DiagramInsert } from "../diagram/DiagramComposerModal";
@@ -539,7 +540,7 @@ export default function EditorToolbar(props: Props) {
       if (!author) return;
       const label = document.createElement("span");
       label.className = "bb-quote";
-      label.textContent = `${author} wrote:`;
+      label.textContent = `${author} ${bbText().wrote}`;
       q.before(label);
     });
   };
@@ -787,7 +788,7 @@ export default function EditorToolbar(props: Props) {
     const src = d.source.trim();
     const esc = src.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     if (d.img) {
-      const alt = `Mermaid ${diagramKind(src)} diagram`.replace(/\s+/g, " ");
+      const alt = t("editor.diagram_alt", { kind: diagramKind(src) }).replace(/\s+/g, " ");
       const bb =
         `[img width='${d.img.width}' ${bbAlt(alt)}]${d.img.url}[/img]\n` +
         `[open=${t("editor.diagram_source_summary")}][code]${src}[/code][/open]`;
@@ -858,7 +859,7 @@ export default function EditorToolbar(props: Props) {
         d.open = true;
         const body = document.createElement("div");
         const summary = document.createElement("summary");
-        summary.textContent = label || "Spoiler";
+        summary.textContent = label || bbText().spoiler;
         d.append(summary, body);
         ops.wrapBlock(s, m, d, body, true);
       });

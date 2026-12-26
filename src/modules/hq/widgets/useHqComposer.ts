@@ -1,4 +1,5 @@
-import { createSignal, onCleanup, createEffect, untrack } from "solid-js";
+import { createSignal, onCleanup, createEffect, lazy, untrack } from "solid-js";
+import { isolate } from "@utsukta/spa-core/lib/isolate";
 import { useQuickActions, type QuickAction } from "../quick-actions";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useAuth, currentNick, channelKey, isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
@@ -28,6 +29,11 @@ const DRAFT_KEY = () => channelKey("hz_hq_draft");
 // row below the surface is this bar's only chrome.
 export const CAPS = CAPABILITIES.quick;
 
+// This bar starts collapsed on two default pages; the editor (~47 KB gzipped)
+// loads when it is first opened.
+const loadEditor = () => import("@/shared/editor/core/RichEditor");
+export const RichEditor = isolate(lazy(loadEditor));
+
 export function useHqComposer() {
   const { t } = useI18n();
   const auth = useAuth();
@@ -55,6 +61,8 @@ export function useHqComposer() {
       { duration: 200, easing: "ease-out" },
     );
   }
+  // Editor first, so the glide measures it rather than an empty slot.
+  const expand = () => loadEditor().then(() => setExpanded(true));
   const [tab, setTab] = createSignal<EditorTab>("wysiwyg");
 
   const attach = createAttachmentStore(untrack(currentNick), "hq:quick");
@@ -78,7 +86,7 @@ export function useHqComposer() {
   storageGet<{ body?: string; aclMode?: string }>(untrack(DRAFT_KEY), {}).then((d) => {
     if (d.body && !body()) {
       setBody(d.body);
-      setExpanded(true);
+      void expand();
       // Only with a body: an empty draft is autosaved on every mount, and its
       // mode would otherwise pin the picker against the channel default.
       if (d.aclMode) acl.setMode(d.aclMode as AclMode);
@@ -126,13 +134,18 @@ export function useHqComposer() {
   document.addEventListener("pointerdown", onDocPointerDown);
   onCleanup(() => document.removeEventListener("pointerdown", onDocPointerDown));
 
-  function expandAndFocus() {
-    setExpanded(true);
+  async function expandAndFocus() {
+    await expand();
     // RichEditor owns its surface and exposes no ref; the contenteditable is
-    // the only focusable thing it renders inside this wrapper.
-    requestAnimationFrame(() =>
-      bodyEl?.querySelector<HTMLElement>("[contenteditable]")?.focus(),
-    );
+    // the only focusable thing it renders inside this wrapper. The lazy
+    // component may take a few frames to mount even with its chunk loaded.
+    let tries = 30;
+    const focus = () => {
+      const el = bodyEl?.querySelector<HTMLElement>("[contenteditable]");
+      if (el) el.focus();
+      else if (tries--) requestAnimationFrame(focus);
+    };
+    requestAnimationFrame(focus);
   }
 
   async function handleSubmit() {
@@ -162,7 +175,7 @@ export function useHqComposer() {
       payload.scope = "private";
     } else {
       if (acl.allowEntries().size === 0) {
-        toast.error("Select at least one connection to allow.");
+        toast.error(t("editor.acl_custom_requires_allow"));
         setSubmitting(false);
         return;
       }
@@ -185,11 +198,11 @@ export function useHqComposer() {
       });
       if (!res.ok) throw await apiError(res);
       const json = await res.json().catch(() => ({})) as { data?: { post?: unknown } };
-      if (!json.data?.post) { toast.error("Server reported failure."); return; }
+      if (!json.data?.post) { toast.error(t("editor.server_failure")); return; }
       toast.success(t("editor.post_published"));
       resetComposer();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Submission failed.");
+      toast.error(e instanceof Error ? e.message : t("editor.submit_failed"));
     } finally {
       setSubmitting(false);
     }

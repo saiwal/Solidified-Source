@@ -29,7 +29,9 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
     if (next < 0) return;
     e.preventDefault();
     props.onChange(values[next]);
-    queueMicrotask(() => list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+    // By position, not by aria-selected: a tab that opens a route is selected
+    // only once the page has loaded.
+    queueMicrotask(() => list.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus());
   };
 
   return (

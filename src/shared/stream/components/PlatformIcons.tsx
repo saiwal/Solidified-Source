@@ -26,6 +26,7 @@ import firefishIcon from "@/assets/icons/platforms/firefish.svg";
 import forgejoIcon from "@/assets/icons/platforms/forgejo.svg";
 import activitypubIcon from "@/assets/icons/platforms/activitypub.svg";
 import rssIcon from "@/assets/icons/platforms/rss.svg";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 const PLATFORM_ICON_SRC: Record<string, string> = {
   mastodon: mastodonIcon,
@@ -122,7 +123,7 @@ function IconChip(props: { src: string; alt: string; size: number }): JSX.Elemen
       title={props.alt}
       width={props.size}
       height={props.size}
-      class="shrink-0 object-contain"
+      class="hz-net shrink-0 object-contain"
       style={{ width: `${props.size}px`, height: `${props.size}px` }}
     />
   );
@@ -131,7 +132,7 @@ function IconChip(props: { src: string; alt: string; size: number }): JSX.Elemen
 function Monogram(props: { letter: string; cls: string; size: number; title: string }): JSX.Element {
   return (
     <span
-      class={`inline-flex items-center justify-center rounded-full font-bold leading-none shrink-0 ${props.cls}`}
+      class={`hz-net inline-flex items-center justify-center rounded-full font-bold leading-none shrink-0 ${props.cls}`}
       style={{
         width: `${props.size}px`,
         height: `${props.size}px`,
@@ -149,6 +150,7 @@ export function platformLabel(software: string): string {
 }
 
 export function PlatformIcon(props: { url?: string; network?: string; size?: number }): JSX.Element {
+  const { t } = useI18n();
   const software = usePlatformSoftware(() => props.url);
   const name = () => software()?.toLowerCase();
   const iconSrc = () => {
@@ -179,7 +181,7 @@ export function PlatformIcon(props: { url?: string; network?: string; size?: num
               when={netBadge()}
               fallback={
                 <Show when={name()}>
-                  <MdOutlineHelp_outline size={props.size ?? 12} class="text-muted shrink-0" title="Unknown fediverse platform" />
+                  <MdOutlineHelp_outline size={props.size ?? 12} class="text-muted shrink-0" title={t("post.unknown_platform")} />
                 </Show>
               }
             >

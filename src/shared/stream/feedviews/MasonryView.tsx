@@ -6,6 +6,7 @@ import { countAllComments, isRootPost } from "@utsukta/spa-core/lib/thread";
 import type { StreamHandlers } from "../types";
 import { openPost } from "@/shared/views/modal-host";
 import CardShell from "../CardShell";
+import { opensWithMedia } from "@/shared/lib/prose";
 import formatPostDate from "@utsukta/spa-core/lib/date";
 import { UnseenBadge } from "../components/UnseenBadge";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -16,7 +17,7 @@ import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import { MdFillPush_pin, MdOutlineCheck, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineFavorite_border, MdOutlineRefresh, MdOutlineReply, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createConfirmTap } from "@/shared/stream/components/ActionBtn";
-import { isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
+import { audienceOf, isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
 import { EmptyState } from "@ui/EmptyState";
 import { usePlyr } from "@utsukta/spa-core/lib/usePlyr";
 import { Button } from "@ui/Button";
@@ -49,6 +50,8 @@ function MasonryCard(props: {
   const [bodyRef, setBodyRef] = createSignal<HTMLDivElement>();
   usePlyr(bodyRef, () => p.body);
   const [overflows, setOverflows] = createSignal(false);
+  // A player's controls sit at its bottom edge, the first thing a height cap cuts.
+  const capped = () => !/<(video|audio)\b/i.test(p.body);
   const { locale, t } = useI18n();
   const eventData = () =>
     p.eventData ??
@@ -56,7 +59,7 @@ function MasonryCard(props: {
 
   const checkOverflow = () => {
     const el = untrack(bodyRef);
-    if (!el) return;
+    if (!el || !untrack(capped)) return;
     const prev = el.style.maxHeight;
     el.style.maxHeight = "none";
     const natural = el.scrollHeight;
@@ -110,6 +113,7 @@ function MasonryCard(props: {
     <>
       <div
         ref={cardRef}
+        data-audience={audienceOf(p)}
         onClick={(e) => {
           // Player controls live inside the tile — don't open the post on them.
           if (!(e.target as Element).closest(".plyr")) props.onOpenModal();
@@ -160,7 +164,7 @@ function MasonryCard(props: {
               <Show when={p.via}>
                 <div class="flex items-center gap-1 shrink-0">
                   <MdOutlineRefresh class="w-2.5 h-2.5 text-muted shrink-0" />
-                  <span class="text-xs text-muted">via</span>
+                  <span class="text-xs text-muted">{t("post.via")}</span>
                   <a
                     href={p.via!.url}
                     class="text-xs text-muted hover:underline font-medium truncate"
@@ -232,14 +236,15 @@ function MasonryCard(props: {
             <div
               class="overflow-hidden transition-[max-height] duration-300 ease-in-out"
               style={{
-                "max-height": expanded() ? "2000px" : `${COLLAPSED_MAX_PX}px`,
+                "max-height": !capped() ? "none" : expanded() ? "2000px" : `${COLLAPSED_MAX_PX}px`,
               }}
             >
               <div
                 ref={setBodyRef}
-                class="post-body text-sm text-muted leading-relaxed wrap-anywhere
+                class="post-body text-sm text-txt leading-relaxed wrap-anywhere
                      [&>p]:my-0.5 [&_img:not(.share-avatar)]:w-full [&_img:not(.share-avatar)]:rounded-lg [&_img:not(.share-avatar)]:mt-2 [&_img:not(.share-avatar)]:mb-1
                      [&>blockquote]:border-l-2 [&>blockquote]:border-accent [&>blockquote]:pl-2 [&>blockquote]:text-accent"
+                data-lead={opensWithMedia(p.body) ? "" : undefined}
                 innerHTML={p.body}
               />
             </div>
@@ -299,6 +304,7 @@ function MasonryCard(props: {
               variant="ghost"
               size="sm"
               pressed={p.viewerRepeated || repeatArmed()}
+              data-armed={repeatArmed() ? "" : undefined}
               onClick={onRepeat}
               title={repeatArmed() ? t("post.repeat_confirm") : t("post.repeat")}
               aria-label={t("post.repeat")}
@@ -337,7 +343,7 @@ const SKELETON_HEIGHTS = [
 
 function SkeletonMasonryCard(props: { index: number }) {
   return (
-    <div class="mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm animate-pulse">
+    <div class="hz-post-skeleton mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm animate-pulse">
       <div class="flex items-center gap-2 mb-3">
         <div class="w-7 h-7 rounded-full bg-accent-muted shrink-0" />
         <div class="flex flex-col gap-1.5 min-w-0">
@@ -377,6 +383,7 @@ export default function MasonryView(props: {
   // instead of appearing as a second, disjointed grid below.
   appendingCount?: number;
 }) {
+  const { t } = useI18n();
   const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
   const colCount = useColumnCount(gridEl);
   const items = createMemo<MasonryItem[]>(() => [
@@ -387,26 +394,27 @@ export default function MasonryView(props: {
     ),
   ]);
 
-  // Packed like the widget grid (.slot-grid-packed): 1px rows, each card
+  // Packed like the widget grid (.slot-grid-packed): thin rows, each card
   // spans its measured height (rowSpan → --rows), and `dense` drops every
   // card into the topmost free gap — i.e. the shortest column. A plain
   // round-robin split ignored heights, so one tall post left its column far
   // longer than its neighbours. Cards keep their own mb-3 as the row gap
   // (a grid item is its own BFC, so the margin counts in the measured height).
+  // 4px rows: Firefox stops at 10,000 grid lines, and cards past them overlap.
   return (
     <Show
       when={items().length > 0}
-      fallback={<EmptyState>Nothing here yet.</EmptyState>}
+      fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}
     >
       <div
         // hz-masonry / hz-tile-*: hooks for overlay themes (gazette's column briefs).
-        class="hz-masonry grid auto-rows-[1px] grid-flow-row-dense gap-x-3 items-start"
+        class="hz-masonry grid auto-rows-[4px] grid-flow-row-dense gap-x-3 items-start"
         style={{ "grid-template-columns": `repeat(${colCount()}, minmax(0, 1fr))` }}
         ref={setGridEl}
       >
         <For each={items()}>
           {(item) => (
-            <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0)}>
+            <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0, 4)}>
               <Show
                 when={item.kind === "post" ? item.post : null}
                 fallback={

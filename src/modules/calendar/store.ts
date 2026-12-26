@@ -8,6 +8,7 @@ import { createSignal, untrack } from "solid-js";
 import { fetchEvents } from "./api";
 import { toast } from "@utsukta/spa-core/store/toast";
 import type { CalEvent, CalRange } from "./api";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── nick ──────────────────────────────────────────────────────────────────────
 const [nick, setNick] = createSignal("");
@@ -91,7 +92,7 @@ export async function loadCalendar(
     setEvents(data);
     setLoaded(true);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Failed to load calendar";
+    const msg = e instanceof Error ? e.message : translate("ui.load_failed");
     setError(msg);
     toast.error(msg);
   } finally {

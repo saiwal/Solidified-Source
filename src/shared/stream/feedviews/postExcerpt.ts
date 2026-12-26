@@ -4,6 +4,7 @@
 // PostCard, so they each need a plain-text teaser and an optional hero image.
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { parseEventData } from "@utsukta/spa-core/lib/activity.mapper";
+import { translate } from "@utsukta/spa-core/i18n";
 
 function decodeEntities(s: string): string {
   const el = document.createElement("textarea");
@@ -19,7 +20,7 @@ function stripHtml(html: string): string {
 // straight in the body — stripping the raw body would leak those tags as
 // literal text, so event posts tease the description instead.
 export function excerptOf(post: Pick<Post, "body" | "bodyNsfw" | "eventData">, maxLen = 200): string {
-  if (post.bodyNsfw) return "Hidden content — open to view";
+  if (post.bodyNsfw) return translate("post.nsfw_excerpt");
   const ev = post.eventData ?? (post.body.includes("[event-summary]") ? parseEventData(post.body) : undefined);
   // Emoji shortcodes (":cat_with_wry_smile:") are noise in a plain-text teaser
   // and became the lead story's drop cap. Whitespace-bounded runs only, so

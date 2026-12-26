@@ -1,4 +1,5 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface ChannelRole {
   value: string;
@@ -72,7 +73,7 @@ export interface CreateChannelResult {
 
 async function unwrap<T>(res: Response): Promise<T> {
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error?.message ?? "Request failed");
+  if (!res.ok) throw new Error(json.error?.message ?? translate("channel_create.create_failed"));
   return json.data as T;
 }
 

@@ -5,6 +5,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useQuery, useQueryClient } from "@utsukta/spa-core/lib/query";
 import CardsConfigModal from "./CardsConfigModal";
 import ArticlesConfigModal from "./ArticlesConfigModal";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface IntegrationApp {
   name: string;
@@ -19,7 +20,7 @@ export interface IntegrationApp {
 
 export async function fetchIntegrations(): Promise<{ apps: IntegrationApp[]; kanban: boolean; startpage: string; articleReviewers: string }> {
   const res = await apiFetch("/spa/settings/integrations");
-  if (!res.ok) throw new Error(`Failed to load apps: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return { apps: data.apps as IntegrationApp[], kanban: data.kanban === 1, startpage: data.startpage ?? "", articleReviewers: data.article_reviewers ?? "" };
 }

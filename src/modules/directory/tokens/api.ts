@@ -1,5 +1,7 @@
 // modules/directory/tokens/api.ts
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
+import { roleName } from "../connections/api";
 
 export interface GuestToken {
   id: number;
@@ -34,13 +36,14 @@ export interface TokenPayload {
 
 async function json(res: Response) {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.error?.message || "Request failed");
+  if (!res.ok) throw new Error(body?.error?.message || translate("ui.error_title"));
   return body;
 }
 
 export async function fetchTokens(): Promise<{ tokens: GuestToken[]; meta: TokensMeta }> {
   const { data, meta } = await json(await apiFetch("/spa/tokens"));
-  return { tokens: data as GuestToken[], meta: meta as TokensMeta };
+  const roles = (meta as TokensMeta).roles.map((r) => ({ ...r, label: roleName(r.name, r.label) }));
+  return { tokens: data as GuestToken[], meta: { ...(meta as TokensMeta), roles } };
 }
 
 /** A fresh password to prefill the form with, matching classic's new_token(). */

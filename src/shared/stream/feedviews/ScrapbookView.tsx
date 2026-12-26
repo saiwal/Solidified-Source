@@ -76,6 +76,7 @@ function replyClass(post: ThreadNode): string {
 }
 
 function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handlers: StreamHandlers; onOpen: () => void }) {
+  const { t } = useI18n();
   return (
     <div class={`hz-scrap-photo ${props.rotate} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
                   mb-5 bg-white p-3 pb-3 shadow-[0_4px_10px_rgba(0,0,0,0.25)] cursor-pointer relative ${replyClass(props.post)}`}
@@ -84,7 +85,7 @@ function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handl
       {/* pushpin */}
       <span class="hz-scrap-pin absolute -top-2.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-red-500 shadow-[0_2px_3px_rgba(0,0,0,0.4)] ring-2 ring-red-700/40 z-10" />
       <Show when={props.post.pinned}>
-        <span class="absolute top-2 right-2 z-10 text-white bg-black/60 rounded-full p-1" title="Pinned">
+        <span class="absolute top-2 right-2 z-10 text-white bg-black/60 rounded-full p-1" title={t("post.pinned_indicator")}>
           <MdFillPush_pin size={11} />
         </span>
       </Show>
@@ -100,6 +101,7 @@ function PhotoCard(props: { post: ThreadNode; src: string; rotate: string; handl
 }
 
 function StickyNote(props: { post: ThreadNode; rotate: string; color: string; handlers: StreamHandlers; onOpen: () => void }) {
+  const { t } = useI18n();
   return (
     <div
       class={`hz-scrap-note ${props.rotate} ${props.color} hover:rotate-0 hover:scale-[1.02] transition-transform duration-200
@@ -109,7 +111,7 @@ function StickyNote(props: { post: ThreadNode; rotate: string; color: string; ha
       {/* tape */}
       <span class="hz-scrap-tape absolute -top-2 left-1/2 -translate-x-1/2 w-14 h-4 bg-neutral-100/60 dark:bg-neutral-100/50 rotate-2 shadow-sm" />
       <Show when={props.post.pinned}>
-        <span class="absolute top-2 right-2 text-neutral-700" title="Pinned">
+        <span class="absolute top-2 right-2 text-neutral-700" title={t("post.pinned_indicator")}>
           <MdFillPush_pin size={13} />
         </span>
       </Show>
@@ -163,7 +165,7 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
   const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
   const colCount = useColumnCount(gridEl, 16, 4);
 
-  // Shortest-column packing, as in MasonryView: 1px rows, each card spans its
+  // Shortest-column packing, as in MasonryView: 4px rows, each card spans its
   // measured height, `dense` fills the topmost gap. Cards keep their own mb-5.
   return (
     <div class="max-w-6xl mx-auto">
@@ -172,7 +174,7 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
         fallback={<EmptyState>{t("network.all_caught_up")}</EmptyState>}
       >
         <div
-          class="grid auto-rows-[1px] grid-flow-row-dense gap-x-5 items-start"
+          class="grid auto-rows-[4px] grid-flow-row-dense gap-x-5 items-start"
           style={{ "grid-template-columns": `repeat(${colCount()}, minmax(0, 1fr))` }}
           ref={setGridEl}
         >
@@ -182,7 +184,7 @@ export default function ScrapbookView(props: { posts: ThreadNode[]; handlers: St
               const rotate = pickFor(post.uuid, ROTATIONS);
               const onOpen = () => openPost(post.uuid);
               return (
-                <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0)}>
+                <div class="min-w-0 [grid-row:span_var(--rows,1)]" ref={rowSpan(0, 4)}>
                   <CardShell uuid={post.uuid}>
                     {src ? (
                       <PhotoCard post={post} src={src} rotate={rotate} handlers={props.handlers} onOpen={onOpen} />

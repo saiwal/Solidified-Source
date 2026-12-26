@@ -38,7 +38,7 @@ export default function EmbedWidget(props: WidgetProps) {
       <WidgetShell title={title() || undefined}>
         <iframe
           src={url()}
-          title={title() || "embed"}
+          title={title() || t("widgets.embed")}
           style={{ height: `${height()}px` }}
           class="w-full block border-0"
           loading="lazy"

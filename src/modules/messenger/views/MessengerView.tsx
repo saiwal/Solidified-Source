@@ -356,7 +356,7 @@ export default function MessengerView() {
   );
 
   return (
-    <Card class="hz-messenger flex h-[calc(100dvh-10rem)] md:h-[calc(100dvh-8rem)] min-h-[20rem] overflow-hidden">
+    <Card class="hz-messenger flex h-[calc(100dvh-10.625rem-var(--hz-frame))] lg:h-[calc(100dvh-8rem-var(--hz-frame))] min-h-[20rem] overflow-hidden">
       {/* ── List ── */}
       <aside
         class={["hz-msgr-list flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-rim min-h-0", { "hidden md:flex": selected(), flex: !selected() }]}

@@ -5,11 +5,12 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { hydrateRef } from "@utsukta/spa-core/lib/hydrateRef";
-import { posts, loading, hasMore, loadArticles, resetPosts, loadMore } from "../store";
+import { posts, loading, failed, retry, hasMore, loadArticles, resetPosts, loadMore } from "../store";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { articlePath, shareTargetForArticle } from "@/shared/lib/shareLinks";
 import { openShare } from "@utsukta/spa-core/store/share";
 import { useIsArticlesList } from "../lib/isArticlesList";
+import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button, IconButton } from "@ui/Button";
 import { cardClass } from "@ui/Card";
 import { ArticleByline } from "../components/ArticleByline";
@@ -162,10 +163,12 @@ export default function ArticlesContentWidget() {
             <Show
               when={posts().length > 0}
               fallback={
-                <div class="flex flex-col items-center py-16 gap-3 text-center">
-                  <MdOutlineArticle class="w-10 h-10 text-muted/40" />
-                  <p class="text-sm text-muted">{t("articles.no_articles")}</p>
-                </div>
+                <Show when={!failed()} fallback={<LoadFailed retry={retry} />}>
+                  <div class="flex flex-col items-center py-16 gap-3 text-center">
+                    <MdOutlineArticle class="w-10 h-10 text-muted/40" />
+                    <p class="text-sm text-muted">{t("articles.no_articles")}</p>
+                  </div>
+                </Show>
               }
             >
               {/* hz-articles / hz-article-*: hooks for overlay themes (gazette's features section). */}
@@ -181,6 +184,7 @@ export default function ArticlesContentWidget() {
                 </For>
               </div>
 
+              <Show when={!failed()} fallback={<LoadFailed retry={retry} />}>
               <div class="flex justify-center pt-10">
                 <Show
                   when={hasMore()}
@@ -191,6 +195,7 @@ export default function ArticlesContentWidget() {
                   </Button>
                 </Show>
               </div>
+              </Show>
             </Show>
           </Show>
         </div>

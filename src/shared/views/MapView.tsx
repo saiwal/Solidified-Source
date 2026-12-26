@@ -15,6 +15,7 @@
 import { onCleanup, onSettled, createEffect } from "solid-js";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface MapPoint {
   lat: number;
@@ -26,8 +27,8 @@ export interface MapPoint {
 }
 
 // ponytail: hardcoded public tiles; add an admin tile-template setting if a hub wants its own server
-export const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 function thumbIcon(src: string): L.DivIcon {
   const img = document.createElement("img");
@@ -38,14 +39,21 @@ function thumbIcon(src: string): L.DivIcon {
   return L.divIcon({ html: img, className: "", iconSize: [40, 40], iconAnchor: [20, 20] });
 }
 
+/** The whole world, with zoom buttons titled in the app's language. */
+export function createMap(el: HTMLElement): L.Map {
+  const map = L.map(el, { worldCopyJump: true, zoomControl: false }).setView([20, 0], 2);
+  L.control.zoom({ zoomInTitle: translate("ui.zoom_in"), zoomOutTitle: translate("ui.zoom_out") }).addTo(map);
+  L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+  return map;
+}
+
 export default function MapView(props: { points: MapPoint[]; class?: string }) {
   let el!: HTMLDivElement;
   let map: L.Map | undefined;
   let layer: L.LayerGroup | undefined;
 
   onSettled(() => {
-    map = L.map(el, { worldCopyJump: true }).setView([20, 0], 2);
-    L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+    map = createMap(el);
     layer = L.layerGroup().addTo(map);
   });
 

@@ -14,7 +14,9 @@ export default function CartWidget() {
   const unpaidCount = () => sellerOrders().filter(o => !o.paid).length;
   const unfulfilledCount = () => sellerOrders().filter(o => !o.flags?.fulfilled).length;
 
+  // Nothing to say, nothing rendered: an empty box would still take a grid row.
   return (
+    <Show when={cartCount() > 0 || (isOwner() && sellerOrders().length > 0)}>
     <div class="space-y-4">
       {/* Buyer cart summary */}
       <Show when={cartCount() > 0}>
@@ -46,7 +48,7 @@ export default function CartWidget() {
                 )}
               </For>
               <Show when={cartItems().length > 3}>
-                <p class="text-xs text-muted">+{cartItems().length - 3} more</p>
+                <p class="text-xs text-muted">{t("ui.map_more", { count: cartItems().length - 3 })}</p>
               </Show>
             </Show>
           </div>
@@ -85,5 +87,6 @@ export default function CartWidget() {
         </WidgetShell>
       </Show>
     </div>
+    </Show>
   );
 }

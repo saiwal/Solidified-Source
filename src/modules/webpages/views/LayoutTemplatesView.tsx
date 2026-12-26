@@ -26,12 +26,11 @@ import {
   templateUsageCount,
   TEMPLATE_SLOTS,
 } from "@utsukta/spa-core/store/widget-templates";
-import { setCurrentPageTemplateId } from "../store";
+import { creating, setCreating, setCurrentPageTemplateId } from "../store";
 import { editingWidgets, setEditingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import TemplateNameForm from "@/shared/views/TemplateNameForm";
-import { MdFillAdd, MdOutlineDashboard, MdOutlineEdit, MdFillCheck } from "solid-icons/md";
+import { MdOutlineDashboard, MdOutlineEdit, MdFillCheck } from "solid-icons/md";
 import { Button, IconButton } from "@ui/Button";
-import PageActions from "@/shared/views/layout/PageActions";
 import { Select } from "@ui/Field";
 
 import { cardClass } from "@ui/Card";
@@ -64,7 +63,7 @@ export default function LayoutTemplatesView() {
   const templateIds = createMemo(() => Object.keys(templates()?.templates ?? {}));
   const tpl = (id: string) => templates()?.templates[id];
 
-  const [creating, setCreating] = createSignal(false);
+  onCleanup(() => setCreating(false));
   const [renamingId, setRenamingId] = createSignal<string | null>(null);
 
   // Which template's regions the app shell should currently show/allow
@@ -101,20 +100,7 @@ export default function LayoutTemplatesView() {
   };
 
   return (
-    <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 space-y-4">
-      {/* Header */}
-      <div class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="hz-module-title text-lg font-semibold text-txt">{t("webpages.layout_templates_title")}</h1>
-          <a href={`/webpages/${nick()}`} class="text-xs text-muted hover:text-accent transition-colors">
-            {t("webpages.back")}
-          </a>
-        </div>
-        <PageActions class="shrink-0" label={t("webpages.layout_templates_title")} actions={[
-          { label: t("webpages.new_template"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true, iconOnly: true },
-        ]} />
-      </div>
-
+    <div class="max-w-3xl mx-auto px-4 md:px-6 pb-6 space-y-4">
       <p class="text-xs text-muted">{t("webpages.layout_templates_desc")}</p>
 
       <Show when={selectedTemplateId()}>

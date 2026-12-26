@@ -5,7 +5,7 @@ import { createEffect, createMemo, createSignal, lazy, onSettled, onCleanup, Sho
 import type { JSX } from "@solidjs/web";
 import { useNavigate, useLocation } from "@solidjs/router";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import {
@@ -32,6 +32,7 @@ import {
   MdOutlineLocation_on, MdOutlineLocation_off,
 } from "solid-icons/md";
 import PhotoSwipe from "photoswipe";
+import { lightboxText } from "@utsukta/spa-core/lib/useLightbox";
 import "photoswipe/style.css";
 
 
@@ -422,6 +423,8 @@ function SquarePhotoTile(props: { photo: Photo; sel: PhotoSelection }) {
     <div class="hz-photo-tile group relative aspect-square overflow-hidden bg-surface">
       <button
         data-open
+        // For themes that print the name on the tile.
+        data-name={p().title || p().filename}
         onClick={() => sel.selectMode() ? sel.toggleOne(p().resource_id) : open()}
         class="block w-full h-full cursor-pointer"
       >
@@ -1247,6 +1250,7 @@ function ImageView() {
       index: startIndex,
       bgOpacity: 0.95,
       wheelToZoom: true,
+      ...lightboxText(),
     });
 
     // After the image loads, propagate real pixel dimensions into every layer
@@ -1715,7 +1719,7 @@ function ImageView() {
           <p class="hz-photo-credit text-xs text-muted">
             {d()?.filename}
             <Show when={d()?.created}>
-              {' · '}{new Date(d()!.created).toLocaleString()}
+              {' · '}{new Date(d()!.created).toLocaleString(currentLocale())}
             </Show>
           </p>
           <PhotoLocation nick={nick() ?? ''} resourceId={d()!.resource_id} coord={d()?.coord} canWrite={canWrite()} />

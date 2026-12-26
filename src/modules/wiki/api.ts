@@ -1,5 +1,6 @@
 // src/modules/wiki/api.ts
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ function wikiUrl(nick: string, ...segments: string[]): string {
 
 export async function fetchWikis(nick: string): Promise<WikiListResponse> {
   const res = await apiFetch(wikiUrl(nick));
-  if (!res.ok) throw new Error(`fetchWikis failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as WikiListResponse;
 }
@@ -83,7 +84,7 @@ export async function fetchWikiPages(
   wikiUrlName: string,
 ): Promise<WikiPagesResponse> {
   const res = await apiFetch(wikiUrl(nick, wikiUrlName));
-  if (!res.ok) throw new Error(`fetchWikiPages failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as WikiPagesResponse;
 }
@@ -94,7 +95,7 @@ export async function fetchWikiPage(
   pageUrlName: string,
 ): Promise<WikiPageResponse> {
   const res = await apiFetch(wikiUrl(nick, wikiUrlName, pageUrlName));
-  if (!res.ok) throw new Error(`fetchWikiPage ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as WikiPageResponse;
 }
@@ -117,7 +118,7 @@ export async function createWiki(
     method: "POST",
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`createWiki failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -132,7 +133,7 @@ export async function savePage(
     method: "POST",
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`savePage failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -146,7 +147,7 @@ export async function deletePage(
     method: "DELETE",
     body: JSON.stringify({}),
   });
-  if (!res.ok) throw new Error(`deletePage failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_delete")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -159,7 +160,7 @@ export async function fetchPageRevision(
 ): Promise<WikiPageResponse> {
   const url = wikiUrl(nick, wikiUrlName, pageUrlName) + `?revision=${revision}`;
   const res = await apiFetch(url);
-  if (!res.ok) throw new Error(`fetchPageRevision ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as WikiPageResponse;
 }
@@ -170,7 +171,7 @@ export async function fetchPageHistory(
   pageUrlName: string,
 ): Promise<PageHistoryResponse> {
   const res = await apiFetch(wikiUrl(nick, wikiUrlName, pageUrlName, "history"));
-  if (!res.ok) throw new Error(`fetchPageHistory failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as PageHistoryResponse;
 }
@@ -185,7 +186,7 @@ export async function revertPage(
     method: "POST",
     body: JSON.stringify({ revision }),
   });
-  if (!res.ok) throw new Error(`revertPage failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -200,7 +201,7 @@ export async function renamePage(
     method: "POST",
     body: JSON.stringify({ new_name: newName }),
   });
-  if (!res.ok) throw new Error(`renamePage failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_rename")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -213,7 +214,7 @@ export async function deleteWiki(
     method: "DELETE",
     body: JSON.stringify({}),
   });
-  if (!res.ok) throw new Error(`deleteWiki failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_delete")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -227,7 +228,7 @@ export interface WikiAclData {
 
 export async function fetchWikiAcl(nick: string, wikiUrlName: string): Promise<WikiAclData> {
   const res = await apiFetch(wikiUrl(nick, wikiUrlName, "acl"));
-  if (!res.ok) throw new Error(`fetchWikiAcl failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as WikiAclData;
 }
@@ -241,5 +242,5 @@ export async function saveWikiAcl(
     method: "POST",
     body: JSON.stringify(acl),
   });
-  if (!res.ok) throw new Error(`saveWikiAcl failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
 }

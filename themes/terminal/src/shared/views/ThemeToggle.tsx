@@ -22,7 +22,8 @@ export default function ThemeToggle() {
       placement="bottom-end"
       class="w-48"
       trigger={(p) => (
-        <IconButton label={`${t("ui.theme")}: ${name(theme())}`} {...p}>
+        // hz-term-theme: the wide top bar prints this button as a word (index.css).
+        <IconButton label={`${t("ui.theme")}: ${name(theme())}`} class="hz-term-theme" {...p}>
           <BiRegularPalette size={18} />
         </IconButton>
       )}

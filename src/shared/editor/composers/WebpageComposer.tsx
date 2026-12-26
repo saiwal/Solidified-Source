@@ -185,7 +185,7 @@ export default function WebpageComposer(props: Props) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
-      throw new Error(err?.error?.message ?? err?.error ?? "Save failed");
+      throw new Error(err?.error?.message ?? err?.error ?? t("ui.err_save"));
     }
 
     // PageView's createQueryResource("webpage", ...) caches by [nick, pagelink]

@@ -28,7 +28,7 @@ export default function ForgotPasswordView() {
   };
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center">
       <Card raised class="w-full max-w-md p-8">
         <div class="mb-8 text-center">
           <div
@@ -38,7 +38,7 @@ export default function ForgotPasswordView() {
           >
             Hz
           </div>
-          <h1 class="text-2xl font-bold text-txt">{t("auth.reset_request_title")}</h1>
+          <h1 class="hz-module-title text-2xl font-bold text-txt">{t("auth.reset_request_title")}</h1>
         </div>
 
         <Show
@@ -56,7 +56,7 @@ export default function ForgotPasswordView() {
           <form onSubmit={handleSubmit} class="space-y-4">
             <p class="text-sm text-muted">{t("auth.reset_request_desc")}</p>
 
-            <div class="space-y-1">
+            <div class="hz-gate-row space-y-1">
               <label class="text-sm font-medium text-txt" for="reset-email">
                 {t("auth.reset_email_label")}
               </label>

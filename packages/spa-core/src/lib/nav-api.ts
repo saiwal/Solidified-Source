@@ -1,4 +1,5 @@
 import { apiError } from "./fetch";
+import { translate } from "../i18n";
 // shared/lib/nav-api.ts
 
 export interface NavViewer {
@@ -242,7 +243,7 @@ export async function fetchNavApi(channelNick?: string): Promise<NavApiResponse>
 
   const url = channelNick ? `/spa/nav?${params}` : "/spa/nav";
   const res = await fetch(url);
-  if (!res.ok) throw await apiError(res, "navapi");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
 
   const json = await res.json();
   const raw = json.data ?? json;

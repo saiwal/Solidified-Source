@@ -62,13 +62,16 @@ export async function markAllSeen(keys: string | string[]): Promise<void> {
 const pending = new Set<string>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
-function flush() {
+/** Send the waiting batch. Await it before marking a post unread: opening it
+ *  has just queued it as seen, and a later batch would undo the mark. */
+export async function flushSeen(): Promise<void> {
+  if (flushTimer) clearTimeout(flushTimer);
   flushTimer = null;
   if (pending.size === 0) return;
   const ids = [...pending];
   pending.clear();
   // Core's /sse_bs marking, minus the every-bucket counts it computes after.
-  apiFetch("/spa/notifications/seen", { method: "POST", body: JSON.stringify({ ids }) })
+  await apiFetch("/spa/notifications/seen", { method: "POST", body: JSON.stringify({ ids }) })
     .then(refreshUnreadBadges, () => {});
 }
 
@@ -99,5 +102,5 @@ export function markItemSeen(uuid: string, owner?: string): void {
   if (owner) decrementBadge(uuid, owner);
   pending.add(uuid);
   if (flushTimer) clearTimeout(flushTimer);
-  flushTimer = setTimeout(flush, 1000);
+  flushTimer = setTimeout(() => void flushSeen(), 1000);
 }

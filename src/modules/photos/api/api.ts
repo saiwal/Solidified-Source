@@ -1,4 +1,5 @@
 import { apiFetch, apiError } from '@utsukta/spa-core/lib/fetch';
+import { translate } from '@utsukta/spa-core/i18n';
 
 /** Swap the Hubzilla size suffix (-0/-1/-2/-3) in a photo URL.
  *  Scales are 0=original, 1=1024px, 2=640px, 3=320px (include/photos.php);
@@ -114,7 +115,7 @@ export async function createAlbum(nick: string, name: string): Promise<Album> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
     const msg = (err?.error as Record<string, unknown>)?.message;
-    throw new Error(typeof msg === 'string' ? msg : 'Could not create album');
+    throw new Error(typeof msg === 'string' ? msg : translate("photos.album_error"));
   }
   const { data } = await res.json();
   return data as Album;
@@ -222,7 +223,7 @@ export async function uploadNewPhoto(
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
     const msg = (err?.error as Record<string, unknown>)?.message;
-    throw new Error(typeof msg === "string" ? msg : "Upload failed");
+    throw new Error(typeof msg === "string" ? msg : translate("ui.err_upload"));
   }
   const { data } = await res.json();
   return data as PhotoEditResult;
@@ -239,7 +240,7 @@ export async function deletePhoto(nick: string, resourceId: string): Promise<voi
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Delete failed'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("ui.err_delete")));
   }
 }
 
@@ -254,7 +255,7 @@ export async function batchDeletePhotos(nick: string, resourceIds: string[]): Pr
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Delete failed'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("ui.err_delete")));
   }
 }
 
@@ -299,7 +300,7 @@ export async function batchMovePhotos(nick: string, resourceIds: string[], folde
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Move failed'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("photos.move_error")));
   }
 }
 
@@ -314,7 +315,7 @@ export async function deleteAlbum(nick: string, folderHash: string): Promise<voi
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Delete failed'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("ui.err_delete")));
   }
 }
 
@@ -342,11 +343,11 @@ export function uploadPhotoEdit(
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(JSON.parse(xhr.responseText).data as PhotoEditResult);
       } else {
-        try { reject(new Error(JSON.parse(xhr.responseText).error?.message ?? "Upload failed")); }
-        catch { reject(new Error("Upload failed")); }
+        try { reject(new Error(JSON.parse(xhr.responseText).error?.message ?? translate("ui.err_upload"))); }
+        catch { reject(new Error(translate("ui.err_upload"))); }
       }
     };
-    xhr.onerror = () => reject(new Error("Network error"));
+    xhr.onerror = () => reject(new Error(translate("ui.err_network")));
     xhr.send(fd);
   });
 }
@@ -381,7 +382,7 @@ export async function saveAcl(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Could not save privacy'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("photos.acl_error")));
   }
 }
 
@@ -415,7 +416,7 @@ export async function updatePhotoTitle(nick: string, resourceId: string, title: 
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Could not save title'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("photos.title_error")));
   }
 }
 
@@ -430,7 +431,7 @@ export async function updatePhotoDescription(nick: string, resourceId: string, d
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Could not save description'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("photos.description_error")));
   }
 }
 
@@ -445,7 +446,7 @@ export async function togglePhotoNsfw(nick: string, resourceId: string, is_nsfw:
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Could not update NSFW flag'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("photos.nsfw_error")));
   }
 }
 
@@ -460,7 +461,7 @@ export async function renamePhoto(nick: string, resourceId: string, filename: st
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as Record<string, unknown>;
-    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? 'Rename failed'));
+    throw new Error(String((err?.error as Record<string, unknown>)?.message ?? translate("ui.err_rename")));
   }
 }
 
@@ -491,5 +492,5 @@ export async function postPhotoComment(params: {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body:    form.toString(),
   });
-  if (!res.ok) throw new Error(`Comment failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("post.comment_failed")} (${res.status})`);
 }

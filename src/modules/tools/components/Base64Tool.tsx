@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { Field, Textarea } from "@ui/Field";
 
@@ -9,7 +9,7 @@ function encodeBase64(str: string): string {
   try {
     return btoa(unescape(encodeURIComponent(str)));
   } catch {
-    return "Error: could not encode input.";
+    return translate("tools.base64_err_encode");
   }
 }
 
@@ -17,7 +17,7 @@ function decodeBase64(str: string): string {
   try {
     return decodeURIComponent(escape(atob(str.trim())));
   } catch {
-    return "Error: invalid Base64 input.";
+    return translate("tools.base64_err_decode");
   }
 }
 
@@ -72,7 +72,7 @@ export function Base64Tool() {
           rows={5}
           value={input()}
           onInput={(e) => setInput(e.currentTarget.value)}
-          placeholder={mode() === "encode" ? "Enter text to encode…" : "Enter Base64 to decode…"}
+          placeholder={mode() === "encode" ? t("tools.base64_ph_encode") : t("tools.base64_ph_decode")}
           />
         </Field>
       </div>

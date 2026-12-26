@@ -11,6 +11,7 @@ export default function HelpTrigger(props: { class?: string }) {
     <IconButton
       label={t("ui.help_mode")}
       pressed={helpMode()}
+      data-key="help.toggle"
       class={props.class ?? "px-[12px] py-[8px]"}
       onClick={() => helpMode() ? exit() : enter()}
     >

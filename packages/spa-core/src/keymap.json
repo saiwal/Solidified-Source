@@ -26,7 +26,8 @@
     "files": {"level": "view", "tui": "files"},
     "collection": {"level": "view", "tui": "collection"},
     "photos": {"level": "view", "tui": "photos"},
-    "messenger": {"level": "view", "tui": "matrix"}
+    "messenger": {"level": "view", "tui": "matrix"},
+    "inbox": {"level": "view", "tui": "inbox"}
   },
   "bindings": [
     {"action": "palette.toggle", "key": "mod+k", "scope": "global", "hint": "layout.keys_search"},
@@ -89,6 +90,7 @@
     {"action": "page.tab_next", "key": "]", "scope": "tabs", "hint": "layout.keys_page_tabs", "tui": ["right"]},
     {"action": "reader.down", "key": "J", "scope": "reader", "hint": "layout.keys_scroll"},
     {"action": "reader.up", "key": "K", "scope": "reader", "hint": "layout.keys_scroll"},
+    {"action": "reader.close", "key": "escape", "scope": "reader", "hint": "layout.keys_close", "platforms": ["web"]},
     {"action": "list.open", "key": "l", "scope": "nav", "tui": ["enter", "right"], "platforms": ["tui"], "shadows": ["page.tab_next"]},
     {"action": "post.reply", "key": "r", "scope": "post", "hint": "layout.keys_reply"},
     {"action": "post.like", "key": "l", "scope": "post", "hint": "layout.keys_like"},
@@ -134,7 +136,12 @@
     {"action": "messenger.react", "key": "+", "scope": "messenger", "hint": "layout.keys_react"},
     {"action": "messenger.view", "key": "v", "scope": "messenger", "hint": "layout.keys_view_image"},
     {"action": "messenger.input", "key": "i", "scope": "messenger", "hint": "layout.keys_input"},
-    {"action": "messenger.close", "key": "escape", "scope": "messenger", "hint": "layout.keys_close", "platforms": ["web"]},
+    {"action": "messenger.close", "key": "escape", "scope": "messenger", "hint": "layout.keys_close", "platforms": ["web"], "shadows": ["reader.close"]},
+    {"action": "inbox.star", "key": "s", "scope": "inbox", "hint": "layout.keys_star", "platforms": ["web"], "shadows": ["page.search"]},
+    {"action": "inbox.trash", "key": "e", "scope": "inbox", "hint": "layout.keys_trash", "platforms": ["web"]},
+    {"action": "inbox.unread", "key": "U", "scope": "inbox", "hint": "layout.keys_unread", "platforms": ["web"]},
+    {"action": "inbox.select", "key": "x", "scope": "inbox", "hint": "layout.keys_select", "platforms": ["web"], "shadows": ["player.stop"]},
+    {"action": "inbox.clear", "key": "escape", "scope": "inbox", "hint": "layout.keys_deselect", "platforms": ["web"], "shadows": ["reader.close"]},
     {"action": "notifications.read_all", "key": "a", "scope": "notifications", "hint": "layout.keys_read_all"},
     {"action": "notifications.web", "key": "o", "scope": "notifications", "platforms": ["tui"]},
     {"action": "connections.approve", "key": "a", "scope": "connections", "hint": "layout.keys_approve"},

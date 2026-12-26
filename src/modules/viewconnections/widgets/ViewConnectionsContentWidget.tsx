@@ -30,7 +30,7 @@ function ConnectionCard(props: { conn: ChannelConn }) {
       setConnected(true);
       toast.success(t("directory.connected"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Connect failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_connect"));
     } finally {
       setBusy(false);
     }

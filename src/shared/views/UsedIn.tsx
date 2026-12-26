@@ -2,7 +2,7 @@
 // and the delete dialog that warns with it. API: /spa/links/usage (owner only —
 // the list can name private items), so others get a plain confirmation.
 import { For, Show, createMemo, createSignal, onCleanup, untrack } from "solid-js";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
 import { fetchUsage, type UsageItem } from "@/modules/graph/api";
@@ -22,7 +22,7 @@ function UsageRow(props: { item: UsageItem }) {
       href={props.item.url ?? undefined}
       leading={<NodeShape type={props.item.type === "block" ? "webpage" : props.item.type} draft={props.item.draft} class="mt-1.5 block" />}
       title={<span class="line-clamp-2 break-words">{props.item.title}</span>}
-      meta={`${kind()} · ${new Date(props.item.edited.replace(" ", "T") + "Z").toLocaleDateString()}`}
+      meta={`${kind()} · ${new Date(props.item.edited.replace(" ", "T") + "Z").toLocaleDateString(currentLocale())}`}
     />
   );
 }

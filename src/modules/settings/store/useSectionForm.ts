@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@utsukta/spa-core/lib/query";
 import { toast } from "@utsukta/spa-core/store/toast";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 /**
  * Generic hook for a settings section form.
@@ -29,6 +30,7 @@ export function useSectionForm<T extends object>(options: {
    *  client state (e.g. auth-store flags) that other components read. */
   onSaved?: (payload: Partial<T>) => void;
 }) {
+  const { t } = useI18n();
   const {
     section,
     fetcher,
@@ -58,11 +60,11 @@ export function useSectionForm<T extends object>(options: {
         return;
       }
       onSaved?.(payload);
-      toast.success("Saved");
+      toast.success(t("ui.saved"));
       queryClient.invalidateQueries({ queryKey: ["settings", section] });
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Save failed");
+      toast.error(err.message || t("ui.err_save"));
     },
   }));
 

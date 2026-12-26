@@ -23,13 +23,14 @@ import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { splitIntoColumns, useColumnCount } from "@utsukta/spa-core/lib/masonry";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
-import { posts, loading, hasMore, loadCards, resetPosts, loadMore } from "../store";
+import { posts, loading, failed, retry, hasMore, loadCards, resetPosts, loadMore } from "../store";
 import CardFace from "../components/CardFace";
 import KanbanBoard from "../components/KanbanBoard";
 import { useIsCardsList } from "../lib/isCardsList";
 import { boardView, setBoardView } from "../lib/kanban";
 import { fetchKanban } from "../api";
 import CardShell from "@/shared/stream/CardShell";
+import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button } from "@ui/Button";
 
 // 20rem minimum column with a ceiling of 3 reproduces the density the old
@@ -115,10 +116,12 @@ export default function CardsContentWidget() {
           <Show
             when={posts().length > 0}
             fallback={
-              <div class="text-center py-16 text-muted text-sm space-y-2">
-                <MdOutlineStyle class="text-2xl text-muted mx-auto" />
-                <p>{t("cards.no_cards")}</p>
-              </div>
+              <Show when={!failed()} fallback={<LoadFailed retry={retry} />}>
+                <div class="text-center py-16 text-muted text-sm space-y-2">
+                  <MdOutlineStyle class="text-2xl text-muted mx-auto" />
+                  <p>{t("cards.no_cards")}</p>
+                </div>
+              </Show>
             }
           >
             <div class="flex gap-4 items-start" ref={setGridEl}>
@@ -137,7 +140,8 @@ export default function CardsContentWidget() {
               </For>
             </div>
 
-            <Show when={hasMore()}>
+            <Show when={failed()}><LoadFailed retry={retry} /></Show>
+            <Show when={hasMore() && !failed()}>
               <div class="flex justify-center pt-2">
                 <Button variant="ghost" onClick={loadMore}>
                   {t("cards.load_more")}

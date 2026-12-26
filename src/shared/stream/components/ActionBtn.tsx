@@ -43,6 +43,8 @@ export default function ActionBtn(props: {
   label: string;
   onClick: () => void;
   active?: boolean;
+  /** Waiting for the second tap (createConfirmTap): data-armed, for themes that hide the icon. */
+  armed?: boolean;
   activeClass: string;
   /** keymap action this button performs (data-key; see lib/shortcuts.ts). */
   dataKey?: string;
@@ -53,6 +55,7 @@ export default function ActionBtn(props: {
       variant="ghost"
       size="sm"
       pressed={props.active}
+      data-armed={props.armed ? "" : undefined}
       title={props.label}
       aria-label={props.label}
       class="select-none max-sm:px-2!"

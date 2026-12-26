@@ -98,4 +98,10 @@ assert(!quoted.includes("<b>"));
 // bookmarkable link renders exactly as before.
 assert.strictEqual(injectBookmarkButtons(body, [], "Save"), body);
 
+// A link that is only a picture gets no sign in the text: it would stand alone
+// above the picture. The menu still offers the link.
+const picture = '<a href="https://example.com/p"><img src="p.png" alt="A cat"></a>';
+assert.equal(linkCandidates(picture, []).length, 1);
+assert.equal(injectBookmarkButtons(picture, linkCandidates(picture, []), "Save"), picture);
+
 console.log("bookmarks/candidates: ok");

@@ -1,5 +1,6 @@
 // src/modules/moderate/api.ts
 import { apiFetch, apiError } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface PendingAuthor {
   name?: string;
@@ -36,7 +37,7 @@ export interface PendingItem {
 
 export async function fetchModerationQueue(): Promise<PendingItem[]> {
   const res = await apiFetch("/spa/moderate");
-  if (!res.ok) throw new Error(`Failed to fetch moderation queue (${res.status})`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return (json.data ?? []) as PendingItem[];
 }
@@ -46,17 +47,17 @@ export async function fetchModerationQueue(): Promise<PendingItem[]> {
 // instead, since they render as real thread rows and reactions don't).
 export async function fetchPendingReactions(mid: string): Promise<PendingItem[]> {
   const res = await apiFetch(`/spa/moderate?mid=${encodeURIComponent(mid)}`);
-  if (!res.ok) throw new Error(`Failed to fetch pending reactions (${res.status})`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return (json.data ?? []) as PendingItem[];
 }
 
 export async function approveModerationItem(iid: number): Promise<void> {
   const res = await apiFetch(`/spa/moderate/${iid}/approve`, { method: "POST", body: "{}" });
-  if (!res.ok) throw await apiError(res, "approve");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
 }
 
 export async function dropModerationItem(iid: number): Promise<void> {
   const res = await apiFetch(`/spa/moderate/${iid}/drop`, { method: "POST", body: "{}" });
-  if (!res.ok) throw await apiError(res, "drop");
+  if (!res.ok) throw await apiError(res, translate("ui.err_delete"));
 }

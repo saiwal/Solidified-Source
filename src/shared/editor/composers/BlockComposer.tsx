@@ -131,7 +131,7 @@ export default function BlockComposer(props: Props) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
-      throw new Error(err?.error?.message ?? err?.error ?? "Save failed");
+      throw new Error(err?.error?.message ?? err?.error ?? t("ui.err_save"));
     }
 
     void queryClient.invalidateQueries({ queryKey: ["block"] });

@@ -37,7 +37,6 @@ export default function WebpageDraftsWidget() {
         deleteTitle={t("webpages.delete_draft")}
         untitledText={t("webpages.untitled")}
         emptyDraftText={t("webpages.empty_draft")}
-        badgeClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25"
         badgeLabel={(scope) => scopeParts(scope).action === "edit" ? t("webpages.draft_edit") : t("webpages.draft_new")}
         isLoadable={isLoadable}
         // WebpageComposer lives on its own routed page, not a modal — the

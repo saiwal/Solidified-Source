@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import type { ChannelRole } from "../../api/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import { Input } from "@ui/Field";
 import { Badge } from "@ui/Badge";
 
@@ -47,7 +48,7 @@ export default function IdentityStep(props: {
       </Show>
 
       {/* Name */}
-      <div class="space-y-1">
+      <div class="hz-gate-row space-y-1">
         <label class="text-sm font-medium text-txt" for="nc-name">
           {t("channel_create.name_label")}
         </label>
@@ -63,7 +64,7 @@ export default function IdentityStep(props: {
       </div>
 
       {/* Nickname */}
-      <div class="space-y-1">
+      <div class="hz-gate-row space-y-1">
         <label class="text-sm font-medium text-txt" for="nc-nick">
           {t("channel_create.nick_label")}
         </label>
@@ -125,7 +126,7 @@ export default function IdentityStep(props: {
                       ${selected() ? "border-accent bg-accent/10" : "border-rim bg-surface hover:border-rim-strong"}`}
                   >
                     <span class={`block text-sm font-medium ${selected() ? "text-accent" : "text-txt"}`}>
-                      {r.label}
+                      {hubText(`settings.channel_role_${r.value}`, r.label)}
                     </span>
                     <Show when={hintKey}>
                       <span class="block text-xs text-muted mt-0.5">{t(hintKey as any)}</span>

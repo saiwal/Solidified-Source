@@ -17,3 +17,12 @@ export function isEntryUnseen(e: MessageEntry): boolean {
   const n = Number(e.unseen_count);
   return Number.isFinite(n) && n > 0;
 }
+
+/** What marking a thread read or unread changes on its row: all three signals,
+ *  as HqMessages.php would send them, or isEntryUnseen would still see the old
+ *  state in the one left behind. */
+export const seenPatch = (read: boolean): Partial<MessageEntry> => ({
+  unseen: !read,
+  unseen_class: read ? "secondary" : "primary",
+  ...(read && { unseen_count: "" }),
+});

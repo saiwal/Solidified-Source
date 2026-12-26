@@ -82,7 +82,7 @@ export default function FolderTree(props: Props) {
       <li role="treeitem" aria-expanded={leaf() ? undefined : open() ? "true" : "false"}>
         <div
           class={`flex items-center gap-1 rounded-md pr-2 py-1 text-sm cursor-pointer select-none
-                  ${path === currentPath() ? "bg-accent/15 text-accent font-medium" : "text-txt hover:bg-overlay"}`}
+                  ${path === currentPath() ? "bg-accent-muted text-accent-txt font-medium" : "text-txt hover:bg-overlay"}`}
           style={rowPad(p.depth)}
           onClick={() => props.onSelect(chain())}
         >
@@ -133,7 +133,7 @@ export default function FolderTree(props: Props) {
           class={`flex items-center gap-1 rounded-md pr-2 py-1 text-sm cursor-pointer select-none
                   ${p.node.file && !p.node.file.is_dir
                     ? "text-muted hover:bg-overlay hover:text-txt"
-                    : p.node.path === currentPath() ? "bg-accent/15 text-accent font-medium" : "text-txt hover:bg-overlay"}`}
+                    : p.node.path === currentPath() ? "bg-accent-muted text-accent-txt font-medium" : "text-txt hover:bg-overlay"}`}
           style={rowPad(p.depth)}
           onClick={() => p.node.file && !p.node.file.is_dir
             ? props.onOpenFile(p.node.file)

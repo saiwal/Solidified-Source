@@ -45,6 +45,7 @@ export const webpages: RawDictionary["webpages"] = {
   draft_new:        "New",
   draft_edit:       "Edit",
   // Menu manager
+  pages:            "Pages",
   manage_menus:     "Menus",
   new_menu:         "New menu",
   menu_name:        "Name",
@@ -66,7 +67,6 @@ export const webpages: RawDictionary["webpages"] = {
   rename:           "Rename",
   // Layout templates
   manage_layouts:            "Layouts",
-  layout_templates_title:    "Layout templates",
   layout_templates_desc:     "Reusable widget arrangements — sidebar, header, top banner, and footer — you can assign to individual pages. Editing a template updates every page assigned to it.",
   new_template:              "New template",
   template_name_placeholder: "e.g. Docs page",

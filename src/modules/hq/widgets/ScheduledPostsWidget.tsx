@@ -1,7 +1,7 @@
 import { For, Show, createOptimistic, action } from "solid-js";
 import { MdOutlineSchedule } from "solid-icons/md";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { ComposerKindIcon } from "@/shared/editor/components/ComposerModal";
 
 import { openPost } from "@/shared/views/modal-host";
@@ -31,7 +31,7 @@ function makePreview(body: string): string {
 }
 
 function publishAt(created: string): string {
-  return new Date(created.replace(" ", "T") + "Z").toLocaleString(undefined, {
+  return new Date(created.replace(" ", "T") + "Z").toLocaleString(currentLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -108,7 +108,7 @@ export default function ScheduledPostsWidget() {
                 </div>
 
                 <div class="flex items-center justify-between gap-2 mt-1.5">
-                  <span class="flex items-center gap-1 text-[0.625rem] text-muted/70 truncate" title={t("hq.scheduled_for")}>
+                  <span class="flex items-center gap-1 text-[0.6875rem] text-muted truncate" title={t("hq.scheduled_for")}>
                     <MdOutlineSchedule size={11} class="shrink-0" />
                     {publishAt(post.created)}
                   </span>

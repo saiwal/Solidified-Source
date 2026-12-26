@@ -1,3 +1,4 @@
+import { translate } from "@utsukta/spa-core/i18n";
 export type ServiceClass = {
   name: string;
   is_default: boolean;
@@ -27,7 +28,7 @@ export type SiteInfo = {
 
 export async function fetchSiteInfo(): Promise<SiteInfo> {
   const res = await fetch('/spa/siteinfo');
-  if (!res.ok) throw new Error(`siteinfo: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   const d = json.data ?? json; // unwrap data envelope
   return {

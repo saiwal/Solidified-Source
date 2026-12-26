@@ -1,5 +1,6 @@
 import { markItemSeen } from '@utsukta/spa-core/lib/markSeen';
 import { liveJoinedUser, liveSubscribeUser } from '@utsukta/spa-core/lib/live';
+import { shortSpan } from "@utsukta/spa-core/lib/date";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineChevron_left, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineMenu, MdOutlineSearch, MdOutlineWarning } from "solid-icons/md";
 import { createSignal, createMemo, onCleanup, lazy, For, Show, Loading, type Component, createEffect, createOptimisticStore, deep, untrack } from "solid-js";
@@ -10,24 +11,22 @@ import { openPost } from "@/shared/views/modal-host";
 
 // Entry shape, the fetcher and the offline store all live in message-store.ts
 // so the inbox module and these HQ widgets share one mailbox.
-import { fetchMessages, type MessageEntry, type MessageType, type FeedType } from "@utsukta/spa-core/lib/message-store";
+import { fetchMessages, patchEntry, type MessageEntry, type MessageType, type FeedType } from "@utsukta/spa-core/lib/message-store";
 import { persistedSignal, oneOf } from "@utsukta/spa-core/lib/persisted";
-// Unseen top-level post, or unseen replies to a seen one — ignores the
-// per-item "locallyRead" click state, which only matters for rendering.
-import { isEntryUnseen } from "@utsukta/spa-core/lib/unseen";
+// Unseen top-level post, or unseen replies to a seen one.
+import { isEntryUnseen, seenPatch } from "@utsukta/spa-core/lib/unseen";
 // Mail behaviour (star/trash/file, selection, drag, keys) lives in the inbox
 // module and is entirely opt-in — HQ's message cards pass none of these props
 // and render exactly as before.
 import { createInboxActions, TRASH, type PatchFn } from "@/modules/inbox/actions";
 import { createRowDrag } from "@/modules/inbox/useDragToFolder";
-import { createInboxKeys } from "@/modules/inbox/keys";
 import FolderMenu from "@/modules/inbox/FolderMenu";
 import { Button, IconButton } from "@ui/Button";
 import { Spinner } from "@ui/Spinner";
 import { Badge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
-import { isAction } from "@utsukta/spa-core/lib/shortcuts";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
 export type { MessageType, FeedType };
 
 // Background auto-refresh so new messages show up without a manual click.
@@ -37,16 +36,17 @@ const LIVE_SAFETY_MS = 5 * 60_000; // poll this slowly while the live socket is 
 
 // ── Time grouping ──────────────────────────────────────────────────────────
 
-const TIME_GROUPS = ["Just now", "Today", "Yesterday", "This week", "Older"] as const;
+const TIME_GROUPS = ["hq.group_now", "hq.group_today", "hq.group_yesterday", "hq.group_week", "hq.group_older"] as const;
 type TimeGroup = (typeof TIME_GROUPS)[number];
+type GroupKey = TimeGroup | "hq.group_unread";
 
 function getTimeGroup(dateStr: string): TimeGroup {
   const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (diff < 300) return "Just now";
-  if (diff < 86400) return "Today";
-  if (diff < 172800) return "Yesterday";
-  if (diff < 604800) return "This week";
-  return "Older";
+  if (diff < 300) return "hq.group_now";
+  if (diff < 86400) return "hq.group_today";
+  if (diff < 172800) return "hq.group_yesterday";
+  if (diff < 604800) return "hq.group_week";
+  return "hq.group_older";
 }
 
 export const TYPE_ICON_PATH: Record<MessageType, string> = {
@@ -135,14 +135,6 @@ export const FolderViewToggle: Component<{ mode: ViewMode; onChange: (m: ViewMod
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-
-function timeAgo(dateStr: string): string {
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (diff < 60) return `${diff}s`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  return `${Math.floor(diff / 86400)}d`;
-}
 
 function decodeHtmlEntities(str: string): string {
   const ta = document.createElement("textarea");
@@ -276,18 +268,16 @@ const MessageItem: Component<{
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (shift: boolean) => void;
-  cursored?: boolean;
   active?: boolean;
   dragging?: boolean;
   swipeDx?: number;
   onPointerDown?: (e: PointerEvent) => void;
   registerRef?: (el: HTMLElement) => void;
 }> = (props) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const e = () => props.entry;
   // Hoisted: a ref callback must not read props (each read is a memo).
   const registerRef = untrack(() => props.registerRef);
-  const [locallyRead, setLocallyRead] = createSignal(false);
 
   // unseen_count is a real number when there are unseen replies, but a
   // non-numeric placeholder otherwise — normalize before comparing.
@@ -295,8 +285,8 @@ const MessageItem: Component<{
     const n = Number(e().unseen_count);
     return Number.isFinite(n) ? n : 0;
   };
-  const hasUnseenReplies = () => !locallyRead() && unseenReplyCount() > 0;
-  const isAnyUnseen = () => !locallyRead() && isEntryUnseen(e());
+  const hasUnseenReplies = () => unseenReplyCount() > 0;
+  const isAnyUnseen = () => isEntryUnseen(e());
 
   function handleClick(ev: MouseEvent) {
     // A checkbox click, a row action, or the tail of a drag — never an open.
@@ -306,10 +296,6 @@ const MessageItem: Component<{
       return;
     }
     props.onOpen();
-    if (!locallyRead() && isAnyUnseen()) {
-      setLocallyRead(true);
-      markItemSeen(e().b64mid);
-    }
   }
 
   return (
@@ -322,7 +308,8 @@ const MessageItem: Component<{
         tabindex="-1"
         onClick={handleClick}
         onKeyDown={(ev) => {
-          if (ev.key === "Enter" || ev.key === " ") {
+          // On the row itself: its checkbox and buttons keep their own.
+          if (ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")) {
             ev.preventDefault();
             handleClick(ev as unknown as MouseEvent);
           }
@@ -338,7 +325,7 @@ const MessageItem: Component<{
         `, {
           // Lives here, not in the class string above: a reactive `class`
           // rewrites className wholesale and drops whatever classList had
-          // applied, so the cursor/selection classes below would vanish the
+          // applied, so the selection classes below would vanish the
           // moment a row was marked seen.
           "bg-accent-muted": isAnyUnseen(),
           // bg-inherit on the action rail needs the row to actually paint a
@@ -349,7 +336,6 @@ const MessageItem: Component<{
           // the action rail gets its own (index.css, .hz-glass-clear > .bg-inherit).
           "hz-glass-clear": !!props.actions && !isAnyUnseen(),
           "focus-within:bg-overlay": !!props.actions,
-          "ring-2 ring-inset ring-accent": props.cursored,
           "bg-elevated": props.active || props.selected,
           "opacity-50": props.dragging,
         }]}
@@ -414,22 +400,23 @@ const MessageItem: Component<{
               </Show>
             </div>
             <time class="hz-msg-time text-[0.625rem] text-muted shrink-0 tabular-nums">
-              {timeAgo(e().created)}
+              {shortSpan((Date.now() - new Date(e().created).getTime()) / 1000, locale())}
             </time>
           </div>
 
           <Show when={e().title}>
             <p
-              class={`hz-msg-subject text-xs line-clamp-1 leading-snug ${
+              class={`hz-msg-subject text-xs truncate leading-snug ${
                 isAnyUnseen() ? "font-semibold text-txt" : "text-txt"
-              }`}
+              } ${isAnyUnseen() && !e().summary ? "pr-5" : ""}`}
             >
               {e().title}
             </p>
           </Show>
 
           <Show when={e().summary}>
-            <p class="hz-msg-summary text-xs text-muted line-clamp-1 leading-snug">
+            {/* pr-5: room for the unread count, laid over the last line's end. */}
+            <p class={`hz-msg-summary text-xs text-muted truncate leading-snug ${isAnyUnseen() ? "pr-5" : ""}`}>
               {decodeHtmlEntities(e().summary)}
             </p>
           </Show>
@@ -474,13 +461,13 @@ const MessageItem: Component<{
         {/* Reply count when there are unseen replies; otherwise a bare "1"
             for a top-level item that's itself unseen (e.g. a fresh DM with
             no replies yet — the backend has no reply count to give us).
-            Emerald when the post itself is new, accent when only its
+            Green when the post itself is new, accent when only its
             replies are. */}
         <Show when={isAnyUnseen()}>
           <span
-            class={["absolute bottom-1.5 right-2.5 min-w-[1.1rem] h-4 rounded-full text-[0.5625rem] font-bold\n              flex items-center justify-center px-1 tabular-nums", {
-              "bg-emerald-500 text-white": e().unseen === true,
-              "bg-accent text-surface": e().unseen !== true,
+            class={["hz-msg-unread absolute bottom-1.5 right-2.5 min-w-[1.1rem] h-4 rounded-full text-[0.5625rem] font-bold\n              flex items-center justify-center px-1 tabular-nums", {
+              "bg-success text-success-fg": e().unseen === true,
+              "bg-accent text-accent-fg": e().unseen !== true,
             }]}
             title={t(e().unseen === true ? "hq.badge_new_post" : "hq.badge_new_activity")}
           >
@@ -554,8 +541,6 @@ export const MessageList: Component<{
   /** Reader opened/closed — the inbox drops its fixed height while reading so
    *  the whole message shows and the page scrolls instead. */
   onReaderChange?: (open: boolean) => void;
-  /** Lets the inbox's "/" key focus its search box. */
-  onFocusSearch?: () => void;
 }> = (props) => {
   const { t } = useI18n();
   const [entries, setEntries] = createSyncSignal<MessageEntry[]>([]);
@@ -564,6 +549,9 @@ export const MessageList: Component<{
   // entry objects and recreating the row components.
   const [openMid, setOpenMid] = createSignal<string | null>(null);
   const reading = () => !!(props.reader && openMid());
+  // Read since the reader opened: under Direct they stay with the unread until
+  // you go back, so previous and next walk the list you came from.
+  const [readHere, setReadHere] = createSignal<ReadonlySet<string>>(new Set());
   let readerRef: HTMLDivElement | undefined;
   createEffect(reading, (r) => { props.onReaderChange?.(r); });
   // Next/previous from the bottom of a long message: bring the new one's top
@@ -576,11 +564,6 @@ export const MessageList: Component<{
   const [error, setError] = createSignal<string | null>(null);
   const [empty, setEmpty] = createSignal(false);
   const [selected, setSelected] = createSignal<Set<string>>(new Set());
-  const [cursor, setCursor] = createSignal(-1);
-  // The cursor ring is a keyboard affordance. Opening a message with the mouse
-  // still moves the cursor (so previous/next continue from there) but must not
-  // paint a ring around the row the pointer just clicked.
-  const [cursorVisible, setCursorVisible] = createSignal(false);
 
   const filtered = () =>
     !!(props.authorFilter ?? "").trim() || props.unread
@@ -608,21 +591,43 @@ export const MessageList: Component<{
   // star, file or mark unread, so the mail chrome stays off for that feed.
   const mailable = () => !!props.actions && props.type !== "notification";
 
+  // Rows, bulk bar, reader and keys all go through these. Several at once are
+  // switched on, or off when every one of them is on already; a row that was
+  // acted on is no longer selected.
+  const act = (es: MessageEntry[], fn: (e: MessageEntry) => Promise<unknown>) => {
+    const done = new Set(es.map((e) => e.b64mid));
+    setSelected((s) => new Set([...s].filter((mid) => !done.has(mid))));
+    void acts.bulk(es, fn);
+  };
+  const star = (es: MessageEntry[]) => {
+    const on = !es.every((e) => e.starred);
+    act(es, (e) => acts.star(e, on));
+  };
+  const toggleRead = (es: MessageEntry[]) => {
+    const read = es.some(isEntryUnseen);
+    act(es, (e) => acts.setRead(e, read));
+  };
+  const trash = (es: MessageEntry[]) => { es.forEach(leaving); act(es, acts.trash); };
+  const move = (es: MessageEntry[], folder: string) => {
+    // Filing a message only takes it out of the list it is filed under.
+    if (currentFolder()) es.forEach(leaving);
+    act(es, (e) => acts.moveToFolder(e, folder, currentFolder()));
+  };
+
   const rowActions = (): RowActions => ({
-    star: (e) => void acts.star(e),
-    trash: (e) => void acts.trash(e),
-    restore: (e) => void acts.untrash(e),
-    toggleRead: (e) => void acts.setRead(e, isEntryUnseen(e)),
-    move: (e, folder) => void acts.moveToFolder(e, folder, currentFolder()),
+    star: (e) => star([e]),
+    trash: (e) => trash([e]),
+    restore: (e) => { leaving(e); act([e], acts.untrash); },
+    toggleRead: (e) => toggleRead([e]),
+    move: (e, folder) => move([e], folder),
     folders: props.folders ?? [],
   });
 
   const drag = createRowDrag({
     onDropFolder: (name, id) => {
       const targets = selected().has(id) ? selectedEntries() : visible().filter((e) => e.b64mid === id);
-      void acts.bulk(targets, (e) =>
-        name === TRASH ? acts.trash(e) : acts.moveToFolder(e, name, currentFolder()));
-      clearSelection();
+      if (name === TRASH) trash(targets);
+      else move(targets, name);
     },
     onSwipeLeft: (id) => {
       const e = visible().find((x) => x.b64mid === id);
@@ -656,7 +661,7 @@ export const MessageList: Component<{
     });
   });
 
-  function bucketByTime(list: MessageEntry[]): { label: string; items: MessageEntry[] }[] {
+  function bucketByTime(list: MessageEntry[]): { label: GroupKey; items: MessageEntry[] }[] {
     const buckets: Partial<Record<TimeGroup, MessageEntry[]>> = {};
     for (const entry of list) {
       const g = getTimeGroup(entry.created);
@@ -674,16 +679,17 @@ export const MessageList: Component<{
     const all = visible();
     if (props.type !== "direct") return bucketByTime(all);
 
-    const unread = all.filter(isEntryUnseen);
-    const rest = all.filter((e) => !isEntryUnseen(e));
-    const groups: { label: string; items: MessageEntry[] }[] = [];
-    if (unread.length) groups.push({ label: "Unread", items: unread });
+    const isNew = (e: MessageEntry) => isEntryUnseen(e) || readHere().has(e.b64mid);
+    const unread = all.filter(isNew);
+    const rest = all.filter((e) => !isNew(e));
+    const groups: { label: GroupKey; items: MessageEntry[] }[] = [];
+    if (unread.length) groups.push({ label: "hq.group_unread", items: unread });
     groups.push(...bucketByTime(rest));
     return groups;
   });
 
-  /** Rows in the order they are rendered — what the cursor and shift-select
-   *  ranges walk, which is not the order `entries()` is in. */
+  /** Rows in the order they are rendered — what the keys, the reader and
+   *  shift-select ranges walk, which is not the order `entries()` is in. */
   const flatRows = createMemo(() => groupedEntries().flatMap((g) => g.items));
 
   // ── selection ───────────────────────────────────────────────────────────
@@ -715,10 +721,18 @@ export const MessageList: Component<{
     if (drag.takeDragFlag()) return;
     // Outside the inbox a message opens in ModalHost (dockable, survives
     // navigation); only the reader pane keeps it local.
-    if (props.reader) setOpenMid(entry.b64mid);
-    else openPost(entry.b64mid);
-    setCursor(flatRows().findIndex((r) => r.b64mid === entry.b64mid));
-    setCursorVisible(false);
+    if (props.reader) return readEntry(entry);
+    openPost(entry.b64mid);
+    markOpened(entry);
+  }
+
+  /** Opening a message reads it, and its row says so at once — so "mark
+   *  unread" after it has something to undo. */
+  function markOpened(entry: MessageEntry) {
+    if (!isEntryUnseen(entry)) return;
+    markItemSeen(entry.b64mid);
+    patch(entry.b64mid, seenPatch(true));
+    void patchEntry(entry.b64mid, seenPatch(true));
   }
 
   // ── reader ──────────────────────────────────────────────────────────────
@@ -726,38 +740,105 @@ export const MessageList: Component<{
   const openEntryData = createMemo(() => flatRows().find((e) => e.b64mid === openMid()));
   const openIndex = createMemo(() => flatRows().findIndex((e) => e.b64mid === openMid()));
 
+  function readEntry(entry: MessageEntry) {
+    setOpenMid(entry.b64mid);
+    if (isEntryUnseen(entry)) setReadHere((s) => new Set(s).add(entry.b64mid));
+    markOpened(entry);
+  }
+
   function step(delta: number) {
-    const rows = flatRows();
-    const next = rows[openIndex() + delta];
-    if (!next) {
-      // Walking off the end pulls the next page rather than dead-ending — the
-      // list is paginated, so "last message" usually just means "last loaded".
-      if (delta > 0) loadPage();
-      return;
-    }
-    setOpenMid(next.b64mid);
-    setCursor(openIndex() + delta);
-    if (isEntryUnseen(next)) markItemSeen(next.b64mid);
+    const next = flatRows()[openIndex() + delta];
+    if (next) readEntry(next);
+    // Walking off the end pulls the next page rather than dead-ending — the
+    // list is paginated, so "last message" usually just means "last loaded".
+    else if (delta > 0) loadPage();
+  }
+
+  /** Back to the list, on the row that was read, so the keys go on from there. */
+  function closeReader(focus = true) {
+    const mid = openMid();
+    setOpenMid(null);
+    setReadHere(new Set<string>());
+    if (focus) requestAnimationFrame(() => focusRow(mid));
+  }
+
+  /** `entry` is about to leave the list: if it is the one being read, its
+   *  neighbour takes the reader. */
+  function leaving(entry: MessageEntry) {
+    if (entry.b64mid !== openMid()) return;
+    const next = flatRows()[openIndex() + 1] ?? flatRows()[openIndex() - 1];
+    if (next) readEntry(next);
+    else closeReader();
   }
 
   // ── keyboard ────────────────────────────────────────────────────────────
 
-  const onKeyDown = createInboxKeys({
-    rows: flatRows,
-    cursor,
-    setCursor: (i) => {
-      setCursor(i);
-      setCursorVisible(true);
-      rowEls.get(flatRows()[i]?.b64mid ?? "")?.scrollIntoView({ block: "nearest" });
-    },
-    open: openEntry,
-    star: (e) => void acts.star(e),
-    trash: (e) => void acts.trash(e),
-    toggleRead: (e) => void acts.setRead(e, isEntryUnseen(e)),
-    toggleSelect: (e) => toggleSelect(e),
-    clearSelection,
-    focusSearch: props.onFocusSearch,
+  // One cursor: the focused row. The page's own list keys (KeyShortcuts, j/k)
+  // move the focus, and these act on what has it, or on the message being
+  // read — never on a row picked by a second, private cursor.
+  const focusRow = (mid?: string | null) => rowEls.get(mid ?? "")?.focus();
+  const focusedRow = () => flatRows().find((r) => rowEls.get(r.b64mid)?.contains(document.activeElement));
+
+  // A row that leaves (trashed, filed) or changes group (read) takes the focus
+  // with it; hand it on, so the next key has something to act on: to the row
+  // itself in its new place, or else to the nearest one still there. Watched on
+  // the list, since rows are only redrawn once the server has answered.
+  let cursor: { mid: string; el: HTMLElement } | undefined;
+  let drawn: string[] = [];
+  const noteFocus = () => {
+    const mid = focusedRow()?.b64mid;
+    if (!mid) return;
+    cursor = { mid, el: rowEls.get(mid)! };
+    drawn = flatRows().map((r) => r.b64mid);
+  };
+  const redrawn = new MutationObserver(() => {
+    const before = drawn;
+    drawn = flatRows().map((r) => r.b64mid);
+    if (!cursor || cursor.el.isConnected || document.activeElement !== document.body) return;
+    const at = before.indexOf(cursor.mid);
+    focusRow([...before.slice(at), ...before.slice(0, at).reverse()].find((mid) => drawn.includes(mid)));
   });
+  onCleanup(() => redrawn.disconnect());
+
+  // What a mail key acts on: the message being read; in the list the selected
+  // rows, or else the focused one.
+  useShortcuts("inbox", () => {
+    if (!mailable() || !props.selectable) return {};
+    const row = reading() ? undefined : focusedRow();
+    const open = reading() ? openEntryData() : undefined;
+    const picked = reading() ? [] : selectedEntries();
+    const on = open ? [open] : picked.length ? picked : row ? [row] : [];
+    return {
+      ...(on.length > 0 && {
+        "inbox.star": () => star(on),
+        "inbox.unread": () => toggleRead(on),
+        // Already there: the toolbar offers Restore instead.
+        ...(currentFolder() !== TRASH && { "inbox.trash": () => trash(on) }),
+      }),
+      ...(row && { "inbox.select": () => toggleSelect(row) }),
+      ...(picked.length > 0 && { "inbox.clear": clearSelection }),
+    };
+  });
+  // While a message is open the list keys walk the messages, wherever on the
+  // page the focus is, and Escape goes back.
+  useShortcuts("list", () => (reading() ? {
+    "list.next": () => step(1),
+    "list.prev": () => step(-1),
+    "list.top": () => step(-openIndex()),
+    "list.bottom": () => step(flatRows().length - 1 - openIndex()),
+  } : {}));
+  useShortcuts("reader", () => (reading() ? { "reader.close": () => closeReader() } : {}));
+
+  // The arrows as well, once the list has the focus.
+  function onArrow(ev: KeyboardEvent) {
+    const d = ev.key === "ArrowDown" ? 1 : ev.key === "ArrowUp" ? -1 : 0;
+    if (!d || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    const rows = flatRows();
+    const row = focusedRow();
+    const i = row ? rows.indexOf(row) + d : 0;
+    ev.preventDefault();
+    focusRow(rows[Math.min(rows.length - 1, Math.max(0, i))]?.b64mid);
+  }
 
   // ── fetching ────────────────────────────────────────────────────────────
 
@@ -846,7 +927,7 @@ export const MessageList: Component<{
       setError(null);
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(e instanceof Error ? e.message : t("ui.load_failed"));
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -877,13 +958,14 @@ export const MessageList: Component<{
         setHoldHeight(scrollRef?.clientHeight ?? 0);
         setError(null);
         setEntries([]);
+        cursor = undefined;
+        // Another folder: its list, not the message still open from the last one.
+        untrack(() => { if (reading()) closeReader(false); });
       }
       lastFeedKey = feedKey;
     }
     setOffset(0);
     clearSelection();
-    setCursor(-1);
-    setCursorVisible(false);
     untrack(() => loadPage(true));
   });
 
@@ -927,22 +1009,17 @@ export const MessageList: Component<{
     resetController?.abort();
   });
 
-  const bulkAll = (fn: (e: MessageEntry) => Promise<unknown>) => {
-    const targets = selectedEntries();
-    clearSelection();
-    void acts.bulk(targets, fn);
-  };
-
   return (
     <div class="flex-1 min-h-0 relative flex flex-col">
     <div
-      ref={scrollRef}
+      ref={(el) => { scrollRef = el; redrawn.observe(el, { childList: true }); }}
       class={["flex-1 overflow-y-auto focus:outline-none", { "!flex-none h-0 invisible": reading() }]}
       // Collapsed rather than display:none while reading — a display:none
       // scroll container loses scrollTop, so going back would jump to the top.
       onScroll={onScroll}
       tabindex={mailable() && props.selectable ? 0 : undefined}
-      onKeyDown={(e) => { if (mailable() && props.selectable) onKeyDown(e); }}
+      onKeyDown={(e) => { if (mailable() && props.selectable) onArrow(e); }}
+      onFocusIn={noteFocus}
     >
       {/* Bulk bar — takes over the top of the list while rows are selected. */}
       <Show when={mailable() && props.selectable && selected().size > 0}>
@@ -952,24 +1029,24 @@ export const MessageList: Component<{
           </span>
           <RowButton
             path={TYPE_ICON_PATH.starred}
-            title={t("hq.star_action")}
-            onClick={() => bulkAll((e) => acts.star(e, true))}
+            title={selectedEntries().every((e) => e.starred) ? t("hq.unstar_action") : t("hq.star_action")}
+            onClick={() => star(selectedEntries())}
           />
           <FolderMenu
             folders={props.folders ?? []}
             title={t("hq.move_to_folder")}
-            onPick={(name) => bulkAll((e) => acts.moveToFolder(e, name, currentFolder()))}
+            onPick={(name) => move(selectedEntries(), name)}
             class="p-1 rounded-md text-muted hover:text-txt hover:bg-surface transition-colors"
           />
           <RowButton
             path={ENVELOPE_ICON_PATH}
-            title={t("hq.mark_read")}
-            onClick={() => bulkAll((e) => acts.setRead(e, true))}
+            title={selectedEntries().some(isEntryUnseen) ? t("hq.mark_read") : t("hq.mark_unread")}
+            onClick={() => toggleRead(selectedEntries())}
           />
           <RowButton
             path={TRASH_ICON_PATH}
             title={t("hq.trash_action")}
-            onClick={() => bulkAll((e) => acts.trash(e))}
+            onClick={() => trash(selectedEntries())}
           />
           <div class="flex-1" />
           <Button variant="ghost" size="sm" onClick={clearSelection}>
@@ -1019,17 +1096,21 @@ export const MessageList: Component<{
       </Show>
 
       {/* Grouped timeline */}
-      <For each={groupedEntries()}>
+      {/* Keyed by label: a poll or a trashed row builds new group objects, and
+          without the key that re-creates every row (focus and avatars lost). */}
+      <For each={groupedEntries()} keyed={(g) => g.label}>
         {(group) => (
           <>
-            <GroupHeader label={group.label} count={group.items.length} />
-            <For each={group.items}>
+            <GroupHeader label={t(group().label)} count={group().items.length} />
+            <For each={group().items}>
               {(entry) => {
                 // Here, not in registerRef: a ref callback has no owner in
                 // Solid 2, so onCleanup there throws and halts the app.
                 // The row's key, read once: the ref callback must not read the store.
                 const mid = untrack(() => entry.b64mid);
-                onCleanup(() => rowEls.delete(mid));
+                let el: HTMLElement | undefined;
+                // A row changing group is made anew before the old one goes.
+                onCleanup(() => { if (rowEls.get(mid) === el) rowEls.delete(mid); });
                 return (
                 <MessageItem
                   entry={entry}
@@ -1038,13 +1119,13 @@ export const MessageList: Component<{
                   actions={mailable() ? rowActions() : undefined}
                   selectable={props.selectable}
                   selected={selected().has(entry.b64mid)}
-                  onToggleSelect={(shift) => toggleSelect(entry, shift)}
-                  cursored={cursorVisible() && flatRows()[cursor()]?.b64mid === entry.b64mid}
+                  // The checkbox is redrawn when it flips; the row keeps the focus.
+                  onToggleSelect={(shift) => { toggleSelect(entry, shift); focusRow(mid); }}
                   active={openMid() === entry.b64mid}
                   dragging={drag.draggingId() === entry.b64mid}
                   swipeDx={drag.swipeOffset(entry.b64mid)}
                   onPointerDown={(e) => { if (mailable()) drag.onRowPointerDown(entry.b64mid)(e); }}
-                  registerRef={(el) => { rowEls.set(mid, el); }}
+                  registerRef={(e) => { el = e; rowEls.set(mid, e); }}
                 />
                 );
               }}
@@ -1072,15 +1153,9 @@ export const MessageList: Component<{
         class="hz-letter hz-glass-clear flex flex-col bg-surface focus:outline-none"
         tabindex="-1"
         ref={(el) => { readerRef = el; queueMicrotask(() => el.focus({ preventScroll: true })); }}
-        onKeyDown={(ev) => {
-          if (ev.key === "Escape") { setOpenMid(null); ev.preventDefault(); }
-          // The keymap's list keys (yours, if you changed them), plus the arrows.
-          else if (isAction(ev, "list.next") || ev.key === "ArrowDown") { step(1); ev.preventDefault(); }
-          else if (isAction(ev, "list.prev") || ev.key === "ArrowUp") { step(-1); ev.preventDefault(); }
-        }}
       >
         <div class="hz-letter-bar sticky top-0 z-10 shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-rim bg-surface">
-          <Button variant="ghost" size="sm" onClick={() => setOpenMid(null)}>
+          <Button variant="ghost" size="sm" onClick={() => closeReader()}>
             <MdOutlineChevron_left class="w-4 h-4" />
             {t("hq.back_to_list")}
           </Button>
@@ -1122,7 +1197,7 @@ export const MessageList: Component<{
               </div>
             }
           >
-            <PostDetailModal uuid={openMid()!} inline onClose={() => setOpenMid(null)} />
+            <PostDetailModal uuid={openMid()!} inline onClose={closeReader} />
           </Loading>
         </div>
       </div>

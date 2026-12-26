@@ -13,7 +13,7 @@ import type { StreamHandlers } from "../types";
 import CommentThread from "@/shared/views/CommentThread";
 import ActionBtn, { pop, createConfirmTap } from "./ActionBtn";
 import formatPostDate from "@utsukta/spa-core/lib/date";
-import { POST_PROSE } from "@/shared/lib/prose";
+import { opensWithMedia, POST_PROSE } from "@/shared/lib/prose";
 import { markItemSeen, badgeOwner } from "@utsukta/spa-core/lib/markSeen";
 import { scrollHighlightIntoView } from "@utsukta/spa-core/lib/scrollHighlightIntoView";
 import { useCommentOrder } from "@utsukta/spa-core/store/comment-order";
@@ -22,12 +22,15 @@ import { MdFillAdd, MdFillBar_chart, MdFillChat, MdFillFolder, MdFillFolder_open
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { BiRegularLinkExternal } from "solid-icons/bi";
 import { UnseenBadge } from "./UnseenBadge";
-import { isDirectMessage as isDM, DmBadge, DmRecipientsPC, DmRecipients } from "./DmMeta";
+import { audienceOf, isDirectMessage as isDM, DmBadge, DmRecipientsPC, DmRecipients } from "./DmMeta";
+import PostDate from "./PostDate";
+
 import LockviewPopover from "./LockviewPopover";
 const CommentComposer = isolate(lazy(
   () => import("@/shared/editor/composers/CommentComposer"),
 ));
-import RichEditor from "@/shared/editor/core/RichEditor";
+// Lazy: only an inline edit needs the editor, and it is ~47 KB gzipped.
+const RichEditor = isolate(lazy(() => import("@/shared/editor/core/RichEditor")));
 import SourceToggleButton from "@/shared/editor/components/SourceToggleButton";
 import { CAPABILITIES } from "@/shared/editor/types/editor.types";
 import type { EditorTab, MimeType } from "@/shared/editor/types/editor.types";
@@ -82,6 +85,12 @@ import { EmptyState } from "@ui/EmptyState";
 import { Menu, MenuItem } from "@ui/Menu";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { Tabs, TabPanel } from "@ui/Tabs";
+
+/** A remark of a line or so with nothing but words in it: brutalist sets those
+ *  in poster type (data-short). */
+const isShort = (html: string) =>
+  !/<(img|video|audio|iframe|pre|table|[uo]l|h\d|blockquote|div)\b/i.test(html) &&
+  html.replace(/<[^>]*>/g, "").trim().length <= 60;
 
 export type { StreamHandlers as PostActions };
 
@@ -417,6 +426,10 @@ export default function PostCard(props: {
         // that this card hasn't fetched (0 on a nested comment — harmless).
         ? Math.max(countAllComments(props.post.children), props.post.commentCount ?? 0)
         : (props.post.commentsTotal ?? props.post.commentCount ?? 0);
+
+  // The buttons that show them have only a number on their face.
+  const commentsLabel = () =>
+    `${totalComments()} ${t(totalComments() === 1 ? "post.comments_singular" : "post.comments_plural")}`;
 
   // Folder: local users only, post must be in their stream (iid present)
   const canFolder = () => auth()?.isLocal === true && !!props.post.iid && !props.handlers.localThread;
@@ -780,7 +793,7 @@ export default function PostCard(props: {
       });
       setIsEditing(false);
     } catch (e) {
-      setEditError(e instanceof Error ? e.message : "Edit failed");
+      setEditError(e instanceof Error ? e.message : t("ui.err_save"));
     } finally {
       setEditSaving(false);
     }
@@ -1307,13 +1320,7 @@ export default function PostCard(props: {
                     />
                   )}
                 </Show>
-                <span
-                  class="hz-post-date text-xs text-muted whitespace-nowrap"
-                  title={new Date(props.post.created + "Z").toLocaleString(locale())}
-                >
-                  <span class="wide:hidden">{formatPostDate(props.post.created, locale(), "narrow")}</span>
-                  <span class="hidden wide:inline">{formatPostDate(props.post.created, locale())}</span>
-                </span>
+                <PostDate created={props.post.created} class="text-xs" />
               </span>
             </div>
           </div>
@@ -1350,7 +1357,7 @@ export default function PostCard(props: {
           <Show when={!eventData()}>
             <div
               ref={setBodyRef}
-              class={`hz-comment-body mt-1.5 ${POST_PROSE} text-muted prose-p:my-1 prose-p:leading-snug`}
+              class={`hz-comment-body mt-1.5 ${POST_PROSE} text-txt prose-p:my-1 prose-p:leading-snug`}
               innerHTML={renderedBody()}
               onClick={handleBodyClick}
               onMouseUp={handleBodyMouseUp}
@@ -1415,6 +1422,7 @@ export default function PostCard(props: {
               onClick={onRepeat}
               dataKey="post.repeat"
               active={props.post.viewerRepeated || repeatArmed()}
+              armed={repeatArmed()}
             />
           </Show>
           <Show when={canStar()}>
@@ -1439,6 +1447,7 @@ export default function PostCard(props: {
           <Show when={canFolder()}>
             <IconButton
               label={t("post.save_to_folder")}
+              class="hz-act-folder"
               size="sm"
               pressed={showFolderPicker() || hasFolders()}
               onClick={toggleFolderPicker}
@@ -1473,7 +1482,10 @@ export default function PostCard(props: {
           </Show>
 
           <Show when={totalComments() > 0}>
-            <Button variant="ghost" size="sm" onClick={toggleComments}>
+            <Button
+              variant="ghost" size="sm" class="hz-act-replies" onClick={toggleComments}
+              aria-label={commentsLabel()} aria-expanded={showComments() ? "true" : "false"}
+            >
               <MdFillKeyboard_arrow_down size={14} class={["transition-transform duration-300", { "rotate-180": showComments() }]} />
               <span>{totalComments()}</span>
             </Button>
@@ -1694,6 +1706,7 @@ export default function PostCard(props: {
       ref={cardRef}
       // data-uuid: lets a theme's keyboard shortcuts open the focused post.
       data-uuid={props.post.uuid}
+      data-audience={audienceOf(props.post)}
       class={
         (props.host
           ? "hz-discussion relative"
@@ -1741,7 +1754,7 @@ export default function PostCard(props: {
             />
           </Show>
         </AuthorPopover>
-        <div class="flex flex-col min-w-0">
+        <div class="hz-post-by flex flex-col min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             {/* Padlock on private items — classic's lockview (conv_item.tpl:83) */}
             <Show when={isPrivate() && props.post.iid && auth()?.isLocal}>
@@ -1756,7 +1769,7 @@ export default function PostCard(props: {
             <Show when={props.post.via}>
               <div class="flex items-center gap-1">
                 <MdFillShare size={12} class="text-muted shrink-0" />
-                <span class="text-xs text-muted">via</span>
+                <span class="text-xs text-muted">{t("post.via")}</span>
                 <a
                   href={`/chanview?f=&hash=${encodeURIComponent(props.post.via!.hash || props.post.via!.url)}`}
                   class="text-xs text-muted hover:underline font-medium"
@@ -1768,7 +1781,7 @@ export default function PostCard(props: {
           </div>
           <Show when={authorAddressLabel()}>
             <div class="flex items-center gap-1.5">
-              <span class="text-xs text-muted truncate">{authorAddressLabel()}</span>
+              <span class="hz-post-address text-xs text-muted truncate">{authorAddressLabel()}</span>
               <PlatformIcon url={props.post.authorUrl} network={props.post.authorNetwork} size={12} />
             </div>
           </Show>
@@ -1799,7 +1812,7 @@ export default function PostCard(props: {
           </Show>
         </div>
 
-        <div class="ml-auto flex items-center gap-2 shrink-0 flex-wrap justify-end">
+        <div class="hz-post-when ml-auto flex items-center gap-2 shrink-0 flex-wrap justify-end">
           <Show when={isPinned()}>
             <span
               class="flex items-center justify-center w-6 h-6 rounded-full bg-accent text-accent-fg leading-none"
@@ -1859,13 +1872,7 @@ export default function PostCard(props: {
                 />
               )}
             </Show>
-            <span
-              class="hz-post-date text-sm text-muted whitespace-nowrap"
-              title={new Date(props.post.created + "Z").toLocaleString(locale())}
-            >
-              <span class="wide:hidden">{formatPostDate(props.post.created, locale(), "narrow")}</span>
-              <span class="hidden wide:inline">{formatPostDate(props.post.created, locale())}</span>
-            </span>
+            <PostDate created={props.post.created} class="text-sm" />
           </span>
         </div>
       </div>
@@ -1892,8 +1899,8 @@ export default function PostCard(props: {
         {/* Title */}
         <Show when={props.post.title}>
           <div
-            class="hz-post-title mt-6 prose prose-sm dark:prose-invert max-w-none
-                   [&>*]:font-bold [&>*]:tracking-tight [&>*]:text-lg [&>*]:text-txt"
+            class="hz-post-title mt-6 text-lg font-bold tracking-tight text-txt leading-snug break-words
+                   [&_a]:text-accent-txt [&_img]:inline"
             innerHTML={DOMPurify.sanitize(props.post.title!)}
             onClick={handleBodyClick}
           />
@@ -1920,7 +1927,9 @@ export default function PostCard(props: {
               <div
                 ref={setBodyRef}
                 // hz-post-title / hz-post-body: hooks for overlay themes (gazette's lead story).
-                class={`hz-post-body prose-code:break-all ${POST_PROSE} text-muted`}
+                class={`hz-post-body prose-code:break-all ${POST_PROSE} text-txt`}
+                data-short={isShort(renderedBody()) ? "" : undefined}
+                data-lead={opensWithMedia(renderedBody()) ? "" : undefined}
                 innerHTML={renderedBody()}
                 onClick={handleBodyClick}
                 onMouseUp={handleBodyMouseUp}
@@ -2045,13 +2054,14 @@ export default function PostCard(props: {
             onClick={onRepeat}
               dataKey="post.repeat"
             active={props.post.viewerRepeated || repeatArmed()}
+            armed={repeatArmed()}
             activeClass="text-accent"
           />
         </Show>
         {/* An article's or card's own way to spread it, where a post has repeat. */}
         <Show when={props.host}>
           {(host) => (
-            <IconButton label={t("share.action")} onClick={() => host().onShare()}>
+            <IconButton label={t("share.action")} class="hz-act-share" onClick={() => host().onShare()}>
               <MdOutlineShare size={17} />
             </IconButton>
           )}
@@ -2078,6 +2088,7 @@ export default function PostCard(props: {
         <Show when={canFolder()}>
           <IconButton
             label={t("post.save_to_folder")}
+            class="hz-act-folder"
             pressed={showFolderPicker() || hasFolders()}
             onClick={toggleFolderPicker}
           >
@@ -2101,11 +2112,13 @@ export default function PostCard(props: {
           <Button
             variant="ghost"
             size="sm"
-            class="wide:gap-1.5 wide:px-3"
+            class="hz-act-comments wide:gap-1.5 wide:px-3"
             onClick={toggleComments}
             // Split layout pins comments in their own column from lg up: count only, no toggle.
             disabled={props.split}
             title={t("post.toggle_comments")}
+            aria-label={commentsLabel()}
+            aria-expanded={props.split ? undefined : showComments() ? "true" : "false"}
           >
             <MdFillKeyboard_arrow_down size={17} class={["hidden wide:block transition-transform duration-300", { "!hidden": props.split, "rotate-180": showComments() }]} />
             <MdFillChat size={15} />
@@ -2672,8 +2685,8 @@ function FolderPicker(props: {
                     disabled={!!props.saving}
                     title={
                       inFolder()
-                        ? `Remove from "${folder}"`
-                        : `Save to "${folder}"`
+                        ? t("post.folder_remove", { name: folder })
+                        : t("post.folder_save", { name: folder })
                     }
                   >
                     <Show
@@ -2776,9 +2789,9 @@ function DeliveryReport(props: {
           <table class="w-full">
             <thead>
               <tr class="text-muted border-b border-rim">
-                <th class="text-left pb-1.5 font-medium pr-3">Recipient</th>
-                <th class="text-left pb-1.5 font-medium pr-3">Status</th>
-                <th class="text-left pb-1.5 font-medium">Time</th>
+                <th class="text-left pb-1.5 font-medium pr-3">{t("post.delivery_recipient")}</th>
+                <th class="text-left pb-1.5 font-medium pr-3">{t("post.delivery_status")}</th>
+                <th class="text-left pb-1.5 font-medium">{t("post.delivery_time")}</th>
               </tr>
             </thead>
             <tbody>
@@ -2813,6 +2826,7 @@ function CompactActionBtn(props: {
   label: string;
   onClick: () => void;
   active?: boolean;
+  armed?: boolean;
   dataKey?: string;
 }) {
   return (
@@ -2820,6 +2834,7 @@ function CompactActionBtn(props: {
       variant="ghost"
       size="sm"
       pressed={props.active}
+      data-armed={props.armed ? "" : undefined}
       data-key={props.dataKey}
       onClick={(e) => { pop(e.currentTarget.firstElementChild); props.onClick(); }}
       title={props.label}

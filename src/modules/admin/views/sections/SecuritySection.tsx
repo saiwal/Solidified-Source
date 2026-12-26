@@ -30,52 +30,52 @@ export default function SecuritySection() {
       <Show when={data()} fallback={<Skeleton />}>
         {(d) => (
           <form id="security-form" onSubmit={handleSubmit} class="space-y-5">
-            <Toggle name="block_public" label="Block public access" checked={d().block_public}
-              hint="Require authentication to view any public personal pages." />
-            <Toggle name="cloud_disable_siteroot" label="Provide cloud root directory" checked={!d().cloud_disable_siteroot}
-              hint="List all channels that have public files." />
-            <Toggle name="cloud_report_disksize" label="Show total disk space in cloud" checked={d().cloud_report_disksize} />
+            <Toggle name="block_public" label={t("admin.sec_block_public")} checked={d().block_public}
+              hint={t("admin.sec_block_public_hint")} />
+            <Toggle name="cloud_disable_siteroot" label={t("admin.sec_cloud_root")} checked={!d().cloud_disable_siteroot}
+              hint={t("admin.sec_cloud_root_hint")} />
+            <Toggle name="cloud_report_disksize" label={t("admin.sec_cloud_size")} checked={d().cloud_report_disksize} />
 
             <hr class="border-rim" />
 
-            <Field label="Allowed email domains" hint="Comma-separated. Only these domains may register.">
+            <Field label={t("admin.sec_email_allow")} hint={t("admin.sec_email_allow_hint")}>
               <Textarea class="w-full" name="allowed_email" rows={2}>{d().allowed_email}</Textarea>
             </Field>
-            <Field label="Blocked email domains" hint="Comma-separated. These domains are denied.">
+            <Field label={t("admin.sec_email_deny")} hint={t("admin.sec_email_deny_hint")}>
               <Textarea class="w-full" name="not_allowed_email" rows={2}>{d().not_allowed_email}</Textarea>
             </Field>
 
             <hr class="border-rim" />
 
-            <Field label="Allowed sites (federation whitelist)" hint="One URL per line.">
+            <Field label={t("admin.sec_sites_allow")} hint={t("admin.sec_one_per_line")}>
               <Textarea class="w-full" name="whitelisted_sites" rows={3}>{d().whitelisted_sites}</Textarea>
             </Field>
-            <Field label="Blocked sites (federation blacklist)" hint="One URL per line.">
+            <Field label={t("admin.sec_sites_deny")} hint={t("admin.sec_one_per_line")}>
               <Textarea class="w-full" name="blacklisted_sites" rows={3}>{d().blacklisted_sites}</Textarea>
             </Field>
-            <Field label="Allowed channels">
+            <Field label={t("admin.sec_channels_allow")}>
               <Textarea class="w-full" name="whitelisted_channels" rows={2}>{d().whitelisted_channels}</Textarea>
             </Field>
-            <Field label="Blocked channels">
+            <Field label={t("admin.sec_channels_deny")}>
               <Textarea class="w-full" name="blacklisted_channels" rows={2}>{d().blacklisted_channels}</Textarea>
             </Field>
 
             <hr class="border-rim" />
 
-            <Toggle name="embed_sslonly" label="Only allow HTTPS embeds" checked={d().embed_sslonly} />
-            <Field label="Allowed embed domains" hint="One URL per line — allow unfiltered HTML from these.">
+            <Toggle name="embed_sslonly" label={t("admin.sec_https_embeds")} checked={d().embed_sslonly} />
+            <Field label={t("admin.sec_embed_allow")} hint={t("admin.sec_embed_allow_hint")}>
               <Textarea class="w-full" name="embed_allow" rows={3}>{d().embed_allow}</Textarea>
             </Field>
-            <Field label="Blocked embed domains">
+            <Field label={t("admin.sec_embed_deny")}>
               <Textarea class="w-full" name="embed_deny" rows={2}>{d().embed_deny}</Textarea>
             </Field>
 
             <hr class="border-rim" />
 
-            <Toggle name="transport_security_header" label="Send Transport Security header (HSTS)" checked={d().transport_security_header} />
-            <Toggle name="content_security_policy" label="Send Content Security Policy header" checked={d().content_security_policy} />
+            <Toggle name="transport_security_header" label={t("admin.sec_hsts")} checked={d().transport_security_header} />
+            <Toggle name="content_security_policy" label={t("admin.sec_csp")} checked={d().content_security_policy} />
 
-            <Field label="Trusted directory servers" hint="One URL per line.">
+            <Field label={t("admin.sec_dir_servers")} hint={t("admin.sec_one_per_line")}>
               <Textarea class="w-full" name="trusted_directory_servers" rows={2}>{d().trusted_directory_servers}</Textarea>
             </Field>
 

@@ -304,7 +304,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
       const result = await wallUpload(nick(), file, pct => setUploadPct(pct));
       setPhotoUrl(result.src);
     } catch {
-      toast.error('Photo upload failed.');
+      toast.error(t("ui.err_upload"));
     } finally {
       setUploading(false);
       setUploadPct(0);
@@ -320,7 +320,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
       try {
         setAlbums(await fetchAlbums(nick()));
       } catch {
-        toast.error('Failed to load albums.');
+        toast.error(t("ui.load_failed"));
       } finally {
         setAlbumsLoading(false);
       }
@@ -334,7 +334,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
       const { photos } = await fetchPhotoAlbum(nick(), album.folder);
       setAlbumPhotos(photos);
     } catch {
-      toast.error('Failed to load photos.');
+      toast.error(t("ui.load_failed"));
     } finally {
       setPhotosLoading(false);
     }
@@ -381,7 +381,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
           type="text"
           value={desc()}
           onInput={e => setDesc(e.currentTarget.value)}
-          placeholder="Item name / description"
+          placeholder={t("cart.catalog_name_ph")}
           autofocus
           />
         </Field>
@@ -423,14 +423,14 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
             class="shrink-0"
             onClick={() => fileInput.click()}
             disabled={uploading()}
-            title="Upload from device"
+            title={t("cart.catalog_photo_upload")}
           >
             <Show when={uploading()} fallback={<MdFillImage size={16} />}>
               <span class="text-[0.6875rem] font-mono w-7 text-center">{uploadPct()}%</span>
             </Show>
           </Button>
           <IconButton
-            label="Choose from albums"
+            label={t("cart.catalog_photo_pick")}
             variant="outline"
             pressed={showPicker()}
             onClick={openPicker}
@@ -444,7 +444,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
         <Show when={photoUrl()}>
           <img
             src={photoUrl()}
-            alt="preview"
+            alt=""
             class="h-20 w-20 object-cover rounded-lg border border-rim"
             onError={e => (e.currentTarget.style.display = 'none')}
           />
@@ -456,7 +456,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
             {/* Picker header */}
             <div class="flex items-center justify-between px-3 py-2 border-b border-rim bg-elevated">
               <Show when={pickerAlbum()} fallback={
-                <span class="text-xs font-medium text-txt">Albums</span>
+                <span class="text-xs font-medium text-txt">{t("editor.insert_kinds_album")}</span>
               }>
                 <button
                   onClick={() => setPickerAlbum(null)}
@@ -488,7 +488,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
               {/* Album list */}
               <Show when={!pickerAlbum() && !albumsLoading()}>
                 <Show when={albums().length === 0}>
-                  <EmptyState size="sm">No albums found.</EmptyState>
+                  <EmptyState size="sm">{t("editor.no_albums")}</EmptyState>
                 </Show>
                 <div class="grid grid-cols-3 gap-1.5">
                   <For each={albums()}>
@@ -523,7 +523,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
               {/* Photo grid */}
               <Show when={pickerAlbum() && !photosLoading()}>
                 <Show when={albumPhotos().length === 0}>
-                  <EmptyState size="sm">No photos in this album.</EmptyState>
+                  <EmptyState size="sm">{t("editor.no_album_photos")}</EmptyState>
                 </Show>
                 <div class="grid grid-cols-4 gap-1.5">
                   <For each={albumPhotos()}>
@@ -631,7 +631,7 @@ function CatalogItemForm(props: { sku: string | null; onClose: () => void }) {
           {saving() ? '…' : t('cart.catalog_save_item')}
         </Button>
         <Button variant="ghost" onClick={props.onClose}>
-          Cancel
+          {t("ui.cancel_btn")}
         </Button>
       </div>
     </div>
@@ -886,7 +886,7 @@ function PaymentSettingsPanel(props: { onClose: () => void }) {
                 type="text"
                 value={form().upi.display_name}
                 onInput={e => set(['upi', 'display_name'], e.currentTarget.value)}
-                placeholder="Your Shop Name"
+                placeholder={t("cart.upi_name_ph")}
                 />
               </Field>
             </div>
@@ -902,7 +902,7 @@ function PaymentSettingsPanel(props: { onClose: () => void }) {
           value={form().manual.instructions}
           onInput={e => set(['manual', 'instructions'], e.currentTarget.value)}
           rows={3}
-          placeholder="e.g. Bank transfer to account #1234…"
+          placeholder={t("ui.example", { text: t("cart.manual_ph") })}
         />
       </div>
 
@@ -911,7 +911,7 @@ function PaymentSettingsPanel(props: { onClose: () => void }) {
           {paymentSettingsLoading() ? t('cart.payment_processing') : t('cart.save_settings')}
         </Button>
         <Button variant="ghost" onClick={props.onClose}>
-          Cancel
+          {t("ui.cancel_btn")}
         </Button>
       </div>
     </div>
@@ -1131,7 +1131,7 @@ function StatusBadge(props: { paid?: boolean; fulfilled?: boolean; exception?: b
         {props.paid ? t('cart.order_paid') : t('cart.order_unpaid')}
       </span>
       <span class={`text-[0.625rem] font-medium px-1.5 py-0.5 rounded-full ${props.fulfilled
-        ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+        ? 'bg-accent-muted text-accent-txt'
         : 'bg-surface text-muted'}`}>
         {props.fulfilled ? t('cart.order_fulfilled') : t('cart.order_pending')}
       </span>

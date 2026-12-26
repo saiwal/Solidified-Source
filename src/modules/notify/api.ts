@@ -1,9 +1,10 @@
 // src/modules/notify/api.ts
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export async function resolveNotify(id: string): Promise<{ link: string }> {
   const res = await apiFetch(`/spa/notify/${id}`);
-  if (!res.ok) throw new Error(`Failed to resolve notification (${res.status})`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as { link: string };
 }
@@ -21,7 +22,7 @@ export interface NotificationEntry {
 
 export async function fetchNotifications(): Promise<NotificationEntry[]> {
   const res = await apiFetch("/spa/notifications");
-  if (!res.ok) throw new Error(`Failed to fetch notifications (${res.status})`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return (json.data ?? []) as NotificationEntry[];
 }

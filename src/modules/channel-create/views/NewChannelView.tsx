@@ -202,12 +202,12 @@ export default function NewChannelView() {
   }
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center py-8">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center py-8">
       <Card raised class="w-full max-w-lg p-6 sm:p-8">
 
         <Show when={!done()}>
           <div class="mb-6 text-center">
-            <h1 class="text-xl font-bold text-txt">{t("channel_create.title")}</h1>
+            <h1 class="hz-module-title text-xl font-bold text-txt">{t("channel_create.title")}</h1>
             <p class="text-sm text-muted mt-1">{t("channel_create.subtitle")}</p>
             <p class="text-xs text-muted mt-3">
               <a href="/import" class="text-accent hover:underline">

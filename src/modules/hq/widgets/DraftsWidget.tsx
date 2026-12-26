@@ -31,24 +31,6 @@ function isLoadable(scope: string): boolean {
   return false;
 }
 
-// Badge colour per content type
-const TYPE_BADGE: Record<string, string> = {
-  post:    "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25",
-  article: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-  card:    "bg-lime-500/10 text-lime-600 dark:text-lime-400 border-lime-500/25",
-  comment: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25",
-  webpage: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25",
-  wiki:    "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/25",
-  event:   "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25",
-  note:    "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25",
-  dm:      "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25",
-};
-const DEFAULT_BADGE = "bg-elevated text-muted border-rim";
-
-function badgeClass(scope: string): string {
-  return TYPE_BADGE[scopeParts(scope).type] ?? DEFAULT_BADGE;
-}
-
 // ── Widget ────────────────────────────────────────────────────────────────────
 // The list itself (fetch, refetch on draftsVersion, delete, rows) is
 // DraftsWidgetBase, shared with the per-module drafts widgets; this supplies
@@ -150,7 +132,6 @@ export default function DraftsWidget() {
         deleteTitle={t("hq.delete_draft")}
         untitledText={t("hq.untitled_draft")}
         emptyDraftText={t("hq.empty_draft")}
-        badgeClassName={badgeClass}
         badgeLabel={scopeLabel}
         isLoadable={isLoadable}
         onLoad={handleLoad}

@@ -76,7 +76,7 @@ export default function ThemesSection() {
                           // void: the refetch lands after the toggle resolves, so re-syncing on
                           // settle would flick the switch back until it does.
                           onChange={() => void onToggle(theme.name)}
-                          label={theme.allowed ? "Disable" : "Allow"}
+                          label={theme.allowed ? t("admin.disable") : t("admin.allow")}
                         />
                       </div>
                     </div>

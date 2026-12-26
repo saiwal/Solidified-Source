@@ -34,7 +34,7 @@ export default function LogoutView() {
   })(); });
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center">
       <p class="text-sm text-muted">{t("auth.signing_out")}</p>
     </div>
   );

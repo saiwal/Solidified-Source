@@ -8,7 +8,7 @@ import { For, Show, createSignal } from "solid-js";
 import {
   MdOutlineKeyboard, MdOutlinePublic, MdOutlineHeadphones, MdOutlineEvent, MdOutlineChat, MdOutlineList,
   MdOutlineTab, MdOutlineMenu_book, MdOutlineFeed, MdOutlineCheck_box, MdOutlineEdit, MdOutlineNotifications,
-  MdOutlinePeople, MdOutlineGavel, MdOutlineSwitch_account, MdOutlineMovie,
+  MdOutlinePeople, MdOutlineGavel, MdOutlineSwitch_account, MdOutlineMovie, MdOutlineInbox,
 } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
@@ -28,7 +28,7 @@ const ICONS: Record<string, typeof MdOutlinePublic> = {
   global: MdOutlinePublic, list: MdOutlineList, tabs: MdOutlineTab, reader: MdOutlineMenu_book,
   post: MdOutlineFeed, items: MdOutlineCheck_box, composer: MdOutlineEdit, player: MdOutlineHeadphones,
   calendar: MdOutlineEvent, messenger: MdOutlineChat, notifications: MdOutlineNotifications,
-  connections: MdOutlinePeople, moderate: MdOutlineGavel, manage: MdOutlineSwitch_account, jellyfin: MdOutlineMovie,
+  connections: MdOutlinePeople, inbox: MdOutlineInbox, moderate: MdOutlineGavel, manage: MdOutlineSwitch_account, jellyfin: MdOutlineMovie,
 };
 const GROUPS = [...new Set(BINDINGS.map((b) => b.scope))];
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"]);

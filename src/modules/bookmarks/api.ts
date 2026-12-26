@@ -5,6 +5,7 @@
 // the `system` flag below and the own/connections split core renders as two
 // sections.
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export interface BookmarkItem {
   id: number;
@@ -29,7 +30,7 @@ export interface BookmarkMenu {
   items: BookmarkItem[];
 }
 
-async function send<T>(path: string, init?: RequestInit, fallbackMsg = "Request failed"): Promise<T> {
+async function send<T>(path: string, init?: RequestInit, fallbackMsg = translate("ui.error_title")): Promise<T> {
   const res = await apiFetch(path, init);
   if (!res.ok) {
     const msg = await res.json().then((j) => j?.error?.message).catch(() => null);
@@ -40,7 +41,7 @@ async function send<T>(path: string, init?: RequestInit, fallbackMsg = "Request 
 
 export async function fetchAllBookmarks(): Promise<BookmarkMenu[]> {
   const data = await send<{ menus?: BookmarkMenu[] }>(
-    "/spa/bookmarks", undefined, "Failed to fetch bookmarks");
+    "/spa/bookmarks", undefined, translate("ui.load_failed"));
   return data.menus ?? [];
 }
 
@@ -57,7 +58,7 @@ export interface NewBookmark {
 
 export async function createBookmark(b: NewBookmark): Promise<number | null> {
   const data = await send<{ mitem_id: number | null }>(
-    "/spa/bookmarks", { method: "POST", body: JSON.stringify(b) }, "Failed to add bookmark");
+    "/spa/bookmarks", { method: "POST", body: JSON.stringify(b) }, translate("ui.err_save"));
   return data.mitem_id;
 }
 
@@ -70,7 +71,7 @@ export async function saveBookmarksFromItem(opts: {
 }): Promise<number> {
   const data = await send<{ count: number }>(
     "/spa/bookmarks/item", { method: "POST", body: JSON.stringify(opts) },
-    "Failed to save bookmarks");
+    translate("ui.err_save"));
   // A saved chatroom link (e.g. from an invite) belongs in the Bookmarked Rooms widget too.
   void import("@/modules/chat/bookmarks").then((m) => { m.resetChatBookmarks(); void m.loadChatBookmarks(); });
   return data.count;
@@ -82,27 +83,27 @@ export async function updateBookmark(
   patch: { title?: string; url?: string; menu_id?: number },
 ): Promise<void> {
   await send(`/spa/bookmarks/${id}`, { method: "POST", body: JSON.stringify(patch) },
-    "Failed to update bookmark");
+    translate("ui.err_save"));
 }
 
 export async function deleteBookmark(mitemId: number): Promise<void> {
-  await send(`/spa/bookmarks/${mitemId}`, { method: "DELETE" }, "Failed to delete bookmark");
+  await send(`/spa/bookmarks/${mitemId}`, { method: "DELETE" }, translate("ui.err_delete"));
 }
 
 /** Create a folder, or rename one by passing its `menu_id`. */
 export async function saveFolder(f: { menu_id?: number; name: string; desc?: string }): Promise<number> {
   const data = await send<{ menu_id: number }>(
     "/spa/bookmarks/folder", { method: "POST", body: JSON.stringify(f) },
-    "Failed to save folder");
+    translate("ui.err_save"));
   return data.menu_id;
 }
 
 export async function deleteFolder(menuId: number): Promise<void> {
-  await send(`/spa/bookmarks/folder/${menuId}`, { method: "DELETE" }, "Failed to delete folder");
+  await send(`/spa/bookmarks/folder/${menuId}`, { method: "DELETE" }, translate("ui.err_delete"));
 }
 
 export async function reorderBookmarks(menuId: number, ids: number[]): Promise<void> {
   await send("/spa/bookmarks/reorder",
     { method: "POST", body: JSON.stringify({ menu_id: menuId, ids }) },
-    "Failed to reorder bookmarks");
+    translate("ui.err_reorder"));
 }

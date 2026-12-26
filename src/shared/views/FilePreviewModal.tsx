@@ -14,6 +14,7 @@ import type { ExcalidrawExport } from "@/modules/excalidraw/ExcalidrawCanvas";
 
 import { Modal } from "@ui/Modal";
 import { Button, IconButton } from "@ui/Button";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 const ImageEditor = lazy(() => import("@/shared/views/ImageEditor"));
 const ExcalidrawCanvas = lazy(() => import("@/modules/excalidraw/ExcalidrawCanvas"));
 const VideoEditor = lazy(() =>
@@ -35,7 +36,7 @@ interface Props {
 
 async function fetchText(url: string, filename: string): Promise<string> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(`fetch ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   // Some routes (e.g. the stream's /attach/{hash} fetched via JS rather than
   // a real navigation) fall back to serving the SPA's own HTML shell instead
   // of the file. A generic "text/*" check wouldn't catch that, since
@@ -43,7 +44,7 @@ async function fetchText(url: string, filename: string): Promise<string> {
   // is genuinely what was attached.
   const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
   if (contentType.startsWith("text/html") && !/\.html?$/i.test(filename)) {
-    throw new Error(`server returned "${contentType}" instead of the file`);
+    throw new Error(`${translate("ui.load_failed")} (${contentType || "?"})`);
   }
   return res.text();
 }
@@ -55,7 +56,7 @@ function logFetchFailure(kind: string, url: string, err: unknown) {
 
 async function fetchAsFile(url: string, filename: string, mimetype: string): Promise<File> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(`fetch ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const blob = await res.blob();
   return new File([blob], filename, { type: mimetype || blob.type });
 }
@@ -67,14 +68,14 @@ async function fetchAsFile(url: string, filename: string, mimetype: string): Pro
 // renders inline regardless of what the origin response said.
 async function fetchBlobUrl(url: string, expectedMimePrefix: string): Promise<string> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(`fetch ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const contentType = res.headers.get("content-type") ?? "";
   // If the route falls back to serving the SPA shell (auth/routing issue,
   // wrong hash, etc.) instead of the actual file, don't hand an HTML
   // document to the iframe — it'll try to boot a second, broken copy of the
   // whole app inside itself. Fail with a clear error instead.
   if (!contentType.toLowerCase().startsWith(expectedMimePrefix)) {
-    throw new Error(`server returned "${contentType || "unknown"}" instead of ${expectedMimePrefix}`);
+    throw new Error(`${translate("ui.load_failed")} (${contentType || "?"})`);
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
@@ -82,10 +83,10 @@ async function fetchBlobUrl(url: string, expectedMimePrefix: string): Promise<st
 
 async function fetchArrayBuffer(url: string, expectedMimePrefix: string): Promise<ArrayBuffer> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(`fetch ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const contentType = res.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().startsWith(expectedMimePrefix)) {
-    throw new Error(`server returned "${contentType || "unknown"}" instead of ${expectedMimePrefix}`);
+    throw new Error(`${translate("ui.load_failed")} (${contentType || "?"})`);
   }
   return res.arrayBuffer();
 }
@@ -139,6 +140,7 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 const FilePreviewModal: Component<Props> = (props) => {
+  const { t } = useI18n();
   const kind = () => classifyPreview(props.mimetype, props.filename);
   const tooLarge = () =>
     (props.sizeBytes ?? 0) > (kind() === "html" ? HTML_PREVIEW_MAX_BYTES : TEXT_PREVIEW_MAX_BYTES);
@@ -159,10 +161,10 @@ const FilePreviewModal: Component<Props> = (props) => {
   async function loadScene(api: ExcalidrawExport) {
     try {
       const res = await fetch(props.url, { credentials: "include" });
-      if (!res.ok) throw new Error(`fetch ${res.status}`);
+      if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
       const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
       if (contentType.startsWith("text/html")) {
-        throw new Error(`server returned "${contentType}" instead of the file`);
+        throw new Error(`${translate("ui.load_failed")} (${contentType || "?"})`);
       }
       await api.loadScene(await res.blob());
     } catch (err) {
@@ -229,7 +231,7 @@ const FilePreviewModal: Component<Props> = (props) => {
       if (kind() === "image") setEditingImage(file);
       else if (kind() === "video") setEditingVideo(file);
     } catch {
-      toast.error("Could not load file for editing");
+      toast.error(t("ui.preview_edit_failed"));
     }
   }
 
@@ -239,9 +241,9 @@ const FilePreviewModal: Component<Props> = (props) => {
       setSavingEdit(true);
       try {
         await props.onEditSaved(blob);
-        toast.success("Saved");
+        toast.success(t("ui.saved"));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Save failed");
+        toast.error(err instanceof Error ? err.message : t("ui.err_save"));
       } finally {
         setSavingEdit(false);
       }
@@ -264,13 +266,13 @@ const FilePreviewModal: Component<Props> = (props) => {
                 <a href={props.editHref} class="text-xs text-accent-txt hover:underline">{props.editLabel}</a>
               </Show>
               <Show when={editable()}>
-                <IconButton label="Edit" onClick={openEditor} disabled={savingEdit()}>
+                <IconButton label={t("post.edit")} onClick={openEditor} disabled={savingEdit()}>
                   <MdOutlineEdit size={18} />
                 </IconButton>
               </Show>
               <button
                 onClick={() => setWide((v) => !v)}
-                title={wide() ? "Collapse" : "Expand to full width"}
+                title={wide() ? t("ui.preview_collapse") : t("ui.preview_expand")}
                 class="text-muted hover:text-txt"
               >
                 <Show when={wide()} fallback={<MdFillOpen_in_full size={18} />}>
@@ -282,9 +284,9 @@ const FilePreviewModal: Component<Props> = (props) => {
                 download={props.filename}
                 class="text-xs text-muted hover:text-txt underline"
               >
-                Download
+                {t("ui.download")}
               </a>
-              <button onClick={props.onClose} class="text-muted hover:text-txt text-lg leading-none" aria-label="Close">
+              <button onClick={props.onClose} class="text-muted hover:text-txt text-lg leading-none" aria-label={t("layout.close")}>
                 ×
               </button>
             </div>
@@ -294,7 +296,7 @@ const FilePreviewModal: Component<Props> = (props) => {
             <Show when={kind() === "image"}>
               <Show
                 when={!imgFailed()}
-                fallback={<p class="text-sm text-muted">Image failed to load. Use Download instead.</p>}
+                fallback={<p class="text-sm text-muted">{t("ui.preview_image_failed")}</p>}
               >
                 <div ref={setImgWrap}>
                   <img
@@ -312,12 +314,12 @@ const FilePreviewModal: Component<Props> = (props) => {
                 when={pdfBlobUrl.state !== "errored"}
                 fallback={
                   <p class="text-sm text-danger-txt">
-                    Couldn't load preview.{" "}
-                    <a href={props.url} download={props.filename} class="underline">Download instead</a>
+                    {t("ui.preview_failed")}{" "}
+                    <a href={props.url} download={props.filename} class="underline">{t("ui.preview_download")}</a>
                   </p>
                 }
               >
-                <Show when={pdfBlobUrl.state === "ready"} fallback={<p class="text-sm text-muted">Loading…</p>}>
+                <Show when={pdfBlobUrl.state === "ready"} fallback={<p class="text-sm text-muted">{t("post.loading")}</p>}>
                   <iframe src={pdfBlobUrl()!} class="w-full h-[80vh] rounded-lg border border-rim" />
                 </Show>
               </Show>
@@ -328,18 +330,18 @@ const FilePreviewModal: Component<Props> = (props) => {
                 when={epubBuffer.state !== "errored"}
                 fallback={
                   <p class="text-sm text-danger-txt">
-                    Couldn't load preview.{" "}
-                    <a href={props.url} download={props.filename} class="underline">Download instead</a>
+                    {t("ui.preview_failed")}{" "}
+                    <a href={props.url} download={props.filename} class="underline">{t("ui.preview_download")}</a>
                   </p>
                 }
               >
-                <Show when={epubBuffer.state === "ready"} fallback={<p class="text-sm text-muted">Loading…</p>}>
+                <Show when={epubBuffer.state === "ready"} fallback={<p class="text-sm text-muted">{t("post.loading")}</p>}>
                   <div class="flex items-center gap-2 h-[80vh]">
-                    <IconButton label="Previous page" class="shrink-0" onClick={() => rendition?.prev()}>
+                    <IconButton label={t("ui.previous_page")} class="shrink-0" onClick={() => rendition?.prev()}>
                       <MdOutlineChevron_left size={24} />
                     </IconButton>
                     <div ref={epubContainer} class="flex-1 h-full rounded-lg border border-rim" />
-                    <IconButton label="Next page" class="shrink-0" onClick={() => rendition?.next()}>
+                    <IconButton label={t("ui.next_page")} class="shrink-0" onClick={() => rendition?.next()}>
                       <MdOutlineChevron_right size={24} />
                     </IconButton>
                   </div>
@@ -352,13 +354,13 @@ const FilePreviewModal: Component<Props> = (props) => {
                 when={!sceneError()}
                 fallback={
                   <p class="text-sm text-danger-txt">
-                    Couldn't load drawing.{" "}
-                    <a href={props.url} download={props.filename} class="underline">Download instead</a>
+                    {t("ui.preview_failed")}{" "}
+                    <a href={props.url} download={props.filename} class="underline">{t("ui.preview_download")}</a>
                   </p>
                 }
               >
                 <div class="h-[80vh] rounded-lg border border-rim overflow-hidden">
-                  <Loading fallback={<p class="text-sm text-muted p-4">Loading…</p>}>
+                  <Loading fallback={<p class="text-sm text-muted p-4">{t("post.loading")}</p>}>
                     <ExcalidrawCanvas viewMode onReady={(api) => void loadScene(api)} />
                   </Loading>
                 </div>
@@ -388,30 +390,30 @@ const FilePreviewModal: Component<Props> = (props) => {
             <Show when={isText()}>
               <Show
                 when={!tooLarge()}
-                fallback={<p class="text-sm text-muted">File is too large to preview. Use Download instead.</p>}
+                fallback={<p class="text-sm text-muted">{t("ui.preview_too_large")}</p>}
               >
                 <Show
                   when={text.state !== "errored"}
                   fallback={
                     <p class="text-sm text-danger-txt">
-                      Couldn't load preview.{" "}
-                      <a href={props.url} download={props.filename} class="underline">Download instead</a>
+                      {t("ui.preview_failed")}{" "}
+                      <a href={props.url} download={props.filename} class="underline">{t("ui.preview_download")}</a>
                     </p>
                   }
                 >
-                  <Show when={text.state === "ready"} fallback={<p class="text-sm text-muted">Loading…</p>}>
+                  <Show when={text.state === "ready"} fallback={<p class="text-sm text-muted">{t("post.loading")}</p>}>
                     <Switch fallback={<LineList text={text()!} />}>
                       <Match when={kind() === "html"}>
                         <Show when={!runScripts()}>
                           <div class="flex flex-wrap items-center gap-2 mb-2 text-xs text-muted">
                             <span>
                               {/TiddlyWiki/i.test(text()!.slice(0, 4096))
-                                ? "This is a TiddlyWiki — it needs scripts to display."
-                                : "Scripts are disabled."}{" "}
-                              Only run scripts from files you trust.
+                                ? t("ui.preview_tiddlywiki")
+                                : t("ui.preview_scripts_off")}{" "}
+                              {t("ui.preview_scripts_warn")}
                             </span>
                             <Button variant="ghost" size="sm" onClick={() => setRunScripts(true)}>
-                              Run scripts
+                              {t("ui.preview_run_scripts")}
                             </Button>
                           </div>
                         </Show>
@@ -489,7 +491,7 @@ const FilePreviewModal: Component<Props> = (props) => {
                 class="flex items-center gap-1.5 text-sm text-muted hover:text-txt transition-colors"
               >
                 <MdOutlineChevron_left class="w-4 h-4" />
-                Back
+                {t("ui.back")}
               </button>
             </div>
             <div class="p-4">

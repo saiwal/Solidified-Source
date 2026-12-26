@@ -43,6 +43,7 @@ export const webpages: RawDictionary["webpages"] = {
   draft_new:        "नया",
   draft_edit:       "संपादित करें",
   // Menu manager
+  pages:            "पेज",
   manage_menus:     "मेनू",
   new_menu:         "नया मेनू",
   menu_name:        "नाम",
@@ -64,7 +65,6 @@ export const webpages: RawDictionary["webpages"] = {
   rename:           "नाम बदलें",
   // Layout templates
   manage_layouts:            "लेआउट",
-  layout_templates_title:    "लेआउट टेम्पलेट",
   layout_templates_desc:     "पुन: प्रयोज्य विजेट व्यवस्थाएँ — साइडबार, हेडर, ऊपरी बैनर और फ़ूटर — जिन्हें आप अलग-अलग पेजों को असाइन कर सकते हैं। टेम्पलेट संपादित करने पर उसे असाइन किया गया हर पेज अपडेट हो जाता है।",
   new_template:              "नया टेम्पलेट",
   template_name_placeholder: "जैसे Docs पेज",

@@ -38,15 +38,21 @@ export function createPopover(options: { placement?: Placement } = {}) {
     setOpen(false);
   };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+  // That press is the open panel's: claimed on the way down, so no shortcut or
+  // dialog around it takes it as well. Closing waits for onKey, after the
+  // panel's own handler (Menu hands the focus back from there).
+  const claimKey = (e: KeyboardEvent) => { if (e.key === "Escape" && open()) e.preventDefault(); };
 
   // SSR-safe: the primitive is renderable in the ui.check fixture, which has
   // no document. The client path is unchanged.
   if (typeof document !== "undefined") {
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", claimKey, true);
     onCleanup(() => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", claimKey, true);
     });
   }
 

@@ -65,7 +65,7 @@ export default function SearchView() {
     <div class="p-3 md:p-4">
       <div class={`${cardClass()} overflow-clip`}>
         <div class="p-3 space-y-3 border-b border-rim">
-          <h1 class="text-lg font-semibold text-txt">{t("layout.search")}</h1>
+          <h1 class="hz-module-title text-lg font-semibold text-txt">{t("layout.search")}</h1>
           <SearchField
             value={term()}
             onInput={(v) => { setTerm(v); sync(v, filters()); }}

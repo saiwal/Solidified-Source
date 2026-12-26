@@ -37,6 +37,13 @@ export function readerBusy(): boolean {
     || !!document.querySelector("dialog[open]");
 }
 
+/** `--hz-hold-new: 1` in a theme's CSS: the feed is set as a page (gazette's
+ *  front page), so new posts wait for a press instead of re-setting it. */
+export function holdsNew(uuid: string): boolean {
+  const el = els.get(uuid);
+  return !!el && getComputedStyle(el).getPropertyValue("--hz-hold-new").trim() === "1";
+}
+
 const STAGGER_MS = 50;
 const STAGGER_MAX = 8;
 const IMG_WAIT_MAX_MS = 1500;

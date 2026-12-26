@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from "@solidjs/router";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useQueryClient } from "@utsukta/spa-core/lib/query";
 import { toast } from "@utsukta/spa-core/store/toast";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { isModuleActive } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { usePageNick, useViewerRole } from "@utsukta/spa-core/store/site-config";
@@ -92,7 +92,7 @@ function formatSize(bytes: number): string {
 function formatDate(s: string): string {
   if (!s || s.startsWith("0001")) return "—";
   try {
-    return new Date(s).toLocaleDateString(undefined, {
+    return new Date(s).toLocaleDateString(currentLocale(), {
       year: "numeric", month: "short", day: "numeric",
     });
   } catch { return s; }
@@ -311,7 +311,7 @@ const FileRow: Component<{
   return (
   // hz-file-*: hooks for overlay themes (gazette's morgue ledger).
   <div data-dir={props.item.is_dir ? "" : undefined} class={`hz-item hz-file-row flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-colors ${
-    props.selected ? "bg-accent/10" : "hover:bg-elevated"
+    props.selected ? "bg-accent-muted" : "hover:bg-elevated"
   }`}>
     <Show when={props.selectable} fallback={<span class="w-4 shrink-0" />}>
       <SelectBox
@@ -785,7 +785,7 @@ export default function FilesContentWidget() {
       await deleteItem(nick(), item.hash);
       refetch();
     } catch (e) {
-      toast.error(`Delete failed: ${(e as Error).message}`);
+      toast.error(`${t("ui.err_delete")}: ${(e as Error).message}`);
     } finally {
       setBulkBusy(false);
     }
@@ -844,7 +844,7 @@ export default function FilesContentWidget() {
       setShowNewFolder(false);
       refetch();
     } catch (err) {
-      toast.error(`Could not create folder: ${(err as Error).message}`);
+      toast.error(`${t("files_mod.folder_failed")}: ${(err as Error).message}`);
     } finally {
       setFolderBusy(false);
     }
@@ -863,7 +863,7 @@ export default function FilesContentWidget() {
         await uploadFile(davBase(), file, setUploadPct);
         uploaded.push(file.name);
       } catch (err) {
-        setUploadErr(`Upload failed: ${(err as Error).message}`);
+        setUploadErr(`${t("ui.err_upload")}: ${(err as Error).message}`);
       }
     }
     if (uploaded.length && !isOwner()) await claimItems(nick(), current().hash, uploaded);
@@ -960,7 +960,7 @@ export default function FilesContentWidget() {
       <UsedInHost />
 
       {/* ── Folder tree: shown only while the list beside it still fits every column (64 + gap + @2xl ≈ 60rem) ── */}
-      <aside class="hidden @min-[60rem]:block w-64 shrink-0 self-start sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+      <aside class="hidden @min-[60rem]:block w-64 shrink-0 self-start sticky top-4 max-h-[calc(100vh-2rem-var(--hz-frame))] overflow-y-auto">
         <FolderTree
           nick={nick()}
           stack={navStack()}

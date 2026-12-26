@@ -9,6 +9,7 @@ import {
   setDefaultChannel as apiSetDefault,
   type ManageApiResponse,
 } from "./api";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Resource ──────────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ export async function doSwitchChannel(
     setActionState({ status: "idle" });
     return result.redirect_to;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Switch failed";
+    const msg = e instanceof Error ? e.message : translate("ui.error_title");
     toast.error(msg);
     setActionState({ status: "error", message: msg });
     return null;
@@ -63,7 +64,7 @@ export async function doSetDefault(channelId: number): Promise<boolean> {
     setManageVersion((v) => v + 1);
     return true;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Set default failed";
+    const msg = e instanceof Error ? e.message : translate("ui.err_save");
     toast.error(msg);
     setActionState({ status: "error", message: msg });
     return false;

@@ -17,6 +17,7 @@ import {
 import { cloudLibraryAdapter } from "./library-store";
 import "@excalidraw/excalidraw/index.css";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
+import { currentLocale } from "@utsukta/spa-core/i18n";
 
 export interface ExcalidrawExport {
   /** Flat PNG with the scene embedded, so the exported image reopens as a drawing. */
@@ -96,6 +97,8 @@ const ExcalidrawCanvas: Component<Props> = (props) => {
       createElement(ExcalidrawWithLibrary, {
         excalidrawProps: {
           theme: dark() ? "dark" : "light",
+          // Its own translations, loaded on demand.
+          langCode: { de: "de-DE", hi: "hi-IN" }[currentLocale() as string] ?? "en",
           // Transparent canvas so the wrapper's bg-surface (the active theme's
           // colour) shows through. Passing the theme colour directly doesn't
           // work: Excalidraw's dark mode inverts the canvas with a CSS filter,

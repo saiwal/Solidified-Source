@@ -15,6 +15,7 @@ import PageActions from "@/shared/views/layout/PageActions";
 import { MdOutlineAdd } from "solid-icons/md";
 import { Field, Input, Select, Textarea } from "@ui/Field";
 import { Card, CardHeader } from "@ui/Card";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 // "tags" is ours, not core's: stored as a plain comma-separated string like
 // every other profext value, rendered as chips on the profile.
@@ -29,6 +30,7 @@ const EMPTY: Omit<ProfdefField, "id"> = {
 };
 
 export default function ProfileFieldsSection() {
+  const { t } = useI18n();
   const [data, { refetch }] = createQueryResource("admin-profile-fields", fetchAdminProfileFields);
   const [basic, setBasic] = createSignal("");
   const [advanced, setAdvanced] = createSignal("");
@@ -59,8 +61,8 @@ export default function ProfileFieldsSection() {
 
   return (
     <SubPageContent
-      title="Profile Fields"
-      description="Configure which fields appear on user profiles and manage custom fields."
+      title={t("admin.profile_fields_title")}
+      description={t("admin.profile_fields_desc")}
       action={<CreateButton onCreated={refetch} />}
     >
       <Show when={seededData()} fallback={<Skeleton />}>
@@ -69,7 +71,7 @@ export default function ProfileFieldsSection() {
             {/* All available fields */}
 						<Card class="p-5 space-y-4">
             <div class="rounded-lg border border-accent/30 bg-accent/5 p-3 space-y-1">
-              <p class="text-xs font-semibold text-accent">All available fields</p>
+              <p class="text-xs font-semibold text-accent">{t("admin.pf_available")}</p>
               <p class="text-xs text-txt leading-relaxed">
                 {d().all_available.join(", ")}
               </p>
@@ -78,7 +80,7 @@ export default function ProfileFieldsSection() {
             {/* Layout form */}
             <Card class="p-4 space-y-4">
               <div class="space-y-1">
-                <Field label="Basic Profile Fields">
+                <Field label={t("admin.pf_basic")}>
                   <Textarea
                   class="w-full resize-y font-mono"
                   value={basic()}
@@ -89,7 +91,7 @@ export default function ProfileFieldsSection() {
               </div>
 
               <div class="space-y-1">
-                <Field label="Advanced Profile Fields" hint="(In addition to basic fields)">
+                <Field label={t("admin.pf_advanced")} hint={t("admin.pf_advanced_hint")}>
                   <Textarea
                   class="w-full resize-y font-mono"
                   value={advanced()}
@@ -101,10 +103,10 @@ export default function ProfileFieldsSection() {
 
               <div class="flex items-center gap-3 justify-end">
                 <Show when={layoutSaved()}>
-                  <span class="text-xs text-success-txt">Saved</span>
+                  <span class="text-xs text-success-txt">{t("admin.saved")}</span>
                 </Show>
                 <Button size="sm" onClick={onSaveLayout} disabled={layoutSaving()}>
-                  {layoutSaving() ? "Saving…" : "Submit"}
+                  {layoutSaving() ? t("admin.saving") : t("admin.save")}
                 </Button>
               </div>
             </Card>
@@ -112,16 +114,14 @@ export default function ProfileFieldsSection() {
             {/* Custom fields */}
             <div class="space-y-2">
               <div class="space-y-0.5">
-                <p class="text-sm font-semibold text-txt">Custom Fields</p>
+                <p class="text-sm font-semibold text-txt">{t("admin.pf_custom")}</p>
                 <p class="text-xs text-muted">
-                  A new field only appears on profiles once its name is also added to the
-                  Basic or Advanced list above. Advanced fields reach only channels that have
-                  the "Advanced profiles" feature enabled — use Basic to reach everyone.
+                  {t("admin.pf_custom_hint")}
                 </p>
               </div>
               <Show
                 when={d().custom_fields.length > 0}
-                fallback={<p class="text-sm text-muted py-2">No custom fields defined.</p>}
+                fallback={<p class="text-sm text-muted py-2">{t("admin.no_profile_fields")}</p>}
               >
                 <div class="rounded-lg border border-rim overflow-hidden">
                   <For each={d().custom_fields}>
@@ -144,14 +144,15 @@ export default function ProfileFieldsSection() {
 // ── Create button in header ───────────────────────────────────────────────────
 
 function CreateButton(props: { onCreated: () => void }) {
+  const { t } = useI18n();
   const [open, setOpen] = createSignal(false);
 
   return (
     <>
-      <PageActions actions={[{ label: "Create Custom Field", icon: MdOutlineAdd, onClick: () => setOpen(true), primary: true }]} />
+      <PageActions actions={[{ label: t("admin.pf_create"), icon: MdOutlineAdd, onClick: () => setOpen(true), primary: true }]} />
       <Show when={open()}>
         <FieldModal
-          title="New Profile Field"
+          title={t("admin.pf_new")}
           initial={EMPTY}
           onClose={() => setOpen(false)}
           onSave={async (f) => {
@@ -168,6 +169,7 @@ function CreateButton(props: { onCreated: () => void }) {
 // ── Custom field row ──────────────────────────────────────────────────────────
 
 function CustomFieldRow(props: { field: ProfdefField; onChanged: () => void }) {
+  const { t } = useI18n();
   const [editing, setEditing] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
 
@@ -187,7 +189,7 @@ function CustomFieldRow(props: { field: ProfdefField; onChanged: () => void }) {
         <span class="text-sm text-muted flex-1 truncate">{props.field.field_desc || "—"}</span>
         <div class="flex items-center gap-2 shrink-0">
           <Button variant="danger" size="sm" onClick={onDelete} disabled={deleting()}>
-            🗑 Delete
+            🗑 {t("admin.delete")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             ✏
@@ -197,7 +199,7 @@ function CustomFieldRow(props: { field: ProfdefField; onChanged: () => void }) {
 
       <Show when={editing()}>
         <FieldModal
-          title="Edit Profile Field"
+          title={t("admin.pf_edit")}
           initial={props.field}
           onClose={() => setEditing(false)}
           onSave={async (f) => {
@@ -219,6 +221,7 @@ function FieldModal(props: {
   onClose: () => void;
   onSave: (f: Omit<ProfdefField, "id">) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const titleId = createUniqueId();
   const [form, setForm] = createSignal({ ...props.initial });
   const [saving, setSaving] = createSignal(false);
@@ -230,13 +233,13 @@ function FieldModal(props: {
   async function onSubmit(e: SubmitEvent) {
     e.preventDefault();
     const f = form();
-    if (!f.field_name.trim()) { setError("Field nickname is required."); return; }
+    if (!f.field_name.trim()) { setError(t("admin.pf_nickname_required")); return; }
     setSaving(true);
     setError("");
     try {
       await props.onSave(f);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
       setSaving(false);
     }
   }
@@ -246,22 +249,22 @@ function FieldModal(props: {
       <div class="w-full max-w-md rounded-xl border border-rim bg-base shadow-xl">
         <CardHeader class="flex items-center justify-between">
           <h3 id={titleId} class="text-sm font-semibold text-txt">{props.title}</h3>
-          <button onClick={props.onClose} aria-label="Close"
+          <button onClick={props.onClose} aria-label={t("layout.close")}
                     class="text-muted hover:text-txt text-lg leading-none">×</button>
         </CardHeader>
 
         <form onSubmit={onSubmit} class="p-4 space-y-4">
-          <FormField label="Field nickname" hint="System name of field">
+          <FormField label={t("admin.pf_nickname")} hint={t("admin.pf_nickname_hint")}>
             <Input
               class="w-full"
               type="text"
               value={form().field_name}
               onInput={(e) => set("field_name")(e.currentTarget.value)}
-              placeholder="e.g. my_custom_field"
+              placeholder={t("ui.example", { text: "my_custom_field" })}
             />
           </FormField>
 
-          <FormField label="Input type">
+          <FormField label={t("admin.pf_type")}>
             <Select
               class="w-full"
               value={form().field_type}
@@ -273,7 +276,7 @@ function FieldModal(props: {
             </Select>
           </FormField>
 
-          <FormField label="Field Name" hint="Label on profile pages">
+          <FormField label={t("admin.pf_label")} hint={t("admin.pf_label_hint")}>
             <Input
               class="w-full"
               type="text"
@@ -283,18 +286,18 @@ function FieldModal(props: {
           </FormField>
 
           <Show when={form().field_type === "select"}>
-            <FormField label="Choices" hint="One per line — what the dropdown offers">
+            <FormField label={t("admin.pf_choices")} hint={t("admin.pf_choices_hint")}>
               <Textarea
                 class="w-full"
                 rows={4}
                 value={form().field_inputs}
                 onInput={(e) => set("field_inputs")(e.currentTarget.value)}
-                placeholder={"Apprentice\nJourneyman\nMaster"}
+                placeholder={t("admin.pf_choices_ph")}
               />
             </FormField>
           </Show>
 
-          <FormField label="Help text" hint="Additional info (optional)">
+          <FormField label={t("admin.pf_help")} hint={t("admin.pf_help_hint")}>
             <Input
               class="w-full"
               type="text"
@@ -309,10 +312,10 @@ function FieldModal(props: {
 
           <div class="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={props.onClose}>
-              Cancel
+              {t("ui.cancel_btn")}
             </Button>
             <Button size="sm" type="submit" disabled={saving()}>
-              {saving() ? "Saving…" : "Save"}
+              {saving() ? t("admin.saving") : t("admin.save")}
             </Button>
           </div>
         </form>

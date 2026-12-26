@@ -1,5 +1,10 @@
 import { createSignal } from "solid-js";
 
+/** The interface language for code that can't import i18n (bbcode.ts and its
+ * node tests): I18nProvider mirrors it onto <html lang>. */
+export const pageLang = (): string | undefined =>
+  (typeof document !== "undefined" && document.documentElement.lang) || undefined;
+
 const [tick, setTick] = createSignal(0);
 let started = false;
 function ensureTicking() {
@@ -39,4 +44,15 @@ export default function formatPostDate(
   if (Math.abs(diffDays) < 30)  return rtf.format(Math.round(diffDays / 7), "week");
   if (Math.abs(diffDays) < 365) return rtf.format(Math.round(diffDays / 30), "month");
   return rtf.format(Math.round(diffDays / 365), "year");
+}
+
+/** "5m", "3h", "2d": a span of time in its largest unit, in the app's language. */
+export function shortSpan(seconds: number, locale = "en"): string {
+  let n = Math.max(0, Math.round(seconds)), unit = "second";
+  for (const [size, next] of [[60, "minute"], [60, "hour"], [24, "day"]] as const) {
+    if (n < size) break;
+    n = Math.round(n / size);
+    unit = next;
+  }
+  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(n);
 }

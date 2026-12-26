@@ -49,7 +49,7 @@ export default function NotepadHeaderWidget() {
   return (
     <div class="max-w-5xl mx-auto space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h1 class="text-xl font-bold text-txt mr-auto">{t("notepad.title")}</h1>
+        <h1 class="hz-module-title text-xl font-bold text-txt mr-auto">{t("notepad.title")}</h1>
 
         <Show when={!mobileActions()}>
           <PageSearchButton label={t("notepad.search")} active={!!param("search")} />

@@ -7,6 +7,7 @@ import { For, type Component } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import type { TagItem } from "./useTag";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 export interface TagPopupProps {
   entries:    TagItem[];
@@ -16,6 +17,7 @@ export interface TagPopupProps {
 }
 
 const TagPopup: Component<TagPopupProps> = (props) => {
+  const { t } = useI18n();
   const style = () => {
     const r = props.anchorRect;
     const popupH = Math.min(props.entries.length * 32 + 8, 200);
@@ -30,7 +32,7 @@ const TagPopup: Component<TagPopupProps> = (props) => {
       <div
         style={style()}
         role="listbox"
-        aria-label="Tag suggestions"
+        aria-label={t("editor.suggestions")}
         class="bg-surface border border-rim rounded-xl shadow-2xl overflow-hidden py-1"
       >
         <For each={props.entries}>

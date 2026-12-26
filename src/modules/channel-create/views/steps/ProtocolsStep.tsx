@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import type { FederationProtocol } from "../../api/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { appDescription, appLabel } from "@utsukta/spa-core/lib/app-labels";
 import { MdFillCheck } from "solid-icons/md";
 
 export default function ProtocolsStep(props: {
@@ -32,9 +33,9 @@ export default function ProtocolsStep(props: {
                   <img src={p.photo} alt="" class="w-8 h-8 rounded-lg object-cover shrink-0" />
                 </Show>
                 <span class="flex-1 min-w-0">
-                  <span class="block text-sm font-medium text-txt">{p.name}</span>
+                  <span class="block text-sm font-medium text-txt">{appLabel(p.name, t)}</span>
                   <Show when={p.description}>
-                    <span class="block text-xs text-muted mt-0.5">{p.description}</span>
+                    <span class="block text-xs text-muted mt-0.5">{appDescription(p.name, p.description)}</span>
                   </Show>
                 </span>
                 <span

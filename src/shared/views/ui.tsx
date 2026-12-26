@@ -37,7 +37,7 @@ export function BackLink(props: { fallback: string; label: string }) {
   return (
     <a href={props.fallback}
       onClick={(e) => { if ((nav?.currentEntry?.index ?? 0) > 0) { e.preventDefault(); history.back(); } }}
-      class="inline-flex items-center gap-1.5 -ml-1 px-1 py-1 rounded-lg text-sm text-muted hover:text-txt transition-colors">
+      class="print:hidden inline-flex items-center gap-1.5 -ml-1 px-1 py-1 rounded-lg text-sm text-muted hover:text-txt transition-colors">
       <MdFillArrow_back size={16} /> {props.label}
     </a>
   );

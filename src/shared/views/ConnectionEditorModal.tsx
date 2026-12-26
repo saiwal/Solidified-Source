@@ -10,7 +10,8 @@ import {
 import { fetchGroups } from "@/modules/directory/groups/api";
 import { toggleMember } from "@/modules/directory/groups/api";
 import { fetchProfiles } from "@/modules/profiles/api/api";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import FilterRuleBuilder from "./FilterRuleBuilder";
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { MdOutlineCheck, MdOutlineClose, MdOutlineLink, MdOutlineRefresh, MdOutlineWarning } from "solid-icons/md";
@@ -69,7 +70,7 @@ function FlagToggle(p: { label: string; active: boolean; onChange: (v: boolean) 
 
 function formatDate(iso: string): string {
   if (!iso || iso.startsWith("0001")) return "";
-  return new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(undefined, {
+  return new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(currentLocale(), {
     year: "numeric", month: "short", day: "numeric",
   });
 }
@@ -326,7 +327,7 @@ function ConnectionEditorModal(props: Props) {
 
               {/* Status flags */}
               <div>
-                <p class="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Status</p>
+                <p class="text-xs font-semibold text-muted uppercase tracking-wide mb-2">{t("connection.status")}</p>
                 <div class="flex flex-wrap gap-2">
                   <FlagToggle label={t("connection.flag_blocked")}  active={blocked()}  onChange={setBlocked} />
                   <FlagToggle label={t("connection.flag_ignored")}  active={ignored()}  onChange={setIgnored} />
@@ -432,7 +433,7 @@ function ConnectionEditorModal(props: Props) {
                     <thead class="sticky top-0 bg-surface z-10">
                       <tr class="border-b border-rim">
                         <th class="text-left px-4 py-2.5 font-semibold text-muted uppercase tracking-wide text-[0.625rem]">
-                          Permission
+                          {t("connection.permission")}
                         </th>
                         <th class="px-3 py-2.5 text-center font-semibold text-muted uppercase tracking-wide text-[0.625rem] w-16">
                           {t("connection.perms_their")}
@@ -446,7 +447,7 @@ function ConnectionEditorModal(props: Props) {
                       <For each={data().perms}>
                         {(perm) => (
                           <tr class="border-b border-rim/50 hover:bg-overlay/40 transition-colors">
-                            <td class="px-4 py-2 text-txt leading-snug">{perm.label}</td>
+                            <td class="px-4 py-2 text-txt leading-snug">{hubText(`connection.perm_${perm.key}`, perm.label)}</td>
                             <td class="px-3 py-2 text-center">
                               <div class="flex justify-center">
                                 {perm.their ? <CheckIcon /> : <CrossIcon />}

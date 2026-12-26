@@ -2,6 +2,7 @@
 import { For, Show, createSignal } from "solid-js";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import formatPostDate from "@utsukta/spa-core/lib/date";
 import { renderBody } from "@utsukta/spa-core/lib/renderBody";
 import {
   fetchModerationQueue,
@@ -13,16 +14,6 @@ import { refreshPendingModeration } from "../store";
 import { Button } from "@ui/Button";
 import { Card } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
-
-function relativeTime(when?: string): string {
-  if (!when) return "";
-  const d = new Date(when.replace(" ", "T"));
-  const diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-}
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
@@ -36,7 +27,7 @@ function pendingLabel(item: PendingItem, t: Translate): string {
 }
 
 function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [busy, setBusy] = createSignal(false);
 
   async function approve() {
@@ -60,11 +51,11 @@ function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => voi
   const snippetLink = () => props.item.target?.permalink ?? props.item.view_url;
 
   return (
-    <div class="hz-item flex items-start gap-3 px-4 py-3">
+    <div class="hz-item flex flex-wrap items-start gap-3 px-4 py-3">
       <Show when={props.item.author.photo?.src}>
         <Avatar src={props.item.author.photo?.src} name={props.item.author.name ?? ""} size={8} />
       </Show>
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1 basis-48">
         <p class="text-sm text-txt leading-snug">
           <span class="font-semibold">{props.item.author.name} </span>
           <span class="text-muted">{pendingLabel(props.item, t)}</span>
@@ -78,7 +69,7 @@ function PendingRow(props: { item: PendingItem; onResolved: (iid: number) => voi
             innerHTML={renderBody(snippet(), snippetMime())}
           />
         </Show>
-        <p class="text-xs text-muted mt-1">{relativeTime(props.item.created)}</p>
+        <p class="text-xs text-muted mt-1">{formatPostDate(props.item.created, locale(), "narrow")}</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <Button size="sm" data-key="moderate.approve" onClick={approve} disabled={busy()}>
@@ -110,7 +101,7 @@ export default function ModerateView() {
   return (
     <div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div class="flex items-center gap-3">
-        <h1 class="text-lg font-semibold text-txt">{t("moderate.title")}</h1>
+        <h1 class="hz-module-title text-lg font-semibold text-txt">{t("moderate.title")}</h1>
         <Show when={!entries.loading && (entries() ?? []).length > 0}>
           <span class="text-xs text-muted tabular-nums ml-auto">
             {(entries() ?? []).length}

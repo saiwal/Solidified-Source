@@ -86,7 +86,7 @@ const DiagramComposerModal: Component<Props> = (props) => {
         const { file, width } = await renderMermaidToPngFile(src);
         setBusy("uploading");
         const res = await wallAttach(currentNick(), file);
-        if (!res.isPhoto || !res.src) throw new DiagramRenderError("Upload succeeded but returned no image URL.");
+        if (!res.isPhoto || !res.src) throw new DiagramRenderError(t("ui.err_upload"));
         props.onInsert({ source: src, img: { url: res.src, width } });
       }
       props.onClose();

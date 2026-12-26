@@ -476,6 +476,8 @@ export default function ArticleView() {
                   <div
                     ref={bodyRef}
                     class="hz-article-body prose dark:prose-invert max-w-none"
+                    // The browser hyphenates and reads aloud by it.
+                    lang={d().article.lang || undefined}
                     // eslint-disable-next-line solid/no-innerhtml
                     innerHTML={rendered()}
                     onMouseUp={offerSelection}

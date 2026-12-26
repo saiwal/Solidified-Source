@@ -4,6 +4,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 
 registerModule({
   id: "post",
+  title: () => useI18n().t("post.modal_title"),
   i18n: ["blocklist"],
   routes: [
     { path: "/display/:uuid", component: () => import("./views/PostView") },

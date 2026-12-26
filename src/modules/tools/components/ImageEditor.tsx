@@ -144,7 +144,7 @@ export function ImageEditor() {
     setPickerLoading(true);
     try {
       const res = await fetch(photo.src, { credentials: "include" });
-      if (!res.ok) throw new Error("fetch failed");
+      if (!res.ok) throw new Error(t("ui.load_failed"));
       const blob = await res.blob();
       const ext = blob.type.split("/")[1] ?? "jpg";
       openFile(new File([blob], `${photo.filename}.${ext}`, { type: blob.type }));
@@ -209,7 +209,7 @@ export function ImageEditor() {
                       </span>
                       <button
                         onClick={() => setShowPicker(false)}
-                        aria-label="Close"
+                        aria-label={t("layout.close")}
                         class="text-muted hover:text-txt transition-colors"
                       >
                         ✕
@@ -251,7 +251,7 @@ export function ImageEditor() {
               <div class="flex flex-col gap-5">
                 {/* Preview */}
                 <div class="flex items-center justify-center rounded-xl overflow-hidden bg-elevated">
-                  <img src={url()} alt="Edited" class="max-w-full max-h-72 object-contain" />
+                  <img src={url()} alt={t("post.edited")} class="max-w-full max-h-72 object-contain" />
                 </div>
 
                 {/* ── Album browser (logged-in only) ──────────────────────── */}

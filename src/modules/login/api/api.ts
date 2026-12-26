@@ -1,8 +1,9 @@
 import { resetCsrfToken } from "@utsukta/spa-core/lib/csrf";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export async function fetchLoginToken(): Promise<string> {
   const res = await fetch("/spa/login", { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to load login token");
+  if (!res.ok) throw new Error(translate("auth.load_form_error"));
   const json = await res.json();
   return json.data?.token ?? "";
 }
@@ -23,7 +24,7 @@ export async function submitLogin(
   const json = await res.json();
 
   if (!res.ok) {
-    throw new Error(json.error?.message ?? "Login failed");
+    throw new Error(json.error?.message ?? translate("auth.login_failed"));
   }
 
   // The CSRF token is derived from the session id, which login may replace:
@@ -48,7 +49,7 @@ export async function submitRmagic(
   const json = await res.json();
 
   if (!res.ok) {
-    throw new Error(json.error?.message ?? "Remote login failed");
+    throw new Error(json.error?.message ?? translate("auth.remote_login_failed"));
   }
 
   return json.data.url as string;

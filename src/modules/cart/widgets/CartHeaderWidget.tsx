@@ -16,7 +16,7 @@ export default function CartHeaderWidget() {
 
   return (
     <div class="max-w-5xl mx-auto flex items-center gap-3 flex-wrap">
-      <h1 class="text-lg font-semibold text-txt">{t("nav.cart")}</h1>
+      <h1 class="hz-module-title text-lg font-semibold text-txt">{t("nav.cart")}</h1>
 
       <Tabs
         label={t("nav.cart")}

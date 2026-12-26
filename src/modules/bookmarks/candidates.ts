@@ -107,9 +107,12 @@ export function injectBookmarkButtons(
 
   // Same ANCHOR pattern linkCandidates() scans with; replace() and matchAll()
   // each manage lastIndex themselves, so sharing the literal is safe.
-  return body.replace(ANCHOR, (anchor, _q, dq, sq) => {
+  return body.replace(ANCHOR, (anchor, _q, dq, sq, inner) => {
     const url = decode((dq ?? sq ?? "").trim());
     if (!urls.has(url)) return anchor;
+    // A link that is only a picture: the sign would stand alone above it. The
+    // link stays a candidate, so the post menu still offers it.
+    if (/<img\b/i.test(inner) && !text(inner)) return anchor;
 
     const l = attr(label);
     return (

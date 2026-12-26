@@ -1,5 +1,6 @@
 // solidified's implementation of the stat contract (spa-core types/ui.types.ts):
 // a metric card — big value, quiet label, optional hint/icon.
+import { currentLocale } from "@utsukta/spa-core/i18n";
 import { Show } from "solid-js";
 import type { StatProps } from "@utsukta/spa-core/types/ui.types";
 import { Card } from "@ui/Card";
@@ -12,7 +13,7 @@ export function Stat(props: StatProps) {
           <span class="shrink-0" aria-hidden="true">{props.icon}</span>
         </Show>
         <p class={`hz-stat-value text-lg font-semibold tabular-nums ${props.accent ? "text-accent-txt" : "text-txt"}`}>
-          {typeof props.value === "number" ? props.value.toLocaleString() : props.value}
+          {typeof props.value === "number" ? props.value.toLocaleString(currentLocale()) : props.value}
         </p>
       </div>
       <p class="hz-stat-label text-xs text-muted">{props.label}</p>

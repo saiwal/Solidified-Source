@@ -1,12 +1,14 @@
-/* LCARS overlay theme (THEME=stardate). Replaces src/index.css in this build by
-   the srcShadow plugin; everything solidified styles is imported first, and
-   this file only adds the LCARS frame on top. The @import must stay the first
-   statement (see src/index.css on @import order).
+/* Stardate overlay theme (THEME=stardate). Replaces src/index.css in this
+   build by the srcShadow plugin; everything solidified styles is imported
+   first, and this file adds the console on top. The @import must stay the
+   first statement (see src/index.css on @import order).
 
-   Palette and font live here only; solidified knows nothing about LCARS. */
+   Parts: palette · type · frame · docking · controls · widget shell · shapes
+   (entry, label bar, key column, crew row, brackets) · posts · composer ·
+   pages · states · phone · print and contrast. */
 @import "../../../src/index.css";
 
-/* The LCARS palette is the theme, not a scheme. scheme-lock.ts pins
+/* The palette is the theme, not a scheme. scheme-lock.ts pins
    <html data-theme="lcars">, so no scheme's block (or its fonts and shapes)
    ever matches; :root[data-theme] outranks them all the same, as a backstop. */
 :root,
@@ -19,6 +21,9 @@
   --lcars-violet:   #9977aa;
   --lcars-blue:     #9999ff;
   --lcars-red:      #cc6666;
+  /* unlit: a hovered row, a day gone by; a cell with nothing in it */
+  --lcars-dusk:     #1c1520;
+  --lcars-cell:     #2a2230;
 
   --color-base: #000000;
   --color-surface: #000000;
@@ -53,18 +58,89 @@
   --color-warning-txt: #ffd98a;
   --color-warning-fg: #000000;
 
+  --lcars-ink: #000;           /* lettering on a fill */
   --lcars-gap: 4px;
   --lcars-bar: 1.5rem;
   --lcars-col: 224px;
 }
 
-/* Antonio (SIL OFL, variable 100–700): the usual free stand-in for the LCARS
-   condensed face. Bundled from ./fonts, so it ships only with this theme. */
+/* The frame has its own copy of the palette, because it alone shows the
+   condition: yellow while the hub is out of reach, red when the page itself
+   failed to load (not one widget, not a 404). The words are in the banner or
+   the error block, never in the colour alone; posts and widgets keep their
+   colours. Black lettering stays at 4.8:1 or better on all of them. */
+.hz-app-root {
+  --fr-orange: var(--lcars-orange);
+  --fr-peach: var(--lcars-peach);
+  --fr-tan: var(--lcars-tan);
+  --fr-lavender: var(--lcars-lavender);
+  --fr-violet: var(--lcars-violet);
+  --fr-blue: var(--lcars-blue);
+  --side-c: var(--fr-lavender);  /* the right sidebar's rail and its toggle */
+}
+/* A crashed page has a way home next to "try again"; a 404 has one button. */
+.hz-app-root:not([data-offline]):has(#main-content .hz-error:not(.hz-ws-body *, .hz-card *), .hz-error-page a) {
+  --fr-orange: #ff5c4d;
+  --fr-peach: #e04a3c;
+  --fr-tan: #ffc9c2;
+  --fr-lavender: #cc6666;
+  --fr-violet: #b86060;
+  --fr-blue: #ff9d92;
+}
+.hz-app-root[data-offline] {
+  --fr-orange: #ffcc66;
+  --fr-peach: #e0b050;
+  --fr-tan: #ffe0a0;
+  --fr-lavender: #c19a45;
+  --fr-violet: #96793a;
+  --fr-blue: #8f7535;
+}
+
+/* Measures. The first set is the phone's, the second the desktop's. */
+:root {
+  --bar-t: 1.75rem;            /* the top bar */
+  --hz-frame: 2.5rem;          /* what the bars take from the window (AppShell),
+                                  and the page foot's second line on a phone */
+  --hz-panel-strip: 21px;      /* folded sidebar: its rail and half the toggle */
+  --rail: 0.375rem;            /* an entry's rail, corner and text inset */
+  --rail-r: 1.25rem;
+  --rail-in: 1.125rem;
+  --cut: 0.75rem;              /* how far from the bar's end its readout sits */
+  --key-in: 0.55rem;           /* padding of a key in the top bar */
+  /* Square blocks with a round end are the theme's own shape: the user's
+     corner radius (inline on <html>) has no say, its setting is hidden. */
+  --radius-sm: 0 !important;
+  --radius: 0 !important;
+  --radius-md: 0 !important;
+  --radius-lg: 0.25rem !important;
+  --radius-xl: 0.75rem !important;
+  --radius-2xl: 1rem !important;
+  --radius-3xl: 1.5rem !important;
+}
+@media (min-width: 1024px) {
+  :root {
+    --bar-t: 2.25rem;
+    --hz-frame: 1.375rem;
+    --rail: 0.625rem;
+    --rail-r: 1.75rem;
+    --rail-in: 1.875rem;
+    --cut: 2.5rem;
+  }
+}
+
+/* ── Type ───────────────────────────────────────────────────────────
+   Antonio (SIL OFL, variable 100–700): the usual free stand-in for the
+   condensed console face, bundled from ./fonts. The overrides centre its
+   capitals in the line box: without them bar labels, keys and badges sit low
+   and a tight line clips them. */
 @font-face {
   font-family: 'Antonio';
   font-style: normal;
   font-weight: 100 700;
   font-display: swap;
+  ascent-override: 103%;
+  descent-override: 17%;
+  line-gap-override: 0%;
   src: url('./fonts/Antonio-LatinExt.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -73,13 +149,13 @@
   font-style: normal;
   font-weight: 100 700;
   font-display: swap;
+  ascent-override: 103%;
+  descent-override: 17%;
+  line-gap-override: 0%;
   src: url('./fonts/Antonio-Latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ── Type ───────────────────────────────────────────────────────────
-   Antonio everywhere; uppercase only on chrome, never in post bodies or
-   inputs. Overrides the user's font pick — the face is the theme. */
 /* Antonio is condensed, so every Settings → font size step moves up one
    (small = solidified's medium). typography.ts writes the size inline on
    <html>, hence !important; data-font-size names the step. */
@@ -88,21 +164,33 @@ html[data-font-size="medium"] { font-size: 18px !important; }
 html[data-font-size="large"]  { font-size: 21px !important; }
 html[data-font-size="xl"]     { font-size: 24px !important; }
 
+/* Overrides the user's font pick: the face is the theme. */
 body {
   font-family: Antonio, var(--hz-font-family, ui-sans-serif, system-ui, sans-serif);
   letter-spacing: 0.01em;
 }
-:where(h1, h2, h3, .hz-btn, .hz-menu-item, [role="tab"], .hz-lcars-left nav, nav[data-tour="nav.bottom"]) {
+/* Capitals are for labels and names, never for running text or inputs. */
+:where(h1, h2, h3, .hz-btn, .hz-tab, .hz-chip, .hz-badge, .hz-menu-item, [role="tab"], .hz-section-tab, .hz-lcars-left nav, .hz-lcars-left a > .label, .hz-mobilebar-btn,
+  .hz-card-header, .hz-field > label, .hz-table [role="columnheader"], .bb-share-header,
+  .hz-post-author, .hz-tile-author, .hz-comment a.font-medium.text-txt, .hz-row-title, .hz-tile-label) {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-:is(.prose, .prose *, input, textarea, [contenteditable]) {
-  text-transform: none;
-  letter-spacing: normal;
-}
 h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 
-/* ── Frame: left elbow column ───────────────────────────────────── */
+/* The reading face: Saira (bundled with every theme as a font choice) for
+   long text only. Labels, names, dates and buttons stay in Antonio. */
+:is(.prose, .post-body, .hz-post-body, .hz-comment-body, .hz-article-standfirst, .hz-tl-excerpt, .hz-catcard-text, .hz-profile-about, .hz-dir-blurb, .hz-wire-slip, .hz-subpage-desc, .hz-field-note, .hz-toggle-hint, :where(:not(pre)).leading-relaxed, textarea, [contenteditable="true"]) {
+  font-family: Saira, var(--hz-font-family, ui-sans-serif, system-ui, sans-serif);
+  letter-spacing: 0;
+}
+:is(.prose, .prose *, input, textarea, [contenteditable]) { text-transform: none; }
+.prose { font-size: 1rem; line-height: 1.7; }
+:is(.prose-sm, .hz-post-body, .hz-comment-body) { font-size: 0.9375rem; line-height: 1.65; }
+.prose :is(p, ul, ol, blockquote), .hz-post-body { max-width: 68ch; }
+.prose :is(h1, h2, h3, h4) { font-family: Antonio, var(--hz-font-family, sans-serif); letter-spacing: 0.03em; }
+
+/* ── Frame: the left column ─────────────────────────────────────────── */
 .hz-lcars-left {
   width: var(--lcars-col);
   flex-shrink: 0;
@@ -117,7 +205,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   width: auto;
   background: transparent;
   border: 0;
-  padding: 0 0 0 0;
+  padding: 0;
 }
 .hz-lcars-elbow {
   flex-shrink: 0;
@@ -125,7 +213,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   align-items: flex-end;
   justify-content: flex-end;
   padding: 0.25rem 0.75rem;
-  color: #000;
+  color: var(--lcars-ink);
   font-size: 1.125rem;
   line-height: 1;
   text-transform: uppercase;
@@ -133,37 +221,33 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 }
 .hz-lcars-elbow-top {
   height: 5rem;
-  background: var(--lcars-orange);
+  background: var(--fr-orange);
   border-top-left-radius: 3rem;
 }
 /* Brand block in the top elbow: black on the fill, divider included. */
-.hz-lcars-elbow-top a { color: #000; max-width: 100%; }
-.hz-lcars-elbow-top a span { color: #000; text-transform: uppercase; letter-spacing: 0.06em; }
-.hz-lcars-elbow-top a span.bg-rim { background: #000; }
+.hz-lcars-elbow-top a { color: var(--lcars-ink); max-width: 100%; }
+.hz-lcars-elbow-top a span { color: var(--lcars-ink); text-transform: uppercase; letter-spacing: 0.06em; }
+.hz-lcars-elbow-top a span.bg-rim { background: var(--lcars-ink); }
 .hz-lcars-elbow-top a :is(span, img) { min-width: 0; }
 .hz-lcars-elbow-top a > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
 /* …and not again at the top of DesktopMenu (its first child is the brand row). */
 .hz-lcars-left .hz-nav-sidebar > :first-child { display: none; }
+/* The bottom elbow: the clock left, the switch for the sounds right. */
 .hz-lcars-elbow-bottom {
-  height: 3rem;
-  background: var(--lcars-lavender);
-  border-bottom-left-radius: 2.5rem;
-  align-items: flex-start;
-}
-/* The bottom elbow is the audio toggle: readout left, state right. */
-.hz-lcars-sound {
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  height: 3rem;
   border: 0;
+  border-bottom-left-radius: 2.5rem;
+  padding-left: 1.5rem;
+  background: var(--fr-lavender);
   cursor: pointer;
-  font: inherit;
-  font-size: 1.125rem;
+  font-family: inherit;
 }
-.hz-lcars-sound[aria-pressed="false"] { background: var(--lcars-violet); }
-.hz-lcars-sound:hover { filter: brightness(1.15); }
-.hz-lcars-sound:focus-visible { outline: 2px solid var(--lcars-tan); outline-offset: 2px; }
+.hz-lcars-sound[aria-pressed="false"] { background: var(--fr-violet); }
 
-/* ── Frame: bars across the main column ─────────────────────────── */
+/* ── Frame: bars across the main column ─────────────────────────────── */
 .hz-lcars-bar {
   flex-shrink: 0;
   height: var(--lcars-bar);
@@ -171,45 +255,83 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   gap: var(--lcars-gap);
   padding-right: 0.5rem;
 }
-.hz-lcars-bar .seg { display: block; height: 100%; background: var(--lcars-orange); }
-.hz-lcars-bar-bottom .seg { background: var(--lcars-lavender); }
-.hz-lcars-bar .seg.alt { background: var(--lcars-peach); }
-.hz-lcars-bar .seg.alt2 { background: var(--lcars-blue); }
+.hz-lcars-bar-top { display: flex; height: var(--bar-t); }
+.hz-lcars-bar .seg { display: block; flex: none; width: 1.25rem; height: 100%; background: var(--fr-orange); }
+.hz-lcars-bar .seg.alt { background: var(--fr-peach); }
 .hz-lcars-bar .seg.cap { border-radius: 0 9999px 9999px 0; }
+.hz-lcars-bar-top > .seg.alt { flex: 1; }
+.hz-lcars-bar-top > .cap { width: 0.75rem; background: var(--fr-blue); }
+/* The title and the stardate, set between the pieces. */
 .hz-lcars-bar :is(.label, .num) {
   font-weight: 500;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--lcars-orange);
+  line-height: 1.2;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 0 0.25rem;
 }
-.hz-lcars-bar .label { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
-.hz-lcars-bar .num { color: var(--lcars-tan); font-size: 1rem; }
-/* The bottom bar's colour runs on from the bottom elbow. */
-.hz-lcars-bar-bottom .seg:first-child { background: var(--lcars-lavender); }
+.hz-lcars-bar .label { overflow-x: clip; text-overflow: ellipsis; padding: 0 0.4rem; font-size: 1.25rem; color: var(--fr-orange); }
+.hz-lcars-bar .label:empty { display: none; }
+.hz-lcars-bar .num { padding: 0 0.4rem; font-size: 0.9375rem; color: var(--fr-tan); }
+@media (min-width: 1024px) {
+  .hz-lcars-bar .label { padding: 0 0.6rem; font-size: 1.625rem; }
+  .hz-lcars-bar .num { font-size: 1.125rem; }
+}
+/* Below 1440px the idle pieces stay short, so the page's own keys fit. */
+@media (min-width: 1440px) {
+  :root { --key-in: 0.85rem; }
+  .hz-lcars-bar-top > .seg:first-child { width: 6rem; }
+  .hz-lcars-bar-top > .cap { width: 3rem; }
+  .hz-lcars-bar-top > .num { padding: 0 0.6rem; }
+}
 
-/* Scroll to top, a segment of the bottom bar. */
-.hz-lcars-top {
+/* The bottom bar's colour runs on from the bottom elbow. */
+.hz-lcars-bar-bottom > .seg:first-child { width: 10rem; background: var(--fr-lavender); }
+.hz-lcars-bar-bottom > .seg.alt { width: 4rem; }
+.hz-lcars-bar-bottom > .cap { width: 2rem; background: var(--fr-lavender); }
+/* Words on a piece of it: scroll to top, what is unread. */
+.hz-lcars-cell {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.15rem;
+  gap: 0.35rem;
   height: 100%;
-  padding: 0 0.6rem 0 0.4rem;
-  background: var(--lcars-orange);
-  color: #000;
-  font: inherit;
+  border: 0;
+  padding: 0 0.7rem;
+  background: var(--fr-tan);
+  color: var(--lcars-ink);
+  font-family: inherit;
   font-size: 0.9rem;
+  font-weight: 500;
   line-height: 1;
+  white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  border: 0;
   cursor: pointer;
 }
-.hz-lcars-top:hover { filter: brightness(1.15); }
-.hz-lcars-top:focus-visible { outline: 2px solid var(--lcars-tan); outline-offset: 2px; }
+.hz-lcars-top { padding-left: 0.4rem; background: var(--fr-orange); }
+/* The page gauge: a scroll-driven fill, cut into cells. It moves only when
+   you do. Empty where a browser has no scroll timelines. It grows by width,
+   never by transform: Firefox hands a scroll-linked transform to its
+   compositor, where scaleX(0) swallows touchpad scrolling at the page's top. */
+.hz-main-col { timeline-scope: --page; }
+#main-content { scroll-timeline: --page block; }
+.hz-lcars-bar-bottom > .hz-lcars-gauge { position: relative; flex: 1; background: var(--fr-blue); }
+.hz-app-root[data-offline] .hz-lcars-gauge { background: color-mix(in oklab, var(--fr-blue) 60%, var(--lcars-ink)); }  /* the fill is as light as the cells there */
+.hz-lcars-gauge::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--fr-orange);
+  animation: hz-page linear both;
+  animation-timeline: --page;
+}
+@supports not (animation-timeline: --page) { .hz-lcars-gauge::before { animation: none; } }
+@keyframes hz-page { from { width: 0; } to { width: 100%; } }
+.hz-lcars-gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 1.75rem, var(--color-base) 1.75rem calc(1.75rem + var(--lcars-gap)));
+}
 
 /* Concave joints: a square of the bar's colour with a clear quarter-circle
    cut out of it, where the elbow turns into the bar. Clear, not black: the
@@ -223,69 +345,128 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   pointer-events: none;
 }
 .hz-lcars-joint-top {
-  top: var(--lcars-bar);
-  background: radial-gradient(circle at 100% 100%, transparent calc(1.5rem - 0.5px), var(--lcars-orange) 1.5rem);
+  top: var(--bar-t);
+  background: radial-gradient(circle at 100% 100%, transparent calc(1.5rem - 0.5px), var(--fr-orange) 1.5rem);
 }
 .hz-lcars-joint-bottom {
   bottom: var(--lcars-bar);
-  background: radial-gradient(circle at 100% 0, transparent calc(1.5rem - 0.5px), var(--lcars-lavender) 1.5rem);
+  background: radial-gradient(circle at 100% 0, transparent calc(1.5rem - 0.5px), var(--fr-lavender) 1.5rem);
 }
 
 /* ── Nav blocks ─────────────────────────────────────────────────────
-   Each item is a coloured block, label bottom-right. In @layer base on
+   Each item is a coloured block, label bottom-right; a visitor's Sign in and
+   Register sit outside <nav> and are blocks as well. In @layer base on
    purpose: NavItem's active state is `!bg-elevated !text-txt`, and for
    !important declarations an *earlier* layer wins — base beats utilities,
    where an unlayered rule would lose. */
 @layer base {
-  .hz-lcars-left nav a {
-    --blk: var(--lcars-peach);
+  .hz-lcars-left a:has(> .label) {
+    --blk: var(--fr-peach);
     min-height: 2.25rem !important;
-    margin-bottom: var(--lcars-gap);
+    margin: 0 0.375rem var(--lcars-gap) 0;
     padding: 0.2rem 0.6rem !important;
     border-radius: 0 !important;
     align-items: flex-end !important;
     justify-content: flex-end;
     background: var(--blk) !important;
-    color: #000 !important;
+    color: var(--lcars-ink) !important;
     font-weight: 500 !important;
   }
-  .hz-lcars-left nav :nth-child(4n + 2) a { --blk: var(--lcars-lavender); }
-  .hz-lcars-left nav :nth-child(4n + 3) a { --blk: var(--lcars-tan); }
-  .hz-lcars-left nav :nth-child(4n + 4) a { --blk: var(--lcars-blue); }
-  .hz-lcars-left nav a:hover { filter: brightness(1.15); }
-  .hz-lcars-left nav a[data-active] { background: var(--lcars-orange) !important; }
+  .hz-lcars-left :nth-child(4n + 2) > a:has(> .label),
+  .hz-lcars-left a:has(> .label):nth-child(4n + 2) { --blk: var(--fr-lavender); }
+  .hz-lcars-left :nth-child(4n + 3) > a:has(> .label),
+  .hz-lcars-left a:has(> .label):nth-child(4n + 3) { --blk: var(--fr-tan); }
+  .hz-lcars-left :nth-child(4n + 4) > a:has(> .label),
+  .hz-lcars-left a:has(> .label):nth-child(4n + 4) { --blk: var(--fr-blue); }
+  /* Where you are: orange, and one step wider than the rest. */
+  .hz-lcars-left a[data-active]:has(> .label) { margin-right: 0; background: var(--fr-orange) !important; }
   /* Badge, label, then the icon at the right edge, so icons line up in a
      column whatever the label's length (NavItem renders icon, label, badge). */
-  .hz-lcars-left nav a > span:first-child { order: 2; }
-  .hz-lcars-left nav a > .label:not(.hz-count) { order: 1; margin-left: auto; }
-  .hz-lcars-left nav a > .hz-count { order: 0; margin-left: 0 !important; }
-  /* Category group headers: thin violet spacer blocks. */
+  .hz-lcars-left a > .label ~ .hz-count { order: 0; margin-left: 0.25rem !important; }
+  .hz-lcars-left a > .label:not(.hz-count) { order: 1; margin-left: auto; }
+  .hz-lcars-left a:has(> .label) > span:first-child { order: 2; }
+  /* Category group headers: violet spacer blocks. */
   .hz-lcars-left nav button[aria-expanded] {
     border-radius: 0 !important;
-    background: var(--lcars-violet) !important;
-    color: #000 !important;
+    background: var(--fr-violet) !important;
+    color: var(--lcars-ink) !important;
     justify-content: flex-end;
   }
 }
+/* A long name takes a second line, it is not cut. */
+:is(.hz-lcars-left a > .label:not(.hz-count), .hz-subnav-item > .truncate, .hz-toc-item) { white-space: normal; text-wrap: balance; hyphens: auto; }
+.hz-lcars-left a > .label { text-align: right; }
+/* The number on a block is the key that opens it: keymap nav.tab counts the
+   same visible links in the same order. Blank after nine. */
+@counter-style hz-blank { system: cyclic; symbols: ""; suffix: ""; }
+@counter-style hz-key { system: numeric; symbols: "0" "1" "2" "3" "4" "5" "6" "7" "8" "9"; range: 1 9; fallback: hz-blank; suffix: ""; }
+.hz-lcars-left[data-keyed] nav[data-tour="nav.primary"] { counter-reset: hz-key; }
+.hz-lcars-left[data-keyed] nav[data-tour="nav.primary"] a[href]::before {
+  counter-increment: hz-key;
+  content: counter(hz-key, hz-key) / "";
+  order: -1;
+  align-self: flex-end;
+  min-width: 1.1em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+/* The favourite star (DesktopMenu's hover toggle) takes the number's place:
+   the right end is where the label is. */
+.hz-lcars-left [class~="group/fav"] > .hz-btn-icon { right: auto; left: 0.25rem; background: none; color: var(--lcars-ink); }
+.hz-lcars-left [class~="group/fav"]:is(:hover, :focus-within) a::before { visibility: hidden; }
 
-/* The favourite star (DesktopMenu's hover toggle) sits at the block's left
-   end — the right is where the LCARS label is. */
-.hz-lcars-left [class~="group/fav"] > .hz-btn-icon { right: auto; left: 0.25rem; }
+/* The scroll region's edge fade (an inline mask) turns a solid block into a
+   murky gradient; here a cut block is the cue that there is more. */
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { mask-image: none !important; -webkit-mask-image: none !important; }
+/* DesktopMenu's -mx-2 cancels the rail's own px-2, which is 0 here: left in,
+   it overflows the column and the rail scrolls sideways. */
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { margin-inline: 0; padding-inline: 0; }
+.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto > .-mx-2 { margin-inline: 0; }
+
+/* The utility row is a strip of blocks on the nav's grid, closing the column
+   above the bottom elbow: no rule, no loose icons on black. */
+.hz-lcars-left .hz-nav-sidebar > :last-child { margin-top: var(--lcars-gap); padding-top: 0; border-top: 0; }
+.hz-lcars-left .hz-nav-utils { gap: var(--lcars-gap); padding: 0; }
+.hz-lcars-left .hz-nav-utils > * { flex: 1 1 0; min-width: 0; }
+/* The scheme picker (ThemeToggle) renders nothing here; drop its wrapper so
+   the row keeps even spacing. */
+.hz-nav-utils > div:empty { display: none; }
+.hz-lcars-left .hz-nav-utils .hz-btn-icon {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 0;
+  background: var(--fr-tan);
+  color: var(--lcars-ink);
+}
+.hz-lcars-left .hz-nav-utils .hz-btn-icon:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--fr-orange); }
+
+/* Every key of the frame: brighter under the pointer, a black ring inside
+   when focused (it is a solid fill, so an outer ring would touch its
+   neighbour), and a fade when the condition changes. */
+:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left a:has(> .label), .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):hover { filter: brightness(1.15); }
+:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left a:has(> .label), .hz-lcars-left nav button, .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):focus-visible {
+  outline: 2px solid var(--lcars-ink);
+  outline-offset: -5px;
+}
+/* The account card draws its own ring, at 60%: too dim on black. */
+.hz-lcars-left button.group:focus-visible > :last-child { --tw-ring-color: var(--lcars-tan); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.hz-lcars-elbow, .hz-lcars-bar .seg, .hz-lcars-cell, .hz-lcars-left a, #right-sidebar, .hz-mobilebar-btn) { transition: background-color 0.3s, border-color 0.3s, translate 0.3s, margin 0.3s; }
+}
 
 /* ── Right sidebar: the bars turn down its left edge ──────────────
    The top and bottom bars run on, without a seam, across the sidebar (as
-   its border-top/-bottom, the bar's height) and bend down into a rail — one
+   its border-top/-bottom, the bars' height) and bend down into a rail — one
    elbow frame, both curves drawn by border-radius (the inner one is the
    outer radius minus the border). When a docked sidebar follows, each bar's
    last segment drops its cap, takes the rail's colour and runs flush into
    it. As an off-canvas drawer (< xl) the same frame just closes on its own.
    A collapsed docked sidebar is `inert`, so the bars keep their caps. */
-:root { --side-c: var(--lcars-lavender); }
 #right-sidebar {
-  border: 0;
-  border-top: var(--lcars-bar) solid var(--side-c);
-  border-bottom: var(--lcars-bar) solid var(--side-c);
-  border-left: 10px solid var(--side-c);
+  border: 0 solid var(--side-c);
+  border-width: var(--bar-t) 0 var(--lcars-bar) 10px;
   border-radius: 2.25rem 0 0 2.25rem;
   background: var(--color-base);
 }
@@ -310,84 +491,221 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
       var(--color-base);
     background-origin: padding-box;
   }
-  .hz-lcars-center:has(~ #right-sidebar:not([inert])) .hz-lcars-bar { padding-right: 0; }
-  .hz-lcars-center:has(~ #right-sidebar:not([inert])) .hz-lcars-bar .seg:last-child {
+  .hz-main-col:has(~ #right-sidebar:not([inert])) .hz-lcars-bar { padding-right: 0; }
+  .hz-main-col:has(~ #right-sidebar:not([inert])) .hz-lcars-bar .cap {
     border-radius: 0;
     background: var(--side-c);
     margin-right: calc(-1 * var(--lcars-gap));  /* overlap the rail a little: no sub-pixel seam */
   }
 }
-/* ── UI primitives ──────────────────────────────────────────────────
+
+/* ── Docking: the page's own title, tabs and actions sit in the top bar ──
+   Nothing moves in the document: the header row of a module (or a stream's
+   toolbar) is pinned over the bar by its two ends, so reading and focus order
+   stay. Without anchor positioning, and while the layout is being edited (the
+   row must stay in its widget's box), it is an ordinary row of the page.
+   On screen only: paper has no bar to dock to.
+   The row is the bar's peach run; what sits on it stands on black. */
+.slot-grid:not(.slot-grid-packed):has(> [data-widget$=".header"]) {
+  /* Older browsers let a container trap its fixed descendants. A packed grid
+     keeps it: the widths the user gave the widgets need it. */
+  container-type: normal;
+}
+@property --cut-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cut-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes hz-cut { from { --cut-r: 2rem; } to { --cut-l: 2rem; } }
+@supports (anchor-name: --x) {
+  .hz-lcars-bar-top > .seg:first-child { anchor-name: --bar-a; }
+  .hz-lcars-bar-top > .label { anchor-name: --bar-l; }
+  .hz-lcars-bar-top > .num { anchor-name: --bar-z; }
+  .hz-lcars-gauge { anchor-name: --bar-save; }
+
+  @media screen {
+    /* The page says its title itself (h1), so the bar's copy goes. */
+    .hz-app-root:not([data-editing]) .hz-main-col:has(> #main-content :is([data-widget$=".header"] div > .hz-module-title, .hz-briefs > div > .hz-module-title, .hz-stream-bar .hz-module-title)) > .hz-lcars-bar-top > .label { display: none; }
+    /* Leftovers of a row that is gone from the page. */
+    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget="webpages.header"], [data-widget="wiki.header"]) > div {
+      padding: 0;
+      > .border-t { display: none; }
+    }
+  }
+
+  @media screen and (min-width: 1024px) {
+    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget$=".header"] div:has(> .hz-module-title), .hz-briefs > div:has(> .hz-module-title), .hz-stream-bar) {
+      position: fixed;
+      z-index: 2;
+      top: anchor(--bar-a top);
+      left: calc(anchor(--bar-l right) + var(--lcars-gap));
+      right: calc(anchor(--bar-z left) + var(--lcars-gap));
+      height: var(--bar-t);
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: var(--fr-peach);
+      &:has(.hz-module-title) { left: calc(anchor(--bar-a right) + var(--lcars-gap)); }
+      &, div { display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--lcars-gap); }
+      div { order: 0; flex: 0 1 auto; min-width: 0; height: 100%; }
+      > div:only-child { flex: 1; }
+      > div:not(.hz-tabs, :only-child):last-of-type { flex: none; margin-left: auto; }
+      > svg { display: none; }
+
+      & > span, :is(.hz-module-title, .hz-tabs, .hz-seg, div:has(> .hz-seg), .hz-btn) {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: calc(-1 * var(--lcars-gap)) 0 var(--color-base), var(--lcars-gap) 0 var(--color-base);
+        background-color: var(--color-base);
+      }
+      .hz-module-title {
+        flex: 0 1 auto;
+        min-width: 4rem;
+        overflow-x: clip;
+        text-overflow: ellipsis;
+        padding: 0 0.6rem;
+        font-size: 1.625rem;
+        font-weight: 500;
+        line-height: var(--bar-t);
+        white-space: nowrap;
+        color: var(--fr-orange);
+      }
+      /* a count beside the title */
+      > span { display: flex; align-items: center; padding-right: 0.6rem; font-size: 1.125rem; color: var(--fr-tan); }
+      /* A long row of views scrolls inside its own box; title and actions stay. */
+      :is(.hz-tabs, div:has(> .hz-seg)) {
+        flex: 0 1 auto;
+        padding: 0;
+        overflow: auto hidden;
+        scrollbar-width: none;
+        /* It fades where there is more (no scroll timeline = nothing to scroll = no fade). */
+        mask: linear-gradient(90deg, #0000, #000 var(--cut-l) calc(100% - var(--cut-r)), #0000);
+        animation: hz-cut linear both;
+        animation-timeline: scroll(self inline);
+      }
+      /* The view switcher keeps its size: all seven sort orders used to push it off the bar. */
+      .hz-seg, .hz-seg > div, div:has(> .hz-seg[role="group"]), div:last-child:has(> div:only-child > .hz-seg[role="group"]) { flex: none; }
+      div:has(> .hz-seg[role="group"]) { overflow: visible; }
+      /* Seven orders in words need more room than the title leaves: the one in
+         use keeps its word, the others go by their icon and tooltip. */
+      container-type: inline-size;
+      @container (width < 60rem) {
+        .hz-seg:has(> :nth-child(5)) :is([role="tab"]:not([aria-selected="true"]), [role="tab"] + button) { min-width: 0; padding: 0 0.5rem; }
+        .hz-seg:has(> :nth-child(5)) [role="tab"] + button { padding: 0 0.1rem; }
+        .hz-seg:has(> :nth-child(5)) [role="tab"]:not([aria-selected="true"]) > span { display: none; }
+        .hz-seg:has(> :nth-child(5)) [role="tab"]:not([aria-selected="true"]) > svg { display: block; }
+      }
+
+      :is(.hz-tab, .hz-btn, .hz-seg button) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        height: 100%;
+        min-width: 2.25rem;
+        border: 0;
+        border-radius: 0;
+        padding: 0 var(--key-in);
+        background: var(--fr-violet);
+        color: var(--lcars-ink);
+        font-size: 0.95rem;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        &:hover { background: var(--fr-lavender); }
+        &:is([aria-selected="true"], [aria-pressed="true"], .hz-btn-primary) { background: var(--fr-orange); }
+        &:focus-visible { outline: 2px solid var(--lcars-ink); outline-offset: -5px; }
+      }
+      .hz-seg button span { font-size: inherit; text-transform: uppercase; }
+      .hz-seg [role="tab"] > svg { display: none; }  /* the word says it */
+    }
+
+    /* A form's Save: the key at the end of the bottom bar, not a button over
+       the last line of text. Its word is the button's own accessible name. */
+    .hz-app-root:has(.hz-lcars-bar-bottom) .hz-fabs {
+      inset: auto anchor(--bar-save right) anchor(--bar-save bottom) auto;
+      height: var(--lcars-bar);
+      margin: 0;
+    }
+    .hz-app-root:has(.hz-lcars-bar-bottom) .hz-fab {
+      width: auto;
+      height: 100%;
+      gap: 0.4rem;
+      border: 0;
+      border-radius: 0;
+      padding: 0 1.25rem;
+      background: var(--fr-orange);
+      color: var(--lcars-ink);
+      box-shadow: calc(-1 * var(--lcars-gap)) 0 var(--color-base);
+      &::after { content: attr(aria-label) / ""; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      &:focus-visible { outline: 2px solid var(--lcars-ink); outline-offset: -4px; }
+    }
+  }
+}
+/* The bottom bar has its own way back up. */
+@media (min-width: 1024px) { .hz-app-root:has(.hz-lcars-bar-bottom) .hz-fab-top { display: none; } }
+
+/* ── Controls ───────────────────────────────────────────────────────
    Every @ui primitive restyled through its hz-* hooks — no src/ui override
-   files, so the a11y wiring check-ui asserts stays solidified's own.
-   Unlayered rules beat the primitives' utility classes; the few `!`
-   utilities (pressed buttons, the count bubble on a selected tab) need the
-   @layer base + !important pair at the end, as the nav blocks do.
-   LCARS grammar: solid blocks, black lettering on a fill, pills with end
-   caps, coloured rails instead of boxes. */
+   files but the widget shell's, so the a11y wiring check-ui asserts stays
+   solidified's own. Unlayered rules beat the primitives' utility classes; the
+   few `!` utilities (pressed buttons, the count bubble on a selected tab)
+   need the @layer base + !important pair at the end, as the nav blocks do.
+   The grammar: solid blocks, black lettering on a fill, pills with end caps,
+   coloured rails instead of boxes. */
 
 /* Buttons: pill blocks. Ghost stays light until hovered, so toolbars of
    them don't turn into a wall of colour. */
 .hz-btn:not(.hz-btn-icon) { border-radius: 9999px; font-weight: 500; }
-.hz-btn-primary { background: var(--lcars-orange); color: #000; }
-.hz-btn-danger { background: var(--lcars-red); color: #000; }
+.hz-btn-primary { background: var(--lcars-orange); color: var(--lcars-ink); }
+.hz-btn-danger { background: var(--lcars-red); color: var(--lcars-ink); }
 .hz-btn-ghost { color: var(--lcars-peach); }
-.hz-btn-ghost:hover { background: var(--lcars-peach); color: #000; }
+.hz-btn-ghost:hover { background: var(--lcars-peach); color: var(--lcars-ink); }
 .hz-btn-md:not(.hz-btn-icon) { padding-inline: 1.5rem; }
 .hz-btn-icon { border-radius: 9999px; color: var(--lcars-tan); }
-.hz-btn-icon:hover { background: var(--lcars-lavender); color: #000; }
+.hz-btn-icon:hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
 .hz-btn-icon-danger:hover { background: var(--lcars-red); }
 .hz-btn-icon-outline { border: 2px solid var(--lcars-violet); background: transparent; }
 :is(.hz-btn, .hz-chip, .hz-tab, .hz-switch):focus-visible { outline-color: var(--lcars-tan); }
 
-/* Fields: a thicker underline, label as an LCARS caption. */
+/* Fields: a thicker underline, which is the focus line itself. */
 .hz-input { border-bottom-width: 2px; border-color: var(--lcars-violet); }
-/* The 2px rule is the focus line itself, so drop the field's inset one. */
 .hz-input:focus { border-color: var(--lcars-orange); box-shadow: none; }
 .hz-input[aria-invalid="true"] { border-color: var(--color-danger); }
-.hz-field > label {
-  color: var(--lcars-lavender);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
+.hz-field > label { color: var(--lcars-lavender); }
 
 /* Switch: a block track, black knob. */
 .hz-switch { border: 0; background: var(--lcars-violet); }
 .hz-switch:checked { background: var(--lcars-orange); }
-.hz-switch::after { background: #000; }
+.hz-switch::after { background: var(--lcars-ink); }
 
-/* Tabs. Segmented = a row of blocks with end caps; underline = uppercase
-   labels over a thick orange bar. */
-.hz-tabs-segmented { background: transparent; padding: 0; gap: var(--lcars-gap); }
-.hz-tabs-segmented .hz-tab {
-  border-radius: 0;
-  background: var(--lcars-violet);
-  color: #000;
-  padding-inline: 0.9rem;
-}
-.hz-tabs-segmented .hz-tab:first-child { border-radius: 9999px 0 0 9999px; }
-.hz-tabs-segmented .hz-tab:last-child { border-radius: 0 9999px 9999px 0; }
+/* Tabs. Segmented = a row of blocks with end caps; underline = labels over a
+   thick orange bar. The stream's sort and view groups (hz-seg) are blocks too. */
+:is(.hz-tabs-segmented, .hz-section-strip) { background: transparent; padding: 0; gap: var(--lcars-gap); }
+.hz-seg { border: 0; border-radius: 9999px; gap: var(--lcars-gap); }
+.hz-seg > * { border: 0; }
+.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab { border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
+:is(.hz-tabs-segmented .hz-tab, .hz-section-tab) { padding-inline: 0.9rem; }
+:is(.hz-tabs-segmented .hz-tab, .hz-section-tab):first-child { border-radius: 9999px 0 0 9999px; }
+:is(.hz-tabs-segmented .hz-tab, .hz-section-tab):last-child { border-radius: 0 9999px 9999px 0; }
 .hz-tabs-segmented .hz-tab:only-child { border-radius: 9999px; }
-.hz-tabs-segmented .hz-tab:hover { background: var(--lcars-lavender); }
-.hz-tabs-segmented .hz-tab[aria-selected="true"] { background: var(--lcars-orange); }
-.hz-tabs-underline .hz-tab { text-transform: uppercase; letter-spacing: 0.04em; color: var(--lcars-lavender); }
+:is(.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab):hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
+:is(.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab):is([aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background: var(--lcars-orange); }
+.hz-tabs-underline .hz-tab { color: var(--lcars-lavender); }
 .hz-tabs-underline .hz-tab[aria-selected="true"] { color: var(--lcars-orange); }
 .hz-tabs-underline .hz-tab > span:last-child { height: 4px; background: var(--lcars-orange); }
 
 /* Badges: small black-lettered blocks in the tone's colour. */
-.hz-badge { border-radius: 0.25rem; color: #000; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-badge { border-radius: 0.25rem; color: var(--lcars-ink); }
 .hz-badge-neutral { background: var(--lcars-lavender); }
 .hz-badge-accent  { background: var(--lcars-orange); }
 .hz-badge-danger  { background: var(--lcars-red); }
 .hz-badge-success { background: var(--color-success); }
 .hz-badge-warning { background: var(--color-warning); }
-.hz-count { background: var(--lcars-orange); color: #000; }
+.hz-count { border-radius: 0.25rem; background: var(--lcars-orange); color: var(--lcars-ink); }
 
 /* Chips: outlined pills; selected fills orange. */
-.hz-chip { border-radius: 9999px; border-width: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-chip { border-radius: 9999px; border-width: 2px; }
 .hz-chip[aria-pressed="false"] { background: transparent; border-color: var(--lcars-violet); color: var(--lcars-lavender); }
 .hz-chip[aria-pressed="false"]:hover { border-color: var(--lcars-lavender); color: var(--lcars-tan); }
-.hz-chip[aria-pressed="true"] { background: var(--lcars-orange); border-color: var(--lcars-orange); color: #000; }
+.hz-chip[aria-pressed="true"] { background: var(--lcars-orange); border-color: var(--lcars-orange); color: var(--lcars-ink); }
 
 /* Panels: a rail down the left edge, rounded foot — no box. */
 .hz-card {
@@ -395,45 +713,61 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   border-color: var(--lcars-violet);
   border-radius: 0 0 0 1rem;
 }
-.hz-card-header { border-bottom: 0; color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-stat { border-color: var(--lcars-blue); }
+.hz-card-header { border-bottom: 0; color: var(--lcars-orange); }
 .hz-banner { border-width: 0 0 0 6px; border-radius: 0 1rem 1rem 0; }
 .hz-dropzone { border: 2px dashed var(--lcars-violet); border-radius: 1.5rem; }
-.hz-table [role="columnheader"] { color: var(--lcars-lavender); text-transform: uppercase; letter-spacing: 0.04em; }
 
-/* Floating layers: a coloured bar on top (modal, sheet) or a rail (menu,
-   popover). Opaque black, no blur — LCARS has no glass. */
+/* Dialogs: an elbow at panel size. The title sits in the bar in black, the
+   rail runs down the left; the composer (below) is the same frame. */
 .hz-modal-panel, .hz-sheet {
   border: 0;
-  border-top: 1.25rem solid var(--lcars-orange);
-  border-radius: 1.5rem 1.5rem 0 1.5rem;
+  border-left: 0.625rem solid var(--lcars-orange);
+  border-radius: 1.75rem 0 0 1.75rem;
+  box-shadow: 0 0 0 1px var(--lcars-violet), 0 1.5rem 3rem -1rem var(--lcars-ink);
 }
+:is(.hz-modal-panel, .hz-sheet):not(:has(> .hz-card-header)) { border-top: 1rem solid var(--lcars-orange); }
+.hz-modal-panel > .hz-card-header { padding-block: 0.45rem; background: var(--lcars-orange); }
+.hz-modal-panel > .hz-card-header :is(h2, p, .hz-btn-icon) { color: var(--lcars-ink); }
+.hz-modal-panel > .hz-card-header .hz-btn-icon:hover { background: var(--lcars-ink); color: var(--lcars-orange); }
+.hz-modal-panel > .border-t:last-child { border-top: 0.25rem solid var(--lcars-violet); }
+
+/* Menus: a column of solid keys. Other popovers stay a railed panel, since
+   anything can be in them. */
 .hz-menu, .hz-popover {
   border: 0;
-  border-left: 6px solid var(--lcars-peach);
-  border-radius: 0 1rem 1rem 1rem;
+  border-left: 0.625rem solid var(--lcars-peach);
+  border-radius: 1rem 0 0 1rem;
   background: var(--color-base);
-  box-shadow: 0 0 0 1px var(--lcars-violet);
+  box-shadow: 0 0 0 1px var(--lcars-violet), 0 1rem 2rem -0.5rem var(--lcars-ink);
   backdrop-filter: none;
 }
 .hz-popover { border-left-color: var(--lcars-lavender); }
-.hz-menu-item { border-radius: 0; text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-menu-item:is(:hover, :focus-visible) { background: var(--lcars-peach); color: #000; }
-.hz-menu-separator { height: 4px; border: 0; border-radius: 9999px; background: var(--lcars-violet); }
-.hz-progress { background: var(--color-elevated); }
+.hz-menu { padding: var(--lcars-gap); }
+.hz-menu-item { border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
+.hz-menu-item:not(:last-child) { margin-bottom: var(--lcars-gap); }
+.hz-menu-item > span { color: inherit; }
+.hz-menu-item.text-danger-txt { background: var(--lcars-red); }
+.hz-menu-item:is(:hover, :focus-visible) { background: var(--lcars-tan); }
+.hz-menu-item:is([aria-checked="true"], [aria-current], [data-active]) { background: var(--lcars-orange); }
+.hz-menu-separator { height: 4px; margin: 0; border: 0; background: transparent; }
+
+/* A key you can press: a small solid block, like the numbers in the nav. */
+kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: var(--lcars-tan); color: var(--lcars-ink); font-family: inherit; font-weight: 500; }
+/* On a coloured bar the ring is black. */
+:is(.hz-composer-header, .hz-modal-panel > .hz-card-header, .hz-ws-lcars > header, .hz-msgr-head) :is(button, a):focus-visible { outline-color: var(--lcars-ink); }
 
 /* The `!` utilities: an earlier layer wins between !important rules. */
 @layer base {
-  .hz-btn-pressed { background: var(--lcars-lavender) !important; color: #000 !important; }
+  .hz-btn-pressed { background: var(--lcars-lavender) !important; color: var(--lcars-ink) !important; }
   /* Pressed icon buttons that sit on a fill: IconButton's own
      `text-accent-txt!` would put orange on orange. */
-  :is(.rich-editor [role="toolbar"], .hz-lcars-left .hz-nav-utils) .hz-btn-icon[aria-pressed="true"],
-  .hz-btn-icon[aria-pressed="true"]:hover:not(.hz-composer-header *) { color: #000 !important; }
-  .hz-tabs-segmented .hz-tab[aria-selected="true"] .hz-count { background: #000 !important; color: var(--lcars-orange) !important; }
+  :is(.rich-editor [role="toolbar"], .hz-lcars-left) .hz-btn-icon[aria-pressed="true"],
+  .hz-btn-icon[aria-pressed="true"]:hover:not(.hz-composer-header *) { color: var(--lcars-ink) !important; }
+  .hz-tabs-segmented .hz-tab[aria-selected="true"] .hz-count { background: var(--lcars-ink) !important; color: var(--lcars-orange) !important; }
 }
 
 /* ── Widget shell (src/ui/WidgetShell.tsx, the only look here) ────
-   An LCARS panel: title bar with a round end, a segmented rail down the
+   A console panel: title bar with a round end, a segmented rail down the
    left, a segmented bar and a thin line along the foot, orange elbows at the
    two left corners. ::before paints the rail, elbows and lines; the title
    bar and the foot (::after) lie over the elbows, and their black offset
@@ -459,7 +793,12 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   position: relative;
   isolation: isolate;
   padding-bottom: calc(var(--ws-elbow-h) + var(--ws-gap));
+  /* Its ground shows only over a wallpaper, as strong as Settings → Surfaces
+     asks for. */
+  border-radius: 1.25rem calc(var(--ws-head) / 2) 0 1.25rem;
+  background: color-mix(in oklab, var(--color-base) var(--hz-tint), transparent);
 }
+:root[data-glass] { --hz-tint: 65%; }
 :nth-child(4n + 2) > .hz-ws-lcars { --ws-main: var(--lcars-blue); }
 :nth-child(4n + 3) > .hz-ws-lcars { --ws-main: var(--lcars-tan); }
 :nth-child(4n + 4) > .hz-ws-lcars { --ws-main: var(--lcars-violet); }
@@ -479,7 +818,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
     var(--ws-segs) 0 calc(var(--ws-head) + var(--ws-gap)) /
       var(--ws-rail) calc(100% - var(--ws-head) - var(--ws-elbow-h) - 2 * var(--ws-gap)),
     /* thin lines: under the title bar, under the foot */
-    linear-gradient(to right, transparent var(--ws-in), color-mix(in oklab, var(--ws-main) 40%, #000) 0)
+    linear-gradient(to right, transparent var(--ws-in), color-mix(in oklab, var(--ws-main) 40%, var(--lcars-ink)) 0)
       0 calc(var(--ws-head) + var(--ws-gap)) / 100% 2px,
     linear-gradient(to right, transparent calc(var(--ws-elbow-w) + var(--ws-gap)), var(--ws-main) 0)
       0 100% / 100% var(--ws-line);
@@ -495,6 +834,10 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   box-shadow: calc(-1 * var(--ws-gap)) 0 0 var(--color-base);
 }
 .hz-ws-lcars > header { margin-left: var(--ws-in); }
+/* The head's actions are black on its colour, its counts cut out of it. */
+.hz-ws-lcars > header > :last-child:not(h3) * { color: var(--lcars-ink); }
+.hz-ws-lcars > header .hz-count { background: var(--lcars-ink); }
+.hz-ws-lcars > header > :last-child .hz-count { color: var(--ws-main); }
 .hz-ws-lcars:not(:has(> header)) > .hz-ws-body::before { content: ""; margin-bottom: 0.5rem; }
 .hz-ws-lcars > .hz-ws-body { padding: 0.5rem 0 0 var(--ws-in); }
 .hz-ws-lcars:not(:has(> header)) > .hz-ws-body { padding-top: 0; }
@@ -535,17 +878,232 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   border: 0;
   line-height: var(--ws-rail);
   background: var(--lcars-violet);
-  color: #000;
+  color: var(--lcars-ink);
 }
 .hz-ws-body > div > [role="tablist"] > [role="tab"]:hover { background: var(--lcars-tan); }
 .hz-ws-body > div > [role="tablist"] > [role="tab"][aria-selected="true"] { background: var(--ws-alt); }
-.hz-ws-body > div > [role="tablist"] > [role="tab"]:focus-visible { outline: 2px solid #000; outline-offset: -3px; }
+.hz-ws-body > div > [role="tablist"] > [role="tab"]:focus-visible { outline: 2px solid var(--lcars-ink); outline-offset: -3px; }
 .hz-ws-body > div > [role="tabpanel"] { padding-top: 0.375rem; }
+
+/* ── Shapes: what the pages are built from ───────────────────────────
+   Written once in :where(), so a page's own rule only has to name its class. */
+
+/* ENTRY: a bar on top, a rail on the left, meeting in a round corner — the
+   page's own frame in miniature. Painted inside the box (::before), because
+   .hz-post has content-visibility:auto, which clips at the padding edge.
+   The ground stays opaque: a channel's wallpaper may lie behind it. */
+:where(.hz-post, .hz-post-skeleton, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note) {
+  --post-c: var(--lcars-lavender);
+  position: relative;
+  border: 0;
+  border-radius: var(--rail-r) 0 0 var(--rail-r);
+  box-shadow: none;
+  padding: 1.75rem 0 0.5rem var(--rail-in);
+  background: var(--color-surface);
+}
+:where(.hz-post, .hz-post-skeleton, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-photo-caption, .hz-note)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--post-c);
+  border-width: 1rem 0 0 var(--rail);
+  border-radius: inherit;
+}
+/* The colour says who can see it, as the padlock and the badge do in signs
+   and words: lavender public, blue restricted, tan a direct message. */
+[data-audience="public"] { --post-c: var(--lcars-lavender); }
+[data-audience="restricted"] { --post-c: var(--lcars-blue); }
+[data-audience="direct"] { --post-c: var(--lcars-tan); }
+/* Its readout, cut into the bar: when, which deck, who took the photo. */
+:is(.hz-post > [data-col] > .hz-post-head .hz-post-date, .hz-article-entry :is(.hz-article-date, .hz-article-cat:nth-child(1 of .hz-article-cat)), .hz-catcard-deck, .hz-photo-credit, .hz-note-date) {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: var(--cut);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 1rem;
+  padding: 0 0.5rem;
+  border-radius: 0;
+  background: var(--color-base);
+  color: var(--lcars-tan);
+  font-size: 1rem;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* LABEL BAR: a heading or the names of the columns, in black on one solid
+   bar. The panel round it drops its own rail: the rows below have one each. */
+:is(.hz-file-heads, .hz-table-head, .hz-imp-heads, .hz-bm-head, .hz-whatson-date, .hz-tray-head, .hz-note-group, .hz-profile-sechead, .hz-imprint-head,
+  :where([role="listbox"][id$="-list"] > .font-semibold), :where(.hz-card > div:has(+ div .hz-wiki-vol), [data-module="graph"] article section > .justify-between)) {
+  min-height: 2rem;
+  margin: 0 0 var(--lcars-gap);
+  border: 0;
+  border-radius: 1.25rem 0 0 0;
+  padding: 0.25rem 0.75rem 0.25rem 1rem;
+  background: var(--lcars-violet);
+  color: var(--lcars-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  & * { color: var(--lcars-ink); font-size: inherit; text-transform: inherit; }
+}
+.hz-card:has(> :is(.hz-file-heads, .hz-table-head, .hz-imp-heads, .hz-bm-head, .hz-whatson-date), > div > * > .hz-wiki-vol, > .hz-series-part, .hz-series-index-row, .hz-teletype) { border: 0; border-radius: 0; padding: 0; }
+
+/* KEY COLUMN: the sections of a place, as the nav's own blocks. */
+:is(.hz-subnav, .hz-wiki-contents) { display: flex; flex-direction: column; gap: var(--lcars-gap); }
+:is(.hz-subnav-item, .hz-wiki-contents-item, .hz-toc-item) {
+  min-height: 2.25rem;
+  margin: 0 0.375rem 0 0;
+  border-radius: 0;
+  padding: 0.2rem 0.6rem;
+  background: var(--lcars-violet);
+  color: var(--lcars-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+:is(.hz-subnav-item, .hz-wiki-contents-item, .hz-toc-item) > * { color: inherit; }
+:is(.hz-subnav-item, .hz-wiki-contents-item, .hz-toc-item):hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
+/* Where you are is orange and one step wider, as in the nav. ("location": the
+   router marks every link into the same page as the current "page".) */
+:is(.hz-subnav-item, .hz-wiki-contents-item)[aria-current], .hz-toc-item[aria-current="location"] { margin-right: 0; background: var(--lcars-orange); color: var(--lcars-ink); }
+:is(.hz-subnav-item, .hz-wiki-contents-item, .hz-toc-item):focus-visible { outline: 2px solid var(--lcars-ink); outline-offset: -5px; }
+:is(.hz-subnav > .hz-subnav-item, .hz-wiki-contents > .hz-wiki-contents-item):first-of-type { border-top-left-radius: 1.5rem; }
+.hz-subnav > .hz-subnav-item:last-child { border-bottom-left-radius: 1.5rem; }
+/* A page's own headings are sentences on several levels: they keep their case
+   and the base's indent. */
+.hz-toc > div { display: flex; flex-direction: column; gap: var(--lcars-gap); }
+.hz-toc-item { flex: none; min-height: 1.875rem; text-align: left; text-transform: none; letter-spacing: 0; }
+.hz-toc-item[class*="pl-"] { padding-left: 1.5rem; }
+.hz-subnav hr { height: 0.5rem; margin: 0; border: 0; }
+@media (min-width: 768px) {
+  .hz-subnav-aside { width: 11.5rem; border: 0; background: none; }
+  .hz-subnav { padding: 0 0.75rem 0 0; }
+  .hz-subnav-aside ~ main { border: 0; }
+}
+
+/* CREW ROW: a rail at the row's left end; it lights up under the pointer. */
+:where(.hz-file-row, .hz-conn-row, .hz-msgr-row, .hz-brief, .hz-list-row, .hz-table-row, .hz-imp-row, .hz-wiki-vol, .hz-bm-item,
+  .hz-whatson-ev, .hz-note-row, .hz-order-line, .hz-series-part, .hz-series-index-row, .hz-log-row, .hz-row:not(.hz-ws-body *),
+  .hz-title-row, [data-module="moderate"] .hz-item, [data-module="addressbook"] li.hz-item) {
+  border: 0 solid var(--lcars-violet);
+  border-left-width: 0.625rem;
+  border-radius: 0;
+  margin-bottom: 3px;
+}
+:is(.hz-file-row, .hz-conn-row, .hz-msgr-row, .hz-brief, .hz-list-row, .hz-table-row, .hz-imp-row, .hz-wiki-vol, .hz-bm-item,
+  .hz-whatson-ev, .hz-note-row, .hz-order-line, .hz-series-part, .hz-series-index-row, .hz-log-row, .hz-title-row,
+  :where(.hz-row:not(.hz-ws-body *), [data-module="moderate"] .hz-item, [data-module="addressbook"] li.hz-item)):hover { border-left-color: var(--lcars-orange); background: var(--lcars-dusk); }
+
+/* BRACKETS: four corners round a screen, one rounded border masked down to
+   its corners. The picture keeps its own colours. */
+:is(.hz-photo-stage, .hz-graph-stage, [data-module="games"] .hz-subpage > .relative, .hz-profile-cover > :has(> .hz-profile-avatar))::before,
+.plyr--video:not(:fullscreen, .plyr--fullscreen-fallback)::before {
+  --m: linear-gradient(#000 0 0);
+  --c: 6rem 4rem no-repeat;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 0.5rem solid var(--lcars-lavender);
+  border-radius: 2rem;
+  mask: var(--m) 0 0 / var(--c), var(--m) 100% 0 / var(--c), var(--m) 0 100% / var(--c), var(--m) 100% 100% / var(--c);
+}
+
+/* ── Posts: log entries ─────────────────────────────────────────────── */
+.hz-post { margin-bottom: 1.5rem; }
+/* A reply shown on its own (unthreaded) hangs from a square corner. */
+.hz-post.border-l-4 { border-top-left-radius: 0; }
+.hz-lcars-sd { color: var(--lcars-orange); font-weight: 500; }
+.hz-post-head { align-items: center; }
+.hz-post-author { color: var(--lcars-orange); font-size: 1.1875rem; line-height: 1.3; }
+.hz-post-title { color: var(--lcars-tan); }
+/* The rule over the keys starts on the rail. */
+.hz-post > [data-col] > .hz-post-actions { position: relative; margin-top: 0.75rem; padding-top: 0.4rem; border-top: 0; }
+.hz-post > [data-col] > .hz-post-actions::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--rail) - var(--rail-in));
+  right: 0;
+  height: 2px;
+  background: var(--post-c);
+}
+
+/* Grid: a dark block under a cap in the audience colour, its date in it. */
+.hz-post-tile {
+  border: 0;
+  border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+  padding-top: 2rem;
+  background: var(--color-elevated);
+  box-shadow: none;
+}
+.hz-post-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1.25rem;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--post-c);
+}
+.hz-post-tile:hover { background: var(--lcars-dusk); }
+.hz-post-tile.border-l-4 { border-left: 4px solid var(--lcars-orange); }
+.hz-tile-date { position: absolute; top: 0; right: 1rem; color: var(--lcars-ink); font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; }
+.hz-tile-author { color: var(--lcars-orange); font-size: 0.9375rem; }
+.hz-post-tile > .absolute { top: 1.6rem; }
+
+/* List: a dense log. */
+.hz-list { border: 0; border-radius: 0; }
+.hz-list-row { border-color: var(--post-c); }
+.hz-list-score { min-width: 1.75rem; background: var(--lcars-violet); color: var(--lcars-ink); font-size: 0.8125rem; text-align: center; }
+@media (min-width: 1024px) {
+  /* One line for what, one for who; the keys sit at the end of the second. */
+  .hz-list-row > .flex-1 { flex-direction: row; align-items: center; }
+  .hz-list-actions { flex: none; }
+}
+
+/* Timeline: the line is the frame's rail. A day opens it with an elbow, the
+   date cut into its bar; the entries hang from it by a branch. */
+.hz-tl-rail { inset: 0 auto 0 0; width: var(--rail); border-radius: 0; background: var(--lcars-lavender); translate: none; }
+.hz-tl-day { height: 2.25rem; align-items: flex-start; background: var(--color-base); box-shadow: 0 -4px var(--color-base); }
+.hz-tl-day::before { content: ""; position: absolute; inset: 0; border: 0 solid var(--lcars-lavender); border-width: 1rem 0 0 var(--rail); border-radius: var(--rail-r) 0 0 0; }
+.hz-tl-day-label { margin-left: calc(var(--rail) + 1.25rem); border-radius: 0; padding: 0 0.6rem; background: var(--color-base); box-shadow: none; color: var(--lcars-orange); font-size: 1.25rem; font-weight: 500; line-height: 1rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-tl-dot { left: var(--rail); top: 1.25rem; width: 1.25rem; height: 4px; border-radius: 0; background: var(--lcars-lavender); box-shadow: none; translate: none; }
+.hz-tl-dot + div { margin-left: calc(var(--rail) + 1.25rem); }
+.hz-tl-card { border: 0; border-left: 0.375rem solid var(--post-c); border-radius: 0 0 1.25rem 0; background: var(--color-elevated); box-shadow: none; }
+.hz-tl-card:hover { background: var(--lcars-dusk); box-shadow: none; translate: none; }
+
+/* ── A post and its replies ───────────────────────────────────────────
+   Opened, a post fills its panel; the panel's own bar (Composer) takes the
+   audience colour. */
+.hz-post-detail { background: var(--color-base); }
+:is(.hz-post-detail, .hz-discussion > [data-col]) > .hz-post-actions, .hz-post-detail .border-t.border-rim { border-top: 4px solid var(--lcars-violet); }
+.hz-comment a.font-medium.text-txt { color: var(--lcars-peach); }
+/* Thread lines are rails, and a reply hangs from its rail by a short branch:
+   the first level from the post's own. The highlighted one's goes orange. */
+.hz-comment::before { content: ""; position: absolute; top: 1.25rem; left: 0; width: 0.5rem; height: 4px; background: var(--lcars-lavender); }
+.hz-post .hz-comment:not(.border-l-2)::before { left: calc(var(--rail) - var(--rail-in) - 0.25rem); width: calc(var(--rail-in) - var(--rail) + 0.75rem); background: var(--post-c); }
+.hz-post-detail .hz-comment:not(.border-l-2)::before { display: none; }
+/* The folding box (inline overflow:hidden) must let it out to the left. */
+.hz-post div:has(> div > .hz-comment) { overflow: visible clip !important; }
+.hz-comment.border-l-2 { border-left-width: 4px; border-left-color: var(--lcars-lavender); }
+.hz-comment.border-accent { border-left-color: var(--lcars-orange); background: color-mix(in oklab, var(--lcars-orange) 8%, transparent); }
+.hz-comment .border-t.border-rim { border-top: 2px solid var(--lcars-violet); }
+.hz-comment .hz-lcars-sd { margin-right: 0.4em; }
 
 /* [share] embeds: src/index.css restyles .bb-share per the user's saved
    widget style (<html data-widget-shell>), which this theme ignores. Same
    specificity as those rules and later in the cascade, so these win for
-   every value: the shell's rail-and-foot, no box. */
+   every value: a rail with a rounded foot, no box. */
 :root[data-widget-shell] .bb-share {
   border: 0;
   border-left: 6px solid var(--lcars-violet);
@@ -553,96 +1111,37 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   background: transparent;
   padding: 0;
 }
-:root[data-widget-shell] .bb-share-header {
-  padding: 0.25rem 0.75rem;
-  color: var(--lcars-orange);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: 0;
-  background: transparent;
-}
+:root[data-widget-shell] .bb-share-header { padding: 0.25rem 0.75rem; border: 0; background: transparent; color: var(--lcars-orange); }
 :root[data-widget-shell] .bb-share-body { padding: 0.25rem 0.75rem 0.5rem; }
 
-/* ── Stream cards (hook classes hz-post / hz-post-tile) ───────────────
-   A post is an elbow frame: top bar and left rail in one colour, meeting
-   in a rounded corner, the rail ending in a curved foot — the frame of
-   the page in miniature. A masonry tile is a dark block under a coloured
-   cap. Colours cycle down the stream; CardShell wraps each card, so the
-   wrapper is what counts. */
-.hz-post {
-  --post-c: var(--lcars-violet);
-  border: 0;
-  border-top: 0.5rem solid var(--post-c);
-  border-left: 6px solid var(--post-c);
-  border-radius: 1.5rem 0 0 1.5rem;
-  box-shadow: none;
-}
-:nth-child(4n + 2) > .hz-post { --post-c: var(--lcars-lavender); }
-:nth-child(4n + 3) > .hz-post { --post-c: var(--lcars-peach); }
-:nth-child(4n + 4) > .hz-post { --post-c: var(--lcars-blue); }
-/* A flat (unthreaded) reply keeps a distinct rail: orange, no top bar. */
-.hz-post.border-l-4 { --post-c: var(--lcars-orange); border-top-width: 0; border-top-left-radius: 0; }
-/* Author name, and the rule above the action bar. */
-.hz-post .font-semibold.text-txt { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-post .border-t.border-rim { border-top: 2px solid var(--post-c); }
-
-.hz-post-tile {
-  --post-c: var(--lcars-peach);
-  border: 0;
-  border-top: 1rem solid var(--post-c);
-  border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
-  background: var(--color-elevated);
-  box-shadow: none;
-}
-:nth-child(4n + 2) > .hz-post-tile { --post-c: var(--lcars-lavender); }
-:nth-child(4n + 3) > .hz-post-tile { --post-c: var(--lcars-orange); }
-:nth-child(4n + 4) > .hz-post-tile { --post-c: var(--lcars-blue); }
-.hz-post-tile:hover { filter: brightness(1.12); }
-.hz-post-tile.border-l-4 { border-left: 4px solid var(--lcars-orange); }
-.hz-post-tile p.font-semibold { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-
-/* ── Post detail (hooks: hz-post-detail = the seamless post inside the
-   modal, hz-comment = each comment). The modal's frame and header bar are
-   ComposerModal's, styled under "Composer" below. */
-.hz-post-detail { background: var(--color-base); }
-.hz-post-detail .font-semibold.text-txt { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-post-detail .border-t.border-rim { border-top: 4px solid var(--lcars-violet); }
-/* The same action row and headings on an article's or card's own page. */
-.hz-discussion > [data-col] > .hz-post-actions { border-top: 4px solid var(--lcars-violet); }
-:is(.hz-card-headline, .hz-article-headline) { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-:is(.hz-card-kind, .hz-card-overline) { color: var(--lcars-lavender); text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-card-link { border-left: 6px solid var(--lcars-orange); border-radius: 1.25rem 0.25rem 0.25rem 1.25rem; }
-.hz-card-qmark { color: var(--lcars-orange); }
-/* Thread lines become lavender rails; the highlighted comment's goes orange. */
-.hz-comment.border-l-2 { border-left-width: 4px; border-left-color: var(--lcars-lavender); }
-.hz-comment.border-accent { border-left-color: var(--lcars-orange); background: color-mix(in oklab, var(--lcars-orange) 8%, transparent); }
-.hz-comment a.font-medium.text-txt { color: var(--lcars-peach); text-transform: uppercase; letter-spacing: 0.04em; }
-.hz-comment .border-t.border-rim { border-top: 2px solid var(--lcars-violet); }
-
-/* ── Composer, every mode (hooks: hz-composer[-modal|-dock|-page],
-   -header, -footer, -pill; .rich-editor and its role=toolbar) ──────────
-   The header is an LCARS bar, black lettering on orange, joined to a rail
-   down the left edge — the post card's elbow at panel size. */
+/* ── Composer, every mode, and the post panel, which uses its frame ────
+   The header is a bar, black lettering on the audience's colour, joined to a
+   rail down the left edge: the colour the finished post will have, so you see
+   who will read it before you send it. */
+.hz-composer { --post-c: var(--lcars-orange); }
+.hz-composer:has([data-audience="public"]) { --post-c: var(--lcars-lavender); }
+.hz-composer:has([data-audience="restricted"]) { --post-c: var(--lcars-blue); }
+.hz-composer:has([data-audience="direct"]) { --post-c: var(--lcars-tan); }
 .hz-composer-modal, .hz-composer-dock {
   border: 0;
-  border-left: 6px solid var(--lcars-orange);
+  border-left: 0.625rem solid var(--post-c);
   background: var(--color-base);
-  box-shadow: 0 0 0 1px var(--lcars-violet), 0 1.5rem 3rem -1rem #000;
+  box-shadow: 0 0 0 1px var(--lcars-violet), 0 1.5rem 3rem -1rem var(--lcars-ink);
 }
-.hz-composer-modal { border-radius: 1.75rem 1.75rem 0 1.75rem; }
-.hz-composer-dock  { border-radius: 1.75rem 1.75rem 0 0; }
-.hz-composer-page  { border-left: 6px solid var(--lcars-orange); border-radius: 1.75rem 0 0 1.75rem; }
+.hz-composer-modal { border-radius: 1.75rem 0 0 1.75rem; }
+.hz-composer-dock  { border-radius: 1.75rem 0 0 0; }
+.hz-composer-page  { border-left: 0.625rem solid var(--post-c); border-radius: 1.75rem 0 0 1.75rem; }
 .hz-composer-header {
-  background: var(--lcars-orange);
-  border-bottom: 0;
-  color: #000;
   padding-block: 0.4rem;
+  border-bottom: 0;
+  background: var(--post-c);
+  color: var(--lcars-ink);
 }
 .hz-composer-page .hz-composer-header { border-radius: 1.25rem 0 0 0; }
-.hz-composer-header :is(h2, span, button, .hz-btn-icon) { color: #000; }
-.hz-composer-header h2 { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
-.hz-composer-header .hz-btn-icon:hover { background: #000; color: var(--lcars-orange); }
-.hz-composer-footer { border-top: 4px solid var(--lcars-violet); background: var(--color-base); }
+.hz-composer-header :is(h2, span, button, .hz-btn-icon) { color: var(--lcars-ink); }
+.hz-composer-header h2 { letter-spacing: 0.06em; }
+.hz-composer-header .hz-btn-icon:hover { background: var(--lcars-ink); color: var(--post-c); }
+.hz-composer-footer { border-top: 4px solid var(--post-c); background: var(--color-base); }
 
 /* Editor (every composer, inline comment boxes included): the toolbar is a
    bar under a violet rule; its buttons fill lavender when hovered. */
@@ -652,8 +1151,8 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   border-radius: 0;
 }
 .rich-editor [role="toolbar"] button { border-radius: 9999px; }
-.rich-editor [role="toolbar"] button:hover { background: var(--lcars-lavender); color: #000; }
-.rich-editor [role="toolbar"] button[aria-pressed="true"] { background: var(--lcars-orange); color: #000; }
+.rich-editor [role="toolbar"] button:hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
+.rich-editor [role="toolbar"] button[aria-pressed="true"] { background: var(--lcars-orange); color: var(--lcars-ink); }
 
 /* Minimized strip: tabs with rounded tops, black on peach. Scoped to the
    strip (role=group); the same rows in the overflow popover stay plain. */
@@ -663,117 +1162,672 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   background: var(--lcars-peach);
   box-shadow: none;
 }
-[role="group"] > .hz-composer-pill :is(button, span) { color: #000; text-transform: uppercase; letter-spacing: 0.04em; }
+[role="group"] > .hz-composer-pill :is(button, span) { color: var(--lcars-ink); text-transform: uppercase; letter-spacing: 0.04em; }
 [role="group"] > .hz-composer-pill:nth-child(2n) { background: var(--lcars-lavender); }
-
-/* ── Settings → Display: hide what this theme fixes (palette, font,
-   widget frame). Hook classes hz-setting-* in DisplaySection. */
-:is(.hz-setting-color-scheme, .hz-setting-custom-colors, .hz-setting-font-family, .hz-setting-widget-shell) {
-  display: none;
+/* They stand on the bottom bar, clear of a docked Save, and so do toasts. */
+@media (min-width: 1024px) {
+  body:has(.hz-lcars-bar-bottom) [role="group"]:has(> .hz-composer-pill) { bottom: var(--lcars-bar); }
+  body:has(.hz-lcars-bar-bottom) [role="region"]:has(.hz-toast) { bottom: calc(var(--lcars-bar) + 0.5rem); }
 }
 
-/* The scheme picker (ThemeToggle) renders nothing here; drop its empty
-   wrapper so the utility row keeps even spacing. */
-.hz-nav-utils > div:empty { display: none; }
+/* A slot whose widgets all render nothing keeps no gap. */
+#main-content .mb-4:has(> .slot-grid):not(:has(> .slot-grid > :not(:empty))) { margin: 0; }
 
-/* ── Rail footer ────────────────────────────────────────────────────
-   The utility row is a strip of blocks on the nav's grid, closing the column
-   above the bottom elbow: no rule, no loose icons on black. */
-.hz-lcars-left .hz-nav-sidebar > :last-child {
-  margin-top: var(--lcars-gap);
-  padding-top: 0;
-  border-top: 0;
+/* ── HQ and its widgets ─────────────────────────────────────────────── */
+/* One line of content: a foot to match, not a frame bigger than itself. */
+[data-widget="hq.delivery_health"] .hz-ws-lcars { --ws-foot: 0.25rem; --ws-line: 0px; }
+/* Quick actions are keys: icon and label on one block. */
+.hz-ws-body .hz-tile { padding: 0; border-radius: 0; align-items: stretch; gap: 0; background: var(--lcars-violet); }
+.hz-ws-body .hz-tile:nth-child(3n + 1) { background: var(--lcars-tan); }
+.hz-ws-body .hz-tile:nth-child(3n + 2) { background: var(--lcars-lavender); }
+.hz-ws-body .hz-tile:is(:hover, :focus-visible) { background: var(--lcars-orange); }
+.hz-ws-body .hz-tile > * { border: 0; border-radius: 0; background: none; color: var(--lcars-ink); }
+.hz-ws-body .hz-tile-icon { flex: 1 0 2.5rem; width: 100%; align-items: flex-start; justify-content: flex-start; padding: 0.35rem 0 0 0.5rem; }
+/* A border for the foot: a clamped label's next line would show in padding. */
+.hz-ws-body .hz-tile-label { -webkit-line-clamp: 3; border-bottom: 0.3rem solid transparent; padding: 0 0.5rem 0 0.25rem; font-size: 0.875rem; font-weight: 500; text-align: right; hyphens: auto; hyphenate-limit-chars: 9; }
+/* Messages: an unread one has a lit, wider end; no box, no brown wash. */
+.hz-msg-row { border-radius: 0; }
+.hz-msg-row[data-unread] { background: linear-gradient(90deg, var(--color-accent-muted), transparent 70%) var(--color-surface); }
+.hz-msg-row > span.absolute:first-child { width: 0.375rem; border-radius: 0; background: var(--lcars-violet); opacity: 1 !important; }
+.hz-msg-row[data-unread] > span.absolute:first-child { width: 0.625rem; background: var(--lcars-orange); }
+.hz-msg-group { border: 0; }
+.hz-msg-unread { border-radius: 0.25rem; }
+.hz-msg-row:has(.hz-msg-unread) .hz-msg-summary { padding-right: 1.75rem; }
+.hz-inbox { border: 0; }
+/* Its two compose keys head the column of folders. */
+.px-3:has(> div > .hz-inbox-compose) { padding: 0 0.75rem 0.5rem 0; }
+.hz-inbox-compose { height: 2.25rem; }
+.hz-inbox-compose.hz-btn { border-radius: 0; }
+/* Dates and draft types are solid blocks. A synced calendar's own colour is
+   inline, hence !important: here the block is the theme's. */
+.hz-date-badge { width: 2.5rem; height: 2.5rem; border-radius: 0; background: var(--lcars-tan) !important; }
+.hz-date-badge > * { color: var(--lcars-ink) !important; }
+.hz-draft-badge { border: 0; border-radius: 0.25rem; background: var(--lcars-lavender); color: var(--lcars-ink); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ── Article, card and wiki pages ───────────────────────────────────── */
+:is(.hz-article-page, .hz-card-page) { padding: 2.25rem 0 1.25rem var(--rail-in); }
+:is(.hz-card-headline, .hz-article-headline, .hz-wiki-headword) { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-wiki-contents { border: 0; background: none; padding: 0; }
+.hz-wiki-entry { border: 0; padding: 0.5rem 0 0; }
+:is(.hz-card-kind, .hz-card-overline) { color: var(--lcars-lavender); text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-card-link { border-left: 6px solid var(--lcars-orange); border-radius: 1.25rem 0.25rem 0.25rem 1.25rem; }
+.hz-card-qmark { color: var(--lcars-orange); }
+
+/* An article's first category sits in the bar, its others and the tags stay in
+   the line below; a card's type is the sign at the start of its cap. */
+.hz-article-title { font-size: 1.25rem; line-height: 1.3; }
+.hz-article-entry .hz-article-cat:nth-child(1 of .hz-article-cat) { right: auto; left: calc(var(--rail-in) + 0.25rem); color: var(--lcars-orange); }
+.hz-article-entry .hz-article-meta > [aria-hidden] { display: none; }
+.hz-article-tag { border: 1px solid var(--lcars-violet); border-radius: 9999px; padding: 0.05rem 0.6rem; }
+.hz-article-standfirst { color: var(--color-txt); }
+.hz-catcard-kind { position: absolute; top: 0; left: calc(var(--rail-in) + 0.1rem); display: flex; align-items: center; height: 1rem; margin: 0; color: var(--lcars-ink); }
+.hz-catcard-inner { padding: 0.35rem 0.75rem 0.25rem 0; }
+.hz-catcard :is(.hz-catcard-term, .hz-catcard-title) { color: var(--lcars-orange); }
+.hz-catcard-qmark { color: var(--lcars-orange); }
+/* Series: the parts are numbered keys. */
+.hz-series-head { border: 0; padding: 0; }
+.hz-series-num { min-width: 2.5rem; padding: 0.1rem 0.5rem; background: var(--lcars-violet); color: var(--lcars-ink); font-size: 1.125rem; font-weight: 500; text-align: right; }
+.hz-series-part { align-items: stretch; padding: 0; }
+.hz-series-part > :last-child { padding-block: 0.4rem; }
+.hz-series-part:hover > .hz-series-num { background: var(--lcars-orange); }
+
+/* The graph's legend: its signs keep their colours, on black in a lit chip. */
+[data-widget="graph.filters"] .hz-chip[aria-pressed="true"] svg { box-sizing: content-box; padding: 3px; background: var(--color-base); }
+
+/* Kanban: a column hangs from the bar with its name and count. */
+.hz-tray { gap: 0.5rem; border: 0; border-radius: 0; padding: 0; background: var(--color-base); }
+.hz-tray-title { font-size: 1.0625rem; }
+.hz-tray .hz-catcard { --rail: 0.375rem; --rail-r: 1rem; --rail-in: 1rem; }
+
+/* ── Profile: a crew record ───────────────────────────────────────────
+   The portrait is a small screen over the cover, the name runs on from it as
+   a bar, the facts read off a rail. */
+.hz-card:has(> .hz-profile-cover) { border: 0; border-radius: 0; overflow: visible; }
+.hz-profile-cover > :has(> .hz-profile-avatar) { left: 0; bottom: -5rem; padding: 0.7rem; background: var(--color-base); }
+.hz-profile-cover > :has(> .hz-profile-avatar)::before { --c: 2rem 2rem no-repeat; border-width: 0.3rem; border-radius: 1.1rem; }
+.hz-profile-avatar { --tw-ring-shadow: 0 0 #0000; }
+.hz-profile-namerow { min-height: 5.5rem; padding: var(--lcars-gap) 0 0 7rem; }
+.hz-profile-namerow > div:first-child { flex: 1; min-width: 0; }
+.hz-profile-name { margin-bottom: 0.35rem; border-radius: 0 9999px 9999px 0; padding: 0.3rem 1rem; background: var(--lcars-orange); color: var(--lcars-ink); font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hz-connect { border: 0; border-radius: 0.25rem; background: var(--lcars-lavender); color: var(--lcars-ink); text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-profile-facts { border: 0; padding-top: 0; }
+.hz-profile-fact { gap: 0.9rem; }
+.hz-profile-fact-label { width: 9rem; padding: 0.15rem 0.75rem 0.15rem 0; border-right: 0.375rem solid var(--lcars-violet); color: var(--lcars-lavender); font-size: 0.9375rem; text-align: right; }
+.hz-profile-fact-value { padding-block: 0.15rem; color: var(--lcars-tan); font-size: 0.9375rem; }
+
+/* ── Calendar, month: a mission schedule ────────────────────────────── */
+.hz-card:has(> .hz-month) { border: 0; border-radius: 0; }
+.hz-cal-period { font-size: 1.625rem; line-height: 1.2; }
+.hz-month { --hz-cal-num: 1.875rem; }  /* where the bars that span days start */
+.hz-month-head { gap: var(--lcars-gap); padding-bottom: var(--lcars-gap); border: 0; }
+.hz-month-wd {
+  padding: 0.1rem 0.5rem;
+  background: var(--lcars-violet);
+  color: var(--lcars-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-.hz-lcars-left .hz-nav-utils { gap: var(--lcars-gap); padding: 0; }
-.hz-lcars-left .hz-nav-utils > * { flex: 1 1 0; min-width: 0; }
-.hz-lcars-left .hz-nav-utils .hz-btn-icon {
-  width: 100%;
-  height: 2.25rem;
-  padding: 0;
+.hz-month-wd:first-child { border-top-left-radius: 1.25rem; }
+.hz-month-week { border-top: 0; }
+.hz-month-week > .grid { gap: var(--lcars-gap); padding-bottom: var(--lcars-gap); }
+.hz-month-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 0;
   border-radius: 0;
-  background: var(--lcars-tan);
-  color: #000;
+  padding: 0 0 0.25rem;
+  background: var(--color-overlay);
 }
-.hz-lcars-left .hz-nav-utils .hz-btn-icon:hover { filter: brightness(1.15); }
-.hz-lcars-left .hz-nav-utils .hz-btn-icon:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--lcars-orange); }
-/* The scroll region's edge fade (an inline mask) turns a solid block into a
-   murky gradient; here a cut block is the cue that there is more. */
-.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { mask-image: none !important; -webkit-mask-image: none !important; }
-/* DesktopMenu's -mx-2 cancels the rail's own px-2, which is 0 here: left in,
-   it overflows the column and the rail scrolls sideways. */
-.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto { margin-inline: 0; padding-inline: 0; }
-.hz-lcars-left .hz-nav-sidebar > .overflow-y-auto > .-mx-2 { margin-inline: 0; }
+@media (min-width: 640px) { .hz-month-cell { min-height: max(5.5rem, calc((100dvh - 15.5rem - var(--hz-frame)) / 5)); } }
+.hz-month-cell[data-out] { background: none; }
+.hz-month-cell:hover { background: var(--color-elevated); }
+/* The date sits in a tab; today's runs the whole width of its day. */
+.hz-month-num {
+  justify-content: flex-end;
+  width: 2.25rem;
+  height: 1.5rem;
+  margin-bottom: 0.35rem;
+  border-radius: 0;
+  padding-right: 0.4rem;
+  background: color-mix(in oklab, var(--lcars-violet) 40%, var(--lcars-ink));
+  color: var(--lcars-tan);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+.hz-month-cell[data-out] .hz-month-num { background: none; color: var(--lcars-violet); }
+/* The days behind you go quiet. */
+.hz-month-week:has(~ .hz-month-week [aria-current="date"]) .hz-month-num,
+.hz-month-cell:has(~ [aria-current="date"]) .hz-month-num { background: var(--lcars-dusk); color: var(--lcars-lavender); }
+.hz-month-cell[aria-current="date"] { background: color-mix(in oklab, var(--color-accent-muted) 70%, var(--lcars-ink)); }
+.hz-month-cell[aria-current="date"] .hz-month-num { justify-content: flex-start; width: 100%; padding-left: 0.9rem; background: var(--lcars-orange); color: var(--lcars-ink); }
+/* Events are solid blocks with black lettering: a calendar's own colour is
+   only lightened, until black reads on it. */
+.hz-ev-chip {
+  border: 0 !important;
+  border-radius: 0;
+  background: oklch(from var(--ev-c, var(--lcars-peach)) max(l, 0.76) c h) !important;
+  color: var(--lcars-ink) !important;
+}
+.hz-month .hz-ev-chip {
+  border-radius: 0 9999px 9999px 0;
+  padding: 0 0.6rem;
+  margin: 0 0.35rem 3px 0;
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+}
+.hz-month-more { color: var(--lcars-tan); font-size: 0.8125rem; }
+/* On a phone the base makes them dots in their text colour, and lists the
+   month's events in words under the grid. */
+@media (max-width: 639.98px) {
+  .hz-month .hz-ev-chip { width: 0.5rem; height: 0.5rem; margin: 0 1px 2px; border-radius: 0; padding: 0; color: oklch(from var(--ev-c, var(--lcars-peach)) max(l, 0.76) c h) !important; }
+  .hz-month :is(.hz-month-head, .grid) { gap: 2px; padding-bottom: 2px; }
+  .hz-month-wd { padding: 0.1rem 0.3rem; }
+  .hz-month-num, .hz-month-cell[aria-current="date"] .hz-month-num { justify-content: flex-end; width: 100%; padding: 0 0.3rem 0 0; }
+}
 
-/* ── Mobile nav (MobileMenu: nav[data-tour="nav.bottom"], #favorites-sheet;
-   AppDrawer: #app-drawer). The bottom bar is a row of LCARS blocks with end
-   caps; the sheets that rise from it are elbow frames whose bar and rail
-   sit on the side they open from. */
-nav[data-tour="nav.bottom"] {
-  border-top: 0;
+/* Week and day: the hours are a column of blocks, as the nav is; now is an
+   orange line that starts with the time (NowLine.tsx). */
+.hz-timegrid { border: 0; }
+.hz-card:has(.hz-timegrid) { border: 0; border-radius: 0; }
+.hz-week-day { flex-direction: row; justify-content: space-between; margin-left: var(--lcars-gap); border-radius: 0; padding: 0.1rem 0.5rem; background: var(--lcars-violet); }
+.hz-week-day > span { width: auto; height: auto; background: none; color: var(--lcars-ink); font-size: 1rem; font-weight: 500; text-transform: uppercase; }
+.hz-week-day:hover { background: var(--lcars-lavender); }
+.hz-week-day[aria-current="date"] { background: var(--lcars-orange); }
+.hz-hour { inset-inline: 0; height: calc(100% / 24 - 3px); margin-top: 5px; padding: 0.3rem 0.4rem; background: var(--lcars-violet); color: var(--lcars-ink); font-size: 0.8125rem; font-weight: 500; text-align: right; }
+.hz-hour-line { border-color: var(--lcars-cell); }
+.hz-week-col { border-left: var(--lcars-gap) solid var(--color-surface); background-color: var(--color-overlay); }
+.hz-week-col:has(.hz-nowline) { background-color: color-mix(in oklab, var(--color-accent-muted) 70%, var(--lcars-ink)); }
+.hz-ev-block { padding: 0.2rem 0.5rem; font-size: 0.8125rem; }
+.hz-nowline { height: 3px; background: var(--lcars-orange); }
+.hz-nowline > span { position: absolute; top: -0.55rem; left: 0; padding: 0 0.35rem; background: var(--lcars-orange); box-shadow: 0 0 0 3px var(--color-base); color: var(--lcars-ink); font-size: 0.8125rem; font-weight: 500; line-height: 1.1rem; }
+/* List: a bar per day, today's lit. */
+[data-when="today"] > .hz-whatson-date { background: var(--lcars-orange); }
+[data-when="past"] > .hz-whatson-date { background: var(--color-rim); color: var(--lcars-tan); }
+.hz-whatson-dot { width: 0.75rem; height: 0.75rem; border-radius: 0; }
+.hz-whatson-title { font-size: 1.0625rem; }
+.hz-whatson-time { color: var(--lcars-lavender); }
+
+/* ── Graph: the star chart ────────────────────────────────────────────
+   The rings belong to the screen, not to the data: they stay while the map
+   pans under them. A plain colour on purpose: Firefox paints nothing for a
+   repeating gradient with a color-mix() in it. */
+.hz-graph-stage {
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--lcars-cell) 0 0) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--lcars-cell) 0 0) 0 50% / 100% 1px no-repeat,
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 calc(6rem - 1.5px), var(--lcars-cell) calc(6rem - 1px) 6rem),
+    var(--color-surface);
+}
+/* What the base puts in the corners moves inside the brackets. */
+.hz-graph-stage > span.absolute { top: 1.1rem; left: 1.4rem; }
+.hz-graph-stage > div.absolute.top-2 { top: 1rem; right: 1.25rem; }
+
+/* ── Photo: the viewscreen ──────────────────────────────────────────── */
+/* In the grid the keys come up on a bar under the picture, which is not dimmed. */
+.hz-photo-tile > .absolute.flex-wrap { inset: auto 0 0; justify-content: flex-end; gap: 0; padding: 0; background: var(--lcars-lavender); }
+.hz-photo-tile > .absolute.flex-wrap > * { border-radius: 0; color: var(--lcars-ink); }
+.hz-photo-tile > .absolute.flex-wrap > :hover { background: var(--lcars-orange); }
+/* Its name, read out in the corner a selection box leaves free. */
+.hz-photo-tile:is(:hover, :focus-within) > [data-open]::after {
+  content: attr(data-name) / "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  max-width: calc(100% - 2.25rem);
+  overflow: hidden;
+  padding: 0.1rem 0.5rem;
   background: var(--color-base);
-  gap: var(--lcars-gap);
-  padding: 0.4rem 0.5rem;
+  color: var(--lcars-tan);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-nav[data-tour="nav.bottom"] > button {
-  --blk: var(--lcars-peach);
-  height: 100%;
+/* An album or a file is a picture with a cap: the name left, the rest right. */
+:is(.hz-album-card, .hz-file-card) { border-width: 0; border-radius: 0; }
+:is(.hz-album-card > div:last-child, .hz-file-label) { display: flex; align-items: baseline; gap: 0.75rem; border: 0; border-radius: 0 0 1.25rem 0; padding: 0.3rem 1rem 0.3rem 0.6rem; background: var(--lcars-lavender); }
+:is(.hz-album-card > div:last-child, .hz-file-label) > p { flex: none; color: var(--lcars-ink); font-size: 0.875rem; }
+:is(.hz-album-card > div:last-child, .hz-file-label) > p:first-child { flex: 1; min-width: 0; font-size: 1rem; }
+.hz-file-card[data-dir] > .hz-file-label { background: var(--lcars-tan); }
+:is(.hz-album-card, .hz-file-card):is(:hover, :focus-visible) > div:is(:last-child, .hz-file-label) { background: var(--lcars-orange); }
+.hz-photo-page { border: 0; border-radius: 0; background: none; overflow: visible; }
+.hz-photo-stage { overflow: visible; padding: 1.5rem; background: var(--color-base); }
+.hz-photo-stage > img { max-height: calc(100dvh - 22rem - var(--hz-frame)); min-height: 20rem; }
+.hz-photo-nav {
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 6rem;
+  padding: 0;
+  background: var(--lcars-tan);
+  color: var(--lcars-ink);
+}
+.hz-photo-nav:hover { background: var(--lcars-orange); }
+.hz-photo-nav:first-of-type { left: 0; border-radius: 1.25rem 0 0 1.25rem; }
+.hz-photo-nav:last-of-type { right: 0; border-radius: 0 1.25rem 1.25rem 0; }
+.hz-photo-caption { margin-top: 0.75rem; }
+.hz-photo-title { font-size: 1.375rem; line-height: 1.3; }
+.hz-photo-title:not(.italic) { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.03em; }
+.hz-photo-actions { border-top: 2px solid var(--lcars-violet); }
+
+/* ── Messenger and chatrooms: an open channel ───────────────────────── */
+.hz-messenger { gap: 0.75rem; border: 0; border-radius: 0; background: none; }
+.hz-msgr-list { border: 0; }
+.hz-msgr-list > div:first-child { padding: 0 0 0.75rem; }
+.hz-msgr-list > div:last-child { padding: 0.5rem 0 0; border: 0; }
+.hz-msgr-list > div:last-child .hz-btn { height: 3rem; border-radius: 0 0 0 1.75rem; justify-content: flex-end; align-items: flex-end; padding-bottom: 0.35rem; }
+.hz-msgr-search { border: 0; border-bottom: 2px solid var(--lcars-violet); border-radius: 0; }
+.hz-msgr-section { padding-left: 0; color: var(--lcars-lavender); }
+/* One block per conversation; the open one is lit. */
+.hz-msgr-row { gap: 4px; padding: 0; background: var(--color-surface); }
+.hz-msgr-row > .hz-item { gap: 0.75rem; padding: 0.4rem 0.75rem; border-radius: 0; }
+.hz-msgr-badge { background: none; color: var(--lcars-lavender); }
+.hz-msgr-name { font-size: 1.0625rem; }
+.hz-msgr-row.is-active { border-left-color: var(--lcars-orange); }
+.hz-msgr-row.is-active > .hz-item { border-radius: 0 1.25rem 1.25rem 0; background: var(--lcars-orange); }
+.hz-msgr-row.is-active :is(.hz-msgr-name, .hz-msgr-time, .hz-msgr-badge, .hz-msgr-preview) { color: var(--lcars-ink); }
+/* The channel itself: an elbow frame whose bar names it and holds its keys. */
+.hz-messenger-pane { position: relative; overflow: clip; padding-left: 0.625rem; border-radius: 1.75rem 0 0 1.75rem; background: var(--color-surface); }
+.hz-messenger-pane::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--lcars-lavender);
+  border-width: 2.25rem 0 0 0.625rem;
+  border-radius: inherit;
+}
+.hz-messenger-pane > * { position: relative; }
+.hz-messenger-pane > .flex-col > .border-b:first-child { min-height: 2.25rem; border: 0; padding-block: 0; }
+.hz-messenger-pane > .flex-col > .border-b:first-child :is(p, button, svg) { color: var(--lcars-ink); font-size: 1.1875rem; }
+/* Where a room's keys don't fit beside its name the bar gets a second row. */
+.hz-msgr-tools.hz-msgr-head { justify-content: flex-end; gap: 0; min-height: 2.25rem; padding: 0 0.5rem 0 0.75rem; border: 0; background: var(--lcars-lavender); }
+.hz-msgr-head :is(.hz-msgr-title, .hz-btn, a, svg) { color: var(--lcars-ink); }
+.hz-msgr-head .hz-msgr-badge { display: none; }
+.hz-msgr-head .hz-presence { box-shadow: 0 0 0 2px var(--lcars-ink); }
+.hz-msgr-head .hz-msgr-title { font-size: 1.1875rem; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-msgr-head .hz-btn:hover { background: var(--lcars-ink); }
+.hz-msgr-head .hz-btn:hover, .hz-msgr-head .hz-btn:hover svg { color: var(--lcars-lavender); }
+/* Transmissions: a rail instead of a bubble. Theirs left and blue, yours
+   right and orange. */
+.hz-wire { padding: 0.5rem 0.25rem 0.75rem 1.25rem; }
+.hz-wire-day { gap: 0; padding: 0.75rem 0 0.5rem; }
+.hz-wire-day > div { height: 0.5rem; background: var(--lcars-violet); }
+.hz-wire-day > div:first-child { flex: 0 0 2rem; }
+.hz-wire-day > span { padding: 0 0.6rem; color: var(--lcars-tan); font-size: 1rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-wire-slip { border-left: 0.375rem solid var(--lcars-blue); border-radius: 0; padding: 0.15rem 0.9rem; background: none; color: var(--color-txt); line-height: 1.6; }
+.hz-wire-row.justify-end .hz-wire-slip { border-left: 0; border-right: 0.375rem solid var(--lcars-orange); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-accent-muted) 70%, var(--lcars-ink))); }
+.hz-wire-from { padding: 0; color: var(--lcars-orange); font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-wire-meta { padding: 0; color: var(--lcars-lavender); font-size: 0.8125rem; }
+/* The transmitter closes the frame; its send key is the end of the bar. */
+.hz-messenger-pane div:has(> .hz-wire-compose) { padding: 0; }
+.hz-wire-compose { border: 0; border-top: 0.5rem solid var(--lcars-lavender); border-radius: 0; background: var(--color-surface); }
+.hz-wire-compose:focus-within { border-top-color: var(--lcars-orange); }
+.hz-wire-compose .rich-editor > div { align-items: stretch; background: none; }
+.hz-wire-compose [role="textbox"] { padding: 0.75rem 1rem; }
+.hz-wire-compose .rich-editor > div > div:last-child { padding: 0.5rem 0; }
+.hz-wire-compose .hz-submit { display: grid; place-items: center; min-width: 4rem; height: 100%; border-radius: 0 1.25rem 1.25rem 0; }
+
+/* ── Notifications: the incoming log ────────────────────────────────── */
+.hz-briefs-list { border: 0; border-radius: 0; }
+.hz-brief:not([data-seen]) { border-left-color: var(--lcars-orange); }
+/* The base fades what you have seen to 60%, which no longer reads on black:
+   the unlit rail and the "new" mark carry it. */
+.hz-brief[data-seen] { opacity: 1; }
+.hz-brief-who { color: var(--lcars-orange); }
+
+/* ── Files, notes, bookmarks, wikis, webpages: readouts under a bar ──── */
+/* The path is a row of keys, the folder you are in its title. */
+.hz-file-path { gap: var(--lcars-gap); }
+.hz-file-path > .text-muted { display: none; }
+.hz-file-path > button { padding: 0.15rem 0.9rem; background: var(--lcars-tan); color: var(--lcars-ink); font-size: 1rem; }
+.hz-file-path > button:first-child { border-radius: 9999px 0 0 9999px; }
+.hz-file-path > button:hover { background: var(--lcars-orange); text-decoration: none; }
+.hz-file-here { padding-left: 0.3rem; color: var(--lcars-orange); font-size: 1.375rem; }
+/* Its tools are blocks that run on as a bar. */
+.hz-file-toolbar { gap: var(--lcars-gap); border: 0; border-radius: 0; padding: 0 0 var(--lcars-gap); }
+.hz-file-toolbar::after { content: ""; flex: 1; height: 2.25rem; background: var(--lcars-lavender); }
+.hz-file-toolbar > div { gap: var(--lcars-gap); }
+.hz-file-toolbar .hz-btn-icon-outline { width: 2.75rem; height: 2.25rem; border: 0; border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
+.hz-file-toolbar .hz-btn-icon-outline:hover { background: var(--lcars-lavender); }
+.hz-file-row[data-dir] { border-left-color: var(--lcars-tan); }
+:is(.hz-file-row .hz-file-name, .hz-imp-title, .hz-wiki-vol-name, .hz-bm-link) { color: var(--lcars-tan); font-size: 1.0625rem; }
+.hz-file-row[data-dir] .hz-file-name { color: var(--lcars-orange); }  /* not in capitals: a path has its case */
+.hz-wiki-vol-name { color: var(--lcars-orange); text-transform: uppercase; letter-spacing: 0.03em; }
+:is(.hz-file-size, .hz-file-date, .hz-imp-date, .hz-imp-folio, .hz-wiki-vol-format, .hz-bm-url) { color: var(--lcars-lavender); font-size: 0.9375rem; }
+.hz-bm-url { font-size: 0.8125rem; }
+/* Notepad: the notebooks are keys, the open note is lit in the list and hangs
+   from its own elbow beside it. */
+.hz-notepad > .hz-tabs { gap: var(--lcars-gap); border: 0; }
+.hz-notepad > .hz-tabs .hz-tab { padding-inline: 0.9rem; background: var(--lcars-violet); color: var(--lcars-ink); }
+.hz-notepad > .hz-tabs .hz-tab[aria-selected="true"] { background: var(--lcars-orange); }
+.hz-notepad > .hz-tabs .hz-tab > span:last-child { display: none; }
+.hz-notes { border: 0; border-radius: 0; }
+.hz-notes > .border-r { border: 0; }
+.hz-note-list { padding: 0; }
+.hz-note-jot { padding: 0 0 0.75rem; }
+.hz-note-group:not(:first-child) { margin-top: 0.75rem; }
+.hz-note-row[data-current], .hz-note-row[data-current]:hover { border-radius: 0 1.25rem 1.25rem 0; border-left-color: var(--lcars-orange); background: var(--lcars-orange); }
+.hz-note-row[data-current] * { color: var(--lcars-ink); }
+.hz-note { margin-left: 0.75rem; padding-top: 1.5rem; }
+
+/* ── Shop: a supply list ────────────────────────────────────────────── */
+.hz-shop-entry { border: 0; border-left: 0.625rem solid var(--lcars-tan); border-radius: 0 0 1.25rem 0; background: var(--color-elevated); }
+.hz-shop-name { color: var(--lcars-orange); font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.hz-shop-price { width: fit-content; margin: 0.4rem 0 0 -1rem; border-radius: 0 9999px 9999px 0; padding: 0.1rem 0.9rem 0.1rem 1rem; background: var(--lcars-tan); color: var(--lcars-ink); font-size: 1.125rem; }
+.hz-shop-price > span { color: var(--lcars-ink); }
+:is(.hz-order-lines, .hz-order-sum) { border: 0; border-radius: 0; background: var(--color-surface); }
+.hz-order-sum { padding: 0; }
+.hz-order-total { border-radius: 0 0 0 1.25rem; padding: 0.35rem 1rem; background: var(--lcars-lavender); font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-order-total * { color: var(--lcars-ink); }
+
+/* ── Directory: the crew ────────────────────────────────────────────── */
+/* A card is the portrait and the name on a bar that runs on from it. */
+.hz-dir-card { border: 0; border-radius: 0 0 1.25rem 0; background: var(--color-elevated); }
+.hz-dir-card > div:first-child:has(> .hz-dir-avatar) { align-items: flex-start; padding: 0; }
+.hz-dir-name { width: 100%; padding: 0.25rem 0.9rem; background: var(--lcars-lavender); color: var(--lcars-ink); font-size: 1.0625rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-dir-card:is(:hover, :focus-within) .hz-dir-name { background: var(--lcars-orange); color: var(--lcars-ink); }
+.hz-dir-addr { padding-left: 0.9rem; color: var(--lcars-lavender); }
+.hz-dir-actions { border: 0; }
+:is(.hz-conn-name, .hz-title-name, [data-module="directory"] .hz-row-title) { color: var(--lcars-orange); font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.03em; }
+/* The row's end block shows the state its badge names. */
+.hz-conn-row:has(.hz-badge-accent) { border-left-color: var(--lcars-orange); }
+.hz-conn-row:has(.hz-badge-warning) { border-left-color: var(--color-warning); }
+/* Your channels, and the address book's cards: rows, not panels. */
+:is(.hz-title-row, [data-module="addressbook"] li.hz-item) { border-left-width: 0.625rem; border-radius: 0; }
+.hz-title-row.border-accent { border-left-color: var(--lcars-orange); }
+/* The people a channel knows. */
+.hz-staff-card { border: 0; border-radius: 0 0 1.25rem 0; padding: 1.25rem 0 0.75rem; background: var(--color-elevated); }
+.hz-staff-card:hover { box-shadow: none; translate: none; }
+.hz-staff-card > :not(.relative, .hz-staff-name) { padding-inline: 0.75rem; }
+.hz-staff-name { padding: 0.15rem 0.75rem; background: var(--lcars-lavender); color: var(--lcars-ink); font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-staff-card:is(:hover, :focus-within) .hz-staff-name { background: var(--lcars-orange); }
+.hz-staff-addr { color: var(--lcars-lavender); }
+/* Moderation: nobody else sees these yet, hence the colour of "restricted". */
+[data-module="moderate"] .hz-card { border: 0; border-radius: 0; }
+[data-module="moderate"] .hz-item { border-left-color: var(--lcars-blue); }
+
+/* ── Search palette: the current result is lit ──────────────────────── */
+[id$="-list"] > li > [role="option"] { font-size: 1rem; }
+[id$="-list"] > li > [role="option"][aria-selected="true"] { border-radius: 0 1.25rem 1.25rem 0; background: var(--lcars-orange); }
+[id$="-list"] > li > [role="option"][aria-selected="true"] * { color: var(--lcars-ink); }
+
+/* ── Site info, help, games ─────────────────────────────────────────── */
+/* These pages' titles only repeat the word in the bar. */
+:is([data-module="help"], [data-module="moderate"], [data-module="search"]) #main-content .hz-module-title { position: absolute; clip-path: inset(50%); }
+.hz-imprint-sec { border: 0; border-radius: 0; padding: 0; }
+.hz-imprint-sec > :not(.hz-imprint-head) { padding-inline: 1rem; }
+.hz-imprint-name { color: var(--lcars-orange); font-size: 1.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-imprint-chip { border-radius: 0.25rem; background: var(--lcars-lavender); color: var(--lcars-ink); }
+.hz-helpnav-item[aria-current] { color: var(--lcars-orange); }
+/* Help mode: a scan line around what has help, a white frame on the target:
+   the one light that shows on every key as well as on the black. */
+:root { --help-mark: 1px dashed var(--lcars-tan); --help-here: 4px solid #fff; }
+/* Help mode's hint hangs below the bar: the keys docked there can't be
+   scrolled out from under it. */
+.hz-help-hint { top: calc(var(--bar-t) + var(--lcars-gap)); }
+/* A game runs on the viewscreen; it draws itself, in its own colours. */
+[data-module="games"] .hz-subpage > .relative { padding: 1.25rem; }
+@media (min-width: 1024px) {
+  [data-module="games"] .hz-subpage > .relative { flex: none; height: calc(100dvh - 5.5rem - var(--hz-frame)); }
+  [data-module="games"] iframe { height: 100% !important; }
+}
+
+/* ── Status board: numbers on blocks, the log as teletype ───────────── */
+.hz-stat { border: 0; border-left: 0.75rem solid var(--lcars-blue); border-radius: 0; padding: 0.25rem 0.75rem 0.5rem; background: var(--color-elevated); text-align: right; }
+.hz-stat > * { justify-content: flex-end; }
+.hz-stat-value { color: var(--lcars-tan); font-size: 2.25rem; font-weight: 400; line-height: 1.1; }
+.hz-stat-label { color: var(--lcars-lavender); font-size: 0.9375rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-teletype { border: 0; border-radius: 0; }
+.hz-log-row { padding-block: 0.3rem; }
+
+/* ── Settings, admin, directory: section pages ──────────────────────── */
+.hz-subpage-title { font-size: 1.625rem; line-height: 1.2; }
+@media (min-width: 768px) { .hz-subpage > div { padding: 0 0 1.5rem 1.25rem; } }
+.hz-subpage > div > .hz-card { border: 0; padding: 0; }
+/* A console row: the name left on its rail, the control right. */
+@media (min-width: 1280px) {
+  .hz-subpage form > .hz-field { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+  .hz-subpage form > .hz-field > label { grid-row: 1 / span 9; align-self: stretch; padding: 0.5rem 0 0 0.75rem; border-left: 0.625rem solid var(--lcars-violet); color: var(--lcars-tan); font-size: 1rem; }
+  .hz-subpage form > .hz-field:focus-within > label { border-left-color: var(--lcars-orange); color: var(--lcars-orange); }
+  .hz-subpage form > .hz-field > :not(label) { grid-column: 2; }
+}
+/* Settings → Display: what this theme fixes. */
+:is(.hz-setting-color-scheme, .hz-setting-custom-colors, .hz-setting-font-family, .hz-setting-widget-shell, .hz-setting-corner-radius) { display: none !important; }
+
+/* ── Sign in, register, new channel: the access panel ───────────────── */
+.hz-gate > .hz-card {
+  border: 0.625rem solid var(--lcars-orange);
+  border-width: 2.25rem 0 0 0.625rem;
+  border-radius: 3rem 0 0 1.75rem;
+}
+.hz-gate h1 { font-size: 1.625rem; }
+/* The roles a new channel can have: keys, the picked one lit. */
+.hz-gate button.text-left.border { border: 0 solid var(--lcars-violet); border-left-width: 0.625rem; border-radius: 0; background: var(--lcars-dusk); }
+.hz-gate button.text-left.border-accent { border-color: var(--lcars-orange); }
+.hz-gate .hz-btn-primary { justify-content: flex-end; border-radius: 0 9999px 9999px 0; }
+
+/* ── States ─────────────────────────────────────────────────────────── */
+/* The base's plain placeholders are surfaces, and those are black here: an
+   unlit cell instead, or a page that loads looks empty. */
+:where(:is(.animate-pulse, .animate-pulse *):is(.bg-surface, .bg-elevated, .bg-overlay):empty) { background: var(--lcars-cell); }
+/* Loading: the entry's own frame, unlit, its lines filling cell by cell. */
+.hz-post-skeleton { --post-c: var(--color-rim); padding-bottom: 0.75rem; animation: none; }
+.hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded {
+  --cells: repeating-linear-gradient(90deg, #000 0 1.1rem, transparent 1.1rem calc(1.1rem + 3px));
   border-radius: 0;
-  background: var(--blk);
-  color: #000;
+  background: linear-gradient(90deg, var(--lcars-violet) 50%, var(--lcars-cell) 0) 100% 0 / 200% 100%;
+  mask: var(--cells);
+}
+:is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted:not(.rounded) { background: var(--lcars-cell); }
+.hz-post-skeleton .border-t { border-top: 2px solid var(--color-rim); }
+@media (prefers-reduced-motion: reduce) { .hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded { background-position: 50% 0; } }  /* half full, still */
+@media (prefers-reduced-motion: no-preference) {
+  .hz-skeleton, :is(.hz-post-skeleton, .hz-row-skeleton) .bg-accent-muted.rounded { animation: hz-fill 1.6s steps(12) infinite; }
+  @keyframes hz-fill { from { background-position: 100% 0; } to { background-position: 0 0; } }
+}
+/* A gauge: the same cells, as full as the value says. */
+.hz-progress { border-radius: 0; background: var(--lcars-cell); mask: repeating-linear-gradient(90deg, #000 0 0.6rem, transparent 0.6rem calc(0.6rem + 3px)); }
+.hz-progress > * { border-radius: 0; }
+
+/* Empty: the sentence cut into a bar across the page. A 404's number too. */
+#main-content .hz-empty:not(.hz-ws-body *), .hz-error-code { display: flex; flex-direction: row; align-items: center; gap: 1rem; color: var(--lcars-tan); }
+#main-content .hz-empty:not(.hz-ws-body *) { padding: 3rem 0; font-size: 1.25rem; }
+:is(#main-content .hz-empty:not(.hz-ws-body *), .hz-error-code)::before,
+:is(#main-content .hz-empty:not(.hz-ws-body *), .hz-error-code)::after { content: ""; flex: 1; min-width: 1rem; height: 1rem; background: var(--fr-violet); }
+:is(#main-content .hz-empty:not(.hz-ws-body *), .hz-error-code)::before { border-radius: 1rem 0 0 1rem; }
+:is(#main-content .hz-empty:not(.hz-ws-body *), .hz-error-code)::after { border-radius: 0 1rem 1rem 0; }
+.hz-error-page { width: 100%; }
+.hz-error-code { width: 100%; font-weight: 500; line-height: 1; }
+
+/* The page itself failed: the words and the way out inside an elbow in the
+   frame's red (see "condition" at the palette). */
+#main-content .hz-error:not(.hz-ws-body *, .hz-card *) {
+  position: relative;
+  align-items: flex-start;
+  max-width: 34rem;
+  margin: 3rem auto;
+  padding: 3.5rem 1.5rem 1.5rem 2.75rem;
+  text-align: left;
+}
+#main-content .hz-error:not(.hz-ws-body *, .hz-card *)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid var(--fr-orange);
+  border-width: 2rem 0 0 1.25rem;
+  border-radius: 3rem 0 0 3rem;
+}
+#main-content .hz-error:not(.hz-ws-body *, .hz-card *) > p.text-txt { font-size: 1.75rem; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.04em; }
+.hz-error .hz-btn { border-radius: 0 1.25rem 1.25rem 0; padding: 0.35rem 1.25rem 0.35rem 0.9rem; background: var(--lcars-tan); color: var(--lcars-ink); }
+
+/* Toasts: a block with a round end; its left piece has the type's colour,
+   next to the icon and the words. */
+.hz-toast { border: 0; border-radius: 0 1.25rem 1.25rem 0; background: var(--color-elevated); box-shadow: 0 0 0 4px var(--color-base); }
+.hz-toast-bar { width: 1.25rem; }
+.hz-toast-text { font-size: 1rem; }
+
+/* ── Players ─────────────────────────────────────────────────────────
+   A video sits between brackets; its empty screen is a dark violet, not a
+   hole. The controls are blocks in the bar's rhythm, play the orange one. */
+.plyr { font-family: Antonio, var(--hz-font-family, sans-serif); }
+.plyr--video:not(:fullscreen, .plyr--fullscreen-fallback) { padding: 0.75rem; }
+.plyr--video:not(:fullscreen, .plyr--fullscreen-fallback)::before { --c: 3.25rem 2.25rem no-repeat; border-width: 0.3rem; border-radius: 1.1rem; }
+.plyr--video:not(:fullscreen, .plyr--fullscreen-fallback) .plyr__controls { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; }
+.plyr--video .plyr__video-wrapper { background: var(--lcars-dusk); }
+.plyr__control--overlaid { border-radius: 9999px; background: var(--lcars-orange); color: var(--lcars-ink); }
+.plyr--audio .plyr__controls { border: 0; border-left: 0.625rem solid var(--lcars-blue); border-radius: 0 1.25rem 1.25rem 0; background: var(--color-elevated); }
+.plyr__time { white-space: nowrap; }
+/* In a tile or on a phone one row leaves the seek bar two pixels: the rest
+   wraps under it. */
+.plyr .plyr__controls { flex-wrap: wrap; row-gap: 0; }
+.plyr .plyr__progress__container { flex: 1 1 5rem; min-width: 5rem; }
+
+/* Music: the player is a piece of the frame, over the bottom bar. What has
+   played fills its cells; the keys are square, play is the orange one. */
+.hz-np { border-radius: 0; background: var(--color-elevated); box-shadow: 0 0 0 var(--lcars-gap) var(--color-base); backdrop-filter: none; }
+.hz-np-bar { bottom: 4rem; border-left: 0.625rem solid var(--lcars-lavender); border-radius: 1.25rem 0 0 1.25rem; }
+.hz-np-bar > div:first-child { height: 0.5rem; background: var(--lcars-cell); mask: repeating-linear-gradient(90deg, #000 0 0.6rem, transparent 0.6rem calc(0.6rem + 3px)); }
+.hz-np-title { color: var(--lcars-orange); font-size: 1.0625rem; }
+.hz-np-ctl { margin: 0 2px; border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
+.hz-np-ctl.hz-np-toggle { border-radius: 0; background: var(--lcars-orange); }
+.hz-np-full { border: 0 solid var(--lcars-lavender); border-width: 1.5rem 0 0 1.25rem; border-radius: 3rem 0 0 1.75rem; }
+@media (min-width: 1024px) { .hz-np-bar { bottom: 0; } }
+
+/* ── Phone: a slim frame ─────────────────────────────────────────────
+   The top bar with the title and the stardate, a rail inside the page's own
+   left padding (no reading width is lost), and the bottom bar as a row of
+   blocks (MobileMenu) that the rail runs into. */
+@media screen and (max-width: 1023.98px) {
+  .hz-lcars-bar-top { padding-right: 0; }
+  .hz-lcars-bar-top > .seg:first-child { width: 1.75rem; border-top-left-radius: 1.5rem; }
+  /* The joint grows into the rail. */
+  .hz-lcars-joint-top { top: calc(var(--bar-t) - 1px); bottom: 4rem; width: 0.375rem; height: auto; background: var(--fr-orange); }
+  .hz-lcars-joint-top::before {
+    content: "";
+    position: absolute;
+    left: 100%;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: radial-gradient(circle at 100% 100%, transparent calc(0.875rem - 0.5px), var(--fr-orange) 0.875rem);
+  }
+  #main-content { padding: 0.75rem 0.75rem max(5rem, env(safe-area-inset-bottom)) 1rem; }
+  /* The module's title takes the bar's label place; its tabs stay in the page
+     as one row of equal keys. */
+  @supports (anchor-name: --x) {
+    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget$=".header"] div, .hz-briefs > div) > .hz-module-title {
+      position: fixed;
+      z-index: 2;
+      top: anchor(--bar-a top);
+      left: calc(anchor(--bar-a right) + var(--lcars-gap));
+      right: calc(anchor(--bar-z left) + var(--lcars-gap));
+      width: fit-content;
+      margin: 0;
+      padding: 0 0.4rem;
+      overflow-x: clip;
+      text-overflow: ellipsis;
+      background: var(--color-base);
+      box-shadow: var(--lcars-gap) 0 var(--color-base);
+      color: var(--fr-orange);
+      font-size: 1.25rem;
+      font-weight: 500;
+      line-height: var(--bar-t);
+      white-space: nowrap;
+    }
+  }
+  [data-widget$=".header"] div:has(> .hz-module-title) > .hz-tabs { flex: 1; margin: 0; }
+  [data-widget$=".header"] div:has(> .hz-module-title) .hz-tab { flex: 1; min-height: 2.25rem; border-radius: 0; }
+  /* …and what is left of the notifications' row is the bar over the list. */
+  .hz-briefs > div:has(> .hz-module-title) { height: 1.5rem; margin-bottom: var(--lcars-gap); border-radius: 1.25rem 0 0 0; background: var(--lcars-violet); }
+  .hz-briefs > div:has(> .hz-module-title) > svg { display: none; }
+  .hz-briefs > div:has(> .hz-module-title) > span { padding-right: 0.6rem; color: var(--lcars-ink); font-size: 1rem; }
+}
+/* The floating button, where it isn't docked: a block of the frame, orange,
+   one round end. */
+.hz-fab:not(.hz-fab-top) { border: 0; border-radius: 1.25rem 0 0 1.25rem; background: var(--lcars-orange); color: var(--lcars-ink); box-shadow: 0 0 0 4px var(--color-base); }
+
+/* The bottom bar: icon top-left of the block, label bottom-right. */
+.hz-mobilebar {
+  gap: var(--lcars-gap);
+  height: 4rem;
+  border-top: 0;
+  padding: 0 0.25rem 0.35rem 0;
+  background: var(--color-base);
+}
+.hz-mobilebar-btn {
+  position: relative;
   justify-content: flex-end;
   align-items: flex-end;
+  height: 100%;
+  border-radius: 0;
   padding: 0.3rem 0.5rem;
+  background: var(--fr-peach);
+  color: var(--lcars-ink);
   font-size: 0.75rem;
   letter-spacing: 0.06em;
 }
-nav[data-tour="nav.bottom"] > button:nth-child(4n + 2) { --blk: var(--lcars-lavender); }
-nav[data-tour="nav.bottom"] > button:nth-child(4n + 3) { --blk: var(--lcars-tan); }
-nav[data-tour="nav.bottom"] > button:nth-child(4n + 4) { --blk: var(--lcars-blue); }
-nav[data-tour="nav.bottom"] > button:first-child { border-radius: 1.5rem 0 0 1.5rem; }
-nav[data-tour="nav.bottom"] > button:last-child { border-radius: 0 1.5rem 1.5rem 0; }
-nav[data-tour="nav.bottom"] > button[aria-expanded="true"] { --blk: var(--lcars-orange); }
-nav[data-tour="nav.bottom"] > button:hover { filter: brightness(1.12); }
-/* The icon sits top-left of the block, the label bottom-right. */
-nav[data-tour="nav.bottom"] > button > span:first-child { align-self: flex-start; }
+.hz-mobilebar-btn:nth-child(4n + 2) { background: var(--fr-lavender); }
+.hz-mobilebar-btn:nth-child(4n + 3) { background: var(--fr-tan); }
+.hz-mobilebar-btn:nth-child(4n + 4) { background: var(--fr-blue); }
+.hz-mobilebar-btn:first-child { border-bottom-left-radius: 1.5rem; padding-left: 0.9rem; background: var(--fr-orange); }
+.hz-mobilebar-btn:last-child { border-bottom-right-radius: 1.5rem; }
+.hz-mobilebar-btn[aria-expanded="true"] { background: var(--lcars-tan); box-shadow: inset 0 0.3rem var(--lcars-ink); }
+.hz-mobilebar-btn > span:first-child { align-self: flex-start; height: auto; }
+.hz-mobilebar .hz-avatar { border-radius: 9999px !important; }
 
-/* Sheets: an orange bar across the top turning down a rail on the left. */
+/* The sheets that rise from it are elbows on the side they open from. */
 :is(#app-drawer, #favorites-sheet) {
   border: 0;
   border-top: 1.25rem solid var(--lcars-orange);
   border-left: 10px solid var(--lcars-orange);
   border-radius: 2rem 0 0 0;
   background: var(--color-base);
-  box-shadow: 0 -1rem 2rem -1rem #000;
+  box-shadow: 0 -1rem 2rem -1rem var(--lcars-ink);
 }
 #favorites-sheet { border-color: var(--lcars-lavender); }
 /* The grab handle is the bar now. */
-:is(#app-drawer, #favorites-sheet) > div:first-child.w-9 { display: none; }
-#app-drawer > div:first-child.w-9 + div { padding-top: 0.75rem; }
-#favorites-sheet > div:first-child.w-9 + div { padding-top: 0.75rem; }
-/* Section captions. */
-#app-drawer p.uppercase { color: var(--lcars-lavender); }
+.hz-sheet-handle { display: none; }
+.hz-sheet-handle + div { padding-top: 0.75rem; }
+.hz-drawer-heading { color: var(--lcars-lavender); }
 /* App tiles: pill icon blocks, black glyph; the current app's goes orange. */
-:is(#app-drawer, #favorites-sheet) [class~="group"] > span.w-12 {
-  border: 0;
-  border-radius: 9999px;
-  background: var(--lcars-peach);
-  color: #000;
-}
-:is(#app-drawer, #favorites-sheet) [class~="group"]:nth-child(3n + 2) > span.w-12,
-:is(#app-drawer, #favorites-sheet) div:nth-child(3n + 2) > [class~="group"] > span.w-12 { background: var(--lcars-lavender); }
-:is(#app-drawer, #favorites-sheet) [class~="group"]:nth-child(3n + 3) > span.w-12,
-:is(#app-drawer, #favorites-sheet) div:nth-child(3n + 3) > [class~="group"] > span.w-12 { background: var(--lcars-tan); }
-:is(#app-drawer, #favorites-sheet) [data-active] > span.w-12 { background: var(--lcars-orange) !important; color: #000 !important; }
-:is(#app-drawer, #favorites-sheet) [class~="group"]:hover { background: transparent; }
-:is(#app-drawer, #favorites-sheet) [class~="group"]:hover > span.w-12 { filter: brightness(1.15); }
-:is(#app-drawer, #favorites-sheet) [class~="group"] > span:last-child { text-transform: uppercase; letter-spacing: 0.04em; }
-/* Category groups: a violet rail with a rounded foot, header in caps. */
-#app-drawer .rounded-2xl.border {
-  border: 0;
-  border-left: 6px solid var(--lcars-violet);
-  border-radius: 0 0 0 1rem;
-  background: transparent;
-}
-#app-drawer .rounded-2xl.border > button { text-transform: uppercase; letter-spacing: 0.04em; color: var(--lcars-tan); }
-/* Footer (search, account row): under a violet bar. */
+:is(#app-drawer, #favorites-sheet) .hz-tile:hover { background: transparent; }
+:is(#app-drawer, #favorites-sheet) .hz-tile-label { letter-spacing: 0; hyphens: auto; }
+:is(#app-drawer, #favorites-sheet) .hz-tile-icon { border: 0; border-radius: 9999px; background: var(--lcars-peach); color: var(--lcars-ink); }
+:is(#app-drawer, #favorites-sheet) .hz-tile:nth-child(3n + 2) > .hz-tile-icon,
+:is(#app-drawer, #favorites-sheet) div:nth-child(3n + 2) > .hz-tile > .hz-tile-icon { background: var(--lcars-lavender); }
+:is(#app-drawer, #favorites-sheet) .hz-tile:nth-child(3n + 3) > .hz-tile-icon,
+:is(#app-drawer, #favorites-sheet) div:nth-child(3n + 3) > .hz-tile > .hz-tile-icon { background: var(--lcars-tan); }
+:is(#app-drawer, #favorites-sheet) .hz-tile[data-active] > .hz-tile-icon { background: var(--lcars-orange) !important; color: var(--lcars-ink) !important; }
+/* Category groups: a violet rail with a rounded foot. */
+.hz-drawer-group { border: 0; border-left: 6px solid var(--lcars-violet); border-radius: 0 0 0 1rem; background: transparent; }
+.hz-drawer-group-head { color: var(--lcars-tan); text-transform: uppercase; letter-spacing: 0.04em; }
 #app-drawer > .border-t { border-top: 4px solid var(--lcars-violet); background: var(--color-base); }
+
+/* ── Contrast and print ─────────────────────────────────────────────── */
+@media (prefers-contrast: more) {
+  :root[data-theme] { --color-subtle: var(--lcars-lavender); --color-rim: var(--lcars-violet); }
+  .border.border-rim { border-width: 2px; }
+  .border-t.border-rim { border-top-width: 2px; }
+  .border-b.border-rim { border-bottom-width: 2px; }
+}
+/* The base drops the frame on paper. What is left goes dark on white, with thin
+   grey rails; no fills, or a browser set to print them puts black on black. */
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --color-base: #fff; --color-surface: #fff; --color-elevated: #fff; --color-overlay: #fff;
+    --color-txt: #000; --color-muted: #333; --color-subtle: #333; --color-accent: #000; --color-accent-txt: #000;
+    --lcars-orange: #000; --lcars-peach: #333; --lcars-tan: #333;
+    --lcars-lavender: #666; --lcars-violet: #666; --lcars-blue: #666;
+  }
+  #main-content :is(*, ::before, ::after) { background: none !important; }
+  :is(.hz-post, .hz-article-entry, .hz-article-page, .hz-catcard, .hz-card-page, .hz-note)::before { border-width: 2px 0 0 2px; }
+}

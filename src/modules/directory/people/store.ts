@@ -5,6 +5,7 @@ import { fetchDirectory } from "./api";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { resetReveal } from "@/shared/stream/reveal";
 import type { DirectoryEntry, DirectoryParams } from "./api";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export async function loadDirectory(params: DirectoryParams = {}) {
     currentStart = data.entries.length;
     setHasMore(data.entries.length >= data.meta.limit);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
+    const msg = err instanceof Error ? err.message : translate("ui.error_title");
     setError(msg);
     toast.error(msg);
     setEntries([]);

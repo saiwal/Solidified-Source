@@ -27,7 +27,7 @@ export default function SiteinfoServiceClassesWidget() {
                       <Chip label={t("ui.siteinfo_default_badge")} variant="info" />
                     </Show>
                     <Show when={cls.price !== null}>
-                      <span class="ml-auto text-sm font-medium text-txt">{cls.price!.toFixed(2)}/mo</span>
+                      <span class="ml-auto text-sm font-medium text-txt">{t("ui.per_month", { price: cls.price!.toFixed(2) })}</span>
                     </Show>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-xs text-muted">

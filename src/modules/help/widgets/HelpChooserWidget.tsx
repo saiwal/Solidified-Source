@@ -39,7 +39,7 @@ export default function HelpChooserWidget() {
 
   return (
     <div class="max-w-5xl mx-auto flex items-center gap-3 flex-wrap">
-      <h1 class="text-lg font-semibold text-txt">{t("nav.help")}</h1>
+      <h1 class="hz-module-title text-lg font-semibold text-txt">{t("nav.help")}</h1>
 
       <div class="hz-section-strip flex gap-1 p-1 bg-elevated rounded-lg w-fit mx-auto">
         {sections.map((s) => (

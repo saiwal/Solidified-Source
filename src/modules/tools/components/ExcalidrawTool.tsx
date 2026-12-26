@@ -1,6 +1,6 @@
 import { createEffect, createSignal, lazy, Show, Loading, untrack } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { currentNick } from "@utsukta/spa-core/store/auth-store";
 import ExcalidrawCanvas, { type ExcalidrawExport } from "@/modules/excalidraw/ExcalidrawCanvas";
 import { openSceneFromCloud } from "@/modules/excalidraw/scene-io";
@@ -33,7 +33,7 @@ export function ExcalidrawTool() {
     if (!api || !sc || untrack(loaded) === sc.key) return;
     void run(async () => {
       const res = await fetch(davPath(sc.nick, sc.path), { credentials: "include" });
-      if (!res.ok) throw new Error(`Open ${res.status}`);
+      if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
       await api.loadScene(await res.blob());
       setLoaded(sc.key);
     });

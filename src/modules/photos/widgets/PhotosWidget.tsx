@@ -1,6 +1,7 @@
 import { createMemo, Show, For, onCleanup, createEffect } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { MdFillPhoto_library, MdFillImage } from "solid-icons/md";
+import { WidgetShell } from "@ui/WidgetShell";
 import {
   recentPhotos, albums, albumsLoading,
   loadRecentPhotos, loadAlbums,
@@ -8,6 +9,7 @@ import {
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { variantSrc } from "../api/api";
 import PhotoSwipe from "photoswipe";
+import { lightboxText } from "@utsukta/spa-core/lib/useLightbox";
 import "photoswipe/style.css";
 
 // Sidebar is tall but shared — past this the widget crowds out everything
@@ -49,6 +51,7 @@ export default function PhotosWidget() {
       index: startIndex,
       bgOpacity: 0.95,
       wheelToZoom: true,
+      ...lightboxText(),
     });
 
     pswp.on('loadComplete', (e) => {
@@ -107,24 +110,17 @@ export default function PhotosWidget() {
 
       {/* Recent photos strip */}
       <Show when={recentPhotos().length > 0}>
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-muted uppercase tracking-wide flex items-center gap-1">
-              <MdFillImage size={13} /> {t("photos.recent")}
-            </span>
-            <a
-              href={`/photos/${nick()}`}
-              class="text-xs text-accent hover:underline"
-            >
-              {t("photos.see_all")}
-            </a>
-          </div>
-          <div class="grid grid-cols-4 gap-1">
+        <WidgetShell
+          icon={<MdFillImage size={16} class="text-accent" />}
+          title={t("photos.recent")}
+          actions={<a href={`/photos/${nick()}`} class="text-xs text-accent hover:underline">{t("photos.see_all")}</a>}
+        >
+          <div class="grid grid-cols-4 gap-1 px-(--ws-px) py-3">
             <For each={recentPhotos().slice(0, 8)}>
               {(photo, index) => (
                 <button
                   onClick={() => openLightbox(index())}
-                  class="relative aspect-square rounded-lg overflow-hidden bg-surface block cursor-pointer"
+                  class="relative aspect-square rounded-lg overflow-hidden bg-overlay block cursor-pointer"
                 >
                   <img
                     src={variantSrc(photo.src, 3)}
@@ -144,31 +140,31 @@ export default function PhotosWidget() {
               )}
             </For>
           </div>
-        </div>
+        </WidgetShell>
       </Show>
 
       {/* Album list */}
       <Show when={!albumsLoading() && manualAlbums().length > 0}>
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-muted uppercase tracking-wide flex items-center gap-1">
-              <MdFillPhoto_library size={13} /> {t("photos.albums")}
-            </span>
+        <WidgetShell
+          icon={<MdFillPhoto_library size={16} class="text-accent" />}
+          title={t("photos.albums")}
+          actions={
             <Show when={manualAlbums().length > ALBUM_LIMIT}>
               <a href={`/photos/${nick()}`} class="text-xs text-accent hover:underline">
                 {t("photos.see_all")}
               </a>
             </Show>
-          </div>
+          }
+        >
           {/* Compact rows, not cards: a square-thumb grid fit 6 albums in the
               height these fit ~12, and it matches the loading skeleton below. */}
-          <div class="flex flex-col">
+          <div class="flex flex-col px-(--ws-px) py-2">
             <For each={manualAlbums().slice(0, ALBUM_LIMIT)}>
               {(album) => (
                 <a
                   href={`/photos/${nick()}/album/${album.folder}`}
-                  class="group flex items-center gap-2.5 p-1.5 rounded-lg
-                         hover:bg-surface transition-colors"
+                  class="group flex items-center gap-2.5 p-1.5 -mx-1.5 rounded-lg
+                         hover:bg-elevated transition-colors"
                 >
                   <div class="w-9 h-9 rounded-md overflow-hidden bg-overlay shrink-0">
                     <Show
@@ -196,7 +192,7 @@ export default function PhotosWidget() {
               )}
             </For>
           </div>
-        </div>
+        </WidgetShell>
       </Show>
 
       <Show when={albumsLoading()}>

@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import type { IntegrationApp } from "../../api/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { appDescription, appLabel } from "@utsukta/spa-core/lib/app-labels";
 import { MdFillCheck } from "solid-icons/md";
 import { getNavIcon, biToNavIcon } from "@/shared/views/NavItem";
 
@@ -50,9 +51,9 @@ export default function IntegrationsStep(props: {
               >
                 <AppIcon app={app} />
                 <span class="flex-1 min-w-0">
-                  <span class="block text-sm font-medium text-txt">{app.name}</span>
+                  <span class="block text-sm font-medium text-txt">{appLabel(app.name, t)}</span>
                   <Show when={app.description}>
-                    <span class="block text-xs text-muted mt-0.5">{app.description}</span>
+                    <span class="block text-xs text-muted mt-0.5">{appDescription(app.name, app.description)}</span>
                   </Show>
                 </span>
                 <span

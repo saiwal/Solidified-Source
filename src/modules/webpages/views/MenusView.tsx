@@ -3,7 +3,7 @@
 // menus. Owner only. Nesting: an item whose link is "menu:<name>" embeds that
 // menu as a submenu wherever the menu is rendered.
 
-import { createSignal, For, Show, createEffect } from "solid-js";
+import { createSignal, For, Show, createEffect, onCleanup } from "solid-js";
 import { useParams, useNavigate } from "@solidjs/router";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
@@ -18,8 +18,8 @@ import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import {
   MdFillAdd, MdFillClose, MdFillDelete, MdFillLock, MdOutlineEdit_note, MdOutlineMenu,
 } from "solid-icons/md";
+import { creating, setCreating } from "../store";
 import { Button, IconButton } from "@ui/Button";
-import PageActions from "@/shared/views/layout/PageActions";
 import { Input } from "@ui/Field";
 import { Card, CardHeader, cardClass } from "@ui/Card";
 
@@ -251,7 +251,7 @@ export default function MenusView() {
   const [selectedId, setSelectedId] = createSignal<number | null>(null);
   const [raw] = createQueryResource("menu-raw", () => selectedId(), fetchRawMenu);
 
-  const [creating, setCreating] = createSignal(false);
+  onCleanup(() => setCreating(false));
   const [renamingId, setRenamingId] = createSignal<number | null>(null);
   const [addingItem, setAddingItem] = createSignal(false);
   const [editingItemId, setEditingItemId] = createSignal<number | null>(null);
@@ -268,20 +268,7 @@ export default function MenusView() {
   };
 
   return (
-    <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 space-y-4">
-      {/* Header */}
-      <div class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-txt">{t("webpages.manage_menus")}</h1>
-          <a href={`/webpages/${nick()}`} class="text-xs text-muted hover:text-accent transition-colors">
-            {t("webpages.back")}
-          </a>
-        </div>
-        <PageActions class="shrink-0" label={t("webpages.manage_menus")} actions={[
-          { label: t("webpages.new_menu"), icon: MdFillAdd, onClick: () => setCreating(!creating()), primary: true, iconOnly: true },
-        ]} />
-      </div>
-
+    <div class="max-w-3xl mx-auto px-4 md:px-6 pb-6 space-y-4">
       <Show when={creating()}>
         <MenuForm
           onCancel={() => setCreating(false)}

@@ -10,3 +10,9 @@ export const POST_PROSE =
   "prose-code:bg-overlay prose-code:px-1 prose-code:rounded prose-code:text-sm prose-code:text-txt " +
   "prose-code:before:content-none prose-code:after:content-none " +
   "prose-img:rounded-lg prose-img:my-2 break-words";
+
+/** A body that opens with a picture or a player (data-lead), so a theme can set
+ *  it against the post's head. CSS can't tell: it doesn't see text before an
+ *  image in the same paragraph. */
+export const opensWithMedia = (html: string) =>
+  /^(?:\s|&nbsp;|<(?:p|a|div|span|figure|center)\b[^>]*>)*<(?:img|video|iframe)\b(?![^>]*\bemoji\b)/i.test(html);

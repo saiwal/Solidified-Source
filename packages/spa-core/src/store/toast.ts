@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { translate } from "../i18n";
 import { truncateError } from "../lib/fetch";
 
 export type ToastType = "error" | "success" | "info" | "warning";
@@ -16,7 +17,9 @@ let _id = 0;
 function add(type: ToastType, message: string, duration = 4000, onClick?: () => void): void {
   const id = ++_id;
   // Clamp here rather than at every call site — raw server/exception text
-  // reaches toasts from dozens of catch blocks.
+  // reaches toasts from dozens of catch blocks. A request that never got out
+  // carries the browser's own words (Chromium, Firefox, Safari), in English.
+  if (/^(Failed to fetch|NetworkError when|Load failed)/.test(message)) message = translate("ui.err_network");
   setToasts((prev) => [...prev, { id, type, message: truncateError(message), onClick }]);
   if (duration > 0) setTimeout(() => dismiss(id), duration);
 }

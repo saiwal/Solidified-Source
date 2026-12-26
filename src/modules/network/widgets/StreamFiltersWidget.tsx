@@ -11,7 +11,6 @@ import {
   MdFillTranslate,
   MdFillGroup,
   MdFillForum,
-  MdFillKeyboard_arrow_down,
   MdFillKeyboard_arrow_right,
   MdFillTag,
   MdFillDate_range,
@@ -55,6 +54,8 @@ import { Badge, CountBadge } from "@ui/Badge";
 import { Avatar } from "@ui/Avatar";
 import { Menu, MenuItem } from "@ui/Menu";
 import { Chip } from "@ui/Chip";
+import { Collapsible } from "@ui/Collapsible";
+import { Spinner } from "@ui/Spinner";
 import type { WidgetProps } from "@utsukta/spa-core/types/module.types";
 
 // The widget is laid out by how filters combine (see the backend's
@@ -108,16 +109,64 @@ const FILTER_KEYS = [
   "dbegin", "dend", "cmin", "cmax", "cid", "gid", "forums", "xchan_label",
 ];
 
-/** One labelled filter group; the hint says how its filters combine. */
-function FilterGroup(props: { label: string; hint: string; children: JSX.Element }) {
+/** One labelled filter group; the hint says how its filters combine. A list
+ *  that is still loading has no row yet: `busy` says that more may come. */
+function FilterGroup(props: { label: string; hint: string; busy?: boolean; children: JSX.Element }) {
+  const { t } = useI18n();
   return (
     <section role="group" aria-label={props.label} class="py-2">
       <div class="flex items-baseline justify-between gap-2 px-2.5 pb-1.5">
         <h3 class="hz-filters-head text-xs font-semibold text-txt">{props.label}</h3>
-        <span class="text-[0.6875rem] text-muted">{props.hint}</span>
+        <Show when={props.busy} fallback={<span class="text-[0.6875rem] text-muted">{props.hint}</span>}>
+          <Spinner size="xs" tone="muted" label={t("network.loading")} />
+        </Show>
       </div>
       {props.children}
     </section>
+  );
+}
+
+/** A fold-out filter: its row carries a dot while it filters, the controls
+ *  slide open below. */
+function FilterSection(props: {
+  label: string;
+  Icon: typeof MdFillStar;
+  active: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  class: string;
+  children: JSX.Element;
+}) {
+  return (
+    <Collapsible
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      panelClass={props.class}
+      header={(trigger) => (
+        <button type="button" {...trigger} class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors text-left text-muted hover:bg-elevated hover:text-txt">
+          <props.Icon size={15} class="shrink-0" />
+          <span class="flex-1">{props.label}</span>
+          <Show when={props.active}>
+            <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+          </Show>
+          <span class={["flex shrink-0 transition-transform duration-200", { "rotate-90": props.open }]}>
+            <MdFillKeyboard_arrow_right size={15} />
+          </span>
+        </button>
+      )}
+    >
+      {props.children}
+    </Collapsible>
+  );
+}
+
+/** The row a list takes while it is fetched. */
+function ListLoading() {
+  const { t } = useI18n();
+  return (
+    <div class="flex justify-center py-2.5 text-muted">
+      <Spinner size="sm" label={t("network.loading")} />
+    </div>
   );
 }
 
@@ -192,8 +241,9 @@ function ConnFilterList(props: {
         <button
           onClick={() => props.more!.fetchNextPage()}
           disabled={props.more!.isFetchingNextPage}
-          class="w-full px-2.5 py-1.5 rounded-lg text-xs text-left text-accent hover:bg-elevated transition-colors disabled:opacity-50"
+          class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left text-accent hover:bg-elevated transition-colors disabled:opacity-50"
         >
+          <Show when={props.more!.isFetchingNextPage}><Spinner size="xs" /></Show>
           {t("network.load_more")}
         </button>
       </Show>
@@ -424,6 +474,12 @@ export default function StreamFiltersWidget(props: WidgetProps & { host?: Filter
     return connResults() ?? [];
   };
 
+  // From the first searchable keystroke: the debounce is part of the wait.
+  const connSearching = () => {
+    const q = connInput().trim();
+    return q.length >= CONN_SEARCH_MIN_CHARS && (q !== debouncedConnQuery() || connResults.loading);
+  };
+
   const [importing, setImporting] = createSignal(false);
 
   function sp(overrides: Record<string, string | undefined>) {
@@ -447,12 +503,12 @@ export default function StreamFiltersWidget(props: WidgetProps & { host?: Filter
       const res = await apiFetch(`/spa/search?url=${encodeURIComponent(url)}`);
       const body = await res.json();
       if (!res.ok) {
-        toast.error(body?.error?.message ?? "Could not fetch post");
+        toast.error(body?.error?.message ?? t("widgets.import_post_error"));
         return;
       }
       openPost(body.data.uuid, { onClose: () => sp({ search: undefined }) });
     } catch {
-      toast.error("Network error — could not fetch post");
+      toast.error(t("ui.err_network"));
     } finally {
       setImporting(false);
     }
@@ -610,184 +666,126 @@ export default function StreamFiltersWidget(props: WidgetProps & { host?: Filter
           </div>
         </FilterGroup>
 
-        <FilterGroup label={t("network.filters_from")} hint={t("network.filters_one_source")}>
+        <FilterGroup label={t("network.filters_from")} hint={t("network.filters_one_source")} busy={forums.isLoading || (privacyGroupsInstalled() && privacyGroups.loading)}>
         {/* Connection */}
-        <div>
-          <button
-            onClick={() => setConnOpen((o) => !o)}
-            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                   transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
+        <FilterSection label={t("network.filter_by_connection")} Icon={MdFillPerson} active={!!(cid() || gid())} open={connOpen()} onOpenChange={setConnOpen} class="pl-6 pr-2 pt-1 pb-1">
+          <Show
+            when={!(cid() || gid())}
+            fallback={
+              <Badge tone="accent">
+                <MdFillPerson size={13} class="shrink-0" />
+                <span class="truncate">{xchanLabel() || cid() || gid()}</span>
+                <IconButton label={t("network.remove")} class="shrink-0" onClick={clearConnection}>
+                  <MdFillClose size={12} />
+                </IconButton>
+              </Badge>
+            }
           >
-            <MdFillPerson size={15} class="shrink-0" />
-            <span class="flex-1">{t("network.filter_by_connection")}</span>
-            <Show when={!!(cid() || gid())}>
-              <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+            <Input
+              class="w-full"
+              type="text"
+              placeholder={t("network.connection_placeholder")}
+              value={connInput()}
+              onInput={(e) => setConnInput(e.currentTarget.value)}
+            />
+            <Show when={suggestions().length > 0}>
+              <ul class="mt-1 max-h-56 overflow-y-auto rounded-lg border border-rim bg-surface py-1">
+                <For each={suggestions()}>
+                  {(c) => (
+                    <li>
+                      <button
+                        onClick={() => selectConnection(c)}
+                        class="w-full flex items-center gap-2 px-2.5 py-1.5
+                               text-sm text-left hover:bg-elevated transition-colors text-txt"
+                      >
+                        <Show when={c.photo}>
+                          <Avatar src={c.photo} size={6} />
+                        </Show>
+                        <span class="flex flex-col min-w-0">
+                          <span class="truncate font-medium text-txt">{c.name}</span>
+                          <span class="truncate text-xs text-muted">{c.link || c.nick}</span>
+                        </span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
             </Show>
-            <Show when={connOpen()} fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}>
-              <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-            </Show>
-          </button>
-          <Show when={connOpen()}>
-            <div class="pl-6 pr-2 pt-1 pb-1">
-              <Show
-                when={!(cid() || gid())}
-                fallback={
-                  <Badge tone="accent">
-                    <MdFillPerson size={13} class="shrink-0" />
-                    <span class="truncate">{xchanLabel() || cid() || gid()}</span>
-                    <IconButton label={t("network.remove")} class="shrink-0" onClick={clearConnection}>
-                      <MdFillClose size={12} />
-                    </IconButton>
-                  </Badge>
-                }
-              >
-                <Input
-                  class="w-full"
-                  type="text"
-                  placeholder={t("network.connection_placeholder")}
-                  value={connInput()}
-                  onInput={(e) => setConnInput(e.currentTarget.value)}
-                />
-                <Show when={suggestions().length > 0}>
-                  <ul class="mt-1 max-h-56 overflow-y-auto rounded-lg border border-rim bg-surface py-1">
-                    <For each={suggestions()}>
-                      {(c) => (
-                        <li>
-                          <button
-                            onClick={() => selectConnection(c)}
-                            class="w-full flex items-center gap-2 px-2.5 py-1.5
-                                   text-sm text-left hover:bg-elevated transition-colors text-txt"
-                          >
-                            <Show when={c.photo}>
-                              <Avatar src={c.photo} size={6} />
-                            </Show>
-                            <span class="flex flex-col min-w-0">
-                              <span class="truncate font-medium text-txt">{c.name}</span>
-                              <span class="truncate text-xs text-muted">{c.link || c.nick}</span>
-                            </span>
-                          </button>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
-                </Show>
-              </Show>
-              <Show when={!connInput().trim()}>
-                <div class="mt-1 space-y-0.5">
-                  <ConnFilterList items={uniqueById(people.data?.pages.flatMap((p) => p.items) ?? [])} more={people} cid={cid()} Icon={MdFillPerson} onSelect={selectListed} />
-                </div>
-              </Show>
+          </Show>
+          <Show when={connSearching()}><ListLoading /></Show>
+          <Show when={!connInput().trim()}>
+            <Show when={people.isLoading}><ListLoading /></Show>
+            <div class="mt-1 space-y-0.5">
+              <ConnFilterList items={uniqueById(people.data?.pages.flatMap((p) => p.items) ?? [])} more={people} cid={cid()} Icon={MdFillPerson} onSelect={selectListed} />
             </div>
           </Show>
-        </div>
+        </FilterSection>
 
         <Show when={privacyGroupsInstalled() && !privacyGroups.loading && (privacyGroups() ?? []).length > 0}>
-          <div>
+          <FilterSection label={t("network.privacy_groups")} Icon={MdFillGroup} active={!!str(searchParams.gid)} open={groupsOpen()} onOpenChange={setGroupsOpen} class="pl-6 pt-1 pb-0.5 space-y-0.5">
             <button
-              onClick={() => setGroupsOpen((o) => !o)}
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                     transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
+              onClick={() => pickSource({})}
+              class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
+                "bg-accent-muted text-accent font-medium": !str(searchParams.gid),
+                "text-muted hover:bg-elevated hover:text-txt": !!str(searchParams.gid),
+              }]}
             >
-              <MdFillGroup size={15} class="shrink-0" />
-              <span class="flex-1">{t("network.privacy_groups")}</span>
-              <Show when={!!str(searchParams.gid)}>
-                <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-              </Show>
-              <Show
-                when={groupsOpen()}
-                fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}
-              >
-                <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-              </Show>
+              {t("network.folder_all")}
             </button>
-            <Show when={groupsOpen()}>
-              <div class="pl-6 pt-1 pb-0.5 space-y-0.5">
-                <button
-                  onClick={() => pickSource({})}
-                  class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
-                    "bg-accent text-accent-fg font-medium": !str(searchParams.gid),
-                    "text-muted hover:bg-elevated hover:text-txt": !!str(searchParams.gid),
-                  }]}
-                >
-                  {t("network.folder_all")}
-                </button>
-                <For each={privacyGroups() ?? []}>
-                  {(group) => {
-                    const active = () => str(searchParams.gid) === String(group.id);
-                    return (
-                      <button
-                        onClick={() => pickSource({ gid: String(group.id), xchan_label: group.name })}
-                        class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
-                          "bg-accent-muted text-accent font-medium": active(),
-                          "text-muted hover:bg-elevated hover:text-txt": !active(),
-                        }]}
-                      >
-                        <MdFillGroup size={13} class="shrink-0" />
-                        <span class="truncate">{group.name}</span>
-                      </button>
-                    );
-                  }}
-                </For>
-              </div>
-            </Show>
-          </div>
+            <For each={privacyGroups() ?? []}>
+              {(group) => {
+                const active = () => str(searchParams.gid) === String(group.id);
+                return (
+                  <button
+                    onClick={() => pickSource({ gid: String(group.id), xchan_label: group.name })}
+                    class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
+                      "bg-accent-muted text-accent font-medium": active(),
+                      "text-muted hover:bg-elevated hover:text-txt": !active(),
+                    }]}
+                  >
+                    <MdFillGroup size={13} class="shrink-0" />
+                    <span class="truncate">{group.name}</span>
+                  </button>
+                );
+              }}
+            </For>
+          </FilterSection>
         </Show>
 
         <Show when={forumTotal() > 0}>
-          <div>
-            <button
-              onClick={() => setForumsOpen((o) => !o)}
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                     transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
-            >
-              <MdFillForum size={15} class="shrink-0" />
-              <span class="flex-1">{t("network.forums")}</span>
-              <Show when={!!str(searchParams.cid) || allForums()}>
-                <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-              </Show>
-              <Show
-                when={forumsOpen()}
-                fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}
-              >
-                <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-              </Show>
-            </button>
-            <Show when={forumsOpen()}>
-              <div class="pl-6 pt-1 pb-0.5 space-y-0.5">
-                <Show when={forumTotal() > CONN_PAGE_SIZE}>
-                  <div class="pr-2 pb-1">
-                    <Input
-                      class="w-full"
-                      type="text"
-                      placeholder={t("network.forum_placeholder")}
-                      value={forumInput()}
-                      onInput={(e) => setForumInput(e.currentTarget.value)}
-                    />
-                  </div>
-                </Show>
-                {/* Posts from every forum (forums=1); toggles off when active. Also
-                    clears a single-forum filter whose entry isn't listed. */}
-                <button
-                  onClick={() => pickSource({ forums: allForums() ? undefined : "1" })}
-                  aria-pressed={(allForums()) ? "true" : "false"}
-                  class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
-                    "bg-accent-muted text-accent font-medium": allForums(),
-                    "text-muted hover:bg-elevated hover:text-txt": !allForums(),
-                  }]}
-                >
-                  <MdFillForum size={13} class="shrink-0" />
-                  {t("network.folder_all")}
-                </button>
-                <ConnFilterList
-                  items={forumList()}
-                  cid={cid()}
-                  Icon={MdFillForum}
-                  onSelect={selectListed}
-                  extra={(f) => <ForumPostMenu forum={f} />}
+          <FilterSection label={t("network.forums")} Icon={MdFillForum} active={!!str(searchParams.cid) || allForums()} open={forumsOpen()} onOpenChange={setForumsOpen} class="pl-6 pt-1 pb-0.5 space-y-0.5">
+            <Show when={forumTotal() > CONN_PAGE_SIZE}>
+              <div class="pr-2 pb-1">
+                <Input
+                  class="w-full"
+                  type="text"
+                  placeholder={t("network.forum_placeholder")}
+                  value={forumInput()}
+                  onInput={(e) => setForumInput(e.currentTarget.value)}
                 />
               </div>
             </Show>
-          </div>
+            {/* Posts from every forum (forums=1); toggles off when active. Also
+                clears a single-forum filter whose entry isn't listed. */}
+            <button
+              onClick={() => pickSource({ forums: allForums() ? undefined : "1" })}
+              aria-pressed={(allForums()) ? "true" : "false"}
+              class={["w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left", {
+                "bg-accent-muted text-accent font-medium": allForums(),
+                "text-muted hover:bg-elevated hover:text-txt": !allForums(),
+              }]}
+            >
+              <MdFillForum size={13} class="shrink-0" />
+              {t("network.folder_all")}
+            </button>
+            <ConnFilterList
+              items={forumList()}
+              cid={cid()}
+              Icon={MdFillForum}
+              onSelect={selectListed}
+              extra={(f) => <ForumPostMenu forum={f} />}
+            />
+          </FilterSection>
         </Show>
 
         <Show when={host.rss && isFeedContactsEnabled()}>
@@ -805,203 +803,110 @@ export default function StreamFiltersWidget(props: WidgetProps & { host?: Filter
         </Show>
         </FilterGroup>
 
-        <FilterGroup label={t("network.filters_refine")} hint={t("network.filters_match_all")}>
+        <FilterGroup label={t("network.filters_refine")} hint={t("network.filters_match_all")} busy={langs.loading || (host.folders && folders.loading)}>
         <Show when={host.folders && !folders.loading && (folders() ?? []).length > 0}>
-          <div>
-            <button
-              onClick={() => setFolderOpen((o) => !o)}
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                     transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
+          <FilterSection label={t("network.folder")} Icon={MdFillFolder} active={!!file()} open={folderOpen()} onOpenChange={setFolderOpen} class="pl-6 pt-1 pb-0.5 flex flex-wrap gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              pressed={!file()}
+              onClick={() => { sp({ file: undefined }); setTimeout(applyNow, 0); }}
             >
-              <MdFillFolder size={15} class="shrink-0" />
-              <span class="flex-1">{t("network.folder")}</span>
-              <Show when={!!file()}>
-                <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-              </Show>
-              <Show
-                when={folderOpen()}
-                fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}
-              >
-                <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-              </Show>
-            </button>
-            <Show when={folderOpen()}>
-              <div class="pl-6 pt-1 pb-0.5 flex flex-wrap gap-1.5">
+              {t("network.folder_all")}
+            </Button>
+            <For each={folders() ?? []}>
+              {(folder) => (
                 <Button
                   variant="ghost"
                   size="sm"
-                  pressed={!file()}
-                  onClick={() => { sp({ file: undefined }); setTimeout(applyNow, 0); }}
+                  pressed={file() === folder}
+                  onClick={() => { sp({ file: folder }); setTimeout(applyNow, 0); }}
                 >
-                  {t("network.folder_all")}
+                  <MdFillFolder size={11} class="shrink-0" />
+                  <span class="truncate max-w-[120px]">{folder}</span>
                 </Button>
-                <For each={folders() ?? []}>
-                  {(folder) => (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      pressed={file() === folder}
-                      onClick={() => { sp({ file: folder }); setTimeout(applyNow, 0); }}
-                    >
-                      <MdFillFolder size={11} class="shrink-0" />
-                      <span class="truncate max-w-[120px]">{folder}</span>
-                    </Button>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </div>
+              )}
+            </For>
+          </FilterSection>
         </Show>
 
         {/* Tag */}
-        <div>
-          <button
-            onClick={() => setTagOpen((o) => !o)}
-            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                   transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
-          >
-            <MdFillTag size={15} class="shrink-0" />
-            <span class="flex-1">{t("network.tag")}</span>
-            <Show when={!!tag()}>
-              <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-            </Show>
-            <Show when={tagOpen()} fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}>
-              <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-            </Show>
-          </button>
-          <Show when={tagOpen()}>
-            <div class="pl-6 pr-2 pt-1 pb-1">
-              <Input
-                class="w-full"
-                type="text"
-                placeholder={t("network.tag_placeholder")}
-                value={tag()}
-                onInput={(e) => sp({ tag: e.currentTarget.value || undefined })}
-                onBlur={applyNow}
-                onKeyDown={(e) => e.key === "Enter" && applyNow()}
-              />
-            </div>
-          </Show>
-        </div>
+        <FilterSection label={t("network.tag")} Icon={MdFillTag} active={!!tag()} open={tagOpen()} onOpenChange={setTagOpen} class="pl-6 pr-2 pt-1 pb-1">
+          <Input
+            class="w-full"
+            type="text"
+            placeholder={t("network.tag_placeholder")}
+            value={tag()}
+            onInput={(e) => sp({ tag: e.currentTarget.value || undefined })}
+            onBlur={applyNow}
+            onKeyDown={(e) => e.key === "Enter" && applyNow()}
+          />
+        </FilterSection>
 
         {/* Language — item.lang, core's per-post language guess */}
         <Show when={(langs() ?? []).length > 1 || !!lang()}>
-          <div>
-            <button
-              onClick={() => setLangOpen((o) => !o)}
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                     transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
+          <FilterSection label={t("network.language")} Icon={MdFillTranslate} active={!!lang()} open={langOpen()} onOpenChange={setLangOpen} class="pl-6 pt-1 pb-0.5 flex flex-wrap gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              pressed={!lang()}
+              onClick={() => { sp({ lang: undefined }); setTimeout(applyNow, 0); }}
             >
-              <MdFillTranslate size={15} class="shrink-0" />
-              <span class="flex-1">{t("network.language")}</span>
-              <Show when={!!lang()}>
-                <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-              </Show>
-              <Show when={langOpen()} fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}>
-                <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-              </Show>
-            </button>
-            <Show when={langOpen()}>
-              <div class="pl-6 pt-1 pb-0.5 flex flex-wrap gap-1.5">
+              {t("network.folder_all")}
+            </Button>
+            <For each={langs() ?? []}>
+              {(l) => (
                 <Button
                   variant="ghost"
                   size="sm"
-                  pressed={!lang()}
-                  onClick={() => { sp({ lang: undefined }); setTimeout(applyNow, 0); }}
+                  pressed={lang() === l.lang}
+                  onClick={() => { sp({ lang: l.lang }); setTimeout(applyNow, 0); }}
                 >
-                  {t("network.folder_all")}
+                  {langName(l.lang)}
                 </Button>
-                <For each={langs() ?? []}>
-                  {(l) => (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      pressed={lang() === l.lang}
-                      onClick={() => { sp({ lang: l.lang }); setTimeout(applyNow, 0); }}
-                    >
-                      {langName(l.lang)}
-                    </Button>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </div>
+              )}
+            </For>
+          </FilterSection>
         </Show>
 
         {/* Date range */}
-        <div>
-          <button
-            onClick={() => setDateOpen((o) => !o)}
-            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                   transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
-          >
-            <MdFillDate_range size={15} class="shrink-0" />
-            <span class="flex-1">{t("network.date_range")}</span>
-            <Show when={!!(dbegin() || dend())}>
-              <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-            </Show>
-            <Show when={dateOpen()} fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}>
-              <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-            </Show>
-          </button>
-          <Show when={dateOpen()}>
-            <div class="pl-6 pr-2 pt-1 pb-1 space-y-2">
-              <label class="flex flex-col gap-1">
-                <span class="text-xs text-muted">{t("network.date_from")}</span>
-                <Input
-                  class="w-full"
-                  type="date"
-                  value={dbegin()}
-                  onChange={(e) => { sp({ dbegin: e.currentTarget.value || undefined }); setTimeout(applyNow, 0); }}
-                />
-              </label>
-              <label class="flex flex-col gap-1">
-                <span class="text-xs text-muted">{t("network.date_to")}</span>
-                <Input
-                  class="w-full"
-                  type="date"
-                  value={dend()}
-                  onChange={(e) => { sp({ dend: e.currentTarget.value || undefined }); setTimeout(applyNow, 0); }}
-                />
-              </label>
-            </div>
-          </Show>
-        </div>
+        <FilterSection label={t("network.date_range")} Icon={MdFillDate_range} active={!!(dbegin() || dend())} open={dateOpen()} onOpenChange={setDateOpen} class="pl-6 pr-2 pt-1 pb-1 space-y-2">
+          <label class="flex flex-col gap-1">
+            <span class="text-xs text-muted">{t("network.date_from")}</span>
+            <Input
+              class="w-full"
+              type="date"
+              value={dbegin()}
+              onChange={(e) => { sp({ dbegin: e.currentTarget.value || undefined }); setTimeout(applyNow, 0); }}
+            />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs text-muted">{t("network.date_to")}</span>
+            <Input
+              class="w-full"
+              type="date"
+              value={dend()}
+              onChange={(e) => { sp({ dend: e.currentTarget.value || undefined }); setTimeout(applyNow, 0); }}
+            />
+          </label>
+        </FilterSection>
 
         {/* Closeness / Affinity — only when the Affinity Tool app is installed */}
         <Show when={affinityInstalled()}>
-          <div>
-            <button
-              onClick={() => setAffinityOpen((o) => !o)}
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm
-                     transition-colors text-left text-muted hover:bg-elevated hover:text-txt"
-            >
-              <MdFillPeople size={15} class="shrink-0" />
-              <span class="flex-1">{t("connection.closeness")}</span>
-              <Show when={!!(cmin() || cmax())}>
-                <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-              </Show>
-              <Show when={affinityOpen()} fallback={<MdFillKeyboard_arrow_right size={15} class="shrink-0" />}>
-                <MdFillKeyboard_arrow_down size={15} class="shrink-0" />
-              </Show>
-            </button>
-            <Show when={affinityOpen()}>
-              <div class="pl-(--ws-px) pr-2 pt-2 pb-2">
-                <AffinitySlider
-                  min={cmin() ? Number(cmin()) : 0}
-                  max={cmax() ? Number(cmax()) : AFFINITY_MAX}
-                  onChange={(min, max) => {
-                    const isDefault = min === 0 && max === AFFINITY_MAX;
-                    sp({
-                      cmin: isDefault ? undefined : String(min),
-                      cmax: isDefault ? undefined : String(max),
-                    });
-                    setTimeout(applyNow, 0);
-                  }}
-                />
-              </div>
-            </Show>
-          </div>
+          <FilterSection label={t("connection.closeness")} Icon={MdFillPeople} active={!!(cmin() || cmax())} open={affinityOpen()} onOpenChange={setAffinityOpen} class="pl-(--ws-px) pr-2 pt-2 pb-2">
+            <AffinitySlider
+              min={cmin() ? Number(cmin()) : 0}
+              max={cmax() ? Number(cmax()) : AFFINITY_MAX}
+              onChange={(min, max) => {
+                const isDefault = min === 0 && max === AFFINITY_MAX;
+                sp({
+                  cmin: isDefault ? undefined : String(min),
+                  cmax: isDefault ? undefined : String(max),
+                });
+                setTimeout(applyNow, 0);
+              }}
+            />
+          </FilterSection>
         </Show>
         </FilterGroup>
       </div>

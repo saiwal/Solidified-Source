@@ -66,8 +66,8 @@ export const network: RawDictionary["network"] = {
   // Loading
   loading:              "Lädt …",
   // New posts badge
-  new_post:             "Beitrag",
-  new_posts:            "Beiträge",
+  new_post:             "neuer Beitrag",
+  new_posts:            "neue Beiträge",
   // Stream end
   load_more:            "Mehr laden",
   all_caught_up:        "Du bist auf dem neuesten Stand",

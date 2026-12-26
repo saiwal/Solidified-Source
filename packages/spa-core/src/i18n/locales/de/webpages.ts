@@ -45,6 +45,7 @@ export const webpages: RawDictionary["webpages"] = {
   draft_new:        "Neu",
   draft_edit:       "Bearbeiten",
   // Menu manager
+  pages:            "Seiten",
   manage_menus:     "Menüs",
   new_menu:         "Neues Menü",
   menu_name:        "Name",
@@ -66,7 +67,6 @@ export const webpages: RawDictionary["webpages"] = {
   rename:           "Umbenennen",
   // Layout templates
   manage_layouts:            "Layouts",
-  layout_templates_title:    "Layout-Vorlagen",
   layout_templates_desc:     "Wiederverwendbare Widget-Anordnungen — Seitenleiste, Kopfzeile, oberer Banner und Fußzeile —, die du einzelnen Seiten zuweisen kannst. Das Bearbeiten einer Vorlage aktualisiert jede Seite, der sie zugewiesen ist.",
   new_template:              "Neue Vorlage",
   template_name_placeholder: "z. B. Docs-Seite",

@@ -6,7 +6,7 @@ import { pages, loading, loadWebpages, removePage, chooseFrontPage } from '../st
 import type { WebPage } from '../api';
 import { openShare } from '@utsukta/spa-core/store/share';
 import { shareTargetForWebpage } from '@/shared/lib/shareLinks';
-import { useI18n } from '@utsukta/spa-core/i18n';
+import { currentLocale, useI18n } from '@utsukta/spa-core/i18n';
 import {
   MdOutlineDescription,
   MdFillLock,
@@ -16,7 +16,7 @@ import {
   MdOutlineShare,
   MdOutlineHome,
 } from 'solid-icons/md';
-import { useIsWebpagesList } from '../lib/isWebpagesList';
+import { useWebpagesList } from '../lib/isWebpagesList';
 import { MdOutlineOpen_in_new } from "solid-icons/md";
 import CardShell from "@/shared/stream/CardShell";
 import { buttonClass, iconButtonClass } from "@ui/Button";
@@ -31,7 +31,7 @@ import { cardClass } from "@ui/Card";
 function formatDate(s: string): string {
   if (!s) return '—';
   try {
-    return new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, {
+    return new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString(currentLocale(), {
       year: 'numeric', month: 'short', day: 'numeric',
     });
   } catch { return s; }
@@ -166,7 +166,8 @@ export default function WebpagesContentWidget() {
   const { t } = useI18n();
   const auth = useAuth();
   const nick = usePageNick();
-  const isList = useIsWebpagesList();
+  const list = useWebpagesList();
+  const isList = () => list() === 'pages';
   const viewerRole = useViewerRole();
   const isOwner = () => viewerRole() === 'owner';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -180,7 +181,7 @@ export default function WebpagesContentWidget() {
   async function handleDelete(iid: number) {
     const page = pages().find((p) => p.iid === iid);
     const label = page?.title || t('webpages.untitled');
-    if (!confirm(`Delete "${label}"?`)) return;
+    if (!confirm(`${label}\n${t('webpages.delete_confirm')}`)) return;
     await removePage(iid, nick());
   }
 

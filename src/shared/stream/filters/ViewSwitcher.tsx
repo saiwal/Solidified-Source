@@ -90,7 +90,7 @@ export default function ViewSwitcher(props: {
                   ref={floating}
                   style={style()}
                   role="listbox"
-                  aria-label="View mode"
+                  aria-label={t("widgets.activity_view")}
                   class="z-50 w-40 p-1 rounded-lg border border-rim bg-surface shadow-lg"
                 >
                   <For each={views()}>
@@ -117,7 +117,7 @@ export default function ViewSwitcher(props: {
         }
       >
         <div class="hz-seg flex rounded-lg border border-rim overflow-hidden shrink-0"
-          role="group" aria-label="View mode">
+          role="group" aria-label={t("widgets.activity_view")}>
           <For each={views()}>
             {(v) => (
               <button

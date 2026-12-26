@@ -145,7 +145,7 @@ export default function PubsitesView() {
           <option value="paid">{t("directory.access_paid")}</option>
         </Select>
         <Select
-          class="w-44"
+          class="w-52"
           aria-label={t("directory.all_registration")}
           value={registerFilter()}
           onChange={(e) => { resetReveal(); setRegisterFilter(e.currentTarget.value); }}

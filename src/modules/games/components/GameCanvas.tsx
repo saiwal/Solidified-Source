@@ -1,5 +1,6 @@
 interface Props {
   gameId: string;
+  title: string;
 }
 
 const THEME_VARS = [
@@ -23,7 +24,8 @@ function buildSrcdoc(gameId: string, baseUrl: string): string {
 html,body{height:100%;margin:0;padding:0;background:var(--color-surface);color:var(--color-txt);font-family:sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;position:relative}
 #puzzle{flex:1;min-height:0;display:flex;flex-direction:column;text-align:center}
-#puzzlecanvascontain{flex:1;min-height:0;position:relative;overflow:hidden}
+/* the board takes this box's whole height; the status line stands in the margin below it */
+#puzzlecanvascontain{flex:1;min-height:0;position:relative;margin-bottom:21px}
 #apology{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--color-surface);padding:1em;text-align:center}
 #resizable{position:relative;margin:0 auto}
 #puzzlecanvas{display:block;font-family:sans-serif;max-width:100%;height:auto}
@@ -103,12 +105,15 @@ body{display:flex;flex-direction:column;position:relative}
 </div>
 <script>
 (function(){
+  // A long ID wraps after the board was fitted: fit it again.
+  var line=document.querySelector('.permalink'),tall=line.offsetHeight;
   ['permalink-desc','permalink-seed'].forEach(function(id){
     var el=document.getElementById(id);
     if(!el)return;
     new MutationObserver(function(){
       var h=el.getAttribute('href');
       if(h&&h.length>1)el.textContent=decodeURIComponent(h.slice(1));
+      if(line.offsetHeight!==tall){tall=line.offsetHeight;dispatchEvent(new Event('resize'))}
     }).observe(el,{attributes:true,attributeFilter:['href']});
   });
 })();
@@ -122,8 +127,10 @@ export default function GameCanvas(props: Props) {
   return (
     <iframe
       srcdoc={buildSrcdoc(props.gameId, import.meta.env.BASE_URL)}
-      style="width:100%;height:100vh;border:none;display:block"
-      title={`Puzzle: ${props.gameId}`}
+      // As tall as the page shows at once: any taller, and a click on the board
+      // scrolled the puzzle's own menu out of view.
+      style="width:100%;height:calc(100dvh - var(--hz-frame) - 3rem);border:none;display:block"
+      title={props.title}
     />
   );
 }

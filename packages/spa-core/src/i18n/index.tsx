@@ -97,6 +97,10 @@ function getInitialLocale(): Locale {
 
 // Module-level so module-registry can preload for the current locale.
 const [locale, setLocaleSignal] = createSignal<Locale>(getInitialLocale());
+/** The chosen language, for date and number formatting in helpers outside a
+ * component (inside one, useI18n().locale). Never leave an Intl locale out:
+ * `undefined` means the browser's language, not the one picked here. */
+export { locale as currentLocale };
 
 /** Resolves once the core namespaces of the initial locale are loaded — await before render(). */
 export const i18nReady = (): Promise<void> => ensureNamespaces(CORE);

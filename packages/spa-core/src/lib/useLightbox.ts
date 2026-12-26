@@ -1,4 +1,14 @@
 import { createSignal, createEffect, untrack } from "solid-js";
+import { translate as t } from "../i18n";
+
+/** PhotoSwipe's own button titles, in the app's language. */
+export const lightboxText = () => ({
+  closeTitle: t("layout.close"),
+  zoomTitle: t("ui.zoom"),
+  arrowPrevTitle: t("ui.previous"),
+  arrowNextTitle: t("ui.next"),
+  errorMsg: t("ui.load_failed"),
+});
 
 // Images wrapped in a link to something other than a photo/image keep their
 // link (banner → website). Hubzilla photo posts link to /photos/…/image/….
@@ -68,6 +78,7 @@ export function useLightbox(ref: () => HTMLElement | undefined) {
         index: imgs.indexOf(target),
         bgOpacity: 0.95,
         wheelToZoom: true,
+        ...lightboxText(),
         appendToEl: dialog,
       });
       // A mouse click on the background already closes (bgClickAction); a

@@ -6,6 +6,7 @@ import { SaveBar } from "@/modules/settings/store/FormHelpers";
 import { fetchAdminFeatures, saveAdminFeatures } from "../../api";
 import type { FeatureItem } from "../../types";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import { Switch } from "@ui/Toggle";
 import { Card } from "@ui/Card";
 
@@ -29,10 +30,10 @@ export default function FeaturesSection() {
     setSaving(true);
     try {
       await saveAdminFeatures(payload);
-      toast.success("Saved");
+      toast.success(t("admin.saved"));
       refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Save failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_save"));
     } finally {
       setSaving(false);
     }
@@ -50,7 +51,7 @@ export default function FeaturesSection() {
             <For each={f().sections}>
               {(section) => (
                 <div class="space-y-3">
-                  <h3 class="text-sm font-semibold text-txt">{section.label}</h3>
+                  <h3 class="text-sm font-semibold text-txt">{hubText(`hub.group_${section.key}`, section.label)}</h3>
                   <div class="space-y-2">
                     <For each={section.items}>{(item) => <FeatureRow item={item} />}</For>
                   </div>
@@ -72,8 +73,8 @@ function FeatureRow(props: { item: FeatureItem }) {
   return (
     <label class={`flex items-center justify-between gap-4 p-3 rounded-lg border border-rim hover:bg-elevated/50 transition-colors ${props.item.locked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}>
       <div class="min-w-0 space-y-0.5">
-        <p class="text-sm font-medium text-txt">{props.item.label}</p>
-        <p class="text-xs text-muted">{props.item.desc}</p>
+        <p class="text-sm font-medium text-txt">{hubText(`hub.feat_${props.item.id}`, props.item.label)}</p>
+        <p class="text-xs text-muted">{hubText(`hub.feat_${props.item.id}_desc`, props.item.desc)}</p>
         <Show when={props.item.locked}>
           <p class="text-xs text-accent">{t("admin.locked_by_admin")}</p>
         </Show>

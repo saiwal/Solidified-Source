@@ -84,4 +84,11 @@ export const auth: RawDictionary["auth"] = {
   reset_submitting:            "सहेजा जा रहा है…",
   reset_invalid:                "यह रीसेट लिंक अमान्य है या पहले ही उपयोग की जा चुकी है।",
   reset_expired:                "यह रीसेट लिंक समाप्त हो गई है। कृपया एक नया लिंक अनुरोध करें।",
+  load_register_error: "पंजीकरण फ़ॉर्म लोड करने में विफल",
+  register_failed: "पंजीकरण विफल रहा",
+  remote_login_failed: "दूरस्थ लॉगिन विफल रहा",
+  invalid_verify_link: "अमान्य सत्यापन लिंक",
+  verify_failed: "सत्यापन विफल रहा",
+  invalid_reset_link: "अमान्य रीसेट लिंक",
+  reset_failed: "पासवर्ड रीसेट विफल रहा",
 };

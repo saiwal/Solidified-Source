@@ -2,24 +2,31 @@
 // this theme, so Settings → widget style has no effect (widget_shell is in
 // php/fixed_settings.php): every widget renders this look through the
 // default's ShellView (same header, tabs and footer wiring).
-// A slab: cardClass() (so ../index.css gives it the thick ink border and hard
-// shadow, and "Translucent surfaces" still frosts it) under an inverted ink
-// title band. Untitled widgets are just the slab.
+// A cell of the slab under a word in display type. The word's size follows its
+// longest part (--word) and the room beside the header's buttons — the <h3> is
+// the container — so ../index.css can wrap it without cutting a German compound.
 import type { WidgetShellProps } from "@utsukta/spa-core/types/ui.types";
 import { ShellView, type Look } from "@ui-base/WidgetShell";
 import { cardClass } from "@ui-base/Card";
+import { fitVars } from "@/shared/lib/fit-vars";
 
 export * from "@ui-base/WidgetShell";
 
 const BRUTAL: Look = {
-  root: `${cardClass()} overflow-hidden [--ws-px:1rem]`,
-  header: "gap-2 min-h-9 px-4 py-1.5 bg-txt text-surface",
-  title:
-    "flex-1 min-w-0 truncate text-left text-[0.8125rem] font-bold uppercase tracking-widest text-surface",
-  actions: "flex items-center [&_a]:!text-surface [&_button]:!text-surface",
-  footer: "justify-end border-t-[3px] border-txt px-4 py-2",
+  noIcon: true,
+  root: `hz-ws ${cardClass()} overflow-hidden`,
+  header: "gap-2 shrink-0 px-(--pad) pt-3.5 pb-2.5",
+  title: "@container flex-1 min-w-0 text-left",
+  actions: "text-txt",
+  footer: "justify-end border-t border-txt px-(--pad) py-2",
 };
 
 export function WidgetShell(props: WidgetShellProps) {
-  return <ShellView {...props} look={BRUTAL} />;
+  const title = () =>
+    typeof props.title === "string" && props.title ? (
+      <span class="hz-title-word" style={fitVars(props.title.replaceAll("-", " "))}>{props.title}</span>
+    ) : (
+      props.title
+    );
+  return <ShellView {...props} title={title()} look={BRUTAL} />;
 }

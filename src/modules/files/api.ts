@@ -1,5 +1,6 @@
 import { davPath } from "@/shared/lib/shareLinks";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -59,7 +60,7 @@ export async function listFolder(nick: string, folderHash: string): Promise<File
     ? `/spa/files/${nick}/folder/${encodeURIComponent(folderHash)}`
     : `/spa/files/${nick}`;
   const res = await apiFetch(url);
-  if (!res.ok) throw new Error(`listFolder ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data ?? [];
 }
@@ -75,7 +76,7 @@ export async function listFolderMeta(
     ? `/spa/files/${nick}/folder/${encodeURIComponent(folderHash)}`
     : `/spa/files/${nick}`;
   const res = await apiFetch(url);
-  if (!res.ok) throw new Error(`listFolder ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     items: json.data ?? [],
@@ -93,7 +94,7 @@ export async function searchFiles(nick: string, q: string, folderHash: string): 
   // `term`, never `q`: Hubzilla routes on ?q=<path>, so a `q` param hijacks the request.
   const qs = new URLSearchParams({ term: q, folder: folderHash });
   const res = await apiFetch(`/spa/files/${nick}/search?${qs}`);
-  if (!res.ok) throw new Error(`searchFiles ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data ?? [];
 }
 
@@ -191,7 +192,7 @@ export async function updatePermissions(
       contact_deny:  acl.deny_cid  ?? [],
     }),
   });
-  if (!res.ok) throw new Error(`updatePermissions ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -199,7 +200,7 @@ export async function updatePermissions(
 /** One item's metadata — used for the open folder, which no listing contains. */
 export async function fetchFileMeta(nick: string, hash: string): Promise<FileMeta> {
   const res = await apiFetch(`/spa/files/${nick}/meta/${encodeURIComponent(hash)}`);
-  if (!res.ok) throw new Error(`fileMeta ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data;
 }
 
@@ -233,7 +234,7 @@ export async function renameItem(nick: string, hash: string, filename: string): 
     method: "POST",
     body: JSON.stringify({ hash, filename }),
   });
-  if (!res.ok) throw new Error(`renameItem ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_rename")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -244,7 +245,7 @@ export async function moveItem(nick: string, hash: string, folder: string): Prom
     method: "POST",
     body: JSON.stringify({ hash, folder }),
   });
-  if (!res.ok) throw new Error(`moveItem ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -255,7 +256,7 @@ export async function copyItem(nick: string, hash: string, folder: string): Prom
     method: "POST",
     body: JSON.stringify({ hash, folder }),
   });
-  if (!res.ok) throw new Error(`copyItem ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data;
 }
@@ -263,7 +264,7 @@ export async function copyItem(nick: string, hash: string, folder: string): Prom
 /** List category terms attached to a file or folder. */
 export async function getCategories(nick: string, hash: string): Promise<string[]> {
   const res = await apiFetch(`/spa/files/${nick}/categories/${encodeURIComponent(hash)}`);
-  if (!res.ok) throw new Error(`getCategories ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data?.categories ?? [];
 }
@@ -274,7 +275,7 @@ export async function setCategories(nick: string, hash: string, categories: stri
     method: "POST",
     body: JSON.stringify({ hash, categories }),
   });
-  if (!res.ok) throw new Error(`setCategories ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
   const json = await res.json();
   return json.data?.categories ?? [];
 }
@@ -282,7 +283,7 @@ export async function setCategories(nick: string, hash: string, categories: stri
 /** Every category in the channel's cloud, with how many visible items carry it. */
 export async function listCategoryCounts(nick: string): Promise<{ name: string; count: number }[]> {
   const res = await apiFetch(`/spa/files/${nick}/categories`);
-  if (!res.ok) throw new Error(`listCategoryCounts ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data ?? [];
 }
 
@@ -290,7 +291,7 @@ export async function listCategoryCounts(nick: string): Promise<{ name: string; 
 export async function filesInCategory(nick: string, cat: string, folderHash: string): Promise<FileMeta[]> {
   const qs = new URLSearchParams({ cat, folder: folderHash });
   const res = await apiFetch(`/spa/files/${nick}/search?${qs}`);
-  if (!res.ok) throw new Error(`filesInCategory ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data ?? [];
 }
 
@@ -323,9 +324,9 @@ function xhrRaw(url: string, file: File, onProgress?: (pct: number) => void): Pr
       };
     xhr.onload = () => {
       if (xhr.status < 300) resolve(xhr.responseText);
-      else reject(new Error(`Upload failed: ${xhr.status}`));
+      else reject(new Error(`${translate("ui.err_upload")} (${xhr.status})`));
     };
-    xhr.onerror = () => reject(new Error("Upload network error"));
+    xhr.onerror = () => reject(new Error(translate("ui.err_network")));
     xhr.send(fd);
   });
 }
@@ -341,10 +342,10 @@ export async function wallUpload(
   onProgress?: (pct: number) => void,
 ): Promise<WallUploadResult> {
   const body = (await xhrRaw(`/wall_upload/${encodeURIComponent(nick)}`, file, onProgress)).trim();
-  if (!body) throw new Error("Empty response from wall_upload");
+  if (!body) throw new Error(translate("ui.err_upload"));
 
   const hashMatch = body.match(/\/image\/([a-f0-9-]+)/i);
-  if (!hashMatch) throw new Error("Could not parse photo hash from wall_upload response");
+  if (!hashMatch) throw new Error(translate("ui.err_upload"));
   const resource_id = hashMatch[1];
 
   // Prefer the explicit [zmg=URL] value; fall back to constructing /photo/HASH-1
@@ -377,10 +378,10 @@ export async function wallAttach(
   const text = await xhrRaw(`/wall_attach/${encodeURIComponent(nick)}`, file, onProgress);
   let json: { message?: string };
   try { json = JSON.parse(text); }
-  catch { throw new Error("Invalid JSON from wall_attach"); }
+  catch { throw new Error(translate("ui.err_upload")); }
 
   const message = json.message ?? "";
-  if (!message) throw new Error("Empty message from wall_attach");
+  if (!message) throw new Error(translate("ui.err_upload"));
 
   // Photo response: [zrl=.../photos/nick/image/HASH][zmg=URL]filename[/zmg][/zrl]
   const photoHashMatch = message.match(/\/image\/([a-f0-9-]+)/i);
@@ -394,7 +395,7 @@ export async function wallAttach(
   // File response: [attachment]hash,revision[/attachment]
   // May be preceded by [zvideo]/[video] or [zaudio]/[audio] for media files.
   const attachMatch = message.match(/\[attachment\]([^,\]]+),(\d+)/i);
-  if (!attachMatch) throw new Error("Could not parse attachment from wall_attach response");
+  if (!attachMatch) throw new Error(translate("ui.err_upload"));
   const mediaMatch = message.match(/\[z?(?:video|audio)\](.*?)\[\/z?(?:video|audio)\]/i);
   const src = mediaMatch ? mediaMatch[1].trim() : undefined;
   return { hash: attachMatch[1], revision: parseInt(attachMatch[2], 10), isPhoto: false, src, message };
@@ -446,10 +447,10 @@ export async function uploadFile(
       // 201 new / 204 overwrite. /cloud answers a DAV error with an HTML page
       // and 200 (core's Cloud::DAVException), so 200 is a failure here.
       if (xhr.status === 201 || xhr.status === 204) { resolve(); return; }
-      const msg = parseDavErrorMessage(xhr.responseText) ?? `Upload ${xhr.status}`;
+      const msg = parseDavErrorMessage(xhr.responseText) ?? `${translate("ui.err_upload")} (${xhr.status})`;
       reject(new Error(msg));
     };
-    xhr.onerror = () => reject(new Error("Upload network error"));
+    xhr.onerror = () => reject(new Error(translate("ui.err_network")));
     xhr.send(file);
   });
 }
@@ -463,7 +464,7 @@ export async function deleteItem(nick: string, hash: string): Promise<void> {
   }, false);
   if (!res.ok) {
     const msg = (await res.json().catch(() => null))?.error?.message;
-    throw new Error(msg ?? `Delete ${res.status}`);
+    throw new Error(msg ?? `${translate("ui.err_delete")} (${res.status})`);
   }
 }
 
@@ -474,7 +475,7 @@ export async function createFolder(dirPath: string, name: string): Promise<void>
     credentials: "include",
   });
   // 201 only: see uploadFile on /cloud's 200 error page.
-  if (res.status !== 201) throw new Error(`MKCOL ${res.status}`);
+  if (res.status !== 201) throw new Error(`${translate("ui.err_save")} (${res.status})`);
 }
 
 /** After a visitor's upload/mkdir: add them to its ACL so they can see it

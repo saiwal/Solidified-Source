@@ -6,6 +6,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 // in contentTop above it.
 registerModule({
   id: "viewconnections",
+  title: () => useI18n().t("widgets.connections"),
   search: { prefix: "@" },
   i18n: ["channel", "directory"],
   routes: [

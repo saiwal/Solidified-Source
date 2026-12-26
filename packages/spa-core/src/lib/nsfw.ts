@@ -1,3 +1,5 @@
+import { translate } from "../i18n";
+
 // shared/lib/nsfw.ts
 // Client-side port of Hubzilla core's "nsfw" addon: scans a raw BBCode body
 // against a per-user keyword list and, on a match, wraps the converted HTML
@@ -51,8 +53,8 @@ export function wrapNsfwHtml(html: string, label: string): string {
     `<div class="bb-nsfw">` +
     `<button type="button" class="bb-nsfw-toggle" data-nsfw-toggle data-key="post.reveal">` +
     `<span class="bb-nsfw-icon" aria-hidden="true">${EYE_SLASH_ICON}${EYE_ICON}</span>` +
-    `<span class="bb-nsfw-label">Hidden content · ${label}</span>` +
-    `<span class="bb-nsfw-action">View</span>` +
+    `<span class="bb-nsfw-label">${translate("post.nsfw_hidden")} · ${label}</span>` +
+    `<span class="bb-nsfw-action">${translate("post.nsfw_show")}</span>` +
     `</button>` +
     `<div class="bb-nsfw-content" hidden>${deferred}</div>` +
     `</div>`
@@ -84,7 +86,7 @@ export function handleNsfwToggleClick(e: MouseEvent): boolean {
         });
     }
     wrapper.toggleAttribute("data-revealed", revealing);
-    if (actionEl) actionEl.textContent = revealing ? "Hide" : "View";
+    if (actionEl) actionEl.textContent = revealing ? translate("post.nsfw_hide") : translate("post.nsfw_show");
   }
   return true;
 }

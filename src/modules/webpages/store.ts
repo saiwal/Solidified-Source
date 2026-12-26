@@ -24,7 +24,13 @@ const [currentPageTemplateId, setCurrentPageTemplateId] = createSignal<string | 
 const [currentPageChrome, setCurrentPageChrome] =
   createSignal<"default" | "zen" | "focus" | "wide" | "compact">("default");
 
+// The form for a new menu or layout: opened by the header's button, shown and
+// reset by the list it belongs to.
+const [creating, setCreating] = createSignal(false);
+
 export {
+  creating,
+  setCreating,
   pages,
   loading,
   error,
@@ -86,7 +92,8 @@ const [blocksNick, setBlocksNick] = createSignal<string>('');
 export { blocks, blocksLoading };
 
 export async function loadBlocks(nick: string, force = false) {
-  if (!force && blocksNick() === nick && blocks().length > 0) return;
+  // Guard reads, as in loadWebpages.
+  if (!force && untrack(() => blocksNick() === nick && blocks().length > 0)) return;
 
   setBlocksNick(nick);
   setBlocksLoading(true);

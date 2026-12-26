@@ -55,8 +55,8 @@ export const network: RawDictionary["network"] = {
   affinity_min_placeholder: "0",
   affinity_max_placeholder: "100",
   loading:              "लोड हो रहा है...",
-  new_post:             "पोस्ट",
-  new_posts:            "पोस्ट",
+  new_post:             "नई पोस्ट",
+  new_posts:            "नई पोस्ट",
   load_more:            "और लोड करें",
   all_caught_up:        "आप सब देख चुके हैं",
   // Folders
@@ -70,7 +70,7 @@ export const network: RawDictionary["network"] = {
   delete_saved_search:     "सहेजी गई खोज हटाएँ",
   // Privacy group filter
   privacy_groups:          "गोपनीयता समूह",
-  polls:                   "Polls",
+  polls:                   "मतदान",
   rss_feeds:               "RSS फ़ीड",
   // Forum filter
   forums:                  "फ़ोरम",

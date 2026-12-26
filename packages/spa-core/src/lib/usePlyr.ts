@@ -1,5 +1,6 @@
 import type Plyr from 'plyr';
 import { onCleanup, createEffect } from "solid-js";
+import { translate as t } from "../i18n";
 
 const PLYR_OPTIONS: Plyr.Options = {
   controls: [
@@ -13,6 +14,18 @@ const PLYR_OPTIONS: Plyr.Options = {
   iconUrl: import.meta.env.BASE_URL + 'plyr.svg',
   loadSprite: true,
 };
+
+// Read when a player is made, in the app's language. ({currentTime} and the
+// like are Plyr's own placeholders.)
+const plyrText = () => ({
+  play: t('ui.media_play'), pause: t('ui.media_pause'), seek: t('ui.media_seek'), seekLabel: t('ui.media_position'),
+  played: t('ui.media_played'), buffered: t('ui.media_buffered'), currentTime: t('ui.media_time'), duration: t('ui.media_duration'),
+  volume: t('ui.media_volume'), mute: t('ui.media_mute'), unmute: t('ui.media_unmute'),
+  captions: t('ui.media_captions'), enableCaptions: t('ui.media_captions_on'), disableCaptions: t('ui.media_captions_off'), disabled: t('ui.media_off'),
+  enterFullscreen: t('ui.media_fullscreen'), exitFullscreen: t('ui.media_fullscreen_exit'), pip: t('ui.media_pip'),
+  settings: t('nav.settings'), speed: t('ui.media_speed'), normal: t('ui.media_normal'), quality: t('ui.media_quality'),
+  menuBack: t('ui.previous'), download: t('ui.download'), frameTitle: t('ui.media_player'),
+});
 
 // Chrome ignores the `download` attribute on cross-origin anchors.
 // After Plyr creates its download button, intercept clicks: fetch the file as
@@ -141,7 +154,7 @@ function initPlayer(PlyrCtor: typeof Plyr, target: HTMLElement): () => void {
   const abort = new AbortController();
   let player: Plyr | null = null;
   try {
-    player = new PlyrCtor(target, PLYR_OPTIONS);
+    player = new PlyrCtor(target, { ...PLYR_OPTIONS, i18n: plyrText() });
     player.on('error', () => {});
     player.on('ready', () => {
       const container = target.closest('.plyr');

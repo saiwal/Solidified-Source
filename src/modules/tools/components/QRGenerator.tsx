@@ -24,7 +24,7 @@ export function QRGenerator() {
       });
       setDataUrl(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not generate QR code.");
+      setError(e instanceof Error ? e.message : t("tools.qr_failed"));
       setDataUrl(null);
     }
   })(); });
@@ -71,7 +71,7 @@ export function QRGenerator() {
           <div class="bg-elevated p-3 rounded-xl border border-rim">
             <img
               src={dataUrl()!}
-              alt="Generated QR code"
+              alt={t("tools.qr")}
               class="block"
               style={{ width: `${Math.min(size(), 280)}px`, height: `${Math.min(size(), 280)}px` }}
             />

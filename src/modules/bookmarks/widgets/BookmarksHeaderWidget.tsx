@@ -49,7 +49,7 @@ export default function BookmarksHeaderWidget() {
       setOpen(false);
       setUrl(""); setTitle(""); setNewFolder("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error");
+      toast.error(e instanceof Error ? e.message : t("ui.error_title"));
     } finally {
       setSaving(false);
     }
@@ -58,7 +58,7 @@ export default function BookmarksHeaderWidget() {
   return (
     <div class="max-w-5xl mx-auto space-y-3">
       <div class="flex items-center gap-3">
-        <h1 class="text-lg font-semibold text-txt">{t("bookmarks.title")}</h1>
+        <h1 class="hz-module-title text-lg font-semibold text-txt">{t("bookmarks.title")}</h1>
         <Show when={!menus.loading && totalCount() > 0}>
           <span class="text-xs text-muted tabular-nums">{totalCount()}</span>
         </Show>

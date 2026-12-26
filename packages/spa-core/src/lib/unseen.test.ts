@@ -1,6 +1,6 @@
 // node --experimental-strip-types packages/spa-core/src/lib/unseen.test.ts
 import assert from "node:assert";
-import { isEntryUnseen } from "./unseen.ts";
+import { isEntryUnseen, seenPatch } from "./unseen.ts";
 import type { MessageEntry } from "./message-store.ts";
 
 const e = (p: Partial<MessageEntry>): MessageEntry => ({
@@ -31,7 +31,15 @@ assert.equal(isEntryUnseen(e({ unseen_count: 0 })), false);
 assert.equal(isEntryUnseen(e({ unseen_count: "&#8192;" })), false);
 assert.equal(isEntryUnseen(e({ unseen_count: "&#8192;", unseen_class: "primary" })), true);
 
-// Marking read clears both, which is what the inbox's setRead patches.
-assert.equal(isEntryUnseen(e({ unseen: false, unseen_count: "", unseen_class: "secondary" })), false);
+// Marking read or unread holds whatever the row said before, both ways round.
+for (const row of [
+  e({ unseen: true, unseen_class: "primary", unseen_count: "&#8192;" }),
+  e({ unseen: false, unseen_count: 3 }),
+  e({ unseen: false }),
+]) {
+  const read = { ...row, ...seenPatch(true) };
+  assert.equal(isEntryUnseen(read), false, "marked read");
+  assert.equal(isEntryUnseen({ ...read, ...seenPatch(false) }), true, "and unread again");
+}
 
 console.log("unseen: ok");

@@ -95,4 +95,5 @@ export const files_mod: RawDictionary["files_mod"] = {
   already_here:     "पहले से इसी फ़ोल्डर में — दूसरा गंतव्य चुनें",
   category_filter:  "श्रेणी: {{name}}",
   categories_bulk_hint: "हर चयनित आइटम में जोड़ी जाएगी; मौजूदा श्रेणियाँ बनी रहेंगी।",
+  folder_failed: "फ़ोल्डर नहीं बन सका",
 };

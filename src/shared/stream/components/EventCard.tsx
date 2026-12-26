@@ -24,7 +24,7 @@ export default function EventCard(props: {
   post: ThreadNode;
   event: EventData;
 }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const auth = useAuth();
 
   const canRsvp = () => auth()?.isLoggedIn === true && !!props.post.uuid;
@@ -91,13 +91,13 @@ export default function EventCard(props: {
           <span>
             <span class="text-txt font-medium">{startDate()}</span>
             <Show when={isUpcoming()}>
-              <span class="ml-2 text-xs text-accent font-medium">· Upcoming</span>
+              <span class="ml-2 text-xs text-accent font-medium">{t("ui.upcoming")}</span>
             </Show>
           </span>
         </div>
         <Show when={props.event.finish}>
           <div class="flex items-center gap-2 text-muted pl-6">
-            <span class="text-muted text-xs">until</span>
+            <span class="text-muted text-xs">{t("ui.until")}</span>
             <span>{finishDate()}</span>
           </div>
         </Show>
@@ -114,9 +114,9 @@ export default function EventCard(props: {
 
       {/* RSVP row */}
       <Show when={canRsvp()}>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="hz-rsvp flex items-center gap-2 flex-wrap">
           <RsvpBtn
-            label="Attend"
+            label={t("ui.attend")}
             count={attendCount()}
             active={attending()}
             activeClass="bg-success/15! text-success-txt! border-success/40!"
@@ -124,7 +124,7 @@ export default function EventCard(props: {
             disabled={pending()}
           />
           <RsvpBtn
-            label="Maybe"
+            label={t("ui.maybe_btn")}
             count={maybeCount()}
             active={maybe()}
             activeClass="bg-warning/15! text-warning-txt! border-warning/40!"
@@ -132,7 +132,7 @@ export default function EventCard(props: {
             disabled={pending()}
           />
           <RsvpBtn
-            label="Decline"
+            label={t("ui.decline")}
             count={declineCount()}
             active={declining()}
             activeClass="bg-danger/15! text-danger-txt! border-danger/40!"
@@ -146,13 +146,13 @@ export default function EventCard(props: {
       <Show when={!canRsvp() && (attendCount() > 0 || declineCount() > 0 || maybeCount() > 0)}>
         <div class="flex items-center gap-3 text-xs text-muted">
           <Show when={attendCount() > 0}>
-            <span class="text-success-txt">{attendCount()} attending</span>
+            <span class="text-success-txt">{attendCount()} {t("ui.attending")}</span>
           </Show>
           <Show when={maybeCount() > 0}>
-            <span class="text-warning-txt">{maybeCount()} maybe</span>
+            <span class="text-warning-txt">{maybeCount()} {t("ui.maybe")}</span>
           </Show>
           <Show when={declineCount() > 0}>
-            <span class="text-danger-txt">{declineCount()} declined</span>
+            <span class="text-danger-txt">{declineCount()} {t("ui.declined")}</span>
           </Show>
         </div>
       </Show>

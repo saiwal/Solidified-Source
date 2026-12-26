@@ -1,3 +1,4 @@
+import { currentLocale } from "@utsukta/spa-core/i18n";
 import { createEffect, For, Show, onSettled, untrack, createOptimistic, action, Loading } from "solid-js";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
@@ -34,7 +35,6 @@ export interface DraftsWidgetBaseProps {
   emptyDraftText: string;
   /** Tailwind classes for the line-3 type/status badge — constant per widget,
    *  or per scope where one widget lists several types. */
-  badgeClassName: string | ((scope: string) => string);
   badgeLabel: (scope: string) => string;
   /** Defaults to always-loadable when omitted */
   isLoadable?: (scope: string) => boolean;
@@ -49,7 +49,7 @@ function formatDate(ms: number): string {
   const d = new Date(ms);
   const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString(undefined, opts);
+  return d.toLocaleDateString(currentLocale(), opts);
 }
 
 const SkeletonRow = () => (
@@ -173,11 +173,8 @@ export default function DraftsWidgetBase(props: DraftsWidgetBaseProps) {
 
                   {/* Line 3 — badge · delete · date (right-aligned) */}
                   <div class="flex items-center justify-between mt-1.5">
-                    <span class={`hz-draft-badge shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded
-                                  border leading-none select-none ${
-                                    typeof props.badgeClassName === "function"
-                                      ? props.badgeClassName(entry.scope)
-                                      : props.badgeClassName}`}>
+                    <span class="hz-draft-badge shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded
+                                 border border-rim bg-elevated text-txt leading-none select-none">
                       {props.badgeLabel(entry.scope)}
                     </span>
                     <div class="flex items-center gap-2.5">
@@ -191,8 +188,8 @@ export default function DraftsWidgetBase(props: DraftsWidgetBaseProps) {
                         <MdFillDelete size={12} />
                       </IconButton>
                       <span
-                        class="text-[0.625rem] text-muted/60 tabular-nums shrink-0"
-                        title={new Date(entry.draft.created).toLocaleString()}
+                        class="text-[0.6875rem] text-muted tabular-nums shrink-0"
+                        title={new Date(entry.draft.created).toLocaleString(currentLocale())}
                       >
                         {formatDate(entry.draft.created)}
                       </span>

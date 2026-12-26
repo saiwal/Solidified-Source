@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { MdFillStar, MdOutlineStar_border } from "solid-icons/md";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
@@ -22,7 +22,7 @@ export async function setAppFavorite(target: FavoriteTarget, on: boolean): Promi
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `Server error ${res.status}`);
+    throw new Error(body?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
   }
   await Promise.all([
     refetchNavData(),
@@ -54,7 +54,7 @@ export function FavoriteStar(props: {
         try {
           await setAppFavorite(props.target, !props.on);
         } catch (err) {
-          toast.error(err instanceof Error ? err.message : "Error");
+          toast.error(err instanceof Error ? err.message : t("ui.error_title"));
         } finally {
           setBusy(false);
         }

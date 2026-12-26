@@ -10,6 +10,7 @@
 // no oEmbed, offline) leaves the plain link standing.
 
 import { createEffect } from "solid-js";
+import { translate } from "../i18n";
 
 interface Embed { src: string | null; ratio?: number | null; title?: string }
 
@@ -32,7 +33,7 @@ function lookup(url: string): Promise<Embed | null> {
 function buildFrame(e: Embed & { src: string }): HTMLElement {
   const frame = document.createElement("iframe");
   frame.src = e.src;
-  frame.title = e.title || "Embedded media";
+  frame.title = e.title || translate("post.embedded_media");
   frame.loading = "lazy";
   frame.allowFullscreen = true;
   frame.allow = "fullscreen; picture-in-picture; encrypted-media";

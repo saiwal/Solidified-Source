@@ -212,7 +212,7 @@ export default function GraphView() {
       // (hover, its neighbours, search hits, then most-linked) and skip any
       // that would overlap one already drawn.
       ctx.fillStyle = txt;
-      ctx.font = `${12 / view.k}px system-ui, sans-serif`;
+      ctx.font = `${12 / view.k}px ${getComputedStyle(wrap).fontFamily}`;
       ctx.textAlign = "center";
       const prio = (n: SimNode) =>
         n === center ? 3e6 : focus?.has(n.id) ? 2e6 : q && lit(n) ? 1e6 : n.degree;
@@ -379,10 +379,10 @@ export default function GraphView() {
   });
 
   return (
-    <div class="flex flex-col gap-3 p-3 md:p-4 h-[calc(100dvh-8rem)] min-h-[24rem]">
+    <div class="flex flex-col gap-3 p-3 md:p-4 h-[calc(100dvh-10.625rem-var(--hz-frame))] lg:h-[calc(100dvh-8rem-var(--hz-frame))] min-h-[24rem]">
       <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div class="min-w-0 flex-1">
-          <h1 class="text-xl font-semibold text-txt">{owner() === null ? t("graph.title_mine") : t("graph.title_of", { name: owner()! })}</h1>
+          <h1 class="hz-module-title text-xl font-semibold text-txt">{owner() === null ? t("graph.title_mine") : t("graph.title_of", { name: owner()! })}</h1>
           <p class="text-sm text-muted">{owner() === null ? t("graph.subtitle") : t("graph.subtitle_of", { name: owner()! })}</p>
         </div>
         <div class="w-full sm:w-56">
@@ -391,7 +391,7 @@ export default function GraphView() {
         </div>
       </div>
 
-      <div ref={wrap} class={`${cardClass()} relative flex-1 min-h-0 overflow-clip touch-none`}>
+      <div ref={wrap} class={`hz-graph-stage ${cardClass()} relative flex-1 min-h-0 overflow-clip touch-none`}>
         <Show when={graph.error}>
           <div class="absolute inset-0 grid place-items-center p-4">
             <ErrorState message={t("graph.title")} detail={String(graph.error?.message ?? graph.error)} />

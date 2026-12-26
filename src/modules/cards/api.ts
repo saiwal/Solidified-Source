@@ -2,6 +2,7 @@ import { mapActivityToPost } from "@utsukta/spa-core/lib/activity.mapper";
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { createSignal } from "solid-js";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // Owner, or a contributor holding write_cards (meta.can_create): may add cards.
 // Set by every list fetch, so it follows the channel being viewed.
@@ -32,7 +33,7 @@ export async function fetchCards(
   if (params.deck) q.set("deck", params.deck);
   const qs = q.toString();
   const res = await fetch(`/spa/cards/${nick}${qs ? `?${qs}` : ""}`);
-  if (!res.ok) throw new Error("Failed to fetch cards");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   setCanCreate(!!json.meta?.can_create);
   return {
@@ -50,7 +51,7 @@ export interface DeckSummary {
 
 export async function fetchDeckList(nick: string): Promise<DeckSummary[]> {
   const res = await fetch(`/spa/cards/${nick}/deck`);
-  if (!res.ok) throw new Error("Failed to fetch decks");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data?.decks ?? [];
 }
@@ -60,7 +61,7 @@ export async function fetchDeckDetail(
   name: string,
 ): Promise<{ name: string; cards: Post[] }> {
   const res = await fetch(`/spa/cards/${nick}/deck/${encodeURIComponent(name)}`);
-  if (!res.ok) throw new Error("Failed to fetch deck");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     name: json.data?.name ?? name,
@@ -75,7 +76,7 @@ export async function renameDeck(nick: string, from: string, to: string): Promis
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Rename failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_rename"));
   }
 }
 
@@ -90,7 +91,7 @@ export async function reorderDeck(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Reorder failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_reorder"));
   }
 }
 
@@ -111,7 +112,7 @@ export interface KanbanConfig {
 
 export async function fetchKanban(nick: string): Promise<KanbanConfig> {
   const res = await fetch(`/spa/cards/${nick}/kanban`);
-  if (!res.ok) throw new Error("Failed to fetch kanban config");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     enabled: !!json.data?.enabled,
@@ -129,7 +130,7 @@ export async function saveKanbanBoards(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Saving boards failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_save"));
   }
   return (await res.json()).data?.boards ?? boards;
 }
@@ -142,7 +143,7 @@ export async function renameBoard(nick: string, from: string, to: string): Promi
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Rename failed");
+    throw new Error(err?.error?.message ?? translate("ui.err_rename"));
   }
 }
 
@@ -159,7 +160,7 @@ export async function moveCard(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? "Move failed");
+    throw new Error(err?.error?.message ?? translate("cards.kanban_move_failed"));
   }
 }
 
@@ -170,7 +171,7 @@ export async function fetchCard(
   const res = await fetch(
     `/spa/cards/${nick}?uuid=${encodeURIComponent(uuid)}`,
   );
-  if (!res.ok) throw new Error("Failed to fetch card");
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return {
     card: mapActivityToPost(json.data.card),
@@ -185,6 +186,6 @@ export async function deleteCard(uuid: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error ?? "Delete failed");
+    throw new Error(err?.error ?? translate("ui.err_delete"));
   }
 }

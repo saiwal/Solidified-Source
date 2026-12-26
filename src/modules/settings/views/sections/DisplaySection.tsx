@@ -28,6 +28,7 @@ import {
   type DerivedColorKey,
 } from "@utsukta/spa-core/lib/useTheme";
 import { THEMES, type ThemeId } from "@utsukta/spa-core/types/theme.types";
+import { schemeLabel } from "@utsukta/spa-core/lib/scheme-label";
 import { withThemeTransition } from "@utsukta/spa-core/lib/theme-transition";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdFillCheck, MdFillEdit } from "solid-icons/md";
@@ -137,7 +138,7 @@ export default function DisplaySection() {
                     initTheme(scheme);
                   });
                 }}>
-                <For each={[...THEMES].sort((a, b) => a.label.localeCompare(b.label))}>
+                <For each={THEMES.map(({ id }) => ({ id, label: schemeLabel(id) })).sort((a, b) => a.label.localeCompare(b.label))}>
                   {(th) => (
                     <option value={th.id} selected={th.id === previewScheme()}>
                       {th.label}
@@ -297,41 +298,41 @@ export default function DisplaySection() {
                 applyTypography(previewSize(), fam);
               }}>
               <optgroup label={t("settings.font_group_standard")}>
-                <option value="system"    selected={previewFamily() === "system"}>System (default)</option>
-                <option value="serif"     selected={previewFamily() === "serif"}>Serif — Georgia</option>
-                <option value="monospace" selected={previewFamily() === "monospace"}>Monospace</option>
+                <option value="system"    selected={previewFamily() === "system"}>{t("settings.font_system")}</option>
+                <option value="serif"     selected={previewFamily() === "serif"}>{t("settings.font_serif")} — Georgia</option>
+                <option value="monospace" selected={previewFamily() === "monospace"}>{t("settings.font_monospace")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_clean")}>
-                <option value="inter"        selected={previewFamily() === "inter"}>Inter — clean &amp; modern</option>
-                <option value="nunito"       selected={previewFamily() === "nunito"}>Nunito — rounded, approachable</option>
-                <option value="saira"        selected={previewFamily() === "saira"}>Saira — condensed, versatile</option>
-                <option value="share-tech"   selected={previewFamily() === "share-tech"}>Share Tech — sharp geometric</option>
-                <option value="josefin-sans" selected={previewFamily() === "josefin-sans"}>Josefin Sans — Bauhaus geometric</option>
+                <option value="inter"        selected={previewFamily() === "inter"}>Inter — {t("settings.font_inter")}</option>
+                <option value="nunito"       selected={previewFamily() === "nunito"}>Nunito — {t("settings.font_nunito")}</option>
+                <option value="saira"        selected={previewFamily() === "saira"}>Saira — {t("settings.font_saira")}</option>
+                <option value="share-tech"   selected={previewFamily() === "share-tech"}>Share Tech — {t("settings.font_share_tech")}</option>
+                <option value="josefin-sans" selected={previewFamily() === "josefin-sans"}>Josefin Sans — {t("settings.font_josefin_sans")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_editorial")}>
-                <option value="playfair"          selected={previewFamily() === "playfair"}>Playfair Display — elegant serif</option>
-                <option value="libre-baskerville" selected={previewFamily() === "libre-baskerville"}>Libre Baskerville — classic bookface</option>
-                <option value="literata"          selected={previewFamily() === "literata"}>Literata — serif for reading</option>
+                <option value="playfair"          selected={previewFamily() === "playfair"}>Playfair Display — {t("settings.font_playfair")}</option>
+                <option value="libre-baskerville" selected={previewFamily() === "libre-baskerville"}>Libre Baskerville — {t("settings.font_libre_baskerville")}</option>
+                <option value="literata"          selected={previewFamily() === "literata"}>Literata — {t("settings.font_literata")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_retro")}>
-                <option value="space-mono"      selected={previewFamily() === "space-mono"}>Space Mono — terminal vibes</option>
-                <option value="iosevka"         selected={previewFamily() === "iosevka"}>Iosevka — programmer's mono</option>
-                <option value="righteous"       selected={previewFamily() === "righteous"}>Righteous — bold &amp; retro</option>
-                <option value="jetbrains-mono"  selected={previewFamily() === "jetbrains-mono"}>JetBrains Mono — for code</option>
-                <option value="special-elite"   selected={previewFamily() === "special-elite"}>Special Elite — typewriter zine</option>
+                <option value="space-mono"      selected={previewFamily() === "space-mono"}>Space Mono — {t("settings.font_space_mono")}</option>
+                <option value="iosevka"         selected={previewFamily() === "iosevka"}>Iosevka — {t("settings.font_iosevka")}</option>
+                <option value="righteous"       selected={previewFamily() === "righteous"}>Righteous — {t("settings.font_righteous")}</option>
+                <option value="jetbrains-mono"  selected={previewFamily() === "jetbrains-mono"}>JetBrains Mono — {t("settings.font_jetbrains_mono")}</option>
+                <option value="special-elite"   selected={previewFamily() === "special-elite"}>Special Elite — {t("settings.font_special_elite")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_rounded")}>
-                <option value="comfortaa" selected={previewFamily() === "comfortaa"}>Comfortaa — rounded geometric</option>
+                <option value="comfortaa" selected={previewFamily() === "comfortaa"}>Comfortaa — {t("settings.font_comfortaa")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_display")}>
-                <option value="playwrite-england" selected={previewFamily() === "playwrite-england"}>Playwrite England Joined — handwritten</option>
+                <option value="playwrite-england" selected={previewFamily() === "playwrite-england"}>Playwrite England Joined — {t("settings.font_playwrite_england")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_fun")}>
-                <option value="comic"     selected={previewFamily() === "comic"}>Comic Neue — the friendly classic</option>
+                <option value="comic"     selected={previewFamily() === "comic"}>Comic Neue — {t("settings.font_comic")}</option>
               </optgroup>
               <optgroup label={t("settings.font_group_accessibility")}>
-                <option value="opendyslexic" selected={previewFamily() === "opendyslexic"}>OpenDyslexic — easier to read</option>
-                <option value="atkinson-hyperlegible" selected={previewFamily() === "atkinson-hyperlegible"}>Atkinson Hyperlegible — low vision</option>
+                <option value="opendyslexic" selected={previewFamily() === "opendyslexic"}>OpenDyslexic — {t("settings.font_opendyslexic")}</option>
+                <option value="atkinson-hyperlegible" selected={previewFamily() === "atkinson-hyperlegible"}>Atkinson Hyperlegible — {t("settings.font_atkinson")}</option>
               </optgroup>
             </Select>
           </Field>
@@ -347,7 +348,7 @@ export default function DisplaySection() {
           </Field>
 
           {/* Surfaces (lib/glass.ts): 0 solid, 2 see-through, 1 frosted — previews live, saved with the form */}
-          <Field label={t("settings.glass_ui")} hint={t("settings.glass_ui_hint")}>
+          <Field label={t("settings.glass_ui")} hint={t("settings.glass_ui_hint")} class="hz-setting-glass-ui">
             <div class="flex flex-wrap gap-x-4 gap-y-1">
               {([["0", "solid"], ["2", "tint"], ["1", "frosted"]] as const).map(([value, key]) => (
                 <label class="flex items-center gap-1.5 cursor-pointer">
@@ -444,7 +445,7 @@ export default function DisplaySection() {
                     onChange={() => setThreadMode(mode === "threaded")}
                     class="accent-accent cursor-pointer"
                   />
-                  <span class="text-sm text-txt capitalize">{mode}</span>
+                  <span class="text-sm text-txt">{t(`post.${mode}`)}</span>
                 </label>
               ))}
             </div>

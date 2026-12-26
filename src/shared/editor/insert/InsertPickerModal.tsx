@@ -5,7 +5,7 @@
  * (Handlers/Find.php), newest first until you type.
  */
 import { For, Show, createEffect, createMemo, createSignal, onSettled, untrack, type Component } from "solid-js";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { apiError, apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
@@ -146,7 +146,7 @@ const InsertPickerModal: Component<Props> = (props) => {
                             <span class="min-w-0">
                               <span class="block text-sm truncate">{it.title}</span>
                               <span class="flex items-center gap-1 text-xs text-muted">
-                                {kindLabel(it.type)} · {new Date(it.created.replace(" ", "T") + "Z").toLocaleDateString()}
+                                {kindLabel(it.type)} · {new Date(it.created.replace(" ", "T") + "Z").toLocaleDateString(currentLocale())}
                                 <Show when={it.private}>
                                   <MdOutlineLock size={12} title={t("editor.insert_restricted")} />
                                 </Show>

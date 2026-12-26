@@ -4,7 +4,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useSectionForm } from "../../store/useSectionForm";
 import { SaveBar, Group } from "../../store/FormHelpers";
 import { setLocalOnlyPostsEnabled } from "@utsukta/spa-core/store/auth-store";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { MdOutlineTune, MdOutlineVisibility_off } from "solid-icons/md";
 import { Toggle } from "@ui/Toggle";
 import { Card, CardHeader } from "@ui/Card";
@@ -33,7 +33,7 @@ async function savePrivacy(payload: Partial<PrivacyData>): Promise<void> {
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Save failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_save"));
   }
 }
 

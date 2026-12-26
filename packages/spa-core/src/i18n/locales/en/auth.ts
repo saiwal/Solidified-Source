@@ -84,4 +84,11 @@ export const auth: RawDictionary["auth"] = {
   reset_submitting:            "Saving…",
   reset_invalid:                "This reset link is invalid or has already been used.",
   reset_expired:                "This reset link has expired. Please request a new one.",
+  load_register_error: "Failed to load registration form",
+  register_failed: "Registration failed",
+  remote_login_failed: "Remote login failed",
+  invalid_verify_link: "Invalid verification link",
+  verify_failed: "Verification failed",
+  invalid_reset_link: "Invalid reset link",
+  reset_failed: "Password reset failed",
 };

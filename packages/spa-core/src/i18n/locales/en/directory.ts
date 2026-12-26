@@ -96,6 +96,7 @@ export const directory: RawDictionary["directory"] = {
   access_free:          "Free",
   access_tiered:        "Tiered",
   access_paid:          "Paid",
+  access_private:       "Private",
   reg_open:             "Open",
   reg_approve:          "Approval",
   reg_closed:           "Closed",
@@ -239,4 +240,6 @@ export const directory: RawDictionary["directory"] = {
   follow_connecting:    "Adding connection…",
   follow_no_url:        "No channel address given.",
   follow_needs_local:   "Log in with a channel on this hub to add connections.",
+  censor_failed: "Censor failed",
+  years_old: "{{n}} years old",
 };

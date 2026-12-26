@@ -92,7 +92,7 @@ export default function HelpContentWidget() {
             when={!query()}
             fallback={
               <>
-                <h1 class="text-lg font-semibold text-txt">
+                <h1 class="hz-module-title text-lg font-semibold text-txt">
                   {t("help.results_for", { query: query() })}
                 </h1>
 
@@ -127,10 +127,10 @@ export default function HelpContentWidget() {
               error={(err) => (
                 <Card class="p-8 text-center space-y-3">
                   <p class="text-sm text-danger-txt">
-                    {(err instanceof Error && err.message) || "Page not found."}
+                    {(err instanceof Error && err.message) || t("help.page_not_found")}
                   </p>
                   <a href={`/help/${section()}`} class="text-sm text-accent hover:underline">
-                    ← Back
+                    {t("help.back")}
                   </a>
                 </Card>
               )}

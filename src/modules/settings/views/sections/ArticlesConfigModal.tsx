@@ -4,7 +4,7 @@
 
 import { For, createSignal } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { fetchGroups } from "@/modules/directory/groups/api";
 import ConfigModal from "./ConfigModal";
@@ -17,7 +17,7 @@ async function saveReviewers(group: string): Promise<void> {
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Save failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -40,7 +40,7 @@ export default function ArticlesConfigModal(props: {
       props.onSaved();
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
     } finally {
       setSaving(false);
     }

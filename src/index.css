@@ -444,7 +444,7 @@
   --plyr-audio-controls-background: var(--color-surface);
   --plyr-audio-control-color: var(--color-muted);
   --plyr-audio-control-color-hover: var(--color-txt);
-  --plyr-audio-border-radius: 0.75rem;
+  --plyr-audio-border-radius: var(--radius-xl);
   --plyr-font-family: inherit;
   --plyr-font-size-base: 13px;
 
@@ -467,7 +467,7 @@
      poster content (its own overflow:hidden + border-radius:inherit from
      Plyr's base CSS), and .plyr--audio .plyr__controls gets
      border-radius:inherit directly on its own background. */
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
 }
 .plyr--video {
   /* Embeds: Plyr wraps our .plyr-embed-wrap div (which carries the 560px
@@ -496,7 +496,7 @@
   --plyr-audio-range-track-background: transparent;
 }
 .plyr--audio .plyr__controls {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-rim);
 }
 .plyr__menu__container {
@@ -598,6 +598,13 @@
 .shepherd-modal-overlay-container {
   opacity: 0.5;
 }
+
+/* The frame (shared/views/layout/AppShell.tsx). An overlay theme sets these:
+   the strip of a folded side panel that stays in view, and the height its own
+   bars take from the window, which pages that fill the window subtract. */
+:root { --hz-panel-strip: 16px; --hz-frame: 0px; }
+/* Focused by the skip link and on route changes only: no ring round the page. */
+#main-content { outline: none; }
 
 .hz-app-root {
   background-image:
@@ -952,8 +959,7 @@
   }
 }
 
-/* Unlayered — wins over the title container's `[&>*]:font-bold
-   [&>*]:tracking-tight [&>*]:text-lg` (PostCard.tsx), which would
+/* Unlayered — wins over the title's own bold 18px (PostCard.tsx), which would
    otherwise bleed into an nsfw card rendered in place of a title. */
 .bb-nsfw-toggle {
   font-size: 0.8125rem !important;
@@ -968,10 +974,11 @@
 .bb-share-body > :is(h1, h2, h3, h4):first-child { margin-top: 0; }
 
 /* An inserted album (lib/photoGrid.ts): masonry, fewer columns when narrow. */
-.hz-photo-grid { display: block; columns: 3 9rem; column-gap: 0.5rem; margin: 0.75rem 0; }
+/* [data-n]: only albums in a body carry it — the Photos page's own grid shares the class. */
+.hz-photo-grid[data-n] { display: block; columns: 3 9rem; column-gap: 0.5rem; margin: 0.75rem 0; }
 .hz-photo-grid[data-n="1"] { columns: auto; }
 .hz-photo-grid[data-n="2"] { columns: 2 9rem; }
-.hz-photo-grid img { display: block; width: 100%; height: auto; margin: 0 0 0.5rem; border-radius: var(--radius-lg); break-inside: avoid; }
+.hz-photo-grid[data-n] img { display: block; width: 100%; height: auto; margin: 0 0 0.5rem; border-radius: var(--radius-lg); break-inside: avoid; }
 .rich-editor [contenteditable] img[src$="#grid"] { display: inline-block; width: 31%; margin: 0.125rem; vertical-align: top; }
 
 /* ── Rich editor WYSIWYG content ─────────────────────────────────── */
@@ -1230,6 +1237,10 @@ img.emoji.single-emoji:hover {
 .slot-grid {
   container-type: inline-size;
 }
+/* Under a header with tabs (Webpages, Articles) the body is either the content
+   slot's widget or the routed page. For the latter the slot is empty, and its
+   margin would move the body down from tab to tab. */
+.hz-slot:has(> .slot-grid > :not(:empty)) + .hz-slot:has(> .slot-grid):not(:has(> .slot-grid > :not(:empty))) { margin-bottom: 0; }
 
 /* 1 column: the base rule, applied at any width and overridden below. */
 .slot-grid > * {
@@ -1496,3 +1507,35 @@ mark.hz-cmark.is-open {
   cursor: pointer;
 }
 mark.hz-cmark.is-active { outline: 2px solid var(--color-accent); outline-offset: 1px; border-radius: 2px; }
+
+/* ── Help mode (spa-core lib/helpable.ts) ───────────────────────────
+   While it is on, everything that has help carries data-help, and what a click
+   would open says "here". The line straddles the edge: a clipped card or a
+   scroll area leaves its inner pixel, a row painted over it the outer ones. The
+   ring inside is the page's colour, so it also shows on an accent fill.
+   Overlay themes set the two lines. */
+:root {
+  --help-mark: 1px dashed color-mix(in oklab, var(--color-accent) 65%, transparent);
+  --help-here: 3px solid var(--color-accent);
+}
+[data-help], [data-help] * { cursor: help; }
+[data-help] { outline: var(--help-mark); outline-offset: -1px; }
+[data-help="here"] { outline: var(--help-here); box-shadow: inset 0 0 0 3px var(--color-base); }
+
+/* ── Paper ──────────────────────────────────────────────────────────
+   The app is one fixed frame with a scrolling middle, so a print showed a
+   single screenful. Let the page run, and leave the controls behind. */
+@media print {
+  .hz-app-root { position: static; background: none; }
+  .hz-app-root > .hz-shell,
+  .hz-shell-row,
+  .hz-main-col,
+  #main-content,
+  #main-content > .flex { display: block; height: auto; overflow: visible; padding: 0; }
+  .hz-wallpaper, .hz-shell > :not(.hz-shell-row), .hz-shell-row > :not(.hz-main-col),
+  .hz-main-col > :not(#main-content), .hz-page-foot,
+  .hz-post-actions, .hz-stream-bar, .hz-new-posts, .hz-quick-post, .bm-add, .plyr__controls { display: none !important; }
+  /* Cards fade in as they scroll into view, which paper never does. */
+  .hz-item { opacity: 1 !important; translate: none !important; }
+  .hz-post, .hz-article-page img, #main-content figure { break-inside: avoid; }
+}

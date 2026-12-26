@@ -92,7 +92,7 @@ export default function NewRoomForm(props: {
             // #^ marks it a bookmark link (the room name becomes its title), so the
             // recipient can save it straight into Bookmarked Rooms; zrl logs a
             // visitor from another hub in when they follow it.
-            fd.append("body", `You've been invited to the chatroom #^[zrl=${roomUrl}]${name.replace(/[[\]]/g, "")}[/zrl]`);
+            fd.append("body", t("chat.invited_message", { room: `#^[zrl=${roomUrl}]${name.replace(/[[\]]/g, "")}[/zrl]` }));
             fd.append("mimetype", "text/bbcode");
             fd.append("obj_type", "Note");
             fd.append("profile_uid", String(uid));
@@ -106,7 +106,7 @@ export default function NewRoomForm(props: {
       }
       props.onCreated(room);
     } catch (err: any) {
-      setFormError(err.message ?? "Failed to create room");
+      setFormError(err.message ?? t("chat.create_failed"));
     } finally {
       setCreating(false);
     }
@@ -170,7 +170,7 @@ export default function NewRoomForm(props: {
             onChange={(e) => setSendInvite(e.currentTarget.checked)}
             class="accent-accent w-3.5 h-3.5 cursor-pointer"
           />
-          <span class="text-xs text-muted">Notify invited members</span>
+          <span class="text-xs text-muted">{t("chat.notify_invited")}</span>
         </label>
       </Show>
 

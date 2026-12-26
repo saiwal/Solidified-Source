@@ -35,7 +35,7 @@ function RenameDialog(props: { name: string; onClose: () => void; onRename: (to:
     try {
       await props.onRename(v);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Rename failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_rename"));
       setBusy(false);
     }
   }
@@ -90,7 +90,7 @@ export default function SeriesView() {
     try {
       yield reorderSeries(nick(), name(), next.map((a) => a.uuid));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Reorder failed");
+      toast.error(e instanceof Error ? e.message : t("ui.err_reorder"));
       return;
     }
     yield invalidate(key());

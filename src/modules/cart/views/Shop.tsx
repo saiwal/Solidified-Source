@@ -25,6 +25,7 @@ import { Badge } from "@ui/Badge";
 import { Banner } from "@ui/Banner";
 import { EmptyState } from "@ui/EmptyState";
 import { PaymentOptions } from './Checkout';
+import { fitVars } from "@/shared/lib/fit-vars";
 
 // ── Billing label ─────────────────────────────────────────────────────────────
 
@@ -60,7 +61,7 @@ export function CatalogGrid() {
               </Show>
               <div class="hz-shop-text">
                 <p class="hz-shop-name font-medium text-txt text-sm leading-snug">{item.desc}</p>
-                <p class="hz-shop-price text-accent font-semibold text-sm mt-1">
+                <p class="hz-shop-price text-accent font-semibold text-sm mt-1" style={fitVars(String(item.price))}>
                   {item.price}
                   <Show when={paymentConfig()?.currency}>
                     <span class="text-xs font-normal text-muted ml-1">{paymentConfig()!.currency}</span>
@@ -105,13 +106,14 @@ export function CatalogGrid() {
 // ── Qty stepper ───────────────────────────────────────────────────────────────
 
 function QtyStepper(props: { sku: string; qty: number }) {
+  const { t } = useI18n();
   return (
     <div class="hz-qty flex items-center justify-between gap-2">
       <button
         onClick={() => setItemQty(props.sku, props.qty - 1)}
         class="w-8 h-8 rounded-lg bg-surface flex items-center justify-center
                text-txt hover:bg-rim transition-colors"
-        aria-label="Decrease"
+        aria-label={t("cart.qty_less")}
       >
         <MdFillRemove size={14} />
       </button>
@@ -120,7 +122,7 @@ function QtyStepper(props: { sku: string; qty: number }) {
         onClick={() => setItemQty(props.sku, props.qty + 1)}
         class="w-8 h-8 rounded-lg bg-surface flex items-center justify-center
                text-txt hover:bg-rim transition-colors"
-        aria-label="Increase"
+        aria-label={t("cart.qty_more")}
       >
         <MdFillAdd size={14} />
       </button>

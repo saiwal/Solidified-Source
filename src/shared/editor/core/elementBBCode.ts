@@ -15,10 +15,11 @@
  * <mark>. One implementation instead — the caller supplies the already
  * serialized children, which is the only thing the two paths do differently.
  *
- * Deliberately free of app imports and of DOM globals beyond the Element
- * methods, so the markdown round trip stays testable in bare node against
- * turndown's own DOM.
+ * Deliberately free of app imports that need a browser and of DOM globals
+ * beyond the Element methods, so the markdown round trip stays testable in bare
+ * node against turndown's own DOM.
  */
+import { isDefaultSummary, quoteLabelAuthor } from "@utsukta/spa-core/lib/bbcode-text";
 
 /** Reads one declaration out of an inline style attribute. */
 export function getStyle(el: Element, prop: string): string {
@@ -155,7 +156,7 @@ export function listMarker(el: Element): string {
 export function spoilerOpen(el: Element): string {
   const tag = el.classList.contains("bb-open") ? "open" : "spoiler";
   const text = el.querySelector("summary")?.textContent?.trim() ?? "";
-  const label = text === "Spoiler" || text === "Click to open/close" ? "" : text;
+  const label = isDefaultSummary(text) ? "" : text;
   return label ? `[${tag}=${label}]` : `[${tag}]`;
 }
 
@@ -168,7 +169,7 @@ export function spoilerOpen(el: Element): string {
 export function quoteAuthor(el: Element): string {
   const prev = el.previousElementSibling;
   if (!prev || !prev.classList.contains("bb-quote")) return "";
-  return (prev.textContent ?? "").replace(/\s*wrote:\s*$/i, "").trim();
+  return quoteLabelAuthor(prev.textContent ?? "");
 }
 
 /** True for the label span quoteAuthor() consumed, which must not be emitted. */

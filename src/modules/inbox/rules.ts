@@ -3,13 +3,14 @@
 // it just hands it to core's MessageFilter (Concerns/FilesByRules.php).
 import { apiFetch, apiError } from "@utsukta/spa-core/lib/fetch";
 import { setInboxRules, type InboxRule } from "@utsukta/spa-core/store/auth-store";
+import { translate } from "@utsukta/spa-core/i18n";
 
 async function post(body: Record<string, unknown>) {
   const res = await apiFetch("/spa/settings/inbox_rules", {
     method: "POST",
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw await apiError(res, "inbox rules");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
   return (await res.json()).data;
 }
 

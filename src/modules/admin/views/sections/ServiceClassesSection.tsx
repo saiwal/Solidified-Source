@@ -263,7 +263,7 @@ function ServiceClassModal(props: {
     try {
       await props.onSave(name().trim(), properties);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed.");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
       setSaving(false);
     }
   }
@@ -288,7 +288,7 @@ function ServiceClassModal(props: {
               value={name()}
               onInput={(e) => setName(e.currentTarget.value)}
               disabled={props.mode === "edit"}
-              placeholder="e.g. standard"
+              placeholder={t("ui.example", { text: "standard" })}
               />
             </Field>
           </div>
@@ -344,7 +344,7 @@ function ServiceClassModal(props: {
 
           <div class="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={props.onClose}>
-              Cancel
+              {t("ui.cancel_btn")}
             </Button>
             <Button size="sm" type="submit" disabled={saving()}>
               {saving() ? t("admin.saving") : t("admin.save")}

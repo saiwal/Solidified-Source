@@ -34,7 +34,8 @@ function navLink(n: number): HTMLElement | undefined {
     .filter((a) => a.getClientRects().length > 0)[n - 1];
 }
 
-const visible = (el: Element) => el.getClientRects().length > 0;
+// Drawn, and not in a list folded away behind the message it opened.
+const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length > 0;
 const main = () => document.getElementById("main-content");
 
 // The page's list items, outermost only (a CardShell around a ListRow is one
@@ -82,9 +83,9 @@ function step(dir: 1 | -1, end = false): boolean | void {
 // clicked (when its opener is a button among others: cloud, photos, manage);
 // then the item or its root if clickable (cards carry cursor-pointer); else
 // its first same-tab link.
+const focusedItem = () => listItems().find((x) => x === document.activeElement);
 function openItem(): boolean | void {
-  const el = document.activeElement as HTMLElement | null;
-  const item = el && listItems().find((x) => x === el);
+  const item = focusedItem();
   if (!item) return false;
   if (item.dataset.uuid && item.classList.contains("hz-post")) return void openPost(item.dataset.uuid);
   const clickable = [item, item.firstElementChild].find((x) => x?.matches(".cursor-pointer, [role=button], button, a[href]"));
@@ -159,12 +160,15 @@ const ShortcutsSheet = lazy(() =>
   Promise.all([import("./ShortcutsSheet"), ensureNamespaces(["settings"])]).then(([m]) => m),
 );
 
+const [sheet, setSheet] = createSignal(false);
+/** The "?" sheet by mouse, for a theme's own bar (terminal's key line). */
+export const openKeysSheet = () => setSheet(true);
+
 export default function KeyShortcuts() {
   const { t } = useI18n();
   const help = useHelpMode();
   const auth = useAuth();
   const { theme, switchTheme } = useTheme();
-  const [sheet, setSheet] = createSignal(false);
 
   onSettled(installShortcuts);
   // The sequence chip labels its options with Settings → Keyboard's names.
@@ -233,7 +237,8 @@ export default function KeyShortcuts() {
   useShortcuts("list", () => ({
     "list.next": () => step(1),
     "list.prev": () => step(-1),
-    "list.open": openItem,
+    // Bound (and hinted) only while there is an item to open.
+    ...(focusedItem() && { "list.open": openItem }),
     "list.top": () => step(-1, true),
     "list.bottom": () => step(1, true),
   }));

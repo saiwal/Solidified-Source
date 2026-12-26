@@ -3,15 +3,18 @@
 //   2 — navigating (a link)
 //   3 — a primary action (.hz-btn-primary)
 //   4 — scroll to top, logout
+// and 3 again when a message arrives while the window is in the background.
 // One capturing click listener reads the clicked control, so solidified's
 // markup needs no hooks. Text inside posts and editors stays silent.
 // On/off is per device (localStorage); it defaults to on only where the
 // toggle (the bottom elbow, desktop-only) is visible.
 
+import { createEffect } from "solid-js";
 import beep1 from "./sounds/beep1.mp3";
 import beep2 from "./sounds/beep2.mp3";
 import beep3 from "./sounds/beep3.mp3";
 import beep4 from "./sounds/beep4.mp3";
+import { notifCount } from "@utsukta/spa-core/lib/notificationCount";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 
 type Beep = 1 | 2 | 3 | 4;
@@ -47,6 +50,16 @@ export function beep(n: Beep): void {
   a.currentTime = 0;
   // Autoplay rules can still refuse; a missing beep is fine.
   void a.play().catch(() => {});
+}
+
+/** Beeps when the unread count rises behind your back: the window has lost
+ * focus. The count is the notifications panel's own, so nothing extra is
+ * polled. A tab nobody has touched yet stays silent, or a page opened in the
+ * background would announce its whole backlog. */
+export function useArrivalSound(): void {
+  createEffect(notifCount, (n, before = n) => {
+    if (n > before && !document.hasFocus() && navigator.userActivation?.hasBeenActive) beep(3);
+  });
 }
 
 function pick(target: EventTarget | null): Beep | null {

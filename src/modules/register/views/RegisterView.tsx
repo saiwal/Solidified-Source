@@ -78,7 +78,7 @@ export default function RegisterView() {
   const labelClass = "text-sm font-medium text-txt";
 
   return (
-    <div class="min-h-[60vh] flex items-center justify-center py-8">
+    <div class="hz-gate min-h-[60vh] flex items-center justify-center py-8">
       <Card raised class="w-full max-w-lg p-8">
 
         {/* Brand */}
@@ -89,7 +89,7 @@ export default function RegisterView() {
             aria-hidden="true"
             class="inline-block w-20 h-20 rounded-xl object-contain mb-4"
           />
-          <h1 class="text-2xl font-bold text-txt">{t("auth.register_title")}</h1>
+          <h1 class="hz-module-title text-2xl font-bold text-txt">{t("auth.register_title")}</h1>
           <p class="text-sm text-muted mt-1">{t("auth.register_subtitle")}</p>
         </div>
 
@@ -178,7 +178,7 @@ export default function RegisterView() {
 
                     {/* Name */}
                     <Show when={cfg().auto_channel_create}>
-                      <div class="space-y-1">
+                      <div class="hz-gate-row space-y-1">
                         <label class={labelClass} for="reg-name">
                           {t("auth.register_name_label")}
                         </label>
@@ -196,7 +196,7 @@ export default function RegisterView() {
                       </div>
 
                       {/* Nickname */}
-                      <div class="space-y-1">
+                      <div class="hz-gate-row space-y-1">
                         <label class={labelClass} for="reg-nick">
                           {t("auth.register_nick_label")}
                         </label>
@@ -220,7 +220,7 @@ export default function RegisterView() {
                     </Show>
 
                     {/* Email */}
-                    <div class="space-y-1">
+                    <div class="hz-gate-row space-y-1">
                       <label class={labelClass} for="reg-email">
                         {t("auth.register_email_label")}
                       </label>
@@ -243,7 +243,7 @@ export default function RegisterView() {
                     </div>
 
                     {/* Password */}
-                    <div class="space-y-1">
+                    <div class="hz-gate-row space-y-1">
                       <label class={labelClass} for="reg-pass">
                         {t("auth.register_pass_label")}
                       </label>
@@ -261,7 +261,7 @@ export default function RegisterView() {
                     </div>
 
                     {/* Confirm password */}
-                    <div class="space-y-1">
+                    <div class="hz-gate-row space-y-1">
                       <label class={labelClass} for="reg-pass2">
                         {t("auth.register_pass2_label")}
                       </label>
@@ -290,7 +290,7 @@ export default function RegisterView() {
                         </button>
                       </Show>
                       <Show when={cfg().invite_only || showInvite()}>
-                        <div class="space-y-1">
+                        <div class="hz-gate-row space-y-1">
                           <label class={labelClass} for="reg-invite">
                             {t("auth.register_invite_label")}
                           </label>
@@ -310,7 +310,7 @@ export default function RegisterView() {
 
                     {/* Approval message */}
                     <Show when={cfg().policy === 1}>
-                      <div class="space-y-1">
+                      <div class="hz-gate-row space-y-1">
                         <label class={labelClass} for="reg-msg">
                           {t("auth.register_msg_label")}
                         </label>

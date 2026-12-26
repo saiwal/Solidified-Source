@@ -202,16 +202,17 @@ export function isAction(e: KeyboardEvent, action: string): boolean {
   return untrack(bindings).some((b) => b.action === action && steps(b.key).length === 1 && matchKey(b.key, pressed) !== false);
 }
 
-// A plain key never fires while you type, under a modal dialog (composer,
-// post detail…: only :modal, since MobileMenu's favorites sheet is an
-// always-mounted role="dialog"), or — for enter — on a focused control,
-// whose own activation that is. Chords (mod+k, mod+enter) fire anywhere.
+// A plain key never fires while you type (a ticked checkbox isn't typing),
+// under a modal dialog (composer, post detail…: only :modal, since
+// MobileMenu's favorites sheet is an always-mounted role="dialog") or an open
+// photo, or — for enter — on a focused control, whose own activation that is.
+// Chords (mod+k, mod+enter) fire anywhere.
 function plainKeyBlocked(e: KeyboardEvent, step: string): boolean {
   if (isChord(step)) return false;
   const el = e.target as HTMLElement | null;
-  if (el?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return true;
+  if (el?.closest("input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]:not([contenteditable='false'])")) return true;
   if (step === "enter" && el?.closest("button, a[href], summary, [role=button]")) return true;
-  return !!document.querySelector("dialog:modal");
+  return !!document.querySelector("dialog:modal, .pswp");
 }
 
 // ── Controls marked with data-key ───────────────────────────────────────────
@@ -350,6 +351,20 @@ export function nextKeys(): { key: string; action: string }[] {
   return bindings()
     .filter((b) => steps(b.key)[0] === first && steps(b.key).length === 2 && available(b))
     .map((b) => ({ key: steps(b.key)[1], action: b.action }));
+}
+
+/** What the keys do here and now, for a hint line: each action that would run,
+ * keys sharing a label together ("j"+"k" move), the most specific first. */
+export function liveHints(scopes?: string[]): { scope: string; hint: string; keys: string[] }[] {
+  void domTick();
+  const out = new Map<string, { scope: string; hint: string; keys: string[] }>();
+  for (const b of bindings()) {
+    if (!b.hint || (scopes && !scopes.includes(b.scope)) || !available(b)) continue;
+    const id = `${b.scope} ${b.hint}`;
+    const h = out.get(id) ?? out.set(id, { scope: b.scope, hint: b.hint, keys: [] }).get(id)!;
+    h.keys.push(b.key);
+  }
+  return [...out.values()].sort((a, b) => levelOf(a.scope) - levelOf(b.scope));
 }
 
 const SHOWN: Record<string, string> = { left: "←", right: "→", up: "↑", down: "↓", mod: "ctrl" };

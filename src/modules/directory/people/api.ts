@@ -1,3 +1,5 @@
+import { translate } from "@utsukta/spa-core/i18n";
+
 // modules/directory/people/api.ts
 
 export interface DirectoryEntry {
@@ -70,7 +72,7 @@ export async function fetchDirectory(
   if (params.start)                q.set("start",     String(params.start));
 
   const res = await fetch(`/spa/directory?${q}`, { credentials: "include" });
-  if (!res.ok) throw new Error(`Directory fetch failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const body = await res.json();
   if (body.error) throw new Error(body.error.message ?? body.error);
   return { entries: body.data, meta: body.meta } as DirectoryResponse;
@@ -83,10 +85,10 @@ export async function addConnection(addr: string): Promise<void> {
     `/follow?f=&url=${encodeURIComponent(addr)}&interactive=0`,
     { credentials: "include" },
   );
-  if (!res.ok) throw new Error(`Follow failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_connect")} (${res.status})`);
   const body = await res.json().catch(() => null);
   if (!body?.success) {
-    throw new Error(body?.message || "Follow failed");
+    throw new Error(body?.message || translate("ui.err_connect"));
   }
 }
 
@@ -98,10 +100,10 @@ export async function censorEntry(hash: string, severity: 0 | 1 | 2): Promise<vo
     `/dircensor/${encodeURIComponent(hash)}?severity=${severity}&aj=1`,
     { credentials: "include" },
   );
-  if (!res.ok) throw new Error(`Censor failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("directory.censor_failed")} (${res.status})`);
   const body = await res.json().catch(() => null);
   if (!body?.success) {
-    throw new Error("Censor failed");
+    throw new Error(translate("directory.censor_failed"));
   }
 }
 

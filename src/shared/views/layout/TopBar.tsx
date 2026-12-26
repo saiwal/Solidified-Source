@@ -117,7 +117,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
           )}
         </Show>
 
-        <nav aria-label="Primary" data-tour="nav.primary" class="flex min-w-0 flex-1 items-stretch overflow-x-auto">
+        <nav aria-label={t("layout.main_navigation")} data-tour="nav.primary" class="flex min-w-0 flex-1 items-stretch overflow-x-auto">
           <For each={drag().displayItems()}>{(item) => <Tab item={item} />}</For>
 
           <Show when={grouped() && groups().length > 0}>

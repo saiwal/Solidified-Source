@@ -6,7 +6,7 @@ import { CAPABILITIES } from "../types/editor.types";
 import { useAuth, currentNick, isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { MdOutlinePerson } from "solid-icons/md";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { useMentionEmojiWiring } from "@/shared/editor/mention/useMentionEmojiWiring";
 import MentionEmojiPopups from "@/shared/editor/mention/MentionEmojiPopups";
 import AttachmentBar from "../attachments/AttachmentBar";
@@ -43,7 +43,7 @@ export default function CommentComposer(props: Props) {
 
   const store = createComposerStore(
     async (body) => {
-      if (!props.parentUuid) throw new Error("Missing parent item");
+      if (!props.parentUuid) throw new Error(t("post.comment_failed"));
 
       const fileTags = attach.attachments()
         .filter((a) => a.status === "ready" && !a.isImage && (a.hash || a.resourceId))
@@ -63,14 +63,14 @@ export default function CommentComposer(props: Props) {
           body: JSON.stringify({ body: augmentedBody, mimetype: store.mimetype() }),
         },
       );
-      if (!res.ok) throw new Error(`Comment failed: ${res.status}`);
+      if (!res.ok) throw new Error(`${translate("post.comment_failed")} (${res.status})`);
       // The endpoint reports permission problems as { error } in a 200 body
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         error?: string;
         body?: string;
       } & Partial<CreatedComment>;
-      if (!json.success) throw new Error(json.error ?? "Comment failed");
+      if (!json.success) throw new Error(json.error ?? t("post.comment_failed"));
 
       attach.clear();
       props.onSubmitted?.(

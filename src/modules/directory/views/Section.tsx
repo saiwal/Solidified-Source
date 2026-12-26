@@ -29,7 +29,7 @@ export function Section(props: {
       <div class={`${props.narrow ? "max-w-3xl" : "max-w-5xl"} mx-auto px-4 md:px-6 py-6 space-y-4`}>
         <div class="space-y-1">
           <div class="flex items-center justify-end gap-2 flex-wrap">
-            <h1 class="hidden md:block text-xl font-bold text-txt mr-auto">{props.title}</h1>
+            <h1 class="hz-module-title hidden md:block text-xl font-bold text-txt mr-auto">{props.title}</h1>
             {props.tools}
             <Show when={props.actions}>
               {(a) => <PageActions actions={a()} />}

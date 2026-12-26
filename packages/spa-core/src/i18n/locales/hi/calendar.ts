@@ -104,4 +104,13 @@ export const calendar: RawDictionary["calendar"] = {
   export: "निर्यात",
   edit: "संपादित करें",
   retry: "पुनः प्रयास करें",
+  // CdavCalendarWidget, EventCreatorModal
+  toggle_failed: "कैलेंडर चालू/बंद नहीं हो सका",
+  cal_created: "कैलेंडर बनाया गया",
+  cal_updated: "कैलेंडर अपडेट हुआ",
+  cal_deleted: "कैलेंडर हटाया गया",
+  cal_shared: "कैलेंडर साझा किया गया",
+  share_failed: "साझा करना विफल रहा",
+  unshare_failed: "साझाकरण हटाया नहीं जा सका",
+  end_before_start: "समाप्ति समय आरंभ समय से पहले नहीं हो सकता।",
 };

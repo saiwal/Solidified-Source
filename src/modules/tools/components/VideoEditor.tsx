@@ -255,7 +255,7 @@ export function VideoEditor(props: VideoEditorProps = {}) {
         pass1.push("-i", inputName, "-vf", `${gifVfStr},palettegen=stats_mode=diff`, "palette.png");
         worker.onProgress = (ratio) => setProgress(Math.round(ratio * 30));
         const { ret: r1 } = await worker.exec(pass1, baseDur);
-        if (r1 !== 0) throw new Error(`Palette generation failed (code ${r1})`);
+        if (r1 !== 0) throw new Error(`${s("tools.vid_error")} (${r1})`);
 
         // Pass 2: encode GIF (30-100%)
         const pass2: string[] = [];
@@ -265,7 +265,7 @@ export function VideoEditor(props: VideoEditorProps = {}) {
         pass2.push("-map_metadata", "-1", outputName);
         worker.onProgress = (ratio) => setProgress(30 + Math.round(ratio * 69));
         const { ret: r2 } = await worker.exec(pass2, outputDuration);
-        if (r2 !== 0) throw new Error(`GIF encoding failed (code ${r2})`);
+        if (r2 !== 0) throw new Error(`${s("tools.vid_error")} (${r2})`);
 
         const gifBuf = await worker.read(outputName);
         await worker.unlink(inputName);
@@ -334,7 +334,7 @@ export function VideoEditor(props: VideoEditorProps = {}) {
         args.push(outputName);
 
         const { ret } = await worker.exec(args, outputDuration);
-        if (ret !== 0) throw new Error(`FFmpeg exited with code ${ret}`);
+        if (ret !== 0) throw new Error(`${s("tools.vid_error")} (${ret})`);
 
         const outputBuf = await worker.read(outputName);
         await worker.unlink(inputName);
@@ -686,7 +686,7 @@ export function VideoEditor(props: VideoEditorProps = {}) {
                         >
                           {(url) => (
                             <div class="p-3 flex items-center gap-3">
-                              <img src={url()} alt="thumbnail" class="h-16 rounded-lg object-cover shrink-0" />
+                              <img src={url()} alt={t("tools.vid_thumbnail")} class="h-16 rounded-lg object-cover shrink-0" />
                               <p class="text-xs text-muted">{s("tools.vid_thumbnail_set")}</p>
                             </div>
                           )}

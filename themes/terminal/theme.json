@@ -1,4 +1,4 @@
 {
   "name": "Terminal",
-  "description": "A phosphor screen. Monospace type, square line frames, a prompt-line nav with numbered tabs and a keyboard-hint status line, in green, amber or white phosphor."
+  "description": "A phosphor screen. Monospace type, square line frames, a prompt-line nav with numbered tabs and a keyboard-hint status line, in green, amber, white or blue phosphor."
 }

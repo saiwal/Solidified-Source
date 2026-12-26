@@ -68,12 +68,12 @@ export default function LoginForm(props: LoginFormProps) {
           aria-hidden="true"
           class="inline-block w-20 h-20 rounded-xl object-contain mb-4"
         />
-        <h1 class="text-2xl font-bold text-txt">{t("auth.sign_in")}</h1>
+        <h1 class="hz-module-title text-2xl font-bold text-txt">{t("auth.sign_in")}</h1>
       </div>
 
       {/* Local login */}
       <form onSubmit={handleSubmit} class="space-y-4" novalidate={false}>
-        <div class="space-y-1">
+        <div class="hz-gate-row space-y-1">
           <label class="text-sm font-medium text-txt" for="login-username">
             {t("auth.email_or_username")}
           </label>
@@ -90,7 +90,7 @@ export default function LoginForm(props: LoginFormProps) {
           />
         </div>
 
-        <div class="space-y-1">
+        <div class="hz-gate-row space-y-1">
           <div class="flex items-center justify-between">
             <label class="text-sm font-medium text-txt" for="login-password">
               {t("auth.password")}
@@ -153,7 +153,7 @@ export default function LoginForm(props: LoginFormProps) {
 
       {/* Remote login */}
       <form onSubmit={handleRemoteSubmit} class="space-y-3">
-        <div class="space-y-1">
+        <div class="hz-gate-row space-y-1">
           <label class="text-sm font-medium text-txt" for="rmagic-addr">
             {t("auth.remote_address_label")}
           </label>

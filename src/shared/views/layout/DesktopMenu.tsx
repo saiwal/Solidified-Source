@@ -289,7 +289,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
             fallback={
               <>
               {/* Primary nav — reorderable via drag handle while in edit-layout mode */}
-              <nav aria-label="Primary" data-tour="nav.primary" class="flex flex-col gap-0.5">
+              <nav aria-label={t("layout.main_navigation")} data-tour="nav.primary" class="flex flex-col gap-0.5">
                 <For each={desktopNavDrag.displayItems()}>
                   {(item) => (
                     <div
@@ -320,7 +320,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
               </>
             }
           >
-            <nav aria-label="Primary" data-tour="nav.primary" class="flex flex-col gap-0.5">
+            <nav aria-label={t("layout.main_navigation")} data-tour="nav.primary" class="flex flex-col gap-0.5">
               <For each={favDrag.displayItems()}>
                 {(item) => <RailItem item={item} favorite />}
               </For>
@@ -384,7 +384,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
               panelClass="flex flex-col gap-0.5 pt-0.5"
               header={(trigger) => (
               <div
-                class={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm
+                class={`hz-nav-account flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm
                         transition-colors duration-150 ${actionsOpen() ? "bg-elevated" : ""}`}
               >
                 <span class="flex min-w-0 flex-1 items-center gap-3 text-muted">
@@ -430,7 +430,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
               so all five fit. */}
           <NavUtilityIcons
             moduleId={activeModuleId()}
-            class="flex items-center justify-between px-1 [&_a]:p-1.5 [&_button]:p-1.5"
+            class="hz-nav-utils flex items-center justify-between px-1 [&_a]:p-1.5 [&_button]:p-1.5"
           />
         </div>
       </aside>

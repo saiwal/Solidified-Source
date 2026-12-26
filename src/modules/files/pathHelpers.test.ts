@@ -12,6 +12,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const srcDir = fileURLToPath(new URL("../../", import.meta.url));
 registerHooks({
   resolve(spec, ctx, next) {
+    // The dictionaries are a .tsx module only Vite can load.
+    if (/(^|\/)i18n$/.test(spec)) return { url: "data:text/javascript,export const translate = (k) => k", shortCircuit: true };
     if (spec.startsWith("@/")) return next(pathToFileURL(srcDir + spec.slice(2)).href + ".ts", ctx);
     return spec.startsWith(".") && !/\.[a-z]+$/i.test(spec) ? next(`${spec}.ts`, ctx) : next(spec, ctx);
   },

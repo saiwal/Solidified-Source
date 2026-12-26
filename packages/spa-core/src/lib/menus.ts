@@ -6,6 +6,7 @@
 // is "menu:<other-menu-name>" is served by the API as a submenu containing
 // that menu's items (recursive, depth-capped, cycle-guarded).
 
+import { translate } from "../i18n";
 import { apiFetch } from "./fetch";
 import { queryClient } from "./query-client";
 
@@ -61,7 +62,7 @@ async function jsonData<T>(res: Response, fallbackMsg: string): Promise<T> {
 
 async function post<T>(endpoint: string, body: unknown): Promise<T> {
   const res = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(body) });
-  return jsonData<T>(res, "Request failed");
+  return jsonData<T>(res, translate("ui.err_save"));
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
@@ -69,19 +70,19 @@ async function post<T>(endpoint: string, body: unknown): Promise<T> {
 /** Page owner's menu, resolved into a nested tree for the current observer. */
 export async function fetchMenuTree(nick: string, name: string): Promise<MenuTree> {
   const res = await apiFetch(`/spa/menus/${nick}/${encodeURIComponent(name)}`);
-  return jsonData<MenuTree>(res, "Failed to fetch menu");
+  return jsonData<MenuTree>(res, translate("ui.load_failed"));
 }
 
 /** Own menus (owner only) — for the widget config panel and the CRUD view. */
 export async function fetchMyMenus(): Promise<MenuSummary[]> {
   const res = await apiFetch("/spa/menus");
-  return (await jsonData<{ menus: MenuSummary[] }>(res, "Failed to fetch menus")).menus;
+  return (await jsonData<{ menus: MenuSummary[] }>(res, translate("ui.load_failed"))).menus;
 }
 
 /** One own menu with raw flat items (owner only) — for the CRUD editor. */
 export async function fetchRawMenu(id: number): Promise<RawMenu> {
   const res = await apiFetch(`/spa/menus/${id}`);
-  return jsonData<RawMenu>(res, "Failed to fetch menu");
+  return jsonData<RawMenu>(res, translate("ui.load_failed"));
 }
 
 // ── Writes (owner only) ──────────────────────────────────────────────────────

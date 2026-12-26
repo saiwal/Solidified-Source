@@ -5,7 +5,6 @@ import {
   MdOutlineEdit,
   MdOutlineForum,
   MdOutlinePerson,
-  MdOutlineSearch,
 } from "solid-icons/md";
 import SubPageContent from "@/shared/views/SubPageContent";
 import PageActions from "@/shared/views/layout/PageActions";
@@ -21,7 +20,7 @@ import {
 } from "../api";
 import CardEditorModal from "./CardEditorModal";
 import { IconButton, iconButtonClass } from "@ui/Button";
-import { Input } from "@ui/Field";
+import { SearchField } from "@ui/SearchField";
 import { cardClass } from "@ui/Card";
 import { Avatar } from "@ui/Avatar";
 import { CHAT_LABEL, classifyChat } from "@utsukta/spa-core/lib/chat-links";
@@ -78,16 +77,13 @@ export default function CardsSection(props: Props) {
       }
     >
       <Show when={cards().length > 0}>
-        <label class="relative block">
-          <MdOutlineSearch class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-          <Input
-            class="w-full"
-            value={query()}
-            onInput={(e) => setQuery(e.currentTarget.value)}
-            placeholder={t("addressbook.search_placeholder") as string}
-            aria-label={t("addressbook.search_placeholder") as string}
-          />
-        </label>
+        <SearchField
+          value={query()}
+          onInput={setQuery}
+          label={t("addressbook.search_placeholder")}
+          placeholder={t("addressbook.search_placeholder")}
+          clearLabel={t("ui.clear")}
+        />
       </Show>
 
       <Show
@@ -135,7 +131,7 @@ function CardRow(props: { card: Card; onEdit: () => void; onDelete: () => void }
   const primary = () => c().emails[0]?.value ?? c().tels[0]?.value ?? "";
 
   return (
-    <li class={`hz-item ${cardClass()} flex items-center gap-3 p-3`}>
+    <li class={`hz-item ${cardClass()} min-w-0 flex items-center gap-3 p-3`}>
       <Show
         when={c().photo}
         fallback={

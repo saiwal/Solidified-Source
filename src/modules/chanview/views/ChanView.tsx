@@ -16,7 +16,7 @@ import { createActionHandlers } from "@/shared/stream/store/actions-store";
 import { fetchNetworkStream, type NetworkParams } from "@/modules/network/api";
 import type { StreamHandlers } from "@/shared/stream/types";
 import TimelineView, { TimelinePlaceholder } from "@/shared/stream/feedviews/TimelineView";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { bbcodeDisplay } from "@utsukta/spa-core/lib/renderBody";
 import {
   MdOutlinePerson_add,
@@ -556,7 +556,7 @@ function RemotePostCard(props: { post: RemotePost }) {
   const dateStr = () => {
     if (!post.published) return "";
     const d = new Date(post.published);
-    return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    return isNaN(d.getTime()) ? "" : d.toLocaleDateString(currentLocale(), { month: "short", day: "numeric", year: "numeric" });
   };
 
   return (

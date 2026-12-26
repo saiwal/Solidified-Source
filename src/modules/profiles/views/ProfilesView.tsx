@@ -57,7 +57,7 @@ export default function ProfilesView() {
         method: "POST",
         body: JSON.stringify({ feature: "multi_profiles", enabled: currentlyEnabled ? 0 : 1 }),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("profiles.toggle_error"));
       refetch();
     } catch {
       toast.error(t("profiles.toggle_error"));

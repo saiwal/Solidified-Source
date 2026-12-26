@@ -63,7 +63,6 @@ export default function NoteDraftsWidget() {
         deleteTitle={t("notepad.delete_draft")}
         untitledText={t("notepad.untitled")}
         emptyDraftText={t("notepad.empty_draft")}
-        badgeClassName="bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25"
         badgeLabel={(scope) => scopeParts(scope).action === "edit" ? t("notepad.draft_edit") : t("notepad.draft_new")}
         onLoad={loadDraft}
       />

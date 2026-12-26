@@ -11,30 +11,32 @@ import { Card } from "@ui/Card";
 import { DataTable } from "@ui/DataTable";
 import type { DataTableColumn } from "@utsukta/spa-core/types/ui.types";
 import { deepOf } from "@utsukta/spa-core/lib/deep";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
-const JOB_COLUMNS: DataTableColumn<WorkerJob>[] = [
-  { key: "id", header: "ID", width: 5, class: "text-xs font-mono text-muted", cell: (job) => job.id },
+const jobColumns = (t: ReturnType<typeof useI18n>["t"]): DataTableColumn<WorkerJob>[] => [
+  { key: "id", header: t("admin.col_id"), width: 5, class: "text-xs font-mono text-muted", cell: (job) => job.id },
   {
     key: "cmd",
-    header: "Command",
+    header: t("admin.col_command"),
     class: "text-xs font-mono text-txt truncate",
     cell: (job) => job.cmd || "—",
   },
-  { key: "priority", header: "Priority", width: 6, class: "text-xs text-muted", cell: (job) => job.priority },
+  { key: "priority", header: t("admin.col_priority"), width: 6, class: "text-xs text-muted", cell: (job) => job.priority },
   {
     key: "status",
-    header: "Status",
+    header: t("admin.col_status"),
     width: 6,
     class: "text-xs",
     cell: (job) => (
-      <Show when={job.reservation_id} fallback={<span class="text-muted">queued</span>}>
-        <span class="text-warning-txt">active</span>
+      <Show when={job.reservation_id} fallback={<span class="text-muted">{t("admin.qw_queued")}</span>}>
+        <span class="text-warning-txt">{t("admin.qw_active")}</span>
       </Show>
     ),
   },
 ];
 
 export default function QueueworkerSection() {
+  const { t } = useI18n();
   const [data, { refetch }] = createQueryResource("admin-queueworker", fetchAdminQueueworker);
 
   // Settings state seeded from loaded data
@@ -67,10 +69,10 @@ export default function QueueworkerSection() {
 
   return (
     <SubPageContent
-      title="Queue Worker"
-      description="Monitor queue status and configure worker settings."
+      title={t("admin.queueworker_title")}
+      description={t("admin.queueworker_desc")}
       action={
-        <PageActions actions={[{ label: "Refresh", icon: MdOutlineRefresh, onClick: refetch }]} />
+        <PageActions actions={[{ label: t("admin.refresh"), icon: MdOutlineRefresh, onClick: refetch }]} />
       }
     >
       <Show when={data()} fallback={<Skeleton />}>
@@ -79,12 +81,12 @@ export default function QueueworkerSection() {
             {/* Status cards */}
             <div class="grid grid-cols-2 gap-3">
               <StatCard
-                label="Queue items"
+                label={t("admin.qw_items")}
                 value={d().total}
                 accent={d().total > 0}
               />
               <StatCard
-                label="Active workers"
+                label={t("admin.qw_workers")}
                 value={d().active_workers}
                 accent={d().active_workers > 0}
               />
@@ -93,7 +95,7 @@ export default function QueueworkerSection() {
             {/* Work items by command */}
             <Show when={d().by_command.length > 0}>
               <div class="space-y-2">
-                <p class="text-xs font-semibold text-muted uppercase tracking-wider">By command</p>
+                <p class="text-xs font-semibold text-muted uppercase tracking-wider">{t("admin.qw_by_command")}</p>
                 <div class="rounded-lg border border-rim overflow-hidden divide-y divide-rim">
                   <For each={d().by_command}>
                     {(row) => (
@@ -109,26 +111,26 @@ export default function QueueworkerSection() {
 
             {/* Settings form */}
             <Card class="p-4 space-y-4">
-              <p class="text-sm font-semibold text-txt">Worker Settings</p>
+              <p class="text-sm font-semibold text-txt">{t("admin.qw_settings")}</p>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <NumberField
-                  label="Max worker threads"
-                  hint="Minimum 4"
+                  label={t("admin.qw_max")}
+                  hint={t("admin.qw_max_hint")}
                   value={settings().max_queueworkers}
                   min={4}
                   onChange={(v) => setSetting("max_queueworkers", v)}
                 />
                 <NumberField
-                  label="Assume workers dead after"
-                  hint="Minimum 120 seconds"
+                  label={t("admin.qw_dead")}
+                  hint={t("admin.qw_dead_hint")}
                   value={settings().queueworker_max_age}
                   min={120}
                   onChange={(v) => setSetting("queueworker_max_age", v)}
                 />
                 <NumberField
-                  label="Pause before next task"
-                  hint="Minimum 100 microseconds"
+                  label={t("admin.qw_pause")}
+                  hint={t("admin.qw_pause_hint")}
                   value={settings().queue_worker_sleep}
                   min={100}
                   disabled={settings().auto_queue_worker_sleep === 1}
@@ -142,18 +144,18 @@ export default function QueueworkerSection() {
                     class="mt-0.5 h-4 w-4 rounded border-rim accent-[var(--color-accent)]"
                   />
                   <div>
-                    <p class="text-sm text-txt">Auto-adjust pause</p>
-                    <p class="text-xs text-muted">Automatically tune the inter-task delay</p>
+                    <p class="text-sm text-txt">{t("admin.qw_auto")}</p>
+                    <p class="text-xs text-muted">{t("admin.qw_auto_hint")}</p>
                   </div>
                 </label>
               </div>
 
               <div class="flex items-center gap-3 justify-end pt-1">
                 <Show when={saved()}>
-                  <span class="text-xs text-success-txt">Saved</span>
+                  <span class="text-xs text-success-txt">{t("admin.saved")}</span>
                 </Show>
                 <Button size="sm" onClick={onSave} disabled={saving()}>
-                  {saving() ? "Saving…" : "Save settings"}
+                  {saving() ? t("admin.saving") : t("admin.save_settings")}
                 </Button>
               </div>
             </Card>
@@ -162,10 +164,10 @@ export default function QueueworkerSection() {
             <Show when={d().jobs.length > 0}>
               <div class="space-y-2">
                 <p class="text-xs font-semibold text-muted uppercase tracking-wider">
-                  Queued jobs ({d().jobs.length})
+                  {t("admin.qw_jobs", { n: d().jobs.length })}
                 </p>
                 <DataTable
-                  columns={JOB_COLUMNS}
+                  columns={jobColumns(t)}
                   rows={d().jobs}
                   rowKey={(job) => job.id}
                   class="rounded-lg border border-rim"
@@ -174,7 +176,7 @@ export default function QueueworkerSection() {
             </Show>
 
             <Show when={d().total === 0}>
-              <p class="text-sm text-muted text-center py-4">Queue is empty.</p>
+              <p class="text-sm text-muted text-center py-4">{t("admin.queue_empty")}</p>
             </Show>
           </div>
         )}

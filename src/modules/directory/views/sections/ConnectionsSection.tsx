@@ -5,7 +5,7 @@ import {
   setFilter, setOrder, setSearch, filter, order, search, perms, setPerms,
 } from "../../connections/store";
 import type { ConnectionFilter, ConnectionOrder, Connection } from "../../connections/api";
-import { deleteConnection, approveConnection, fetchConnectionById } from "../../connections/api";
+import { deleteConnection, approveConnection, fetchConnectionById, roleName } from "../../connections/api";
 import { useSearchParams, useNavigate, useLocation } from "@solidjs/router";
 import { connectionRequestId } from "@utsukta/spa-core/lib/notifyLink";
 import ImportConnectionsModal from "../ImportConnectionsModal";
@@ -14,7 +14,8 @@ import ConnectionEditorModal from "@/shared/views/ConnectionEditorModal";
 import { PlatformIcon } from "@/shared/stream/components/PlatformIcons";
 import Tooltip from "@/shared/views/Tooltip";
 import { openComposer } from "@/shared/views/modal-host";
-import { createRoom } from "@/modules/chat/api";
+import { createRoom, roomInviteBody, roomNameFor } from "@/modules/chat/api";
+import { shortSpan } from "@utsukta/spa-core/lib/date";
 import {
   MdOutlineChat_bubble, MdOutlineDelete, MdOutlineEdit, MdOutlineEmail,
   MdOutlineInfo, MdOutlinePerson_add, MdOutlineUpload_file,
@@ -23,7 +24,7 @@ import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { useNavViewer, useInstalledApps } from "@utsukta/spa-core/store/nav-store";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import { isAppInstalled } from "@utsukta/spa-core/module-registry";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import CardShell from "@/shared/stream/CardShell";
 import { resetReveal } from "@/shared/stream/reveal";
 import { Section, SearchToggle, ROW } from "../Section";
@@ -53,7 +54,7 @@ const ORDER_IDS: { id: ConnectionOrder; key: string }[] = [
 
 function formatDate(iso: string): string {
   if (!iso || iso.startsWith("0001")) return "—";
-  return new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(undefined, {
+  return new Date(iso.replace(" ", "T") + "Z").toLocaleDateString(currentLocale(), {
     year: "numeric", month: "short", day: "numeric",
   });
 }
@@ -98,10 +99,8 @@ function PermissionDot(props: { granted: string[] }) {
 
 // ── Start-a-chat dialog ───────────────────────────────────────────────────────
 
-const EXPIRY: [number, string][] = [[5, "5m"], [60, "1h"], [1440, "24h"], [10080, "1w"]];
-
 function ChatDialog(props: { conn: Connection; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const auth = useAuth();
   const navViewer = useNavViewer();
   const navigate = useNavigate();
@@ -118,11 +117,8 @@ function ChatDialog(props: { conn: Connection; onClose: () => void }) {
     setBusy(true);
     try {
       const names = [props.conn.name, navViewer()?.name].filter(Boolean) as string[];
-      const name = names.length >= 2
-        ? `Chat with ${names[0]} and ${names[1]}`
-        : `Chat with ${names[0]}`;
       const room = await createRoom(nick, {
-        name,
+        name: roomNameFor(names),
         expire: expire(),
         visibility: "custom",
         allow_cid: [props.conn.xchan_hash],
@@ -131,7 +127,7 @@ function ChatDialog(props: { conn: Connection; onClose: () => void }) {
       if (notify()) {
         const roomUrl = `${window.location.origin}/chat/${nick}/${room.id}`;
         const fd = new FormData();
-        fd.append("body", `I've started a chatroom for us. [url=${roomUrl}]Join here[/url]`);
+        fd.append("body", roomInviteBody(roomUrl));
         fd.append("mimetype", "text/bbcode");
         fd.append("obj_type", "Note");
         fd.append("profile_uid", String(uid));
@@ -175,10 +171,10 @@ function ChatDialog(props: { conn: Connection; onClose: () => void }) {
               <Chip selected={expire() === 0 && !custom()} onClick={() => { setExpire(0); setCustom(false); }}>
                 {t("directory.chat_never")}
               </Chip>
-              <For each={EXPIRY}>
-                {([val, label]) => (
+              <For each={[5, 60, 1440, 10080]}>
+                {(val) => (
                   <Chip selected={expire() === val && !custom()} onClick={() => { setExpire(val); setCustom(false); }}>
-                    {label}
+                    {shortSpan(val * 60, locale())}
                   </Chip>
                 )}
               </For>
@@ -356,7 +352,7 @@ function ConnectionRow(props: { conn: Connection; onChanged: () => void }) {
             <dl class="pl-16 pr-3 pb-3 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs">
               <DetailField label={t("directory.field_connected")} value={formatDate(props.conn.connected)} />
               <DetailField label={t("directory.field_closeness")} value={String(props.conn.closeness)} />
-              <DetailField label={t("directory.field_role")}      value={props.conn.role} />
+              <DetailField label={t("directory.field_role")}      value={roleName(props.conn.role, props.conn.role)} />
               <DetailField label={t("directory.field_network")}   value={props.conn.network} />
               <Show when={props.conn.address}>
                 <DetailField label={t("directory.field_address")} value={props.conn.address} />

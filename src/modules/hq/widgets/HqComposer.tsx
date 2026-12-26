@@ -3,13 +3,12 @@ import { MdOutlinePerson, MdOutlineCleaning_services, MdOutlineOpen_in_full } fr
 import { getNavIcon } from "@/shared/views/NavItem";
 import { animateIn } from "@utsukta/spa-core/lib/motion-presets";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
-import RichEditor from "@/shared/editor/core/RichEditor";
 import AclPicker from "@/shared/editor/components/AclPicker";
 import MentionEmojiPopups from "@/shared/editor/mention/MentionEmojiPopups";
 import { Button, IconButton } from "@ui/Button";
 import { WidgetShell } from "@ui/WidgetShell";
 import { Avatar } from "@ui/Avatar";
-import { useHqComposer, CAPS } from "./useHqComposer";
+import { useHqComposer, CAPS, RichEditor } from "./useHqComposer";
 
 // Markup only — the logic is useHqComposer. Overlay themes shadow this file
 // (themes/<slug>/src/modules/hq/widgets/HqComposer.tsx) to restyle it.
@@ -27,7 +26,7 @@ function HqComposer() {
     attach, wiring, rootRef, bodyRef, expandAndFocus, handleSubmit, resetComposer, openFull, actions } = useHqComposer();
 
   return (
-    <WidgetShell class="max-w-5xl mx-auto">
+    <WidgetShell class="hz-quick-post max-w-5xl mx-auto">
     <div class="px-(--ws-px) py-3.5 flex flex-col gap-3" ref={rootRef} data-tour="hq.composer">
 
       {/* Body area — two lines tall until the text outgrows them */}
@@ -42,7 +41,7 @@ function HqComposer() {
               </div>
             }
           >
-            <Avatar src={viewer()!.avatar} name={viewer()!.name} size={9} class="select-none" />
+            <Avatar src={viewer()!.avatar_l || viewer()!.avatar} name={viewer()!.name} size={9} class="select-none" />
           </Show>
         </Show>
 

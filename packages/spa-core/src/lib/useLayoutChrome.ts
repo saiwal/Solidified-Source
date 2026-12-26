@@ -166,8 +166,10 @@ export function useLayoutChrome(opts: { collapsiblePanel?: boolean } = {}) {
         // a drawer that has since closed) and tabs forward from there rather
         // than into the new page. Sending focus to the main region is the
         // standard fix; scrollTop is already 0 above, so preventScroll only
-        // stops the browser re-scrolling ancestors on the way.
-        el?.focus({ preventScroll: true });
+        // stops the browser re-scrolling ancestors on the way. A tab that
+        // opened the page (Webpages, Articles) is still there and keeps the
+        // focus, or its arrow keys would work only once.
+        if (!document.activeElement?.matches('[role="tab"]')) el?.focus({ preventScroll: true });
       }, { defer: true },
   );
 
@@ -216,7 +218,8 @@ export function useLayoutChrome(opts: { collapsiblePanel?: boolean } = {}) {
   // renders for screen readers — moving focus alone doesn't say what changed.
   const [routeTitle, setRouteTitle] = createSignal("");
   createEffect(() => {
-    const label = getModule(activeModuleId())?.navItem?.label;
+    const mod = getModule(activeModuleId());
+    const label = mod?.title ?? mod?.navItem?.label;
     return typeof label === "function" ? label() : label;
   }, (resolved) => {
     document.title = resolved ? `${resolved} · Hubzilla` : "Hubzilla";

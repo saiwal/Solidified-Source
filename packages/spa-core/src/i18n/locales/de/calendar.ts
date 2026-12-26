@@ -105,4 +105,13 @@ export const calendar: RawDictionary["calendar"] = {
   export: "Exportieren",
   edit: "Bearbeiten",
   retry: "Erneut versuchen",
+  // CdavCalendarWidget, EventCreatorModal
+  toggle_failed: "Kalender konnte nicht umgeschaltet werden",
+  cal_created: "Kalender erstellt",
+  cal_updated: "Kalender aktualisiert",
+  cal_deleted: "Kalender gelöscht",
+  cal_shared: "Kalender geteilt",
+  share_failed: "Teilen fehlgeschlagen",
+  unshare_failed: "Freigabe konnte nicht aufgehoben werden",
+  end_before_start: "Das Ende darf nicht vor dem Beginn liegen.",
 };

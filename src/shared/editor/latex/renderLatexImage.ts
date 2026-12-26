@@ -10,6 +10,7 @@
  * the KaTeX stylesheet and the *subset* of KaTeX fonts this expression
  * actually uses are inlined into the SVG as base64 @font-face rules.
  */
+import { translate } from "@utsukta/spa-core/i18n";
 import katex from "katex";
 import katexCss from "katex/dist/katex.min.css?raw";
 import "katex/dist/katex.min.css";
@@ -157,7 +158,7 @@ interface BuiltSvg {
 
 async function buildSvg(source: string, displayMode: boolean): Promise<BuiltSvg> {
   const trimmed = source.trim();
-  if (!trimmed) throw new LatexRenderError("Enter a LaTeX expression first.");
+  if (!trimmed) throw new LatexRenderError(translate("editor.latex_preview_empty"));
 
   let html: string;
   try {
@@ -235,7 +236,7 @@ export async function renderLatexToPngFile(
   img.decoding = "sync";
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
-    img.onerror = () => reject(new LatexRenderError("Could not rasterize the equation."));
+    img.onerror = () => reject(new LatexRenderError(translate("editor.render_failed")));
     img.src = svgUrl;
   });
 
@@ -243,11 +244,11 @@ export async function renderLatexToPngFile(
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new LatexRenderError("Canvas is unavailable in this browser.");
+  if (!ctx) throw new LatexRenderError(translate("editor.render_failed"));
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new LatexRenderError("Could not export the rendered equation.");
+  if (!blob) throw new LatexRenderError(translate("editor.render_failed"));
   // width/height are the un-scaled CSS-pixel dimensions the SVG was
   // measured at — the canvas raster is `scale`x that for retina sharpness,
   // so callers must constrain the inserted <img> to these to display it at

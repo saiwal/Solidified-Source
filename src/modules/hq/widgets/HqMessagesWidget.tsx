@@ -46,7 +46,7 @@ function ConnectionFilter(props: { value: AclEntry | null; onChange: (c: AclEntr
   });
 
   return (
-    <div ref={rowRef} class="px-2.5 py-1.5 shrink-0 border-b border-rim">
+    <div ref={rowRef} class="hz-msg-filter px-2.5 py-1.5 shrink-0 border-b border-rim">
       <Show
         when={props.value}
         fallback={

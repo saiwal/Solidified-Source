@@ -52,7 +52,7 @@ export default function BookmarksContentWidget() {
       // Chat keeps its own signal cache of the same rows.
       resetChatBookmarks();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error");
+      toast.error(e instanceof Error ? e.message : t("ui.error_title"));
     } finally {
       setBusy(false);
     }

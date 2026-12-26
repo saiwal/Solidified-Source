@@ -2,11 +2,13 @@
 import { onCleanup, Show, type Component, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useSearchParams, useNavigate } from "@solidjs/router";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { useScrollStyle } from "@utsukta/spa-core/store/scroll-style";
 import { usePageNick, useViewerRole } from "@utsukta/spa-core/store/site-config";
 import {
   loading,
+  failed,
+  retry,
   hasMore,
   loadingMore,
   newPosts,
@@ -34,6 +36,7 @@ import { openComposer } from "@/shared/views/modal-host";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { Button, IconButton } from "@ui/Button";
 import { useMobileActions, usePageSearch } from "@/shared/views/layout/PageActions";
+import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { EmptyState } from "@ui/EmptyState";
 import { PageSearchButton } from "@/shared/views/search/CommandPalette";
 
@@ -177,7 +180,7 @@ export default function ChannelFeedShell(props: {
   return (
     <>
       {props.header}
-      <div class="flex items-center gap-1.5 mb-4">
+      <div class="hz-stream-bar flex items-center gap-1.5 mb-4">
         <div class="flex-1 min-w-0">
           <SortSelect
             order={order()}
@@ -215,7 +218,7 @@ export default function ChannelFeedShell(props: {
           </Show>
           <Show when={searchParams.dbegin}>
             <span class="font-medium text-accent">
-              {new Date(String(searchParams.dbegin) + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+              {new Date(String(searchParams.dbegin) + "T00:00:00").toLocaleDateString(currentLocale(), { month: "long", year: "numeric" })}
             </span>
           </Show>
           <button
@@ -229,14 +232,19 @@ export default function ChannelFeedShell(props: {
       </Show>
 
       <Show when={newPosts().length > 0}>
-        <Button class="w-full mb-3" onClick={() => flushNewPosts()}>
-          ↑ {newPosts().length} {newPosts().length === 1 ? t("channel.new_post") : t("channel.new_posts")}
-        </Button>
+        <div class="hz-new-posts mb-3">
+          <Button class="w-full" onClick={() => flushNewPosts()}>
+            ↑ {newPosts().length} {newPosts().length === 1 ? t("channel.new_post") : t("channel.new_posts")}
+          </Button>
+        </div>
       </Show>
 
-      <props.body />
+      <Show when={!failed() || posts().length > 0}>
+        <props.body />
+      </Show>
+      <Show when={failed()}><LoadFailed retry={retry} /></Show>
 
-      <Show when={!loading() && hasMore() && !loadingMore() && scrollStyle() === "load_more"}>
+      <Show when={!loading() && !failed() && hasMore() && !loadingMore() && scrollStyle() === "load_more"}>
         <div class="flex justify-center py-4">
           <Button variant="ghost" onClick={loadMore}>
             {t("channel.load_more")}

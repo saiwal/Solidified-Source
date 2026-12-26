@@ -19,6 +19,8 @@
  *  - highlight.js integration for [code=lang] is opt-in via a callback.
  */
 
+import { bbText } from "./bbcode-text.ts";
+import { pageLang } from "./date.ts";
 import { osmLink, osmSearchLink, parseCoord } from "./osm.ts";
 
 // ---------------------------------------------------------------------------
@@ -252,7 +254,7 @@ function bbShareAttributes(
     : "post";
 
   const reldate = posted
-    ? new Date(posted).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+    ? new Date(posted).toLocaleDateString(pageLang(), { month: "short", day: "numeric", year: "numeric" })
     : "";
 
   const avatarHtml = avatar
@@ -260,24 +262,19 @@ function bbShareAttributes(
     : `<div class="share-avatar share-avatar-init">${escapeHtml(author[0]?.toUpperCase() ?? "?")}</div>`;
 
   // One-line header: "Bob wrote a card on Jan 2, 2026", the kind word being the
-  // link to the original (an icon here was too easy to miss). One whole
-  // sentence per kind rather than concatenated fragments, so the article
-  // ("a"/"an") and the word order stay inside the template -- that is also all
-  // a translation of this line needs to replace.
-  const phrases: Record<string, string> = {
-    post: "{author} wrote a {link} on {date}",
-    card: "{author} wrote a {link} on {date}",
-    article: "{author} wrote an {link} on {date}",
-  };
+  // link to the original (an icon here was too easy to miss).
+  const text = bbText();
+  const [phrase, kind] = text.share[type];
 
-  const headerLine = (reldate ? phrases[type] : phrases[type].replace(" on {date}", ""))
+  const headerLine = phrase
+    .replace("{on}", reldate ? text.on : "")
     // Function replacements: a "$&" in an author name or URL would otherwise be
     // read as a replacement pattern.
     .replace("{author}", () => `<a class="bb-share-name" href="${escapeHtml(profile)}">${escapeHtml(author)}</a>`)
     .replace(
       "{link}",
-      () => `<a class="bb-share-link" href="${escapeHtml(link)}" title="View original ${escapeHtml(type)}"` +
-        ` target="_blank" rel="noopener noreferrer">${type}</a>`,
+      () => `<a class="bb-share-link" href="${escapeHtml(link)}" title="${text.original.replace("{kind}", kind)}"` +
+        ` target="_blank" rel="noopener noreferrer">${kind}</a>`,
     )
     .replace("{date}", () => `<time class="bb-share-date" datetime="${escapeHtml(posted)}">${escapeHtml(reldate)}</time>`);
 
@@ -359,7 +356,7 @@ function bbEventAttributes(summary: string, description: string, start: string, 
   const fmtDate = (raw: string) => {
     const d = new Date(raw.replace(" ", "T") + "Z");
     if (isNaN(d.getTime())) return raw;
-    return d.toLocaleString(undefined, {
+    return d.toLocaleString(pageLang(), {
       weekday: "short", year: "numeric", month: "short", day: "numeric",
       hour: "numeric", minute: "2-digit",
       // No [event-adjust] = floating time: core shows it as stored, unconverted.
@@ -371,8 +368,8 @@ function bbEventAttributes(summary: string, description: string, start: string, 
   return (
     `<div class="bb-event">` +
       `<div class="bb-event-title">${summary}</div>` +
-      `<div class="bb-event-date">📅 ${escapeHtml(dateLine)}</div>` +
-      (location ? `<div class="bb-event-location">📍 ${location}</div>` : "") +
+      `<div class="bb-event-date"><span class="bb-ico" aria-hidden="true">📅</span> ${escapeHtml(dateLine)}</div>` +
+      (location ? `<div class="bb-event-location"><span class="bb-ico" aria-hidden="true">📍</span> ${location}</div>` : "") +
       (description ? `<div class="bb-event-desc">${description}</div>` : "") +
     `</div>`
   );
@@ -502,14 +499,14 @@ function bbDefinitionList(termStyles: string, content: string): string {
 // ---------------------------------------------------------------------------
 
 function bbOpenTag(title: string, body: string): string {
-  const label = title || "Click to open/close";
+  const label = title || bbText().open;
   return `<details class="bb-open"><summary>${label}</summary><div>${body}</div></details>`;
 }
 
 function bbSpoilerTag(title: string, body: string): string {
   // Just the title — appending " spoiler" to it also fed the editor's
   // details→[spoiler=…] round-trip, so the word piled up on every edit.
-  const label = title || "Spoiler";
+  const label = title || bbText().spoiler;
   return `<details class="bb-spoiler"><summary>${label}</summary><blockquote>${body}</blockquote></details>`;
 }
 
@@ -517,7 +514,7 @@ function bbSummary(pre: string, summary: string, full: string): string {
   return (
     pre +
     `<div class="bb-summary">${summary}</div>` +
-    `<details class="bb-summary-full"><summary>View full article</summary>${full}</details>`
+    `<details class="bb-summary-full"><summary>${bbText().fullArticle}</summary>${full}</details>`
   );
 }
 
@@ -649,7 +646,7 @@ function bbChannel(text: string, isOwner: boolean): string {
 
 function bbReplaceObserverVars(text: string, observer: Observer | null | undefined): string {
   if (observer) {
-    const s1 = '<span class="bb_observer" title="Different viewers will see this text differently">';
+    const s1 = `<span class="bb_observer" title="${bbText().observer}">`;
     const s2 = "</span>";
     const baseUrl = (() => {
       try {
@@ -865,7 +862,7 @@ export function bbcode(text: string, options: BbcodeOptions = {}): string {
   // ------------------------------------------------------------------
   text = text.replace(
     /\[share=(\d+)\]([\s\S]*?)\[\/share\]/gi,
-    (_m, id) => `<div class="bb-share bb-share-compact">🔁 Shared post #${id}</div>`
+    (_m, id) => `<div class="bb-share bb-share-compact">🔁 ${bbText().sharedPost} #${id}</div>`
   );
 
   // ------------------------------------------------------------------
@@ -875,7 +872,7 @@ export function bbcode(text: string, options: BbcodeOptions = {}): string {
   // ------------------------------------------------------------------
   text = text.replace(
     /\[card=(\d+)\]\s*\[\/card\]/gi,
-    (_m, id) => `<div class="bb-card-compact">\u{1F5C2}\uFE0F Card embed #${id}</div>`,
+    (_m, id) => `<div class="bb-card-compact">\u{1F5C2}\uFE0F ${bbText().cardEmbed} #${id}</div>`,
   );
 
   // ------------------------------------------------------------------
@@ -1189,7 +1186,7 @@ export function bbcode(text: string, options: BbcodeOptions = {}): string {
   while (text.includes("[/quote]") && text.includes("[quote=") && quoteLoop < 20) {
     text = text.replace(
       /\[quote=["']*(.*?)["']*\]([\s\S]*?)\[\/quote\]/gi,
-      '<span class="bb-quote">$1 wrote:</span><blockquote>$2</blockquote>'
+      `<span class="bb-quote">$1 ${bbText().wrote}</span><blockquote>$2</blockquote>`
     );
     quoteLoop++;
   }
@@ -1244,7 +1241,7 @@ export function bbcode(text: string, options: BbcodeOptions = {}): string {
   function makeCryptHtml(payload: string): string {
     // Escape payload for HTML attribute (base64 is safe but guard against edge cases)
     const safe = payload.replace(/"/g, "&quot;");
-    return `<button class="hz-decrypt-btn" data-crypt-payload="${safe}" type="button" contenteditable="false">🔒 Encrypted content</button>`;
+    return `<button class="hz-decrypt-btn" data-crypt-payload="${safe}" type="button" contenteditable="false">🔒 ${bbText().encrypted}</button>`;
   }
   text = text.replace(/\[crypt\]([\s\S]*?)\[\/crypt\]/gi, (_m, payload) =>
     makeCryptHtml((payload as string).trim()),

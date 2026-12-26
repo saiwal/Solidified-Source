@@ -13,6 +13,7 @@ import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import type { MentionEntry } from "./useMention";
 import { Avatar } from "@ui/Avatar";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 export interface MentionPopupProps {
   query: string;
@@ -23,6 +24,7 @@ export interface MentionPopupProps {
 }
 
 const MentionPopup: Component<MentionPopupProps> = (props) => {
+  const { t } = useI18n();
   const style = () => {
     const r = props.anchorRect;
     const popupH = Math.min(props.entries.length * 44 + 8, 220);
@@ -37,7 +39,7 @@ const MentionPopup: Component<MentionPopupProps> = (props) => {
       <div
         style={style()}
         role="listbox"
-        aria-label="Mention suggestions"
+        aria-label={t("editor.suggestions")}
         class="bg-surface border border-rim rounded-xl shadow-2xl overflow-hidden py-1"
       >
         <For each={props.entries}>

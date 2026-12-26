@@ -6,9 +6,10 @@ import type { Post } from "@utsukta/spa-core/types/post.types";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { RANKED_ORDERS } from "@/shared/stream/filters/ranked";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { visibleUuids, prependWithMotion, resetReveal, onCardVisible, readerBusy } from "@/shared/stream/reveal";
+import { visibleUuids, prependWithMotion, resetReveal, onCardVisible, readerBusy, holdsNew } from "@/shared/stream/reveal";
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 import { livePoll } from "./livePoll";
+import { translate } from "@utsukta/spa-core/i18n";
 
 interface LiveCounts {
   like_count: number;
@@ -116,6 +117,9 @@ export function createStreamStore<P extends StreamParams>(
   const [loadingMore, setLoadingMore] = createSignal(false);
   const [refreshing, setRefreshing] = createSignal(false);
   const [hasMore, setHasMore] = createSignal(true);
+  // The last page didn't load. The list says so (LoadFailed) instead of "all
+  // caught up", and endless scroll waits for the reader's retry.
+  const [failed, setFailed] = createSyncSignal(false);
   const [newPosts, setNewPosts] = createSignal<ThreadNode[]>([]);
   const [profileUid, setProfileUid] = createSignal<number>(0);
   // Sync: load() sets params and fetches with them in the same step — a
@@ -249,6 +253,7 @@ export function createStreamStore<P extends StreamParams>(
     const gen = ++loadGen;
     if (newParams !== undefined) setParams(() => newParams);
     setLoading(true);
+    setFailed(false);
     setHasMore(true);
     currentOffset = 0;
     stopPolling();
@@ -269,14 +274,17 @@ export function createStreamStore<P extends StreamParams>(
     } catch (err) {
       if (gen !== loadGen) return;
       console.error(err);
-      toast.error("Failed to load posts. Check your connection and try again.");
+      // What's still here belongs to the last filter or sort, not this one.
+      setPosts([]);
+      setNewPosts([]);
+      setFailed(true);
     } finally {
       if (gen === loadGen) setLoading(false);
     }
   }
 
   async function loadMore() {
-    if (loadingMore() || !hasMore()) return;
+    if (loadingMore() || failed() || !hasMore()) return;
     setLoadingMore(true);
     const gen = loadGen;
     try {
@@ -289,10 +297,17 @@ export function createStreamStore<P extends StreamParams>(
       setHasMore(more);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to load more posts. Check your connection and try again.");
+      setFailed(true);
     } finally {
       setLoadingMore(false);
     }
+  }
+
+  /** After a failure: the same page again. */
+  function retry() {
+    if (!posts().length) return void load();
+    setFailed(false);
+    void loadMore();
   }
 
   // ── optimistic changes ──────────────────────────────────────────────────────
@@ -342,7 +357,7 @@ export function createStreamStore<P extends StreamParams>(
   function autoFlush() {
     flush(); // checkForNew's setNewPosts is batched: read what it wrote
     const top = posts()[0];
-    if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy()) return;
+    if (!newPosts().length || !top || !visibleUuids.has(top.uuid) || readerBusy() || holdsNew(top.uuid)) return;
     flushNewPosts("nearest");
   }
 
@@ -365,7 +380,7 @@ export function createStreamStore<P extends StreamParams>(
       }
     } catch (err) {
       console.error("Refresh failed", err);
-      toast.error("Failed to refresh. Check your connection and try again.");
+      toast.error(translate("post.refresh_failed"));
     } finally {
       setRefreshing(false);
     }
@@ -375,6 +390,7 @@ export function createStreamStore<P extends StreamParams>(
     setPosts([]);
     setNewPosts([]);
     setHasMore(true);
+    setFailed(false);
     currentOffset = 0;
     stopPolling();
   }
@@ -385,6 +401,8 @@ export function createStreamStore<P extends StreamParams>(
     loadingMore,
     refreshing,
     hasMore,
+    failed,
+    retry,
     newPosts,
     profileUid,
     load,

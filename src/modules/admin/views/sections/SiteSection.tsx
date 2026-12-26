@@ -20,23 +20,23 @@ import { Toggle } from "@ui/Toggle";
 import { Card } from "@ui/Card";
 
 const REGISTER_POLICIES = [
-  { value: 0, label: "Closed – no new registrations" },
-  { value: 1, label: "Open with approval" },
-  { value: 2, label: "Open" },
-];
+  { value: 0, label: "admin.site_reg_closed" },
+  { value: 1, label: "admin.site_reg_approval" },
+  { value: 2, label: "admin.site_reg_open" },
+] as const;
 
 const ACCESS_POLICIES = [
-  { value: 0, label: "Not a public server" },
-  { value: 1, label: "Paid access only" },
-  { value: 2, label: "Free access only" },
-  { value: 3, label: "Free + optional paid upgrades" },
-];
+  { value: 0, label: "admin.site_access_none" },
+  { value: 1, label: "admin.site_access_paid" },
+  { value: 2, label: "admin.site_access_free" },
+  { value: 3, label: "admin.site_access_mixed" },
+] as const;
 
-const DIRECTORY_MODES: Record<number, string> = {
-  1: "primary",
-  2: "secondary",
-  256: "standalone",
-};
+const DIRECTORY_MODES = {
+  1: "admin.site_dir_primary",
+  2: "admin.site_dir_secondary",
+  256: "admin.site_dir_standalone",
+} as const;
 
 // Keep a configured URL selectable even if it has dropped out of the site table,
 // so opening this form and saving can't silently repoint the hub.
@@ -47,14 +47,18 @@ const dirChoices = (d: AdminSite) =>
     : (d.directory_server_choices ?? []);
 
 const PERMISSION_ROLES = [
-  { value: "personal", label: "Personal" },
-  { value: "public", label: "Public" },
-  { value: "group", label: "Community forum" },
-  { value: "custom", label: "Custom" },
-];
+  { value: "personal", label: "admin.site_role_personal" },
+  { value: "public", label: "admin.site_role_public" },
+  { value: "group", label: "admin.site_role_group" },
+  { value: "custom", label: "ui.custom" },
+] as const;
 
 export default function SiteSection() {
   const { t } = useI18n();
+  const dirMode = (mode: number) => {
+    const key = DIRECTORY_MODES[mode as keyof typeof DIRECTORY_MODES];
+    return key ? t(key) : mode;
+  };
   const [themes] = createQueryResource("admin-themes", fetchAdminThemes);
 
   const { data, saving, handleSubmit } = useSectionForm<AdminSite>({
@@ -107,15 +111,15 @@ export default function SiteSection() {
           <form id="site-form" onSubmit={handleSubmit} class="space-y-5">
             <Card class="p-5 space-y-4">
               {/* ── Basic Identity ── */}
-              <SectionHeading>Basic</SectionHeading>
-              <Field label="Site name">
+              <SectionHeading>{t("admin.site_basic")}</SectionHeading>
+              <Field label={t("admin.site_name")}>
                 <Input
                   class="w-full"
                   name="sitename"
                   value={d().sitename ?? ""}
                 />
               </Field>
-              <Field label="Site location" hint="Region or country">
+              <Field label={t("admin.site_location")} hint={t("admin.site_location_hint")}>
                 <Input
                   class="w-full"
                   name="site_location"
@@ -123,36 +127,36 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Banner / logo"
-                hint="Unfiltered HTML/CSS/JS is allowed"
+                label={t("admin.site_banner")}
+                hint={t("admin.site_banner_hint")}
               >
                 <Input class="w-full" name="banner" value={d().banner ?? ""} />
               </Field>
               <Field
-                label="Site logo"
-                hint="Used as the browser favicon, PWA icon, and in the app nav. Square images work best — non-square images are center-cropped, not stretched. At least 512x512 px recommended; max 4000x4000 px."
+                label={t("admin.site_logo")}
+                hint={t("admin.site_logo_hint")}
               >
                 <SiteLogoField site={d()} />
               </Field>
               <Field
-                label="Admin info"
-                hint="Shown on siteinfo page. BBCode accepted."
+                label={t("admin.site_admininfo")}
+                hint={t("admin.site_admininfo_hint")}
               >
                 <Textarea class="w-full" name="admininfo" rows={3}>
                   {d().admininfo ?? ""}
                 </Textarea>
               </Field>
               <Field
-                label="Site info"
-                hint="Public description. BBCode accepted."
+                label={t("ui.site_info")}
+                hint={t("admin.site_info_hint")}
               >
                 <Textarea class="w-full" name="siteinfo" rows={3}>
                   {d().siteinfo ?? ""}
                 </Textarea>
               </Field>
               <Field
-                label="System language"
-                hint="Language code, e.g. 'en', 'de', 'fr'"
+                label={t("admin.site_language")}
+                hint={t("admin.site_language_hint")}
               >
                 <Input
                   class="w-full"
@@ -161,8 +165,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Default theme"
-                hint="Users may override this in their own profile."
+                label={t("admin.site_theme")}
+                hint={t("admin.site_theme_hint")}
               >
                 <div class="flex gap-2 items-center">
                   <Select class="w-full flex-1" name="theme">
@@ -181,8 +185,8 @@ export default function SiteSection() {
                           disabled={!th.compatible}
                         >
                           {th.name}
-                          {th.experimental ? " (experimental)" : ""}
-                          {!th.compatible ? " (incompatible)" : ""}
+                          {th.experimental ? ` (${t("admin.experimental_badge")})` : ""}
+                          {!th.compatible ? ` (${t("admin.incompatible_badge")})` : ""}
                         </option>
                       ))}
                     </Show>
@@ -192,11 +196,11 @@ export default function SiteSection() {
                     class="shrink-0 px-3 py-2 text-sm rounded-lg border border-rim
                          text-muted hover:text-txt hover:bg-elevated transition-colors"
                   >
-                    Configure
+                    {t("widgets.configure_widget")}
                   </a>
                 </div>
               </Field>
-              <Field label="Default permission role for new accounts">
+              <Field label={t("admin.site_perm_role")}>
                 <Select class="w-full" name="default_permissions_role">
                   {PERMISSION_ROLES.map((r) => (
                     <option
@@ -205,7 +209,7 @@ export default function SiteSection() {
                         (d().default_permissions_role ?? "personal") === r.value
                       }
                     >
-                      {r.label}
+                      {t(r.label)}
                     </option>
                   ))}
                 </Select>
@@ -214,30 +218,30 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Registration ── */}
-              <SectionHeading>Registration</SectionHeading>
-              <Field label="Registration policy">
+              <SectionHeading>{t("admin.site_registration")}</SectionHeading>
+              <Field label={t("admin.site_reg_policy")}>
                 <Select class="w-full" name="register_policy">
                   {REGISTER_POLICIES.map((p) => (
                     <option
                       value={p.value}
                       selected={(d().register_policy ?? 0) === p.value}
                     >
-                      {p.label}
+                      {t(p.label)}
                     </option>
                   ))}
                 </Select>
               </Field>
               <Field
-                label="Registration page text"
-                hint="Shown prominently on the registration form"
+                label={t("admin.site_reg_text")}
+                hint={t("admin.site_reg_text_hint")}
               >
                 <Textarea class="w-full" name="register_text" rows={3}>
                   {d().register_text ?? ""}
                 </Textarea>
               </Field>
               <Field
-                label="Max daily registrations"
-                hint="0 = unlimited (default 50)"
+                label={t("admin.site_max_daily")}
+                hint={t("admin.site_unlimited_default", { n: 50 })}
               >
                 <Input
                   class="w-full"
@@ -248,8 +252,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Max registrations from same IP"
-                hint="0 = unlimited (default 3)"
+                label={t("admin.site_same_ip")}
+                hint={t("admin.site_unlimited_default", { n: 3 })}
               >
                 <Input
                   class="w-full"
@@ -260,8 +264,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Minimum age"
-                hint="Minimum age in years for registration (default 13)"
+                label={t("admin.site_min_age")}
+                hint={t("admin.site_min_age_hint")}
               >
                 <Input
                   class="w-full"
@@ -272,8 +276,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Abandon account after (days)"
-                hint="0 = no limit. Stops polling external sites for abandoned accounts."
+                label={t("admin.site_abandon")}
+                hint={t("admin.site_abandon_hint")}
               >
                 <Input
                   class="w-full"
@@ -285,37 +289,37 @@ export default function SiteSection() {
               </Field>
               <Toggle
                 name="verify_email"
-                label="Require email address verification"
+                label={t("admin.site_verify_email")}
                 checked={d().verify_email ?? false}
               />
               <Toggle
                 name="register_wo_email"
-                label="Allow registration without email"
+                label={t("admin.site_no_email")}
                 checked={d().register_wo_email ?? false}
               />
               <Toggle
                 name="auto_channel_create"
-                label="Auto-create channel on registration"
+                label={t("admin.site_auto_channel")}
                 checked={d().auto_channel_create ?? true}
               />
               <Toggle
                 name="invitation_only"
-                label="Require invite code to register"
+                label={t("admin.site_invite_only")}
                 checked={d().invitation_only ?? false}
               />
               <Toggle
                 name="invitation_also"
-                label="Allow (but not require) invite code"
+                label={t("admin.site_invite_also")}
                 checked={d().invitation_also ?? false}
               />
 
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Access Policy ── */}
-              <SectionHeading>Access</SectionHeading>
+              <SectionHeading>{t("admin.site_access")}</SectionHeading>
               <Field
-                label="Which best describes the types of account offered by this hub?"
-                hint="This is displayed on the public server site list."
+                label={t("admin.site_access_type")}
+                hint={t("admin.site_access_type_hint")}
               >
                 <Select class="w-full" name="access_policy">
                   {ACCESS_POLICIES.map((p) => (
@@ -323,7 +327,7 @@ export default function SiteSection() {
                       value={p.value}
                       selected={(d().access_policy ?? 2) === p.value}
                     >
-                      {p.label}
+                      {t(p.label)}
                     </option>
                   ))}
                 </Select>
@@ -332,41 +336,41 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Visibility & Streams ── */}
-              <SectionHeading>Visibility &amp; streams</SectionHeading>
+              <SectionHeading>{t("admin.site_visibility")}</SectionHeading>
               <Toggle
                 name="login_on_homepage"
-                label="Show login box on homepage"
+                label={t("admin.site_login_home")}
                 checked={d().login_on_homepage ?? false}
               />
               <Toggle
                 name="disable_discover_tab"
-                label="Disable discover tab"
+                label={t("admin.site_no_discover")}
                 checked={d().disable_discover_tab ?? true}
               />
               <Toggle
                 name="site_firehose"
-                label="Site-only public stream (firehose)"
+                label={t("admin.site_firehose")}
                 checked={d().site_firehose ?? false}
               />
               <Toggle
                 name="open_pubstream"
-                label="Allow unauthenticated access to public stream"
+                label={t("admin.site_open_pubstream")}
                 checked={d().open_pubstream ?? false}
               />
               <Toggle
                 name="publish_all"
-                label="Force-publish all profiles to site directory"
+                label={t("admin.site_publish_all")}
                 checked={d().publish_all ?? false}
               />
               <Toggle
                 name="no_community_page"
-                label="Hide community page"
+                label={t("admin.site_no_community")}
                 checked={d().no_community_page ?? false}
               />
 
               <Field
-                label="Visitor homepage"
-                hint="e.g. 'pubstream', 'page/sys/home', 'include:home.html'. Leave blank for default login box."
+                label={t("admin.site_frontpage")}
+                hint={t("admin.site_frontpage_hint")}
               >
                 <Input
                   class="w-full"
@@ -376,12 +380,12 @@ export default function SiteSection() {
               </Field>
               <Toggle
                 name="mirror_frontpage"
-                label="Present homepage in frame (don't redirect)"
+                label={t("admin.site_mirror_frontpage")}
                 checked={d().mirror_frontpage ?? false}
               />
               <Field
-                label="Landing page for new registrants"
-                hint="URL of a marketing/sell page. Default: /register"
+                label={t("admin.site_sellpage")}
+                hint={t("admin.site_sellpage_hint")}
               >
                 <Input
                   class="w-full"
@@ -390,8 +394,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Page shown after channel creation"
-                hint="e.g. 'profiles' (default)"
+                label={t("admin.site_first_page")}
+                hint={t("admin.site_first_page_hint")}
               >
                 <Input
                   class="w-full"
@@ -400,8 +404,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Allowed friend domains"
-                hint="Comma-separated. Wildcards OK. Empty = allow all."
+                label={t("admin.site_friend_domains")}
+                hint={t("admin.site_friend_domains_hint")}
               >
                 <Input
                   class="w-full"
@@ -413,18 +417,18 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Public Stream Filters ── */}
-              <SectionHeading>Public stream filters</SectionHeading>
+              <SectionHeading>{t("admin.site_ps_filters")}</SectionHeading>
               <Field
-                label="Include only posts matching"
-                hint="Words, #tags, /patterns/, or lang=xx — one per line. Leave blank to import all."
+                label={t("admin.site_ps_incl")}
+                hint={t("connection.filter_incl_hint")}
               >
                 <Textarea class="w-full" name="pubstream_incl" rows={3}>
                   {d().pubstream_incl ?? ""}
                 </Textarea>
               </Field>
               <Field
-                label="Exclude posts matching"
-                hint="Same syntax as above."
+                label={t("admin.site_ps_excl")}
+                hint={t("connection.filter_excl_hint")}
               >
                 <Textarea class="w-full" name="pubstream_excl" rows={3}>
                   {d().pubstream_excl ?? ""}
@@ -434,20 +438,17 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Directory ── */}
-              <SectionHeading>Directory</SectionHeading>
+              <SectionHeading>{t("nav.directory")}</SectionHeading>
               <Show
                 when={d().directory_mode === 0}
                 fallback={
                   <p class="text-sm text-muted">
-                    This hub runs its own directory (
-                    {DIRECTORY_MODES[d().directory_mode] ?? d().directory_mode},
-                    realm {d().directory_realm}), so no upstream directory
-                    server is used.
+                    {t("admin.site_dir_own", { mode: dirMode(d().directory_mode), realm: d().directory_realm })}
                   </p>
                 }
               >
                 <Field
-                  label="Directory server"
+                  label={t("admin.site_dir_server")}
                   hint={`Realm: ${d().directory_realm}`}
                 >
                   <Select class="w-full" name="directory_server">
@@ -468,8 +469,8 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Email ── */}
-              <SectionHeading>Email</SectionHeading>
-              <Field label="Sender (From) email address for system generated email.">
+              <SectionHeading>{t("admin.col_email")}</SectionHeading>
+              <Field label={t("admin.site_from_email")}>
                 <Input
                   class="w-full"
                   type="email"
@@ -477,14 +478,14 @@ export default function SiteSection() {
                   value={d().from_email ?? ""}
                 />
               </Field>
-              <Field label="Name of email sender for system generated email.">
+              <Field label={t("admin.site_from_name")}>
                 <Input
                   class="w-full"
                   name="from_email_name"
                   value={d().from_email_name ?? ""}
                 />
               </Field>
-              <Field label="Reply-to email address for system generated email.">
+              <Field label={t("admin.site_reply_to")}>
                 <Input
                   class="w-full"
                   type="email"
@@ -496,29 +497,29 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Behavior ── */}
-              <SectionHeading>Behavior</SectionHeading>
+              <SectionHeading>{t("admin.site_behavior")}</SectionHeading>
               <Toggle
                 name="sse_enabled"
-                label="Enable SSE notifications (vs polling)"
+                label={t("admin.site_sse")}
                 checked={d().sse_enabled ?? false}
               />
               <Toggle
                 name="feed_contacts"
-                label="Allow feeds as connections"
+                label={t("admin.site_feeds")}
                 checked={d().feed_contacts ?? false}
               />
               <Toggle
                 name="fetch_replies"
-                label="Fetch replies"
-                hint="Fetch the replies collection of fetched ActivityPub posts in the background. Possibly heavy system resource usage"
+                label={t("admin.site_fetch_replies")}
+                hint={t("admin.site_fetch_replies_hint")}
                 checked={d().fetch_replies ?? false}
               />
 
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Upload limits ── */}
-              <SectionHeading>Upload limits</SectionHeading>
-              <Field label="Maximum image size (bytes)" hint="0 = no limit">
+              <SectionHeading>{t("admin.site_upload_limits")}</SectionHeading>
+              <Field label={t("admin.site_max_image")} hint={t("admin.site_no_limit")}>
                 <Input
                   class="w-full"
                   type="number"
@@ -531,16 +532,16 @@ export default function SiteSection() {
             </Card>
             <Card class="p-5 space-y-4">
               {/* ── Advanced ── */}
-              <SectionHeading>Advanced</SectionHeading>
+              <SectionHeading>{t("admin.site_advanced")}</SectionHeading>
               <Toggle
                 name="verifyssl"
-                label="Verify SSL certificates"
+                label={t("admin.site_verify_ssl")}
                 checked={d().verifyssl ?? true}
               />
-              <Field label="Proxy URL">
+              <Field label={t("admin.site_proxy")}>
                 <Input class="w-full" name="proxy" value={d().proxy ?? ""} />
               </Field>
-              <Field label="Proxy username">
+              <Field label={t("admin.site_proxy_user")}>
                 <Input
                   class="w-full"
                   name="proxyuser"
@@ -548,8 +549,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Network timeout (seconds)"
-                hint="0 = unlimited (not recommended)"
+                label={t("admin.site_timeout")}
+                hint={t("admin.site_timeout_hint")}
               >
                 <Input
                   class="w-full"
@@ -560,8 +561,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Delivery interval (seconds)"
-                hint="Delay between background delivery processes. 4-5 for shared hosts, 2-3 for VPS."
+                label={t("admin.site_delivery_interval")}
+                hint={t("admin.site_delivery_interval_hint")}
               >
                 <Input
                   class="w-full"
@@ -572,8 +573,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Deliveries per process"
-                hint="Number of deliveries per OS process (default 1)"
+                label={t("admin.site_batch")}
+                hint={t("admin.site_batch_hint")}
               >
                 <Input
                   class="w-full"
@@ -584,8 +585,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Poll interval (seconds)"
-                hint="0 = use delivery interval"
+                label={t("admin.site_poll_interval")}
+                hint={t("admin.site_poll_interval_hint")}
               >
                 <Input
                   class="w-full"
@@ -596,8 +597,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Maximum load average"
-                hint="Defer delivery when system load exceeds this (default 50)"
+                label={t("admin.site_max_load")}
+                hint={t("admin.site_max_load_hint")}
               >
                 <Input
                   class="w-full"
@@ -608,8 +609,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Imported content expiry (days)"
-                hint="0 = never expire imported grid/network content"
+                label={t("admin.site_expire")}
+                hint={t("admin.site_expire_hint")}
               >
                 <Input
                   class="w-full"
@@ -620,8 +621,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="Preserve active posts (days)"
-                hint="Don't expire posts with comments newer than this many days"
+                label={t("admin.site_keep_active")}
+                hint={t("admin.site_keep_active_hint")}
               >
                 <Input
                   class="w-full"
@@ -632,8 +633,8 @@ export default function SiteSection() {
                 />
               </Field>
               <Field
-                label="ImageMagick convert path"
-                hint="e.g. /usr/bin/convert — used for thumbnailing very large images"
+                label={t("admin.site_imagick")}
+                hint={t("admin.site_imagick_hint")}
               >
                 <Input
                   class="w-full"
@@ -664,6 +665,7 @@ function SectionHeading(props: { children: any }) {
 }
 
 function SiteLogoField(props: { site: AdminSite }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [uploading, setUploading] = createSignal(false);
   const [progress, setProgress] = createSignal(0);
@@ -678,12 +680,12 @@ function SiteLogoField(props: { site: AdminSite }) {
     setProgress(0);
     try {
       await uploadSiteLogo(file, setProgress);
-      toast.success("Site logo updated");
+      toast.success(t("admin.site_logo_updated"));
       await queryClient.invalidateQueries({
         queryKey: ["settings", "admin-site"],
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_upload"));
     } finally {
       setUploading(false);
       input.value = "";
@@ -694,12 +696,12 @@ function SiteLogoField(props: { site: AdminSite }) {
     setUploading(true);
     try {
       await removeSiteLogo();
-      toast.success("Site logo removed");
+      toast.success(t("admin.site_logo_removed"));
       await queryClient.invalidateQueries({
         queryKey: ["settings", "admin-site"],
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Remove failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_remove"));
     } finally {
       setUploading(false);
     }
@@ -710,11 +712,11 @@ function SiteLogoField(props: { site: AdminSite }) {
       <Card class="w-16 h-16 flex items-center justify-center overflow-hidden shrink-0">
         <Show
           when={props.site.sitelogo_192}
-          fallback={<span class="text-xs text-muted">None</span>}
+          fallback={<span class="text-xs text-muted">{t("admin.site_logo_none")}</span>}
         >
           <img
             src={props.site.sitelogo_192}
-            alt="Site logo"
+            alt={t("admin.site_logo")}
             class="w-full h-full object-contain"
           />
         </Show>
@@ -726,7 +728,7 @@ function SiteLogoField(props: { site: AdminSite }) {
             disabled={uploading()}
             onClick={() => fileInput?.click()}
           >
-            {uploading() ? `Uploading… ${progress()}%` : "Upload"}
+            {uploading() ? `${t("editor.uploading")} ${progress()}%` : t("editor.attach_upload")}
           </Button>
           <Show when={props.site.sitelogo_192}>
             <Button
@@ -734,7 +736,7 @@ function SiteLogoField(props: { site: AdminSite }) {
               disabled={uploading()}
               onClick={handleRemove}
             >
-              Remove
+              {t("ui.remove")}
             </Button>
           </Show>
         </div>

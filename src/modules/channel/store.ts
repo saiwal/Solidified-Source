@@ -9,6 +9,7 @@ import { createActionHandlers, findNode } from "@/shared/stream/store/actions-st
 import { apiTogglePin } from "@utsukta/spa-core/lib/item-api";
 import { toast } from "@utsukta/spa-core/store/toast";
 import type { ViewMode, StreamHandlers } from "@/shared/stream/types";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── nick signal (channel-specific) ───────────────────────────────────────────
 // Sync: loadChannel() sets it and the fetcher reads it straight after.
@@ -48,7 +49,7 @@ export { viewMode };
 // ── store instance ────────────────────────────────────────────────────────────
 const store = createStreamStore<ChannelParams>(channelFetcher, () => (nick() ? `channel:${nick()}` : null));
 export const {
-  posts, loading, loadingMore, hasMore, newPosts, profileUid,
+  posts, loading, failed, retry, loadingMore, hasMore, newPosts, profileUid,
   loadMore, flushNewPosts, stopPolling,
 } = store;
 
@@ -87,7 +88,7 @@ export async function handlePin(mid: string) {
     await store.load();
   } catch (err) {
     console.error(err);
-    toast.error("Failed to update pinned post.");
+    toast.error(translate("post.pin_failed"));
   } finally {
     setPinPending(false);
   }

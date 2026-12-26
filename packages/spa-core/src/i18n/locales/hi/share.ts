@@ -59,4 +59,6 @@ export const share: RawDictionary["share"] = {
   embed_bbcode:         "एम्बेड कोड",
   attachment_bbcode:    "अटैचमेंट कोड",
   link_bbcode:          "लिंक कोड",
+  guest_add_failed: "अतिथि नहीं जोड़ा जा सका",
+  guest_remove_failed: "अतिथि नहीं हटाया जा सका",
 };

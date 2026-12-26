@@ -1,3 +1,5 @@
+import { translate } from "../i18n";
+
 // src/shared/lib/post-api.ts
 export async function postToWall(opts: {
   body: string;
@@ -13,5 +15,5 @@ export async function postToWall(opts: {
   fd.append("type", "wall");
   if (opts.title) fd.append("title", opts.title);
   const res = await fetch("/item", { method: "POST", headers: { "X-CSRF-Token": csrf }, body: fd });
-  if (!res.ok) throw new Error("Post failed");
+  if (!res.ok) throw new Error(translate("editor.submit_failed"));
 }

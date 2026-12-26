@@ -88,7 +88,7 @@ export default function NoteComposer(props: Props) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => null);
-        throw new Error(err?.error ?? "Save failed");
+        throw new Error(err?.error ?? t("ui.err_save"));
       }
     } else {
       const res = await apiFetch("/spa/notes", {

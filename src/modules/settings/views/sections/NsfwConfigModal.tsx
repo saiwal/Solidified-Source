@@ -2,7 +2,7 @@ import { isolate } from "@utsukta/spa-core/lib/isolate";
 import { createSignal, Show } from "solid-js";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import ConfigModal from "./ConfigModal";
 import { Field, Textarea } from "@ui/Field";
 import { Spinner } from "@ui/Spinner";
@@ -25,7 +25,7 @@ async function saveNsfwWords(words: string): Promise<void> {
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Save failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -52,7 +52,7 @@ function NsfwConfigModal(props: { onClose: () => void }) {
       await saveNsfwWords(w);
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
     } finally {
       setSaving(false);
     }

@@ -405,7 +405,7 @@ const Slot: Component<SlotProps> = (props) => {
     const marginClass = props.name === "footer" ? "mt-3" : "mb-4";
     return (
       <Show when={hasContent()}>
-        <div class={marginClass}>
+        <div class={`hz-slot ${marginClass}`}>
           <Show
             when={editing()}
             fallback={<div class={gridClass()}>{content()}</div>}

@@ -3,6 +3,7 @@ import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import { useTheme } from "@utsukta/spa-core/lib/useTheme";
 import { THEMES } from "@utsukta/spa-core/types/theme.types";
+import { schemeLabel } from "@utsukta/spa-core/lib/scheme-label";
 import { BiRegularPalette } from "solid-icons/bi";
 import { useDropdown } from "@utsukta/spa-core/lib/useDropdown";
 import { Motion, Presence, scalePreset } from "@utsukta/spa-core/lib/motion-presets";
@@ -17,13 +18,13 @@ const ThemeToggle = () => {
     useDropdown({ placement: "top-start" });
 
   const presetThemes = createMemo(() =>
-    [...THEMES]
-      .filter((t) => t.id !== "custom")
+    THEMES.filter((th) => th.id !== "custom")
+      .map(({ id }) => ({ id, label: schemeLabel(id) }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }))
   );
 
   const isCustom = () => theme() === "custom";
-  const currentLabel = () => THEMES.find((t) => t.id === theme())?.label ?? theme();
+  const currentLabel = () => schemeLabel(theme());
 
   return (
     <>

@@ -440,4 +440,18 @@ export const editor = {
   insert_kinds_list: "Content list",
   insert_list: "Insert list",
   insert_list_hint: "Shows your content by a rule and keeps itself up to date. While editing you see a link; the page shows the list.",
+  // Errors
+  acl_custom_requires_allow: "Select at least one connection or group to allow.",
+  submit_failed: "Submission failed.",
+  server_failure: "Server reported failure. Check Hubzilla logs.",
+  draft_save_failed: "Failed to save draft",
+  excalidraw_saved_no_acl: "Saved, but the permissions could not be set",
+  render_failed: "This could not be turned into an image.",
+  excalidraw_alt: "Excalidraw drawing",
+  diagram_alt: "Mermaid {{kind}} diagram",
+  encrypt_failed: "Encryption failed",
+  decrypt_failed: "Decryption failed",
+  decrypt_wrong: "Wrong password or corrupted message",
+  suggestions: "Suggestions",
+  cam_captured: "Captured photo",
 } as const;

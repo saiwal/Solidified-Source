@@ -70,10 +70,13 @@ export function useColumnCount(
  * `.slot-grid > *` rule in index.css. Measurement is a ResizeObserver, so it
  * re-packs on content changes, font-size changes and container resizes alike.
  *
+ * `rowPx` is the container's auto-row height: 1 for the slots, 4 in the feeds,
+ * which grow past the 10,000 grid lines Firefox stops at.
+ *
  * ponytail: one observer per item. Slots hold well under a dozen widgets; if a
  * slot ever gets big, share a single observer across the grid's children.
  */
-export function rowSpan(gap: number | undefined) {
+export function rowSpan(gap: number | undefined, rowPx = 1) {
   // Slots that aren't grids pass undefined — nothing to measure, and no
   // observer to pay for.
   if (gap === undefined) return undefined;
@@ -87,7 +90,7 @@ export function rowSpan(gap: number | undefined) {
       const parent = el.parentElement;
       if (!parent || getComputedStyle(parent).display !== "grid") return;
       // ceil so a fractional height never clips the last pixel of content
-      const rows = String(Math.max(1, Math.ceil(el.getBoundingClientRect().height + gap)));
+      const rows = String(Math.max(1, Math.ceil((el.getBoundingClientRect().height + gap) / rowPx)));
       if (el.style.getPropertyValue("--rows") !== rows) el.style.setProperty("--rows", rows);
     };
     obs = new ResizeObserver(measure);

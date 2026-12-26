@@ -98,4 +98,5 @@ export const files_mod: RawDictionary["files_mod"] = {
   already_here:     "Bereits in diesem Ordner — anderes Ziel wählen",
   category_filter:  "Kategorie: {{name}}",
   categories_bulk_hint: "Wird allen ausgewählten Elementen hinzugefügt; vorhandene Kategorien bleiben erhalten.",
+  folder_failed: "Ordner konnte nicht erstellt werden",
 };

@@ -7,6 +7,7 @@ import { For, type Component } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import type { EmojiEntry } from "./useEmoji";
+import { useI18n } from "@utsukta/spa-core/i18n";
 
 export interface EmojiPopupProps {
   entries:    EmojiEntry[];
@@ -16,6 +17,7 @@ export interface EmojiPopupProps {
 }
 
 const EmojiPopup: Component<EmojiPopupProps> = (props) => {
+  const { t } = useI18n();
   const style = () => {
     const r = props.anchorRect;
     const popupH = Math.min(props.entries.length * 40 + 8, 200);
@@ -30,7 +32,7 @@ const EmojiPopup: Component<EmojiPopupProps> = (props) => {
       <div
         style={style()}
         role="listbox"
-        aria-label="Emoji suggestions"
+        aria-label={t("editor.suggestions")}
         class="bg-surface border border-rim rounded-xl shadow-2xl overflow-hidden py-1"
       >
         <For each={props.entries}>

@@ -37,7 +37,7 @@ export function useEncrypt(getBody: () => string, setBody: (b: string) => void) 
       setDecryptOpen(false);
       setDecryptPassword("");
     } catch (err) {
-      setDecryptError(err instanceof Error ? err.message : "Decryption failed");
+      setDecryptError(err instanceof Error ? err.message : t("editor.decrypt_failed"));
     } finally {
       setDecrypting(false);
     }
@@ -66,7 +66,7 @@ export function useEncrypt(getBody: () => string, setBody: (b: string) => void) 
       setConfirm("");
       setHint("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Encryption failed");
+      setError(err instanceof Error ? err.message : t("editor.encrypt_failed"));
     } finally {
       setEncrypting(false);
     }

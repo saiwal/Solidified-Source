@@ -8,6 +8,8 @@
 // tagged items from every feed but the Trash folder view.
 import { apiDeleteItem, apiSaveToFolder, apiSetSeen, apiSetStar } from "@utsukta/spa-core/lib/item-api";
 import { fetchMessages, patchEntry, type MessageEntry } from "@utsukta/spa-core/lib/message-store";
+import { flushSeen } from "@utsukta/spa-core/lib/markSeen";
+import { seenPatch } from "@utsukta/spa-core/lib/unseen";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { action } from "solid-js";
 import type { useI18n } from "@utsukta/spa-core/i18n";
@@ -41,7 +43,10 @@ export function createInboxActions(t: T, patch: PatchFn, show: PatchFn) {
     run(e.b64mid, { starred: on }, () => apiSetStar(e.b64mid, on));
 
   const setRead = (e: MessageEntry, read: boolean) =>
-    run(e.b64mid, { unseen: !read, unseen_count: read ? "" : e.unseen_count }, () => apiSetSeen(e.b64mid, read));
+    run(e.b64mid, seenPatch(read), async () => {
+      if (!read) await flushSeen();
+      await apiSetSeen(e.b64mid, read);
+    });
 
   // The one folder primitive. Undo is literally the inverse call, which is why
   // add/remove are lists rather than a single "move" argument.

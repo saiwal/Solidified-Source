@@ -1,5 +1,6 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import type { AccountSettings, ChannelSettings, DisplaySettings, LocationEntry, NotificationSettings } from "../store/types";
+import { translate } from "@utsukta/spa-core/i18n";
 
 // ── Display ──────────────────────────────────────────────────────────────────
 export type { DisplaySettings };
@@ -17,7 +18,7 @@ export async function saveDisplaySettings(data: Partial<DisplaySettings>): Promi
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Save failed");
+    throw new Error(json?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -36,7 +37,7 @@ export async function saveChannelSettings(data: Partial<ChannelSettings>): Promi
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Save failed");
+    throw new Error(json?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -65,7 +66,7 @@ export async function locationAction(action: LocationAction, id?: number): Promi
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Request failed");
+    throw new Error(json?.error?.message ?? translate("ui.error_title"));
   }
 }
 
@@ -84,6 +85,6 @@ export async function saveNotificationSettings(data: Partial<NotificationSetting
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Save failed");
+    throw new Error(json?.error?.message ?? translate("ui.err_save"));
   }
 }

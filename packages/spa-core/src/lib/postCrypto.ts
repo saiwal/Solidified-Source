@@ -1,3 +1,5 @@
+import { translate } from "../i18n";
+
 /**
  * Compatible with Hubzilla's sodium_encrypt / sodium_decrypt (view/js/crypto.js).
  * Format: [crypt]base64(JSON({hint, alg, salt, nonce, ciphertext}))[/crypt]
@@ -123,7 +125,7 @@ export async function decryptPayload(
   try {
     arr = JSON.parse(atob(base64)) as CryptPayload;
   } catch {
-    throw new Error("Corrupt encrypted payload");
+    throw new Error(translate("editor.decrypt_wrong"));
   }
 
   if (arr.alg !== "XSalsa20") {
@@ -139,7 +141,7 @@ export async function decryptPayload(
   try {
     decrypted = na.crypto_secretbox_open_easy(ciphertext, nonce, key);
   } catch {
-    throw new Error("Wrong password or corrupted message");
+    throw new Error(translate("editor.decrypt_wrong"));
   }
 
   return new TextDecoder().decode(decrypted);

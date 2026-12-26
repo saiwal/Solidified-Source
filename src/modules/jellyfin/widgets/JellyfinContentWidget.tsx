@@ -68,7 +68,7 @@ export default function JellyfinContentWidget() {
   return (
     // Tall enough that the player bar rests at the foot of the window even
     // when a page is short; it is sticky within this column.
-    <div class="max-w-5xl mx-auto min-h-[calc(100dvh-13rem)] flex flex-col">
+    <div class="max-w-5xl mx-auto min-h-[calc(100dvh-13rem-var(--hz-frame))] flex flex-col">
       <Show when={isConnected() && !adding()} fallback={
         // A fresh browser has no servers yet — exactly when a locked vault matters most
         <Motion.div {...fade} class="space-y-6"><VaultUnlock /><ConnectForm /></Motion.div>

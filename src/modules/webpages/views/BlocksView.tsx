@@ -1,27 +1,26 @@
 // Block manager (/webpages/:nick/blocks) — list of the channel's item-backed
 // content blocks (Hubzilla core's [block]name[/block] concept), used as
-// presets by the HTML Block widget's dropdown. Standalone page, same
-// structure as MenusView.tsx/LayoutTemplatesView.tsx (this is a secondary
-// nested route, not the header/content-widget split the plain page list uses).
+// presets by the HTML Block widget's dropdown. The title, tabs and "new"
+// button above it are the module's header widget, as for MenusView.tsx and
+// LayoutTemplatesView.tsx.
 
 import { For, Show, createEffect } from "solid-js";
 import { useParams, useNavigate } from "@solidjs/router";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { blocks, blocksLoading, loadBlocks, removeBlock } from "../store";
 import type { Block } from "../api";
 import {
-  MdFillAdd, MdFillDelete, MdFillLock, MdFillLock_open, MdOutlineEdit_note,
+  MdFillDelete, MdFillLock, MdFillLock_open, MdOutlineEdit_note,
   MdOutlineView_module,
 } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
-import PageActions from "@/shared/views/layout/PageActions";
 import { cardClass } from "@ui/Card";
 
 function formatDate(s: string): string {
   if (!s) return "—";
   try {
-    return new Date(s.replace(" ", "T") + "Z").toLocaleDateString(undefined, {
+    return new Date(s.replace(" ", "T") + "Z").toLocaleDateString(currentLocale(), {
       year: "numeric", month: "short", day: "numeric",
     });
   } catch { return s; }
@@ -98,20 +97,7 @@ export default function BlocksView() {
   }
 
   return (
-    <div class="max-w-3xl mx-auto px-4 md:px-6 py-6 space-y-4">
-      <div class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="hz-module-title text-lg font-semibold text-txt">{t("webpages.manage_blocks")}</h1>
-          <a href={`/webpages/${nick()}`} class="text-xs text-muted hover:text-accent transition-colors">
-            {t("webpages.back")}
-          </a>
-        </div>
-        <PageActions class="shrink-0" label={t("webpages.manage_blocks")} actions={[
-          { label: t("webpages.new_block"), icon: MdFillAdd, href: `/webpages/${nick()}/blocks/new`, primary: true, iconOnly: true },
-        ]} />
-      </div>
-
-
+    <div class="max-w-3xl mx-auto px-4 md:px-6 pb-6">
       {/* Reading panel, like a webpage — readable over a wallpaper. */}
       <div class={`hz-imp-sheet ${cardClass()} p-1.5`}>
       <Show

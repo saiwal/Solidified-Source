@@ -3,6 +3,7 @@ import { createEffect, createSignal, createMemo, For, Show, untrack } from "soli
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { fetchPermcatDetail, updatePermcatPerms } from "../../connections/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Button } from "@ui/Button";
 import { Spinner } from "@ui/Spinner";
@@ -54,7 +55,7 @@ function RolePermissionsModal(props: Props) {
       props.onSaved();
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : t("ui.err_save"));
     } finally {
       setSaving(false);
     }
@@ -96,7 +97,7 @@ function RolePermissionsModal(props: Props) {
                       class="mt-0.5 w-4 h-4 accent-accent shrink-0"
                     />
                     <label for={`perm-${perm.key}`} class="flex-1 min-w-0 cursor-pointer">
-                      <div class="text-sm text-txt leading-snug">{perm.label}</div>
+                      <div class="text-sm text-txt leading-snug">{hubText(`connection.perm_${perm.key}`, perm.label)}</div>
                       <Show when={perm.inherited}>
                         <div class="text-[0.625rem] text-danger-txt mt-0.5">
                           {t("directory.role_perms_inherited")}

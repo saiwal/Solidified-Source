@@ -58,7 +58,12 @@ export const hq: RawDictionary["hq"] = {
   clear_selection:       "Clear selection",
   filter_unread:         "Unread",
   filter_starred:        "Starred",
-  shortcuts_hint:        "j/k move - Enter open - s star - e trash - u unread - x select",
+  group_unread:          "Unread",
+  group_now:             "Just now",
+  group_today:           "Today",
+  group_yesterday:       "Yesterday",
+  group_week:            "This week",
+  group_older:           "Older",
   reading_pane_empty:    "Select a message to read it here",
   // Widget titles
   activity:             "Activity",
@@ -143,4 +148,12 @@ export const hq: RawDictionary["hq"] = {
   ca_empty: "Nothing here yet",
   ca_articles: "Articles",
   ca_cards: "Cards",
+  // PerfStatsWidget
+  perf_error: "error",
+  perf_live: "live",
+  perf_load: "Load {{n}}m",
+  perf_db: "DB queries/s",
+  perf_outqueue: "Out queue",
+  perf_workqueue: "Work queue",
+  perf_collecting: "collecting…",
 };

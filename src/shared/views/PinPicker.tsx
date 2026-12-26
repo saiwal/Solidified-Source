@@ -10,7 +10,7 @@ import { onSettled, createEffect } from "solid-js";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Coord } from "@utsukta/spa-core/lib/osm";
-import { ATTRIBUTION, TILES } from "./MapView";
+import { createMap } from "./MapView";
 
 // Static markup only. A divIcon sidesteps Leaflet's default marker images,
 // whose URLs the bundler breaks.
@@ -41,8 +41,7 @@ export default function PinPicker(props: {
   };
 
   onSettled(() => {
-    map = L.map(el, { worldCopyJump: true }).setView([20, 0], 2);
-    L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+    map = createMap(el);
     map.on("click", (e: L.LeafletMouseEvent) => pick(e.latlng));
     // Mounted inside an opening <dialog>: the first measured size is often 0.
     const ro = new ResizeObserver(() => map?.invalidateSize());

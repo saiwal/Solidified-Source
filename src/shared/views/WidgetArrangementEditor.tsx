@@ -219,7 +219,7 @@ const WidgetPickerFooter: Component<WidgetPickerFooterProps> = (props) => {
         ref={helpable(() => "widgets.adding_a_widget")}
         aria-expanded={(props.pickerOpen) ? "true" : "false"}
         class="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl
-               border border-dashed border-rim rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-400 hover:opacity-90 transition-opacity text-xs font-medium"
+               hz-add-widget border border-dashed border-accent/50 bg-accent-muted text-accent-txt hover:opacity-90 transition-opacity text-xs font-medium"
       >
         <MdFillAdd size={14} />
         {t("widgets.add_widget")}
@@ -289,7 +289,7 @@ const WidgetArrangementEditor: Component<WidgetArrangementEditorProps> = (props)
   return (
     <>
       <Show when={props.entries.length === 0}>
-        <p class="text-xs text-muted px-1">{t("widgets.empty_slot")}</p>
+        <p class="text-xs text-muted px-1" ref={rowSpan(16)}>{t("widgets.empty_slot")}</p>
       </Show>
 
       <For each={props.entries}>

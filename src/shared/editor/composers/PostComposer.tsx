@@ -349,7 +349,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
         queued?: boolean;
       };
       if (!json.data?.post) {
-        throw new Error("Server reported failure. Check Hubzilla logs.");
+        throw new Error(t("editor.server_failure"));
       }
 
       // Queued offline (lib/outbox.ts) — the outbox says so itself.
@@ -377,7 +377,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       validate: () => {
         if (props.onSubmitEdit) return; // ACL and poll are not editable
         if (acl.mode() === "custom" && acl.allowEntries().size === 0) {
-          throw new Error("Select at least one connection or group to allow.");
+          throw new Error(t("editor.acl_custom_requires_allow"));
         }
         poll.toFormPayload(); // throws on fewer than two answers
       },

@@ -5,7 +5,7 @@ import SubPageContent from "@/shared/views/SubPageContent";
 import PageActions from "@/shared/views/layout/PageActions";
 import { MdOutlineRefresh } from "solid-icons/md";
 import { fetchAdminQueue, adminQueueAction } from "../../api";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { DataTable } from "@ui/DataTable";
 import type { DataTableColumn } from "@utsukta/spa-core/types/ui.types";
@@ -103,7 +103,7 @@ export default function QueueSection() {
 
 function fmtDate(s: string) {
   if (!s) return "—";
-  return new Date(s).toLocaleString();
+  return new Date(s).toLocaleString(currentLocale());
 }
 
 function Skeleton() {

@@ -61,7 +61,7 @@ export default function GamesPage() {
               class="absolute inset-0 z-10 cursor-default"
               style={`pointer-events:${helpMode() ? "auto" : "none"}`}
             />
-            <GameCanvas gameId={game.id} />
+            <GameCanvas gameId={game.id} title={String(t(game.labelKey))} />
           </div>
         )}
       </Show>

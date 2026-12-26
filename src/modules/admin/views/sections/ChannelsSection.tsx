@@ -4,7 +4,7 @@ import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import SubPageContent from "@/shared/views/SubPageContent";
 import { fetchAdminChannels, adminChannelAction } from "../../api";
 import type { AdminChannel } from "../../types";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { Input } from "@ui/Field";
 import { Card } from "@ui/Card";
@@ -32,7 +32,7 @@ export default function ChannelsSection() {
     channel_id: number,
     action: "block" | "unblock" | "allowcode" | "disallowcode" | "delete",
   ) {
-    if (action === "delete" && !confirm(t("admin.delete_confirm"))) return;
+    if (action === "delete" && !confirm(t("admin.ch_delete_confirm"))) return;
     await adminChannelAction(channel_id, action);
     refetch();
   }
@@ -48,12 +48,12 @@ export default function ChannelsSection() {
               <Input
                 class="flex-1"
                 type="search"
-                placeholder="Filter by name or address…"
+                placeholder={t("notify.filter_name")}
                 value={search()}
                 onInput={(e) => setSearch(e.currentTarget.value)}
               />
               <span class="text-xs text-muted whitespace-nowrap shrink-0">
-                {r().meta.root_count} total
+                {t("admin.ch_total", { n: r().meta.root_count })}
               </span>
             </div>
 
@@ -62,11 +62,11 @@ export default function ChannelsSection() {
               when={filtered().length > 0}
               fallback={
                 <EmptyState>
-                  {search() ? "No channels match your filter." : "No channels found."}
+                  {search() ? t("admin.ch_no_match") : t("admin.ch_none")}
                 </EmptyState>
               }
             >
-              <div class="space-y-2">
+              <div class="@container space-y-2">
                 <For each={filtered()}>
                   {(ch) => <ChannelCard channel={ch} onAct={act} />}
                 </For>
@@ -77,8 +77,8 @@ export default function ChannelsSection() {
             <div class="flex items-center justify-between pt-1">
               <span class="text-xs text-muted">
                 {r().meta.root_count === 0
-                  ? "No channels"
-                  : `${r().meta.offset + 1}–${r().meta.offset + r().data.length} of ${r().meta.root_count}`}
+                  ? t("admin.ch_none")
+                  : t("admin.showing_n_of", { n: `${r().meta.offset + 1}–${r().meta.offset + r().data.length}`, total: r().meta.root_count })}
               </span>
               <div class="flex items-center gap-2">
                 <Button
@@ -113,6 +113,7 @@ function ChannelCard(props: {
   channel: AdminChannel;
   onAct: (id: number, action: "block" | "unblock" | "allowcode" | "disallowcode" | "delete") => void;
 }) {
+  const { t } = useI18n();
   const ch = props.channel;
   const initials = ch.channel_name
     .split(/\s+/)
@@ -141,38 +142,37 @@ function ChannelCard(props: {
       <div class="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
         <Show when={ch.blocked}>
           <Badge tone="danger" size="sm" class="shrink-0">
-            Censored
+            {t("admin.ch_censored")}
           </Badge>
         </Show>
         <Show when={ch.allowcode}>
-          <span class="px-1.5 py-0.5 text-[0.625rem] font-medium rounded-full shrink-0
-                       bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-            Code
-          </span>
+          <Badge tone="accent" size="sm" class="shrink-0">
+            {t("admin.ch_code")}
+          </Badge>
         </Show>
-        <span class="text-[0.6875rem] text-muted hidden sm:block truncate">
-          Created {fmtDate(ch.channel_created)}
+        <span class="text-[0.6875rem] text-muted hidden @2xl:block truncate">
+          {t("admin.col_created")} {fmtDate(ch.channel_created)}
         </span>
       </div>
 
       {/* Actions */}
-      <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+      <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => props.onAct(ch.channel_id, ch.blocked ? "unblock" : "block")}
         >
-          {ch.blocked ? "Uncensor" : "Censor"}
+          {ch.blocked ? t("admin.ch_uncensor") : t("admin.ch_censor")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => props.onAct(ch.channel_id, ch.allowcode ? "disallowcode" : "allowcode")}
         >
-          {ch.allowcode ? "Disallow code" : "Allow code"}
+          {ch.allowcode ? t("admin.ch_disallow_code") : t("admin.ch_allow_code")}
         </Button>
         <Button variant="danger" size="sm" onClick={() => props.onAct(ch.channel_id, "delete")}>
-          Delete
+          {t("admin.delete")}
         </Button>
       </div>
     </div>
@@ -181,7 +181,7 @@ function ChannelCard(props: {
 
 function fmtDate(s: string) {
   if (!s || s === "0001-01-01 00:00:00") return "—";
-  try { return new Date(s).toLocaleDateString(); } catch { return "—"; }
+  try { return new Date(s).toLocaleDateString(currentLocale()); } catch { return "—"; }
 }
 
 function Skeleton() {

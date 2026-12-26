@@ -4,7 +4,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { useSectionForm } from "../../store/useSectionForm";
 import { SaveBar } from "../../store/FormHelpers";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { Field, Input, Textarea } from "@ui/Field";
 
 interface ProfileData {
@@ -33,7 +33,7 @@ async function saveProfile(payload: Partial<ProfileData>): Promise<void> {
   });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new Error(j?.error?.message ?? "Save failed");
+    throw new Error(j?.error?.message ?? translate("ui.err_save"));
   }
   // Same stale-read as the multi-profile editor: /spa/profile/:nick is cached
   // under keys this form never touches.

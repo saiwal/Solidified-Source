@@ -11,7 +11,7 @@ import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { parseCoord } from "@utsukta/spa-core/lib/osm";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { WidgetShell } from "@ui/WidgetShell";
 import { openPost } from "@/shared/views/modal-host";
 import type { MapPoint } from "@/shared/views/MapView";
@@ -22,7 +22,7 @@ interface Place { uuid: string; label: string; coord: string; created: string }
 
 async function fetchPlaces(nick: string): Promise<Place[]> {
   const res = await apiFetch(`/spa/channel/${encodeURIComponent(nick)}/places`);
-  if (!res.ok) throw new Error(`places ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return (await res.json()).data as Place[];
 }
 

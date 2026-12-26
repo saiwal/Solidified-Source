@@ -3,6 +3,7 @@ import { fetchNotes, deleteNote, starNote, type Note, type NoteFilters } from ".
 import { createSyncSignal } from "@utsukta/spa-core/lib/syncSignal";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { toast } from "@utsukta/spa-core/store/toast";
+import { translate } from "@utsukta/spa-core/i18n";
 
 const PAGE_SIZE = 20;
 const MAX_PAGE = 50; // Notes.php caps limit here
@@ -48,7 +49,7 @@ async function loadNow(start: number, limit: number, replace: boolean) {
   } catch (e: any) {
     if (mine !== seq) return;
     setFailed(true);
-    toast.error(e.message ?? "Failed to load notes");
+    toast.error(e.message ?? translate("notepad.load_failed"));
   } finally {
     if (mine === seq) setLoading(false);
   }
@@ -79,7 +80,7 @@ export async function fetchLinked(uuid: string) {
     setLinked({ uuid, note: res.data?.[0] ?? null });
   } catch (e: any) {
     setLinked({ uuid, note: null });
-    toast.error(e.message ?? "Failed to load notes");
+    toast.error(e.message ?? translate("notepad.load_failed"));
   }
 }
 
@@ -96,7 +97,7 @@ export async function toggleStar(note: Note) {
     await starNote(note.uuid, starred);
   } catch (e: any) {
     patch(note.uuid, { starred: !starred });
-    toast.error(e.message ?? "Star failed");
+    toast.error(e.message ?? translate("ui.err_save"));
   }
 }
 
@@ -109,6 +110,6 @@ export async function removeNote(note: Note) {
     void queryClient.invalidateQueries({ queryKey: ["composer-categories"] });
   } catch (e: any) {
     setNotes(prev);
-    toast.error(e.message ?? "Delete failed");
+    toast.error(e.message ?? translate("ui.err_delete"));
   }
 }

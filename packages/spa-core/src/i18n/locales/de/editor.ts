@@ -440,4 +440,18 @@ export const editor = {
   insert_kinds_list: "Inhaltsliste",
   insert_list: "Liste einfügen",
   insert_list_hint: "Zeigt deine Inhalte nach einer Regel und bleibt aktuell. Beim Bearbeiten siehst du einen Link, die Seite zeigt die Liste.",
+  // Errors
+  acl_custom_requires_allow: "Wähle mindestens eine Verbindung oder Gruppe zum Erlauben aus.",
+  submit_failed: "Absenden fehlgeschlagen.",
+  server_failure: "Der Server meldet einen Fehler. Sieh in den Hubzilla-Protokollen nach.",
+  draft_save_failed: "Entwurf konnte nicht gespeichert werden",
+  excalidraw_saved_no_acl: "Gespeichert, aber die Berechtigungen konnten nicht gesetzt werden",
+  render_failed: "Das ließ sich nicht in ein Bild umwandeln.",
+  excalidraw_alt: "Excalidraw-Zeichnung",
+  diagram_alt: "Mermaid-Diagramm {{kind}}",
+  encrypt_failed: "Verschlüsseln fehlgeschlagen",
+  decrypt_failed: "Entschlüsseln fehlgeschlagen",
+  decrypt_wrong: "Falsches Passwort oder beschädigte Nachricht",
+  suggestions: "Vorschläge",
+  cam_captured: "Aufgenommenes Foto",
 } as const;

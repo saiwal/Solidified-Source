@@ -4,6 +4,7 @@ import { fetchChannelSettings, saveChannelSettings } from "../../api/api";
 import { useSectionForm } from "../../store/useSectionForm";
 import { SaveBar, Group } from "../../store/FormHelpers";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { hubText } from "@utsukta/spa-core/lib/app-labels";
 import FilterRuleBuilder from "@/shared/views/FilterRuleBuilder";
 import { MdOutlineFilter_alt, MdOutlineManage_accounts, MdOutlineShield, MdOutlineTune } from "solid-icons/md";
 
@@ -89,7 +90,7 @@ export default function ChannelSection() {
                     <For each={Object.entries(d().role_options)}>
                       {([key, label]) => (
                         <option value={key} selected={key === d().permissions_role}>
-                          {label}
+                          {hubText(`settings.channel_role_${key}`, label)}
                         </option>
                       )}
                     </For>
@@ -219,9 +220,9 @@ export default function ChannelSection() {
                       {(perm) => (
                         <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 py-2.5">
                           <span class="flex-1 min-w-0">
-                            <span class="block text-sm text-txt">{perm.label}</span>
+                            <span class="block text-sm text-txt">{hubText(`connection.perm_${perm.key}`, perm.label)}</span>
                             <Show when={perm.help}>
-                              <span class="block text-xs text-muted">{perm.help}</span>
+                              <span class="block text-xs text-muted">{t("settings.channel_limit_advice")}</span>
                             </Show>
                           </span>
                           <Select class="w-full sm:w-64 shrink-0" onChange={(e) =>
@@ -230,7 +231,7 @@ export default function ChannelSection() {
                             <For each={Object.entries(perm.options)}>
                               {([val, label]) => (
                                 <option value={val} selected={Number(val) === perm.value}>
-                                  {label}
+                                  {hubText(`settings.channel_limit_${val}`, label)}
                                 </option>
                               )}
                             </For>

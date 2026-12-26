@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { Modal, ModalPanel } from "@ui/Modal";
 import { buttonClass } from "@ui/Button";
 import { Badge } from "@ui/Badge";
@@ -47,7 +47,7 @@ function Num(props: { label: string; value: number | null }) {
   return (
     <Show when={props.value != null}>
       <div class="flex-1 min-w-0 bg-surface px-3 py-2.5 text-center">
-        <p class="text-lg font-semibold tabular-nums text-txt">{props.value!.toLocaleString()}</p>
+        <p class="text-lg font-semibold tabular-nums text-txt">{props.value!.toLocaleString(currentLocale())}</p>
         <p class="text-xs text-muted leading-tight">{props.label}</p>
       </div>
     </Show>
@@ -132,7 +132,8 @@ export default function HubInfoModal(props: { site: PubSite; onClose: () => void
           </>
         }
       >
-        <div class="max-h-[70vh] overflow-y-auto px-5 py-4 space-y-5">
+        {/* hz-hub-*: hooks for overlay themes */}
+        <div class="hz-hub-info max-h-[70vh] overflow-y-auto px-5 py-4 space-y-5">
 
           <AsyncBoundary
             fallback={<div class="flex justify-center py-12"><Spinner size="lg" label={t("directory.hub_loading")} /></div>}
@@ -151,7 +152,7 @@ export default function HubInfoModal(props: { site: PubSite; onClose: () => void
                 >
                   {/* Hairline gaps over a rim-coloured bed draw the dividers.
                      Two fixed rows: people (channels, activity), then content. */}
-                  <div class="grid gap-px bg-rim rounded-xl border border-rim overflow-hidden">
+                  <div class="hz-hub-nums grid gap-px bg-rim rounded-xl border border-rim overflow-hidden">
                     <div class="flex gap-px">
                       <Num label={t("directory.hub_channels")} value={d().channels_total} />
                       <Num label={t("directory.hub_active_month")} value={d().channels_active_monthly} />
@@ -165,7 +166,7 @@ export default function HubInfoModal(props: { site: PubSite; onClose: () => void
                 </Show>
 
                 <Section title={t("directory.hub_details")}>
-                  <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+                  <dl class="hz-hub-facts grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
                     <Fact label={t("directory.hub_software")}>
                       {[d().platform, d().version].filter(Boolean).join(" ")}
                       <Show when={d().commit}><span class="ml-1.5 font-mono text-xs text-muted">{d().commit}</span></Show>
@@ -204,10 +205,10 @@ export default function HubInfoModal(props: { site: PubSite; onClose: () => void
 
                 <Show when={Object.keys(d().default_service_restrictions).length}>
                   <Section title={t("directory.hub_limits")}>
-                    <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+                    <dl class="hz-hub-facts grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
                       <For each={Object.entries(d().default_service_restrictions)}>
                         {([k, v]) => (
-                          <Fact label={humanKey(k)}>{k.endsWith("_upload_limit") ? humanBytes(v) : v.toLocaleString()}</Fact>
+                          <Fact label={humanKey(k)}>{k.endsWith("_upload_limit") ? humanBytes(v) : v.toLocaleString(currentLocale())}</Fact>
                         )}
                       </For>
                     </dl>

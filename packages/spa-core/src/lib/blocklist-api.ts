@@ -1,4 +1,5 @@
 import { apiFetch, apiError } from "./fetch";
+import { translate } from "../i18n";
 
 // The superblock addon's block list (Handlers/Blocklist.php). Every call 403s
 // unless the addon is enabled and the viewer installed its app — gate the UI on
@@ -25,7 +26,7 @@ export interface BlockSettings {
 
 export async function fetchBlockedChannels(): Promise<BlockedChannel[]> {
   const res = await apiFetch("/spa/blocklist");
-  if (!res.ok) throw await apiError(res, "blocklist");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   const body = await res.json();
   return body.data as BlockedChannel[];
 }
@@ -39,10 +40,7 @@ async function postBlocklistAction(
     method: "POST",
     body: JSON.stringify({ action, author, ...(duration ? { duration } : {}) }),
   });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message ?? `blocklist ${action} HTTP ${res.status}`);
-  }
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
   const body = await res.json();
   return body.data ?? body;
 }
@@ -62,12 +60,12 @@ export function blockChannelFromSite(author: string) {
 
 export async function fetchBlockSettings(): Promise<BlockSettings> {
   const res = await apiFetch("/spa/blocklist/settings");
-  if (!res.ok) throw await apiError(res, "blocklist settings");
+  if (!res.ok) throw await apiError(res, translate("ui.load_failed"));
   return (await res.json()).data as BlockSettings;
 }
 
 export async function saveBlockSettings(s: Partial<BlockSettings>): Promise<BlockSettings> {
   const res = await apiFetch("/spa/blocklist/settings", { method: "POST", body: JSON.stringify(s) });
-  if (!res.ok) throw await apiError(res, "blocklist settings");
+  if (!res.ok) throw await apiError(res, translate("ui.err_save"));
   return (await res.json()).data as BlockSettings;
 }

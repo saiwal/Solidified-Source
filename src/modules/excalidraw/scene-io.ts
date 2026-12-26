@@ -12,6 +12,7 @@ import {
   type FileMeta,
 } from "@/modules/files/api";
 import type { ExcalidrawExport } from "./ExcalidrawCanvas";
+import { translate } from "@utsukta/spa-core/i18n";
 
 export function defaultSceneName(): string {
   const d = new Date();
@@ -39,11 +40,11 @@ export async function saveSceneToCloud(
   if (!acl) return null;
   try {
     const saved = (await listFolder(nick, dir.hash)).find((f) => f.filename === name);
-    if (!saved) return "saved, but the file couldn't be found again to set permissions";
+    if (!saved) return translate("editor.excalidraw_saved_no_acl");
     await updatePermissions(nick, saved.hash, acl);
     return null;
   } catch (err) {
-    return `saved, but permissions failed: ${err instanceof Error ? err.message : String(err)}`;
+    return `${translate("editor.excalidraw_saved_no_acl")}: ${err instanceof Error ? err.message : String(err)}`;
   }
 }
 
@@ -54,6 +55,6 @@ export async function openSceneFromCloud(
   file: FileMeta,
 ): Promise<void> {
   const res = await fetch(davPath(nick, file.display_path), { credentials: "include" });
-  if (!res.ok) throw new Error(`Open ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   await api.loadScene(await res.blob());
 }

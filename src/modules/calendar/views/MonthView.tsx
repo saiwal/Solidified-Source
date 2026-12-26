@@ -1,6 +1,6 @@
 import { For, Show, createMemo } from "solid-js";
 import type { CalEvent } from "../api";
-import { weeksForMonth, weekLayout, todayKey, eventChip, evTitle } from "./calUtils";
+import { weeksForMonth, weekLayout, todayKey, eventChip, evTitle, fmtClockTime } from "./calUtils";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 
@@ -64,11 +64,14 @@ export default function MonthView(props: Props) {
                         aria-label={fullDate(date)}
                         aria-current={isToday ? "date" : undefined}
                         data-out={inMonth() ? undefined : ""}
-                        class={`hz-month-cell block text-left p-1 min-h-14 sm:min-h-[88px] rounded-xl transition-colors
+                        class={`hz-month-cell flex flex-col text-left p-1 min-h-14 sm:min-h-[88px] rounded-xl transition-colors
                           hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-accent
                           ${isToday ? "bg-accent-muted/30" : ""}`}
                         onClick={() => props.onDayClick(date)}
                       >
+                        {/* A button centres its content; the column and this box keep
+                            every day number on the same line, events or not. */}
+                        <span class="block w-full min-w-0">
                         <span
                           class={`hz-month-num text-xs w-7 h-7 flex items-center justify-center rounded-full tabular-nums
                             ${isToday ? "bg-accent text-accent-fg font-semibold"
@@ -87,6 +90,7 @@ export default function MonthView(props: Props) {
                             const chip = eventChip(ev);
                             return (
                               <span
+                                data-time={ev.allDay ? undefined : fmtClockTime(ev.start, locale())}
                                 class={`block text-[0.625rem] leading-[18px] rounded-md px-1.5 mb-0.5 font-medium truncate
                                   max-sm:inline-block max-sm:size-1.5 max-sm:rounded-full max-sm:p-0 max-sm:mx-px max-sm:text-[0px]! max-sm:bg-current!
                                   ${i() > 1 ? "sm:hidden" : ""} ${chip.class}`}
@@ -102,6 +106,7 @@ export default function MonthView(props: Props) {
                             {t("calendar.more_events", { count: String(dayEvs().length - 2) })}
                           </span>
                         </Show>
+                        </span>
                       </button>
                     );
                   }}
@@ -112,7 +117,7 @@ export default function MonthView(props: Props) {
               <Show when={layout().lanes.length > 0}>
                 <div
                   class="absolute left-0 right-0 pointer-events-none"
-                  style={{ top: `${DAY_NUM_H}px` }}
+                  style={{ top: `var(--hz-cal-num, ${DAY_NUM_H}px)` }}
                 >
                   <For each={layout().lanes}>
                     {(lane) => (

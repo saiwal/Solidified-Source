@@ -1,6 +1,6 @@
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n, translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
 import { isModuleActive } from "@utsukta/spa-core/module-registry";
@@ -28,7 +28,7 @@ interface ActivitySection {
 
 async function fetchChannelActivities(): Promise<ActivitySection[]> {
   const res = await apiFetch("/spa/channel-activities");
-  if (!res.ok) throw new Error(`Failed to load activity (${res.status})`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return (json.data?.sections ?? []) as ActivitySection[];
 }
@@ -169,12 +169,12 @@ function formatDate(when: string): string {
   if (isNaN(d.getTime())) return when;
   const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString(undefined, opts);
+  return d.toLocaleDateString(currentLocale(), opts);
 }
 
 function fullDate(when: string): string {
   const d = new Date(when.replace(" ", "T"));
-  return isNaN(d.getTime()) ? when : d.toLocaleString();
+  return isNaN(d.getTime()) ? when : d.toLocaleString(currentLocale());
 }
 
 function ItemRows(props: { items: ActivityItem[] }) {
@@ -196,7 +196,7 @@ function ItemRows(props: { items: ActivityItem[] }) {
             </Show>
           </div>
           <span
-            class="text-[0.625rem] text-muted/60 tabular-nums shrink-0"
+            class="text-[0.6875rem] text-muted tabular-nums shrink-0"
             title={fullDate(i.edited)}
           >
             {formatDate(i.edited)}

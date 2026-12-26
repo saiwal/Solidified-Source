@@ -30,7 +30,7 @@ const DirectoryCard: Component<Props> = (props) => {
       await addConnection(props.entry.address);
       setConnectState("done");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Follow failed");
+      toast.error(err instanceof Error ? err.message : t("ui.err_connect"));
       setConnectState("idle");
     }
   }
@@ -43,7 +43,7 @@ const DirectoryCard: Component<Props> = (props) => {
       await censorEntry(e().hash, severity);
       setEntryCensored(e().hash, severity);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Censor failed");
+      toast.error(err instanceof Error ? err.message : t("directory.censor_failed"));
       setEntryCensored(e().hash, prev);
     } finally {
       setCensoring(false);

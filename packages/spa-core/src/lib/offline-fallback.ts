@@ -1,6 +1,7 @@
 // Extension is explicit so offline-fallback.test.ts can run under plain node.
 import { createStore, get, set, getMany, delMany, keys, clear, type UseStore } from "idb-keyval";
 import { storageDel, storageKeys } from "./storage.ts";
+import { pageLang } from "./date.ts";
 
 // Last-resort offline cache sitting under every /spa/ GET in the app.
 //
@@ -123,6 +124,21 @@ export function hubReachable(): boolean {
   return reachable;
 }
 
+/** The hub answers failures in English. server-text.ts has the usual ones in
+ * the reader's language; here is the one place every /spa/ answer passes, raw
+ * fetches included. `{error: "…"}` with HTTP 200 is Item.php's way. */
+async function inReadersLanguage(res: Response): Promise<Response> {
+  const lang = pageLang();
+  if (!lang || lang.startsWith("en") || !res.headers.get("Content-Type")?.includes("json")) return res;
+  const body = await res.clone().json().catch(() => null);
+  const sent = body?.error?.message ?? body?.error;
+  if (typeof sent !== "string") return res;
+  const text = await import("./server-text.ts").then((m) => m.serverText(sent), () => sent);
+  if (text === sent) return res;
+  const error = typeof body.error === "string" ? text : { ...body.error, message: text };
+  return new Response(JSON.stringify({ ...body, error }), res);
+}
+
 export function installOfflineFallback(): void {
   const nativeFetch = window.fetch.bind(window);
   void dropLegacyKeys().catch(() => {});
@@ -169,7 +185,7 @@ export function installOfflineFallback(): void {
     const url = requestUrl(input);
     if (!isSpaUrl(url)) return nativeFetch(input, init);
     const cacheable = isCacheableGet(method, url);
-    if (!cacheable) return tracked(input, init, false);
+    if (!cacheable) return inReadersLanguage(await tracked(input, init, false));
     const swCached = !!navigator.serviceWorker?.controller;
 
     try {
@@ -184,7 +200,7 @@ export function installOfflineFallback(): void {
           })
           .catch(() => {});
       }
-      return res;
+      return res.ok ? res : inReadersLanguage(res);
     } catch (err) {
       const body = await get<string | undefined>(url, bodyDb()).catch(() => undefined);
       if (body === undefined) throw err;

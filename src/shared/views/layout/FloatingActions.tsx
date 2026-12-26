@@ -106,7 +106,7 @@ export default function FloatingActions(props: {
       {/* z-[25]: under the drawers' backdrop (z-30) and the drawers/right
           sidebar (z-40), over sticky page headers (z-10/z-20). */}
       <div
-        class={[`fixed z-[25] right-4 lg:right-6 bottom-[4.5rem] lg:bottom-8
+        class={[`hz-fabs fixed z-[25] right-4 lg:right-6 bottom-[4.5rem] lg:bottom-8
                ${props.hidesRightSidebar || panelCollapsed() ? "xl:right-6" : "xl:right-[19.5rem]"}
                flex flex-col-reverse items-end gap-2`, { invisible: hidden(), "mb-11": hasMinimized() }]}
         // Lift the stack above the minimized-composer pills (ModalHost).
@@ -160,7 +160,7 @@ export default function FloatingActions(props: {
         <Show when={!dialOpen() && props.showScrollTop}>
           <button
             type="button"
-            class={ROUND}
+            class={`hz-fab-top ${ROUND}`}
             aria-label={t("layout.scroll_top")}
             onClick={props.onScrollTop}
           >

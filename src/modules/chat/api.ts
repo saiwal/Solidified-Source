@@ -4,6 +4,7 @@ import { subscribeToPush } from "@utsukta/spa-core/lib/webPush";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { notePush } from "./bookmarks";
 import type { LiveGrant, LiveMint } from "@utsukta/spa-core/lib/live";
+import { currentLocale, translate } from "@utsukta/spa-core/i18n";
 
 export interface ChatRoom {
   id: number;
@@ -80,7 +81,7 @@ export interface ChatMessagesResponse {
 
 export async function fetchRooms(nick: string): Promise<ChatRoomListResponse> {
   const res = await apiFetch(`/spa/chat/${nick}`);
-  if (!res.ok) throw new Error(`Failed to fetch rooms: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as ChatRoomListResponse;
 }
@@ -90,7 +91,7 @@ export async function fetchRoomDetail(
   roomId: number,
 ): Promise<ChatRoomDetail> {
   const res = await apiFetch(`/spa/chat/${nick}/${roomId}`);
-  if (!res.ok) throw new Error(`Failed to fetch room: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as ChatRoomDetail;
 }
@@ -112,7 +113,7 @@ export async function fetchMessages(
     method: "POST",
     body: JSON.stringify({ after_id: afterId || undefined, before_id: beforeId || undefined, limit, presence: presence ? undefined : false }),
   });
-  if (!res.ok) throw new Error(`Failed to fetch messages: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as ChatMessagesResponse;
 }
@@ -129,7 +130,7 @@ export async function sendMessage(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? `Send failed: ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("editor.submit_failed")} (${res.status})`);
   }
   // The stored message (hubs before it was returned: null, so the caller polls).
   return (await res.json().catch(() => null))?.data?.message ?? null;
@@ -167,7 +168,7 @@ export async function setChatStatus(nick: string, status: ChatStatus): Promise<v
     method: "POST",
     body: JSON.stringify({ status }),
   });
-  if (!res.ok) throw new Error(`Status failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_save")} (${res.status})`);
 }
 
 export async function leaveRoom(nick: string, roomId: number): Promise<void> {
@@ -179,6 +180,14 @@ export async function leaveRoom(nick: string, roomId: number): Promise<void> {
 }
 
 // ── Room management ───────────────────────────────────────────────────────────
+
+/** "Chat with Ada and Ben", in the app's language. */
+export const roomNameFor = (names: string[]) =>
+  translate("chat.room_with", { names: new Intl.ListFormat(currentLocale()).format(names) });
+
+/** The private post that tells someone about a room opened for them. */
+export const roomInviteBody = (url: string) =>
+  `${translate("chat.started_message")} [url=${url}]${translate("chat.join_here")}[/url]`;
 
 export async function createRoom(
   nick: string,
@@ -198,7 +207,7 @@ export async function createRoom(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? `Create failed: ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("ui.err_save")} (${res.status})`);
   }
   const json = await res.json();
   return json.data;
@@ -223,7 +232,7 @@ export async function updateRoom(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? `Update failed: ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("ui.err_save")} (${res.status})`);
   }
   const json = await res.json();
   return json.data;
@@ -234,7 +243,7 @@ export async function dropRoom(nick: string, roomId: number): Promise<void> {
     method: "POST",
     body: JSON.stringify({}),
   });
-  if (!res.ok) throw new Error(`Drop failed: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.err_delete")} (${res.status})`);
 }
 
 // ── ACL options ───────────────────────────────────────────────────────────────
@@ -263,7 +272,7 @@ export type RoomVisibility = 'public' | 'connections' | 'private' | 'custom';
 
 export async function fetchAclOptions(nick: string): Promise<AclOptions> {
   const res = await apiFetch(`/spa/chat/${nick}/acl-options`);
-  if (!res.ok) throw new Error(`Failed to fetch ACL options: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const json = await res.json();
   return json.data as AclOptions;
 }
@@ -289,7 +298,7 @@ async function proxy<T>(url: string, action: string, extra: Record<string, unkno
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? `Remote room: ${res.status}`);
+    throw new Error(err?.error?.message ?? `${translate("ui.load_failed")} (${res.status})`);
   }
   return (await res.json())?.data as T;
 }

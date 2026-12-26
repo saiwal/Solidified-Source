@@ -12,7 +12,7 @@ import type { Post } from "@utsukta/spa-core/types/post.types";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { UnseenBadge } from "../components/UnseenBadge";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import formatPostDate from "@utsukta/spa-core/lib/date";
 import { MdFillCheck, MdFillPush_pin, MdOutlineContent_copy, MdOutlineFavorite_border } from "solid-icons/md";
 import { BiRegularRss } from "solid-icons/bi";
@@ -27,7 +27,7 @@ function eventOf(post: ThreadNode) {
 function headlineOf(post: Pick<Post, "title" | "body" | "bodyNsfw" | "eventData">): string {
   if (post.title) return post.title;
   const text = excerptOf(post, 90);
-  return text || "Untitled dispatch";
+  return text || translate("post.untitled_dispatch");
 }
 
 function replyCountOf(post: ThreadNode): number {
@@ -42,7 +42,7 @@ function Byline(props: { post: ThreadNode; onOpen: () => void; handlers: StreamH
   return (
     <div class="flex items-end justify-between gap-3 text-[0.6875rem] text-muted mt-2 font-sans">
       <div class="leading-tight min-w-0">
-        <p class="uppercase tracking-wide truncate">By <span class="font-semibold">{props.post.authorName}</span></p>
+        <p class="uppercase tracking-wide truncate">{t("post.by")} <span class="font-semibold">{props.post.authorName}</span></p>
         <p title={new Date(props.post.created + "Z").toLocaleString(locale())}>
           {formatPostDate(props.post.created, locale())}
         </p>
@@ -216,12 +216,12 @@ function roman(n: number): string {
 }
 
 export function issueLine(founded: string | null | undefined, now = new Date()): string {
-  const no = `No. ${isoWeek(now)}`;
+  const no = translate("post.issue_no", { n: isoWeek(now) });
   const f = founded ? new Date(founded.replace(" ", "T") + "Z") : null;
   if (!f || isNaN(f.getTime())) return no;
   let years = now.getFullYear() - f.getFullYear();
   if (now.getMonth() < f.getMonth() || (now.getMonth() === f.getMonth() && now.getDate() < f.getDate())) years--;
-  return `Vol. ${roman(Math.max(0, years) + 1)} · ${no}`;
+  return `${translate("post.issue_vol", { n: roman(Math.max(0, years) + 1) })} · ${no}`;
 }
 
 export interface CategoryGroup { name: string; slug: string; posts: Post[] }
@@ -524,7 +524,7 @@ export default function NewspaperView(props: {
         {/* Sections — latest articles per category */}
         <Show when={categoryGroups().length > 0}>
           <section class="mt-8 pb-6 border-b-4 border-double border-txt">
-            <h2 class="font-serif text-lg font-black uppercase tracking-wide text-txt mb-4">Sections</h2>
+            <h2 class="font-serif text-lg font-black uppercase tracking-wide text-txt mb-4">{t("widgets.cfg_newspaper_sections")}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <For each={categoryGroups()}>
                 {(group, i) => (

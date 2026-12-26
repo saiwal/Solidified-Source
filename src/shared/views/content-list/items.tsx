@@ -1,11 +1,11 @@
 // How one piece of your content looks in a list: topic pages and content lists.
 import { Show } from "solid-js";
-import { useI18n } from "@utsukta/spa-core/i18n";
+import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
 import { NodeShape } from "@/modules/graph/NodeShape";
 import type { TopicItem } from "@/modules/graph/topics/api";
 import { MdOutlineLock } from "solid-icons/md";
 
-export const day = (utc: string) => new Date(utc.replace(" ", "T") + "Z").toLocaleDateString();
+export const day = (utc: string) => new Date(utc.replace(" ", "T") + "Z").toLocaleDateString(currentLocale());
 
 function Lock(props: { item: TopicItem }) {
   const { t } = useI18n();

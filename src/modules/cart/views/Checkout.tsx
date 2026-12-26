@@ -9,6 +9,7 @@ import {
 } from '../store';
 import { useI18n } from '@utsukta/spa-core/i18n';
 import { Input } from "@ui/Field";
+import { Button } from "@ui/Button";
 import { Card } from "@ui/Card";
 
 
@@ -49,7 +50,7 @@ export function PaymentOptions() {
       <Show when={hasAnyGateway()}>
         <div class="flex items-center gap-3 text-xs text-subtle">
           <span class="flex-1 h-px bg-rim" />
-          <span>or</span>
+          <span>{t("filters.join_or")}</span>
           <span class="flex-1 h-px bg-rim" />
         </div>
       </Show>
@@ -148,8 +149,8 @@ function RazorpayButton(_props: { provider: import('../api').PaymentProvider }) 
           amount:       rzpData.amount,
           currency:     rzpData.currency,
           order_id:     rzpData.razorpay_order_id,
-          name:         'Store',
-          description:  'Order payment',
+          name:         t("cart.store"),
+          description:  t("cart.order_payment"),
           handler: async (res: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
             try {
               await razorpayVerify(res.razorpay_order_id, res.razorpay_payment_id, res.razorpay_signature);
@@ -252,14 +253,9 @@ function CashfreeButton(_props: { provider: import('../api').PaymentProvider }) 
       <Show when={err()}>
         <p class="text-xs text-danger-txt">{err()}</p>
       </Show>
-      <button
-        onClick={pay}
-        disabled={loading()}
-        class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50
-               text-white text-sm font-medium transition-colors flex items-center justify-center gap-2"
-      >
+      <Button onClick={pay} disabled={loading()} class="w-full">
         {loading() ? t('cart.payment_processing') : t('cart.pay_with_cashfree')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -292,7 +288,7 @@ function UpiPayment(props: { provider: import('../api').PaymentProvider }) {
 
   const upiUri = () => {
     const pa = encodeURIComponent(props.provider.upi_id ?? '');
-    const pn = encodeURIComponent(props.provider.display_name ?? 'Seller');
+    const pn = encodeURIComponent(props.provider.display_name ?? t('cart.store'));
     const am = encodeURIComponent(subtotal().replace(',', ''));
     const tn = encodeURIComponent('Order ' + orderHash().slice(0, 8));
     return `upi://pay?pa=${pa}&pn=${pn}&am=${am}&cu=${currency()}&tn=${tn}`;
@@ -341,7 +337,7 @@ function UpiPayment(props: { provider: import('../api').PaymentProvider }) {
       <p class="text-xs text-subtle text-center">{t('cart.upi_confirm_note')}</p>
 
       <button
-        onClick={() => checkout(`Buyer claimed UPI payment to ${props.provider.upi_id}`)}
+        onClick={() => checkout(t('cart.upi_claimed', { id: props.provider.upi_id ?? '' }))}
         class="w-full py-2 rounded-xl bg-success hover:bg-success/85 text-success-fg
                text-sm font-medium transition-colors"
       >

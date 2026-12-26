@@ -13,11 +13,12 @@ import StreamFilters from "../views/StreamFilters";
 import { parseNetworkParams } from "../api";
 import {
   viewMode, posts, applyNetwork, loadedNetworkParams, resetPosts,
-  loading, loadMore, loadingMore, hasMore, newPosts, flushNewPosts, sortPref,
+  loading, failed, retry, loadMore, loadingMore, hasMore, newPosts, flushNewPosts, sortPref,
   handleLike, handleDislike, handleRepeat,
   handleStar, handleDelete, handleEdit,
   handleComment, loadComments, loadMoreComments, handleRefresh,
 } from "../store";
+import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button } from "@ui/Button";
 const handlers: StreamHandlers = {
   onLike:           handleLike,
@@ -86,9 +87,9 @@ export default function NetworkContentWidget() {
       <StreamFilters />
 
       <Show when={newPosts().length > 0}>
-        <div class="sticky top-2 z-10 flex justify-center">
+        <div class="hz-new-posts sticky top-2 z-10 flex justify-center">
           <Button onClick={() => flushNewPosts()}>
-            ↑ {newPosts().length} {t("network.new_posts")}
+            ↑ {newPosts().length} {newPosts().length === 1 ? t("network.new_post") : t("network.new_posts")}
           </Button>
         </div>
       </Show>
@@ -112,14 +113,17 @@ export default function NetworkContentWidget() {
           </Switch>
         }
       >
-        <StreamList
-          posts={posts()}
-          viewMode={viewMode()}
-          handlers={handlers}
-          appendingCount={
-            loadingMore() && viewMode() === "masonry" ? 6 : undefined
-          }
-        />
+        <Show when={!failed() || posts().length > 0}>
+          <StreamList
+            posts={posts()}
+            viewMode={viewMode()}
+            handlers={handlers}
+            appendingCount={
+              loadingMore() && viewMode() === "masonry" ? 6 : undefined
+            }
+          />
+        </Show>
+        <Show when={failed()}><LoadFailed retry={retry} /></Show>
 
         <Show when={loadingMore() && viewMode() !== "masonry"}>
           <Switch>
@@ -137,7 +141,7 @@ export default function NetworkContentWidget() {
           </Switch>
         </Show>
 
-        <Show when={hasMore() && !loadingMore() && scrollStyle() === "load_more"}>
+        <Show when={hasMore() && !failed() && !loadingMore() && scrollStyle() === "load_more"}>
           <div class="flex justify-center py-4">
             <Button variant="ghost" onClick={loadMore}>
               {t("network.load_more")}

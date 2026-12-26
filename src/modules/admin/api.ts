@@ -8,6 +8,7 @@ import type {
   AdminServiceClass, AdminServiceClasses, ServiceClassProperties,
   SettingsForm, AdminLive,
 } from "./types";
+import { translate } from "@utsukta/spa-core/i18n";
 
 const BASE = "/spa/admin";
 
@@ -16,7 +17,7 @@ async function get<T>(section: string, params?: Record<string, string>): Promise
     ? `${BASE}/${section}?${new URLSearchParams(params)}`
     : `${BASE}/${section}`;
   const res = await apiFetch(url);
-  if (!res.ok) throw new Error(`Admin API error: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return data as T;
 }
@@ -28,7 +29,7 @@ async function post<T = { status: string }>(section: string, body: unknown): Pro
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Request failed");
+    throw new Error(json?.error?.message ?? translate("ui.error_title"));
   }
   const { data } = await res.json();
   return data as T;
@@ -73,13 +74,13 @@ export function uploadSiteLogo(file: Blob, onProgress?: (pct: number) => void): 
           const json = JSON.parse(xhr.responseText);
           resolve((json.data ?? {}) as SiteLogoUploadResult);
         } catch {
-          reject(new Error("Invalid upload response"));
+          reject(new Error(translate("ui.err_upload")));
         }
       } else {
-        reject(new Error(`Upload failed: ${xhr.status}`));
+        reject(new Error(`${translate("ui.err_upload")}: ${xhr.status}`));
       }
     };
-    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.onerror = () => reject(new Error(translate("ui.err_upload")));
     xhr.send(fd);
   });
 }
@@ -96,7 +97,7 @@ export async function removeSiteLogo(): Promise<void> {
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json?.error?.message ?? "Remove failed");
+    throw new Error(json?.error?.message ?? translate("ui.err_remove"));
   }
 }
 
@@ -110,7 +111,7 @@ export interface AccountsPage {
 
 export async function fetchAdminAccounts(page = 0): Promise<AccountsPage> {
   const res = await apiFetch(`${BASE}/accounts?page=${page}`);
-  if (!res.ok) throw new Error(`Admin API error: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return { pending: [], ...data };
 }
@@ -155,7 +156,7 @@ export interface ChannelsPage {
 
 export async function fetchAdminChannels(page = 0): Promise<ChannelsPage> {
   const res = await apiFetch(`${BASE}/channels?page=${page}`);
-  if (!res.ok) throw new Error(`Admin API error: ${res.status}`);
+  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return res.json() as Promise<ChannelsPage>;
 }
 

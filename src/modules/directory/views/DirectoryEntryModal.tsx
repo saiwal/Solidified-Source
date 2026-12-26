@@ -31,7 +31,7 @@ const DirectoryEntryModal: Component<Props> = (props) => {
       setJustConnected(true);
       toast.success(t("directory.connected"));
     } catch (err) {
-      setConnectError(err instanceof Error ? err.message : "Connect failed");
+      setConnectError(err instanceof Error ? err.message : t("ui.err_connect"));
     } finally {
       setConnecting(false);
     }
@@ -153,7 +153,7 @@ const DirectoryEntryModal: Component<Props> = (props) => {
                   <DetailRow icon="heart">{e()!.marital}</DetailRow>
                 </Show>
                 <Show when={e()!.age !== null && e()!.age !== undefined}>
-                  <DetailRow icon="age">{e()!.age} years old</DetailRow>
+                  <DetailRow icon="age">{t("directory.years_old", { n: e()!.age })}</DetailRow>
                 </Show>
               </div>
 

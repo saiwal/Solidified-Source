@@ -5,6 +5,7 @@
 // caller owns the room session, so its header can show the room's name.
 import { createEffect, createSignal, For, Show, createMemo, onSettled, useContext, untrack, flush } from "solid-js";
 import { persistedSignal } from "@utsukta/spa-core/lib/persisted";
+import { shortSpan } from "@utsukta/spa-core/lib/date";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { chooseChatStatus, myStatus, type createRoomSession } from "../store";
 import {
@@ -23,9 +24,8 @@ import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { MdFillBookmark, MdFillChat, MdFillLock, MdFillLock_open, MdFillPeople, MdOutlineBookmark_border, MdOutlineLogout, MdOutlineTimer } from "solid-icons/md";
 import ChatComposer from "../ChatComposer";
 import { uploadChatMedia } from "../chatAttach";
-import DOMPurify from "dompurify";
 import { sanitizeHtml } from "@utsukta/spa-core/lib/sanitize";
-import { decryptPayload, getPayloadHint } from "@utsukta/spa-core/lib/postCrypto";
+import { handleDecryptClick } from "@utsukta/spa-core/lib/decrypt-click";
 import { bbcodeDisplay } from "@utsukta/spa-core/lib/renderBody";
 import { Dynamic, Portal, type JSX } from "@solidjs/web";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
@@ -184,62 +184,11 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 		requestAnimationFrame(() => { if (messagesEl && pinned) messagesEl.scrollTop = messagesEl.scrollHeight; });
 	});
 
-	// Inline decrypt form for one-off clicks (when no session password is active).
-	// On success we write into decryptedBodies so Solid's reactive render handles display,
-	// making the result persist through polls / re-renders instead of being wiped by innerHTML.
+	// One-off decrypt (when no session password is active). The text goes into
+	// decryptedBodies, so it survives polls and re-renders of the bubble.
 	function handleBubbleClick(e: MouseEvent) {
-		const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-crypt-payload]");
-		if (!btn) return;
-		e.stopPropagation();
-
-		const payload = btn.dataset.cryptPayload ?? "";
-		const msgId   = parseInt(
-			(e.currentTarget as HTMLElement).dataset.msgId ?? "",
-		);
-		const hint = getPayloadHint(payload);
-
-		const form = document.createElement("form");
-		form.className = "hz-decrypt-form flex flex-col gap-1.5 mt-1";
-		form.innerHTML = `
-			<span class="text-[0.6875rem] text-muted">🔒 ${DOMPurify.sanitize(hint || "Enter passphrase")}</span>
-			<div class="flex items-center gap-1.5">
-				<Input size="sm" class="hz-decrypt-input flex-1" type="password" placeholder="Passphrase" autofocus />
-				<Button size="sm" type="submit">
-					Decrypt
-				</Button>
-				<Button variant="ghost" size="sm" class="hz-decrypt-cancel">
-					✕
-				</Button>
-			</div>
-			<span class="hz-decrypt-error text-[0.6875rem] text-danger-txt hidden"></span>
-		`;
-
-		btn.replaceWith(form);
-		form.querySelector<HTMLInputElement>(".hz-decrypt-input")?.focus();
-		form.querySelector(".hz-decrypt-cancel")?.addEventListener("click", () => form.replaceWith(btn));
-
-		form.addEventListener("submit", async (ev) => {
-			ev.preventDefault();
-			const password = form.querySelector<HTMLInputElement>(".hz-decrypt-input")?.value ?? "";
-			const submitBtn = form.querySelector<HTMLButtonElement>("button[type=submit]");
-			const errorEl   = form.querySelector<HTMLElement>(".hz-decrypt-error");
-			if (!password) return;
-			if (submitBtn) { submitBtn.textContent = "…"; submitBtn.disabled = true; }
-
-			try {
-				const plain = await decryptPayload(payload, password);
-				// Store in the signal so Solid's re-render shows decrypted content
-				// and polls don't wipe it back to the encrypted button.
-				if (!isNaN(msgId))
-					setDecryptedBodies((prev) => new Map([...prev, [msgId, plain]]));
-			} catch (err) {
-				if (errorEl) {
-					errorEl.textContent = err instanceof Error ? err.message : "Decryption failed";
-					errorEl.classList.remove("hidden");
-				}
-				if (submitBtn) { submitBtn.textContent = "Decrypt"; submitBtn.disabled = false; }
-			}
-		});
+		const id = Number((e.currentTarget as HTMLElement).dataset.msgId);
+		handleDecryptClick(e, (plain) => setDecryptedBodies((prev) => new Map([...prev, [id, plain]])));
 	}
 
 	async function handleSetExpire(val: number) {
@@ -256,9 +205,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 
 	function expireLabel(minutes: number): string {
 		if (minutes === 0) return t("chat.expire_never") as string;
-		if (minutes < 60) return `${minutes}m`;
-		if (minutes < 1440) return `${Math.round(minutes / 60)}h`;
-		return `${Math.round(minutes / 1440)}d`;
+		return shortSpan(minutes * 60, locale());
 	}
 
 	// Stores per-message decrypted bodies (keyed by message id).
@@ -398,13 +345,17 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							<Avatar src={member.avatar} name={member.name} size={6} />
 						</Show>
 						<span
-							class={["absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-surface", {
-								"bg-success": member.status === "online",
-								"bg-warning": member.status !== "online",
+							// Away is a hollow ring, not only another colour.
+							data-status={member.status === "online" ? "online" : "away"}
+							title={t(member.status === "online" ? "chat.presence_online" : "chat.presence_away") as string}
+							class={["hz-presence absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full", {
+								"bg-success border border-surface": member.status === "online",
+								"bg-surface border-2 border-warning": member.status !== "online",
 							}]}
 						/>
 					</div>
 					<span class="text-xs text-txt truncate">{member.name}</span>
+					<Show when={member.status !== "online"}><span class="sr-only">{t("chat.presence_away")}</span></Show>
 				</div>
 				</AuthorPopover>
 			)}
@@ -415,9 +366,9 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 		<div ref={(el) => { paneEl = el; }} class="flex flex-col flex-1 min-h-0">
 			{/* Toolbar — the room name: the caller's `lead`, or the window's own header */}
 			<div class={["hz-msgr-tools flex items-center gap-2 px-3 py-2 border-b border-rim bg-surface shrink-0 flex-wrap", { "hz-msgr-head": !!props.lead }]}>
-				{/* With a lead the group's minimum is its content's (the name's own min width):
+				{/* The group's minimum is its content's (the name's own min width, the badge):
 				    the icons wrap below rather than overlap it, in every theme. */}
-				<div class={["flex items-center gap-2 flex-1", props.lead ? "" : "min-w-0"]}>
+				<div class="flex items-center gap-2 flex-1">
 					{props.lead}
 					<Show when={isRestricted() !== null}>
 						{/* The owner edits the audience from the badge; anyone else only
@@ -458,7 +409,8 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						pressed={myStatus() === "away"}
 						onClick={() => void chooseChatStatus(myStatus() === "away" ? "online" : "away").catch((e) => toast.error((e as Error).message))}
 					>
-						<span class={["block w-2.5 h-2.5 rounded-full", myStatus() === "away" ? "bg-warning" : "bg-success"]} />
+						<span class={["hz-presence block w-2.5 h-2.5 rounded-full", myStatus() === "away" ? "border-2 border-warning" : "bg-success"]}
+							data-status={myStatus() === "away" ? "away" : "online"} />
 					</IconButton>
 				</Show>
 				{/* Click cycles sound → push → silent */}
@@ -573,13 +525,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 				<div class="px-4 py-2 border-b border-rim bg-surface flex items-center gap-3 flex-wrap">
 					<span class="text-xs text-muted shrink-0">{t("chat.expire_after")}</span>
 					<div class="flex gap-1.5 flex-wrap items-center">
-						{([
-							[0,     "Never"],
-							[5,     "5m"],
-							[60,    "1h"],
-							[1440,  "24h"],
-							[10080, "1w"],
-						] as [number, string][]).map(([val, label]) => (
+						{[0, 5, 60, 1440, 10080].map((val) => (
 							<Button
 							  variant="ghost"
 							  size="sm"
@@ -587,7 +533,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							  onClick={() => { void handleSetExpire(val); setExpireCustomMode(false); }}
 							  disabled={expireUpdating()}
 							>
-								{label}
+								{val ? expireLabel(val) : t("chat.never")}
 							</Button>
 						))}
 						<Button
@@ -597,7 +543,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						  onClick={() => { setExpireCustomMode(true); }}
 						  disabled={expireUpdating()}
 						>
-							Custom
+							{t("ui.custom")}
 						</Button>
 						<Show when={expireCustomMode()}>
 							<Input
@@ -615,7 +561,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 							  onClick={() => void handleSetExpire(parseInt(expireCustomInput()) || 0)}
 							  disabled={expireUpdating()}
 							>
-								Set
+								{t("chat.expire_set")}
 							</Button>
 						</Show>
 					</div>
@@ -790,7 +736,7 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 						// Not for a restricted room on another hub: its ACL names that hub's
 						// privacy groups, which mean nothing here, so the file would go out public.
 						upload={room.remote && isRestricted() !== false ? undefined : async (file, onPct) => {
-							if (!currentNick() || !room.name()) throw new Error("room not loaded");
+							if (!currentNick() || !room.name()) throw new Error(t("ui.load_failed"));
 							return (await uploadChatMedia(currentNick(), room.name(), file, onPct, room.acl())).bbcode;
 						}}
 					/>

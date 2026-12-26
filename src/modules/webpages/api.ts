@@ -1,4 +1,5 @@
 import { apiFetch } from '@utsukta/spa-core/lib/fetch';
+import { translate } from '@utsukta/spa-core/i18n';
 
 export type WebPage = {
   iid: number;
@@ -45,7 +46,7 @@ export async function fetchWebpages(nick: string): Promise<WebPage[]> {
   const res = await apiFetch(`/spa/webpages/${nick}`);
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch webpages');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return (json.data ?? []) as WebPage[];
@@ -61,7 +62,7 @@ export async function fetchWebPageByPagelink(
   );
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch page');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return json.data as WebPageDetail;
@@ -77,7 +78,7 @@ export async function fetchWebPageByMid(
   );
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch page');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return json.data as WebPageDetail;
@@ -90,7 +91,7 @@ export async function deleteWebPage(iid: number, nick: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Delete failed');
+    throw new Error(err?.error?.message ?? translate("ui.err_delete"));
   }
 }
 
@@ -102,7 +103,7 @@ export async function setFrontPage(iid: number, nick: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Save failed');
+    throw new Error(err?.error?.message ?? translate("ui.err_save"));
   }
 }
 
@@ -116,7 +117,7 @@ export async function fetchWebPageByIid(
   );
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch page');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return json.data as WebPageDetail;
@@ -156,7 +157,7 @@ export async function fetchBlocks(nick: string): Promise<Block[]> {
   const res = await apiFetch(`/spa/blocks/${nick}`);
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch blocks');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return (json.data ?? []) as Block[];
@@ -170,7 +171,7 @@ export async function fetchBlockByIid(
   const res = await apiFetch(`/spa/blocks/${nick}?iid=${iid}`);
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch block');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return json.data as BlockDetail;
@@ -184,7 +185,7 @@ export async function fetchBlockByName(
   const res = await apiFetch(`/spa/blocks/${nick}?name=${encodeURIComponent(name)}`);
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Failed to fetch block');
+    throw new Error(err?.error?.message ?? translate("ui.load_failed"));
   }
   const json = await res.json();
   return json.data as BlockDetail;
@@ -197,6 +198,6 @@ export async function deleteBlock(iid: number, nick: string): Promise<void> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
-    throw new Error(err?.error?.message ?? 'Delete failed');
+    throw new Error(err?.error?.message ?? translate("ui.err_delete"));
   }
 }

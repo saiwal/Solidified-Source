@@ -144,6 +144,9 @@ export interface ModuleDef {
   id: string;
   routes: RouteDef[];
   navItem?: NavItemDef;
+  /** What its pages are called (browser tab, screen readers, a theme's bar)
+   * when there is no navItem to say so. Text from a core i18n namespace. */
+  title?: string | (() => string);
   /** Sub-sections listed in the Ctrl+K palette under this module. */
   searchItems?: SearchItemDef[];
   /** How the Ctrl+K palette opens on this module's pages: `types` preselects
