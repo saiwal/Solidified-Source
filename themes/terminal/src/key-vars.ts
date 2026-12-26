@@ -16,7 +16,7 @@ export function rootText(texts: () => Record<string, string>): void {
   });
 }
 
-/** What stands in a post's bottom rule, and the other controls printed as words. */
+/** What stands in a post's last row, and the other controls printed as words. */
 const ROW = ["like", "dislike", "boost", "star", "folder", "comments", "reply", "more"];
 const WORDS = ["theme", "layout", "help", "info", "scroll", "mute", "share"];
 

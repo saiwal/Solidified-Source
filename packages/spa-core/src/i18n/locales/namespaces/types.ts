@@ -2306,6 +2306,7 @@ export type RawDictionary = {
     key_view_toggle: string;
     key_sort_next: string;
     key_layout_edit: string;
+    key_nav_pin: string;
     key_account_next: string;
     key_quit: string;
     key_sync: string;

@@ -481,6 +481,7 @@ export const settings: RawDictionary["settings"] = {
   key_view_toggle: "अगला स्ट्रीम दृश्य",
   key_sort_next: "अगला क्रम",
   key_layout_edit: "विजेट लेआउट संपादित करें",
+  key_nav_pin: "इस ऐप को पिन या अनपिन करें",
   key_account_next: "अगला खाता",
   key_quit: "बाहर निकलें",
   key_sync: "अभी सिंक करें",

@@ -15,6 +15,9 @@ import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import { notifCount } from "@utsukta/spa-core/lib/notificationCount";
 import { notifyCountLimit } from "@utsukta/spa-core/store/auth-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
+import { moduleIdForPath } from "@utsukta/spa-core/module-registry";
+import { toast } from "@utsukta/spa-core/store/toast";
 import { formatCount } from "@/modules/notify/rows";
 import Slot from "@/shared/views/Slot";
 import SiteCredits from "@/shared/views/SiteCredits";
@@ -30,6 +33,8 @@ import { hasMinimized } from "@/shared/views/modal-host";
 import ErrorPage from "@/shared/views/ErrorPage";
 import { Button, buttonClass } from "@ui/Button";
 import { usePWA } from "@/pwa";
+import { setAppFavorite } from "../FavoriteStar";
+import { favoriteTarget, pinnedNavItems } from "./app-categories";
 import MobileMenu from "./MobileMenu";
 import { setMobileNavAvailable } from "./PageActions";
 import FloatingActions from "./FloatingActions";
@@ -89,6 +94,22 @@ export default function AppShell(props: AppShellProps) {
   // (Solid 2 forbids the synchronous pre-render write this used to do; the
   // effect lands in the same flush, before paint.)
   createEffect(hidesNavChrome, (hidden) => { setMobileNavAvailable(!hidden); });
+
+  // u p: pin the app on screen to the favorites, or unpin it. Only in your own
+  // nav: visiting a channel, the nav is that channel's tabs.
+  useShortcuts("global", () => {
+    const nav = chrome.navData();
+    const item = viewerRole() === "owner" && chrome.navItems().find((i) => moduleIdForPath(i.path) === activeModuleId());
+    if (!nav || !item) return {};
+    const pinned = nav.pinned ?? [];
+    const on = pinnedNavItems([item], pinned, nav.pinned_paths).length > 0;
+    const target = favoriteTarget(item, [...pinned, ...(nav.featured ?? [])]);
+    return {
+      "nav.pin": () => {
+        setAppFavorite(target, !on).catch((e) => toast.error(e instanceof Error ? e.message : t("ui.error_title")));
+      },
+    };
+  });
 
   return (
     // data-*: for themes. Which module is on screen, whether the hub is out of

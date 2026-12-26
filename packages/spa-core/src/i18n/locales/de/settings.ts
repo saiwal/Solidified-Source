@@ -482,6 +482,7 @@ export const settings: RawDictionary["settings"] = {
   key_view_toggle: "Nächste Stream-Ansicht",
   key_sort_next: "Nächste Sortierung",
   key_layout_edit: "Widget-Layout bearbeiten",
+  key_nav_pin: "Diese App anheften oder lösen",
   key_account_next: "Nächstes Konto",
   key_quit: "Beenden",
   key_sync: "Jetzt synchronisieren",

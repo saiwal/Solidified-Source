@@ -1767,7 +1767,7 @@ export default function PostCard(props: {
               {props.post.authorName}
             </a>
             <Show when={props.post.via}>
-              <div class="flex items-center gap-1">
+              <div class="hz-post-via flex items-center gap-1">
                 <MdFillShare size={12} class="text-muted shrink-0" />
                 <span class="text-xs text-muted">{t("post.via")}</span>
                 <a

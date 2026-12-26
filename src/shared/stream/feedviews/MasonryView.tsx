@@ -162,7 +162,7 @@ function MasonryCard(props: {
                 {p.authorName}
               </p>
               <Show when={p.via}>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="hz-post-via flex items-center gap-1 min-w-0">
                   <MdOutlineRefresh class="w-2.5 h-2.5 text-muted shrink-0" />
                   <span class="text-xs text-muted">{t("post.via")}</span>
                   <a

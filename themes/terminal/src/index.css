@@ -7,8 +7,8 @@
    - One sheet of dark glass: every pane has the page's colour, 1px lines part
      them. No fills, no shadows, no round corners.
    - A frame carries information: names in its top rule, what you can do in
-     its bottom rule.
-   - One face, one size (and one smaller, for side panels and times), on a
+     its bottom rule (a window, a composer) or its last row (a post).
+   - One face, one size (and one smaller, for widgets and times), on a
      24px line. Rank comes from bold, light and position.
    - Three levels of light: txt = what people wrote, muted = what the machine
      wrote, rim = lines. Photos, videos and faces keep their colours.
@@ -401,7 +401,10 @@ dialog::backdrop { background: transparent; }
 .hz-modal-panel:has(> .hz-card-header:first-child) > .flex.justify-end.border-t:last-child > * { background: var(--color-base); padding-inline: 1ch; }
 
 /* ── Posts ─────────────────────────────────────────────────────────
-   Who and when stand in the top rule, what you can do in the bottom rule. */
+   Who and when stand in the top rule, what you can do in the last row. */
+/* What you can do stands inside the frame: over a wallpaper, words in the bottom
+   rule left its lower edge ragged. */
+.hz-post, .hz-post-tile, .hz-post-skeleton { --foot: 0px; }
 .hz-post { --pad: 2.5ch; margin-bottom: 1.5rem; }
 /* j/k focuses a post: the cursor is a bright frame. */
 .hz-post:is(:focus-visible, :has(:focus-visible)) { --line: var(--color-txt); }
@@ -417,6 +420,11 @@ dialog::backdrop { background: transparent; }
 .hz-post-by > div:first-child { flex-shrink: 0; max-width: 24ch; }
 .hz-post-by .hz-btn-icon { order: 9; width: auto; height: auto; padding: 0.375rem; margin: -0.375rem; }
 .hz-post-author { font-weight: 700; }
+/* A repeat: "name via name" takes the address's room, on the one line. */
+.hz-post-by > div:first-child:has(> .hz-post-via) { flex-shrink: 1; max-width: none; }
+.hz-post-by > div:has(> .hz-post-via) ~ div:has(> .hz-post-address) { display: none; }
+.hz-post-via { min-width: 0; white-space: nowrap; }
+.hz-post-via > a { overflow: hidden; text-overflow: ellipsis; }
 /* The address says which network it is. */
 :is(.hz-post-address, .hz-conn-row span) ~ .hz-net { display: none; }
 .hz-post-when { flex-wrap: nowrap; padding-inline: 1ch; gap: 1ch; }
@@ -443,17 +451,18 @@ dialog::backdrop { background: transparent; }
 :is(.hz-post, .hz-post-detail, .hz-post-tile) .bg-gradient-to-t > button > svg { display: none; }
 :is(.hz-post, .hz-post-detail, .hz-post-tile) .bg-gradient-to-t > button::before, :is(.hz-post, .hz-post-detail, .hz-post-tile) .bg-gradient-to-t > button::after { content: "--" / ""; }
 
-/* The bottom rule. The row paints its own line as well: with the comments open
-   it is the rule between the post and its thread. */
+/* The last row, its first and last word in line with the text (a word brings
+   2ch at its left, 1ch at its right). */
 .hz-post-actions {
   margin: 0.5rem 0 0;
-  padding: 0 1ch;
+  padding: 0 1.5ch 0.25rem 0.5ch;
   border: 0;
   gap: 0 1ch;
   justify-content: space-between;
   min-height: var(--row);
-  background: linear-gradient(var(--line) 0 0) 0 calc(50% - 0.5px) / 100% 1px no-repeat;
 }
+/* An open post has no frame of its own: its text starts at the window's padding. */
+@media (min-width: 48rem) { .hz-post-detail .hz-post-actions { margin-inline: -2ch -1ch; padding-inline: 0; } }
 .hz-post-actions, .hz-comment-actions { container: acts / inline-size; }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn {
   width: auto;
@@ -462,11 +471,11 @@ dialog::backdrop { background: transparent; }
   font-weight: 400;
   color: var(--color-muted);
 }
-/* What you can do, as words. Each covers the line it stands on. */
+/* What you can do, as words. */
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn:not([data-key], [class*="hz-act-"]) > svg,
-.hz-post-actions > span[role="img"] { box-sizing: content-box; padding: 0 1ch; background: var(--color-base); }
+.hz-post-actions > span[role="img"] { box-sizing: content-box; padding: 0 1ch; }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn:is([data-key], [class*="hz-act-"]) svg { display: none; }
-:is(.hz-post-actions, .hz-comment-actions) .hz-btn > span { display: inline-flex; line-height: 1.5rem; background: var(--color-base); }
+:is(.hz-post-actions, .hz-comment-actions) .hz-btn > span { display: inline-flex; line-height: 1.5rem; }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn > span + span,
 :is(.hz-act-comments, .hz-act-replies) > span { padding-right: 1ch; color: var(--color-txt); }
 /* In the icon's place where the button has a span for it, else after it. */
@@ -475,7 +484,6 @@ dialog::backdrop { background: transparent; }
   content: var(--w) / "";
   padding-inline: 1ch;
   line-height: 1.5rem;
-  background: var(--color-base);
 }
 [data-key="post.like"] { --w: var(--w-like, "▲"); --k: var(--key-post-like); }
 [data-key="post.dislike"] { --w: var(--w-dislike, "▼"); --k: var(--key-post-dislike); }
@@ -487,10 +495,9 @@ dialog::backdrop { background: transparent; }
 .hz-act-folder { --w: var(--w-folder, "◫"); }
 .hz-act-share { --w: var(--w-share, "↗"); }
 .hz-act-comments { --w: var(--w-comments, "≡"); flex-direction: row-reverse; }
-/* The key that does it: one cell of line, lit while the cursor is on this post
+/* The key that does it: one empty cell, lit while the cursor is on this post
    (keyboard only: a click doesn't match :focus-visible; not in a text field,
-   where the keys type). The half cell of
-   ground at its left is a shadow, so nothing moves. */
+   where the keys type). */
 .hz-post-actions .hz-btn::before {
   content: " " / "";
   min-width: 1ch;
@@ -504,13 +511,9 @@ dialog::backdrop { background: transparent; }
     background: var(--color-txt);
     color: var(--color-base);
     font-weight: 700;
-    box-shadow: -0.5ch 0 0 var(--color-base);
   }
 }
 .hz-post-actions > .ml-auto { margin-left: 0; }
-/* A reply's buttons end up in the frame's bottom rule: ground behind them. */
-.hz-post .flex.justify-end.pl-9 { gap: 0; }
-.hz-post .flex.justify-end.pl-9 > .hz-btn:not(:hover) { background: var(--color-base); }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn:hover { color: var(--color-txt); text-decoration: underline; text-underline-offset: 3px; }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn:focus-visible { outline-offset: -1px; }
 :is(.hz-post-actions, .hz-comment-actions) .hz-btn[aria-pressed="true"]::after { line-height: 1.5rem; }
@@ -527,7 +530,9 @@ dialog::backdrop { background: transparent; }
 
 /* The thread, as `tree` draws one. */
 .hz-post > [data-col="comments"] > *, .hz-post > :not([data-col]) > [data-col="comments"] > * { margin-inline: var(--pad); }
-[data-col="comments"]:not(:empty):has([data-comments] > *, form, .hz-composer) { padding-bottom: var(--row); }
+[data-col="comments"]:not(:empty):has([data-comments] > *, form, .hz-composer) { padding-bottom: 0.75rem; }
+/* A rule between the post and its thread (side by side they have one already). */
+:not(.border-l) > [data-col="comments"]:has([data-comments] > *, form, .hz-composer) { margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 [data-comments], [data-comments] > * { margin: 0; }
 .hz-comment { padding: 0.375rem 0 0 3ch; margin: 0; border: 0; }
 [data-comments] > :not(.hz-comment) { position: relative; padding-left: 3ch; }
@@ -563,6 +568,9 @@ dialog::backdrop { background: transparent; }
 }
 @media (max-width: 47.99rem) {
   .hz-post { --pad: 1.5ch; }
+  /* No room for two names in the rule: "via name" is the line below. */
+  div.hz-post-head:has(.hz-post-via) { position: relative; height: auto; padding-bottom: 1.5rem; }
+  .hz-post-head .hz-post-via { position: absolute; inset: 1.5rem 1.5ch auto; }
   [data-comments] > * { padding-left: 2ch; }
   [data-comments] > *::before, [data-comments] > *::after { left: 0; }
   .hz-comment-body, .hz-comment-actions { padding-left: 0; }
@@ -772,8 +780,10 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 }
 
 /* ── Side panel ────────────────────────────────────────────────────
-   The small size, on the same paper; one line parts it from the page. */
-#right-sidebar { --text-sm: 0.8125rem; --text-base: 0.8125rem; font-size: 0.8125rem; border-left: 1px solid var(--color-rim); }
+   The small size, on the same paper; one line parts it from the page. A widget
+   keeps that size in the page too (HQ), where its title already has it. */
+#right-sidebar, .hz-ws-term { --text-sm: 0.8125rem; --text-base: 0.8125rem; font-size: 0.8125rem; }
+#right-sidebar { border-left: 1px solid var(--color-rim); }
 /* Rows: network .......... 19. The count needs no bubble, the row no icon. */
 .hz-idx-row { min-height: 1.5rem; padding-block: 0; gap: 1ch; }
 @media (pointer: coarse) { .hz-idx-row { min-height: 2.5rem; } }
@@ -901,7 +911,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-new-posts { background: var(--color-txt); color: var(--color-base); }
 
 /* ── Grid: small frames ────────────────────────────────────────────
-   Who and when in the top rule, two numbers in the bottom rule, the photo
+   Who and when in the top rule, two numbers in the last row, the photo
    from edge to edge. */
 .hz-post-tile { margin-bottom: 1rem; }
 .hz-post-tile:is(:focus-within, :hover) { --line: var(--color-muted); }
@@ -913,6 +923,9 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-tile-head .hz-tile-author { font-size: inherit; font-weight: 700; }
 .hz-tile-head .hz-tile-date { order: 2; margin-left: auto; flex-shrink: 0; padding-inline: 1ch; background: var(--color-base); }
 .hz-tile-head > .ml-auto { order: 3; margin: 0; padding: 0; }
+/* A repeat: the rule is too short for two names, so "via name" is the line below. */
+.hz-tile-head:has(.hz-post-via) { margin-bottom: 1.75rem; }
+.hz-tile-head .hz-post-via { position: absolute; inset: 1.5rem 2ch auto; }
 /* Pinned, new: at the end of the rule, the date makes room. */
 .hz-post-tile > .absolute { inset: 0 1ch auto auto; height: 1.5rem; }
 .hz-post-tile > .absolute:has(> *) { padding: 0 0.5ch; background: var(--color-base); }
@@ -924,13 +937,12 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-post-tile .post-body img:not(.share-avatar, .bb-latex-img) { width: calc(100% + 4ch - 2px); max-width: none; margin-inline: calc(1px - 2ch); }
 .hz-tile-actions {
   margin: 0.25rem 0 0;
-  padding: 0 1ch;
+  padding: 0 1ch 0.25rem;
   border: 0;
   gap: 1ch;
   min-height: var(--row);
-  background: linear-gradient(var(--line) 0 0) 0 calc(50% - 0.5px) / 100% 1px no-repeat;
 }
-.hz-tile-actions > :not(.hz-btn) { padding-inline: 1ch; background: var(--color-base); }
+.hz-tile-actions > :not(.hz-btn) { padding-inline: 1ch; }
 /* The signs of the post row. */
 :is(.hz-tile-actions, .hz-list-votes, .hz-list-actions, .hz-tl-foot) .hz-btn { width: auto; height: var(--row); padding: 0 1ch; background: var(--color-base); color: var(--color-muted); }
 :is(.hz-tile-actions, .hz-list-votes, .hz-list-actions, .hz-tl-foot) .hz-btn > svg { display: none; }

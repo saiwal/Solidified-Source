@@ -68,6 +68,7 @@
     {"action": "view.toggle", "key": "u v", "scope": "global", "hint": "layout.keys_ui"},
     {"action": "sort.next", "key": "u s", "scope": "global", "hint": "layout.keys_ui"},
     {"action": "layout.edit", "key": "u e", "scope": "global", "hint": "layout.keys_ui"},
+    {"action": "nav.pin", "key": "u p", "scope": "global", "hint": "layout.keys_ui", "platforms": ["web"]},
     {"action": "account.next", "key": "u a", "scope": "global", "platforms": ["tui"]},
     {"action": "quit", "key": "ctrl+q", "scope": "global", "platforms": ["tui"]},
     {"action": "sync", "key": "f5", "scope": "global", "platforms": ["tui"]},
