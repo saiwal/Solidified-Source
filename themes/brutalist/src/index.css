@@ -1743,6 +1743,7 @@ dialog.inset-0 { background: color-mix(in srgb, var(--ink) 60%, transparent); }
 }
 .rich-editor > .flex-wrap { gap: 0; padding: 0; }
 .rich-editor > .flex-wrap .hz-btn { height: 2.75rem; min-width: 2.5rem; }
+[data-docked] .rich-editor > .flex-wrap .hz-btn { min-width: 2rem; } /* the basics in one row */
 .rich-editor > .flex-wrap > .w-px { align-self: stretch; width: 2px; height: auto; margin: 0; background: var(--ink); }
 .hz-composer .shrink-0.pb-1:has(.hz-submit-split) { padding: 0; border-top: var(--rule); }
 .hz-composer .shrink-0.pb-1:has(.hz-submit-split) .flex { gap: 0; align-items: stretch; }

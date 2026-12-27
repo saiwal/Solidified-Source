@@ -225,7 +225,7 @@ body {
 .hz-btn:not(.hz-btn-icon, [aria-label], :is(.hz-post-actions, .hz-comment-actions, .hz-list-actions) *)::after { content: "]" / ""; }
 .hz-btn:not(.hz-btn-icon, .tabular-nums, [aria-label]) > svg:not(.animate-spin) { display: none; }
 /* A narrow place hides some buttons' words (`hidden wide:inline`): icon back. */
-@media (width < 40rem) { .hz-btn:has(> .hidden) > svg:not(.animate-spin) { display: block; } }
+@media (width < 40rem) { .hz-btn:not(.hz-list-actions *):has(> .hidden) > svg:not(.animate-spin) { display: block; } }
 [data-docked] .hz-btn:has(> .hidden) > svg:not(.animate-spin) { display: block; }
 /* No side padding, so nothing to pull out for lining up with the text above. */
 :is(.hz-btn:not(.hz-btn-icon), div:has(> .hz-btn:not(.hz-btn-icon):first-child)):is(.-ml-1, .-ml-2) { margin-left: 0; }
@@ -492,9 +492,22 @@ dialog::backdrop { background: transparent; }
 [data-key="post.star"] { --w: var(--w-star, "✶"); --k: var(--key-post-star); }
 [data-key="post.reply"] { --w: var(--w-reply, "↩"); --k: var(--key-post-reply); }
 [data-key="post.menu"] { --w: var(--w-more, "⋮"); --k: var(--key-post-menu); }
-.hz-act-folder { --w: var(--w-folder, "◫"); }
+/* No sign in the font says "folder" or "comments": without a word (--w unset
+   prints nothing) these two show their own icon, below. */
+.hz-act-folder { --w: var(--w-folder); }
 .hz-act-share { --w: var(--w-share, "↗"); }
-.hz-act-comments { --w: var(--w-comments, "≡"); flex-direction: row-reverse; }
+.hz-act-comments { --w: var(--w-comments); flex-direction: row-reverse; }
+/* Takes one cell of the row, like the signs. The last svg: comments has a caret before it. */
+:is(.hz-act-folder, .hz-act-comments) > svg:last-of-type {
+  box-sizing: content-box;
+  width: 1rem;
+  height: 1rem;
+  margin-inline: calc((1ch - 1rem) / 2);
+  padding: 0 1ch;
+  order: 1;
+}
+/* key-vars.ts sets no words in a language too long for the row. */
+:root:not([style*="--w-folder"]) :is(.hz-post-actions, .hz-comment-actions) :is(.hz-act-folder, .hz-act-comments) > svg:last-of-type { display: block; }
 /* The key that does it: one empty cell, lit while the cursor is on this post
    (keyboard only: a click doesn't match :focus-visible; not in a text field,
    where the keys type). */
@@ -562,9 +575,9 @@ dialog::backdrop { background: transparent; }
   .hz-btn[data-key="post.reply"] { --w: "↩"; }
   .hz-btn[data-key="post.menu"] { --w: "⋮"; }
   .hz-btn[data-key="post.repeat"][data-armed] { --w: "↪?"; }
-  .hz-btn.hz-act-folder { --w: "◫"; }
   .hz-btn.hz-act-share { --w: "↗"; }
-  .hz-btn.hz-act-comments { --w: "≡"; }
+  .hz-btn:is(.hz-act-folder, .hz-act-comments) { --w: initial; }
+  :is(.hz-post-actions, .hz-comment-actions) .hz-btn:is(.hz-act-folder, .hz-act-comments) > svg:last-of-type { display: block; }
 }
 @media (max-width: 47.99rem) {
   .hz-post { --pad: 1.5ch; }
@@ -951,7 +964,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-list-votes .hz-btn:last-child { --w: "▼"; }
 .hz-tile-actions .hz-btn + .hz-btn, .hz-list-actions .hz-btn[title] { --w: "↪"; }
 :is(.hz-tile-actions, .hz-list-actions) .hz-btn[data-armed] { --w: "↪?"; }
-.hz-list-actions .hz-btn:not([title]) { --w: "≡"; }
+.hz-list-actions .hz-btn:not([title]) > svg { display: block; }
 :is(.hz-tile-actions, .hz-list-votes, .hz-list-actions, .hz-tl-foot) .hz-btn:hover { background: var(--color-base); color: var(--color-txt); }
 
 /* ── List: a news reader's index ───────────────────────────────────
@@ -981,10 +994,12 @@ main :is(h1, .hz-module-title) > svg { display: none; }
   .hz-list-head { order: 1; flex: 0 1 auto; }
   .hz-list-row .flex-col > div:first-child > .line-clamp-2 { order: 2; flex: 1 1 10ch; -webkit-line-clamp: 1; font-size: inherit; }
   .hz-list-date { order: 3; margin-left: auto; }
-  .hz-list-actions { flex-wrap: nowrap; padding: 0; }
+  /* Two columns, repeat and replies, kept where a post has only one of them. */
+  .hz-list-actions { flex-wrap: nowrap; padding: 0; font-size: var(--text-xs); min-width: calc(12ch + 0.125rem); }
   .hz-list-actions > a { display: none; }
   .hz-list-actions .hz-btn > .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hz-list-actions .hz-btn { min-width: 5ch; justify-content: flex-start; }
+  .hz-list-actions .hz-btn:not([title]) { min-width: 7ch; margin-left: auto; }
 }
 
 /* ── Timeline: git log --graph ─────────────────────────────────────── */
@@ -1231,7 +1246,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-wire-compose { border: 0; border-top: 1px solid var(--color-rim); background: transparent; }
 .hz-wire-compose:focus-within { border-color: var(--color-txt); }
 .hz-wire-compose .bg-elevated { background: transparent; }
-.hz-wire-compose .rich-editor > div::before {
+.hz-wire-compose .rich-editor > div:not([role="toolbar"])::before {
   content: var(--term-nick, "") " >" / "";
   flex-shrink: 0;
   align-self: center;
@@ -1243,9 +1258,12 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-wire-compose [role="textbox"] { padding: 0.75rem 1.5ch; }
 .hz-wire-compose div:has(> .hz-submit-split) { padding: 0.75rem 1ch 0.75rem 0; }
 /* The keys under it start where the text does. */
-.hz-wire-compose > .flex:last-child { padding: 0 1ch 0.75rem calc(var(--who) + 1ch); }
+.hz-wire-compose > .flex:last-child { gap: 1ch; padding: 0 1ch 0.75rem calc(var(--who) + 1ch); }
+/* A docked window is as narrow as a phone: a bare prompt there too. */
+[data-docked] .hz-wire-compose .rich-editor > div:not([role="toolbar"])::before { content: ">" / ""; width: auto; padding: 0 0 0 1ch; }
+[data-docked] .hz-wire-compose > .flex:last-child { padding-left: 1ch; }
 @media (width < 40rem) {
-  .hz-wire-compose .rich-editor > div::before { content: ">" / ""; width: auto; padding: 0 0 0 1ch; }
+  .hz-wire-compose .rich-editor > div:not([role="toolbar"])::before { content: ">" / ""; width: auto; padding: 0 0 0 1ch; }
   .hz-wire-compose > .flex:last-child { padding-left: 1ch; }
 }
 /* Rooms, people, and the head of the pane. */
@@ -1805,8 +1823,8 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 /* The chat's button is an icon whose title names it: the name, where it fits. */
 .hz-submit.p-2\.5 { display: inline-flex; align-items: center; white-space: nowrap; }
 @media (width >= 40rem) {
-  .hz-submit.p-2\.5 > [title]::before { content: attr(title); }
-  .hz-submit.p-2\.5 > [title] > svg:last-child { display: none; }
+  .hz-submit.p-2\.5:not([data-docked] *) > [title]::before { content: attr(title); }
+  .hz-submit.p-2\.5:not([data-docked] *) > [title] > svg:last-child { display: none; }
 }
 .hz-submit-split > .hz-submit-menu { min-width: 1.5rem; padding-left: 1ch; }
 /* A phone's last row: who sees it, two tools and "[ veröffentlichen ]" in 34 cells. */

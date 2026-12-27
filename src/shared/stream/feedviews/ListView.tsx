@@ -147,13 +147,14 @@ function RowDetails(props: {
         </Button>
       </Show>
 
-      <Button variant="ghost" size="sm" pressed={props.repliesActive} onClick={() => props.onReplies()}>
-        <MdOutlineChat_bubble_outline class="w-3 h-3" />
-        <Show when={props.replyCount > 0}>
+      {/* None without replies, as on PostCard: the row itself opens the post. */}
+      <Show when={props.replyCount > 0}>
+        <Button variant="ghost" size="sm" pressed={props.repliesActive} onClick={() => props.onReplies()}>
+          <MdOutlineChat_bubble_outline class="w-3 h-3" />
           <span>{props.replyCount}</span>
-        </Show>
-        <span class="hidden sm:inline">{props.replyLabel}</span>
-      </Button>
+          <span class="hidden sm:inline">{props.replyLabel}</span>
+        </Button>
+      </Show>
 
       <Show when={p.via}>
         <a

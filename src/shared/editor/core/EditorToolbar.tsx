@@ -1150,7 +1150,8 @@ export default function EditorToolbar(props: Props) {
       aria-label={t("editor.toolbar_label")}
       ref={helpable(() => "composing-posts.formatting_toolbar")}
       onKeyDown={toolbarArrows}
-      class="flex flex-wrap items-center gap-0.5 px-2 py-2 shrink-0 border-t border-rim rounded-b-lg bg-surface"
+      // Tight where it's narrow: the basics fit a docked composer's one row.
+      class="flex flex-wrap items-center gap-0 wide:gap-0.5 px-1 wide:px-2 py-2 shrink-0 border-t border-rim rounded-b-lg bg-surface"
     >
 
       {/* ── Group 1: Inline formatting — all levels ── */}

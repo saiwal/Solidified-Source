@@ -276,8 +276,9 @@ export default function ChatRoomPane(props: { nick: string; roomId: number; room
 			<Show when={isRestricted()} fallback={<MdFillLock_open size={11} />}>
 				<MdFillLock size={11} />
 			</Show>
-			{/* In the one-row header (a lead) the lock alone: the row is the name's. */}
-			<span class={props.lead ? "sr-only" : "hidden sm:inline"}>
+			{/* The lock alone in the one-row header (a lead: the row is the name's)
+			    and in a docked window, where the word pushed the people count to a second row. */}
+			<span class={props.lead ? "sr-only" : "sr-only wide:not-sr-only"}>
 				{isRestricted() ? t("chat.privacy_private") : t("chat.privacy_public")}
 			</span>
 		</span>
