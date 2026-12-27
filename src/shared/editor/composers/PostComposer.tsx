@@ -28,7 +28,7 @@ import type { EditPayload } from "@utsukta/spa-core/lib/item-api";
 import AclPicker from "../components/AclPicker";
 import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import type { AclMode } from "../components/AclPicker";
-import type { AclEntry } from "@/modules/network/api";
+import { fetchMentionedGroups, type AclEntry } from "@/modules/network/api";
 import { audienceOf, useAclState, useDefaultAclMode } from "../components/useAclState";
 import { useCategoryTags } from "../components/useCategoryTags";
 import CategoryTagsField from "../components/CategoryTagsField";
@@ -38,6 +38,7 @@ import { usePollState } from "../poll/usePollState";
 import PollToggleButton from "../poll/PollToggleButton";
 import PollPanel from "../poll/PollPanel";
 import { useMentionEmojiWiring } from "../mention/useMentionEmojiWiring";
+import { mentionedAddrs } from "../mention/mentionTag";
 import MentionEmojiPopups from "../mention/MentionEmojiPopups";
 import SummaryField from "../components/SummaryField";
 import { ToggleButton, PopoverButton } from "../components/buttons";
@@ -73,6 +74,8 @@ export interface ComposerProps {
   onPosted?: (itemId: number) => void;
   initialBody?: string;
   initialAclMode?: AclMode;
+  /** Start with "only deliver to mentioned groups" on. */
+  initialGroupOnly?: boolean;
   initialAllowEntries?: Set<string>;
   /** Entries the caller already knows about (e.g. a DM recipient) so their
    *  allow/deny chip resolves to a name/photo immediately. */
@@ -182,11 +185,10 @@ const PostComposer: Component<ComposerProps> = (props) => {
   const [publishAt, setPublishAt] = createSignal("");
   const [noComment, setNoComment] = createSignal(false);
   const [localOnly, setLocalOnly] = createSignal(false);
-  // On by default: the server applies it only when the public post actually
-  // @-mentions a group (Lemmy community, forum) — GroupOnly.php — so a
-  // mention of a person costs nothing. Toggle off to reach followers too.
-  const [groupOnly, setGroupOnly] = createSignal(true);
-  const hasMention = () => /(^|[\s>\]])@\S/.test(store.body());
+  // Off unless the caller asks (Network's "Post to forum"). Offered only once
+  // the body mentions a group (Lemmy community, forum); the server checks that
+  // again before narrowing anything — GroupOnly.php.
+  const [groupOnly, setGroupOnly] = createSignal(untrack(() => !!props.initialGroupOnly));
 
   function geotag() {
     if (!navigator.geolocation) return;
@@ -294,7 +296,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       }
       if (noComment()) payload.nocomment = 1;
       if (localOnly()) payload.local_only = 1;
-      if (groupOnly() && mode === "public" && hasMention()) payload.group_only = 1;
+      if (groupOnly() && mode === "public") payload.group_only = 1;
 
       if (mode === "public") {
         payload.scope = "public";
@@ -384,6 +386,16 @@ const PostComposer: Component<ComposerProps> = (props) => {
     })),
   );
 
+  const [mentionedGroups] = createQueryResource(
+    "mention-groups",
+    () => (acl.mode() === "public" && !props.hideAcl && !props.parentId && !isEdit() && mentionedAddrs(store.body()).join(",")) || false,
+    fetchMentionedGroups,
+  );
+  // Matched against the body: the last answer stays while a new one loads.
+  const mentionsGroup = () => {
+    const groups = mentionedGroups() ?? [];
+    return groups.length > 0 && mentionedAddrs(store.body()).some((a) => groups.includes(a));
+  };
 
   // ── Draft extra — the type-specific fields createComposerStore doesn't
   // know about (ACL, expiry, location, delayed publish, no-comment, poll) ──
@@ -397,7 +409,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
       publishAt: publishAt(),
       noComment: noComment(),
       localOnly: localOnly(),
-      groupOnly: groupOnly(),
+      // Not "groupOnly": drafts saved while it was on by default hold true there.
+      onlyGroups: groupOnly(),
     };
     if (mode === "custom") {
       extra.allow = [...acl.allowEntries()];
@@ -420,7 +433,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
     if (typeof extra.publishAt === "string") setPublishAt(extra.publishAt);
     if (typeof extra.noComment === "boolean") setNoComment(extra.noComment);
     if (typeof extra.localOnly === "boolean") setLocalOnly(extra.localOnly);
-    if (typeof extra.groupOnly === "boolean") setGroupOnly(extra.groupOnly);
+    if (typeof extra.onlyGroups === "boolean") setGroupOnly(extra.onlyGroups);
     const p = extra.poll as { answers: string[]; expireValue: string; expireUnit: string; multiple?: boolean } | undefined;
     if (p) {
       poll.setEnabled(true);
@@ -814,8 +827,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
                 </ToggleButton>
               </Show>
 
-              {/* Group-only delivery — public posts that @-mention someone */}
-              <Show when={acl.mode() === "public" && hasMention() && !localOnly() && !props.hideAcl && !props.parentId && !isEdit()}>
+              {/* Group-only delivery — public posts that @-mention a group */}
+              <Show when={acl.mode() === "public" && mentionsGroup() && !localOnly() && !props.hideAcl && !props.parentId && !isEdit()}>
                 <ToggleButton
                   active={groupOnly()}
                   onClick={() => setGroupOnly((v) => !v)}

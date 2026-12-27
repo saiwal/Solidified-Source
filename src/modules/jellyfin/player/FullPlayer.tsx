@@ -72,7 +72,7 @@ export default function FullPlayer() {
           class="hz-np hz-np-full relative w-full lg:max-w-6xl h-full lg:h-[86vh] lg:rounded-3xl overflow-hidden bg-surface shadow-2xl text-txt">
           <Ambient src={currentSession() && current() ? imageUrl(currentSession()!, current()!, 600) : null} />
 
-          <div class="relative h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="relative h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <IconButton
               label={t("jellyfin.close")}
               class="hz-np-ctl hz-np-close absolute top-3 right-3 z-10"
@@ -84,7 +84,7 @@ export default function FullPlayer() {
             {/* ── the music ── */}
             <Show when={current()}>
               {(track) => (
-                <section class="flex flex-col items-center justify-center gap-6 px-6 pt-14 pb-8 lg:p-12">
+                <section class="flex flex-col items-center justify-center-safe gap-6 px-6 pt-14 pb-8 lg:p-12 lg:overflow-y-auto">
                   <Show when={track().Id} keyed>
                     {(_id) => (
                       <Motion.div {...fade} class="hz-np-art w-full max-w-[min(22rem,70vw)]">

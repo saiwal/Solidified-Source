@@ -276,6 +276,7 @@ function ForumPostMenu(props: { forum: ForumConnection }) {
         initialBody: `@{${f.address}} `,
         // Explicit, or PostComposer falls back to its "connections" default.
         initialAclMode: "public",
+        initialGroupOnly: !membersOnly,
         ...(membersOnly && {
           initialAclMode: "custom",
           initialAllowEntries: new Set([`c:${f.xid}`]),

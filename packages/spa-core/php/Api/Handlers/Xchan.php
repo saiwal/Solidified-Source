@@ -20,6 +20,11 @@ class Xchan
             $this->names((string) $_GET['hashes']);
         }
 
+        // Which of these mentioned addresses are groups: ?groups=addr,addr
+        if (isset($_GET['groups'])) {
+            $this->groups((string) $_GET['groups']);
+        }
+
         $hash = $_GET['hash'] ?? null;
         if (!$hash) Response::error(400, 'hash required');
 
@@ -135,6 +140,30 @@ class Xchan
             'local_nick'   => $local_nick,
             'actor_fields' => $actor_fields,
         ], $profile_data));
+    }
+
+    /**
+     * The addresses (xchan_addr or xchan_url, as in an @{…} mention) that are
+     * groups, spelled as sent. Decides whether the composer offers group-only
+     * delivery; GroupOnly::groups() makes the same call when the post is stored.
+     */
+    private function groups(string $csv): void
+    {
+        \Utsukta\SpaCore\Api\Auth::requireLocalGet();
+
+        $addrs = array_slice(array_values(array_unique(array_filter(
+            array_map('trim', explode(',', $csv))
+        ))), 0, 50);
+        if (!$addrs) Response::send([]);
+
+        $in   = "'" . implode("','", array_map('dbesc', $addrs)) . "'";
+        // dbq, not q: a URL may hold a % and q() always runs vsprintf.
+        $rows = dbq("SELECT xchan_addr, xchan_url FROM xchan
+                   WHERE xchan_pubforum = 1 AND xchan_deleted = 0
+                     AND (xchan_addr IN ($in) OR xchan_url IN ($in))");
+        $known = array_merge(array_column($rows ?: [], 'xchan_addr'), array_column($rows ?: [], 'xchan_url'));
+
+        Response::send(array_values(array_intersect($addrs, $known)));
     }
 
     /**

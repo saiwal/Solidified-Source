@@ -990,7 +990,9 @@ class Item
                 q("UPDATE item SET postopts = TRIM(BOTH ',' FROM CONCAT(postopts, ',%s')) WHERE id = %d",
                     dbesc(GroupOnly::OPT), intval($iid));
             }
-            Master::Summon(['Notifier', 'wall-new', $iid]);
+            // The collection Add too: zot hubs refuse the bare Create, so without
+            // it a post naming no group reached none of them.
+            self::summonWithApproval('wall-new', $post);
         }
         $this->setEmbedIconfig($iid, $content);
 

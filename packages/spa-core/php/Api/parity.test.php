@@ -800,7 +800,10 @@ function deliveryCase(): void
                 'title' => 'delivery probe', 'body' => $body]);
         } else {
             step('spa', $nick, ['scope' => 'public', 'profile_uid' => $uid,
-                'title' => 'delivery probe', 'body' => $body, 'mimetype' => 'text/bbcode']);
+                'title' => 'delivery probe', 'body' => $body, 'mimetype' => 'text/bbcode']
+                // The composer's group-only toggle on a post that names no
+                // group: must reach everyone, Add included.
+                + ($side === 'spa-grouponly' ? ['group_only' => 1] : []));
         }
         $r = q("SELECT mid FROM item WHERE uid = %d AND body = '%s' LIMIT 1",
             intval($uid), dbesc($body));
@@ -809,8 +812,9 @@ function deliveryCase(): void
 
     $coreMid = $probe('core');
     $spaMid  = $probe('spa');
+    $goMid   = $probe('spa-grouponly');
 
-    if (!$coreMid || !$spaMid) {
+    if (!$coreMid || !$spaMid || !$goMid) {
         bad('[delivery] a probe was not stored at all');
         return;
     }
@@ -856,6 +860,11 @@ function deliveryCase(): void
             : bad("[delivery] spa reached $sN channel(s), core reached $cN",
                   "      a public post the SPA stores identically to core is not being delivered\n");
 
+        $gN = $spread($goMid);
+        $gN === $cN
+            ? ok("[delivery] spa group_only without a group reached the same $gN channels")
+            : bad("[delivery] spa group_only without a group reached $gN channel(s), core reached $cN");
+
         $localReports($spaMid) > 0
             ? ok('[delivery] spa produced local delivery reports')
             : bad('[delivery] spa produced no local delivery report',
@@ -863,7 +872,7 @@ function deliveryCase(): void
     }
 
     // Clean up every copy and its reports, across all uids.
-    foreach ([$coreMid, $spaMid] as $mid) {
+    foreach ([$coreMid, $spaMid, $goMid] as $mid) {
         q("DELETE FROM dreport WHERE dreport_mid = '%s'", dbesc($mid));
         q("DELETE FROM item WHERE mid = '%s' OR parent_mid = '%s'", dbesc($mid), dbesc($mid));
     }

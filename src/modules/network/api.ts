@@ -183,6 +183,14 @@ export async function fetchConnections(params: AclSearchParams = {}): Promise<Ac
   }));
 }
 
+/** Which of these comma-joined mention addresses are groups (forums, Lemmy communities). */
+export async function fetchMentionedGroups(addrs: string): Promise<string[]> {
+  const res = await fetch(`/spa/xchan?groups=${encodeURIComponent(addrs)}`, { credentials: 'include' });
+  if (!res.ok) return [];
+  const { data } = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
 /** Languages in the viewer's stream (last 90 days), most common first. */
 export async function fetchStreamLangs(): Promise<{ lang: string; total: number }[]> {
   const res = await fetch('/spa/network/langs');

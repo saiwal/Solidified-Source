@@ -34,3 +34,12 @@ export function mentionQueryAt(before: string): string | null {
 export function mentionTag(entry: MentionEntry): string {
   return `@{${entry.addr}}`;
 }
+
+/**
+ * The addresses a body mentions: `@{addr}`, or a bare `@nick@hub` once the
+ * space after it is typed (before that, every keystroke would be a new one).
+ */
+export function mentionedAddrs(body: string): string[] {
+  return [...new Set([...body.matchAll(/@\{([^{}\s]+)\}|(?<![^\s>\]])@([^\s@{}[\]<>]+@[^\s@{}[\]<>]+)(?=\s)/g)]
+    .map((m) => m[1] ?? m[2]))];
+}
