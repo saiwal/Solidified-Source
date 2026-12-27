@@ -19,6 +19,7 @@
     "dev:terminal": "THEME=terminal vite",
     "dev:gazette": "THEME=gazette vite",
     "build:all": "vite build && node build-sw.mjs && THEME=stardate vite build && THEME=stardate node build-sw.mjs && THEME=brutalist vite build && THEME=brutalist node build-sw.mjs && THEME=terminal vite build && THEME=terminal node build-sw.mjs && THEME=gazette vite build && THEME=gazette node build-sw.mjs",
+    "release": "bash scripts/release.sh",
     "watch": "vite build --watch",
     "typecheck": "tsc -b --watch",
     "games:download": "node scripts/download-puzzles.mjs",
