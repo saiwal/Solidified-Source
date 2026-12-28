@@ -435,8 +435,12 @@ trait FormatsItems
             // that z_input_filter() applies to markdown at save time.
             // item.mimetype defaults to '' in the schema and core treats that
             // as bbcode, so pass it through rather than normalising here.
+            // The summary column leads a bbcode body as [summary], as in core's
+            // prepare_body(), so clients fold it like an inline one. Editors
+            // seed from getComposeSource(), which keeps the two apart.
             'body' => in_array($item['mimetype'] ?? '', ['', 'text/bbcode'])
-                ? $this->repairShareAuthors($this->pasteLocalQuote($item['body'], $item))
+                ? (trim($item['summary'] ?? '') !== '' ? "[summary]{$item['summary']}[/summary]\n" : '')
+                    . $this->repairShareAuthors($this->pasteLocalQuote($item['body'], $item))
                 : ContentTypes::decode($item['body'], $item['mimetype'] ?? ''),
             'mimetype' => $item['mimetype'] ?? '',
             'verb' => $item['verb'],

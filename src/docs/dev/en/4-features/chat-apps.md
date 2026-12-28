@@ -146,6 +146,7 @@ Not built yet:
 
 ## Not done
 
-Delta Chat can't run in a browser, because it needs IMAP/SMTP connections, so it
-stays links-only. XMPP/Signal would be one more type in `normalize()` and
+Delta Chat is links-only: it needs IMAP/SMTP connections, which a browser can't
+open. A client in Messenger, tunnelled through the live sidecar, is planned; see
+[To do](todo), "Delta Chat in Messenger". XMPP/Signal would be one more type in `normalize()` and
 `normalizeChat()`.

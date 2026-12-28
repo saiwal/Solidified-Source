@@ -359,43 +359,134 @@ class Admin
         Response::send(['status' => 'ok']);
     }
 
+    // ── Lists (accounts, channels) ────────────────────────────────────────────
+
+    /** ?search as a LIKE pattern, % and _ taken literally; '' when empty. */
+    private static function searchLike(string $search): string
+    {
+        return $search === '' ? '' : dbesc('%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%');
+    }
+
+    /** Rows in all and per filter, in one pass. $filters: name → SQL condition. */
+    private static function listCounts(string $from, string $where, array $args, array $filters): array
+    {
+        $cols = 'COUNT(*) AS total';
+        foreach ($filters as $name => $sql)
+            $cols .= ", SUM(CASE WHEN $sql THEN 1 ELSE 0 END) AS $name";
+        $r = q("SELECT $cols FROM $from WHERE $where", ...$args)[0] ?? [];
+        $counts = ['all' => intval($r['total'] ?? 0)];
+        foreach ($filters as $name => $sql)
+            $counts[$name] = intval($r[$name] ?? 0);
+        return $counts;
+    }
+
+    /** Offset of ?page. A page emptied by the last block or delete falls back to the one before. */
+    private static function listOffset(int $total, int $limit): int
+    {
+        return $limit * min(max(0, intval($_GET['page'] ?? 0)), max(0, intdiv($total - 1, $limit)));
+    }
+
+    private static function listDir(): string
+    {
+        return strtolower((string) ($_GET['dir'] ?? '')) === 'asc' ? 'ASC' : 'DESC';
+    }
+
     // ── Accounts ──────────────────────────────────────────────────────────────
 
+    // `sort` keys → column. Rows without a value (no class, no expiry) come
+    // last in either direction, hence the second expression.
+    private const ACCOUNT_SORTS = [
+        'created' => ['account_created', ''],
+        'login'   => ['account_lastlog', ''],
+        'email'   => ['LOWER(account_email)', ''],
+        'class'   => ['account_service_class', "CASE WHEN account_service_class = '' THEN 1 ELSE 0 END, "],
+        'expires' => ['account_expires', "CASE WHEN account_expires > '0001-01-01 00:00:00' THEN 0 ELSE 1 END, "],
+    ];
+
+    /**
+     * GET /spa/admin/accounts ?page &search &filter=blocked|expires|admin
+     * &sort=(ACCOUNT_SORTS) &dir=asc|desc. All optional; without them the
+     * newest accounts come first. `search` matches email, channel name and
+     * address, and narrows `pending` and `meta.counts` too.
+     */
     private function getAccounts(): void
     {
         require_once('include/account.php');
 
-        $page   = max(0, intval($_GET['page'] ?? 0));
         $limit  = 50;
-        $offset = $page * $limit;
+        $search = mb_strtolower(trim((string) ($_GET['search'] ?? '')));
 
-        $total_r = q("SELECT COUNT(*) AS total FROM account WHERE account_flags != %d",
-            intval(ACCOUNT_BLOCKED | ACCOUNT_PENDING)
-        );
-        $total = intval($total_r[0]['total'] ?? 0);
+        $where = 'account_flags != %d';
+        $args  = [intval(ACCOUNT_BLOCKED | ACCOUNT_PENDING)];
+        if ($like = self::searchLike($search)) {
+            $where .= " AND (LOWER(account_email) LIKE '%s' OR EXISTS (SELECT 1 FROM channel AS sc
+                WHERE sc.channel_account_id = ac.account_id AND sc.channel_removed = 0
+                AND (LOWER(sc.channel_address) LIKE '%s' OR LOWER(sc.channel_name) LIKE '%s')))";
+            array_push($args, $like, $like, $like);
+        }
+
+        $filters = [
+            'blocked' => '(account_flags & ' . intval(ACCOUNT_BLOCKED) . ') > 0',
+            'expires' => "account_expires > '0001-01-01 00:00:00'",
+            'admin'   => '(account_roles & ' . intval(ACCOUNT_ROLE_ADMIN) . ') > 0',
+        ];
+
+        $counts = self::listCounts('account AS ac', $where, $args, $filters);
+
+        $filter = (string) ($_GET['filter'] ?? '');
+        if (isset($filters[$filter]))
+            $where .= " AND {$filters[$filter]}";
+        else
+            $filter = 'all';
+        $total = $counts[$filter];
+
+        $offset = self::listOffset($total, $limit);
+        $dir    = self::listDir();
+        [$col, $blanksLast] = self::ACCOUNT_SORTS[(string) ($_GET['sort'] ?? '')] ?? ['account_id', ''];
 
         $users = q("SELECT account_id, account_email, account_lastlog, account_created,
-            account_expires, account_service_class,
-            (account_flags & %d) > 0 AS blocked,
-            (SELECT %s FROM channel AS ch
-             WHERE ch.channel_account_id = ac.account_id AND ch.channel_removed = 0) AS channels
+            account_expires, account_service_class, account_roles, account_flags
             FROM account AS ac
-            WHERE account_flags != %d
-            ORDER BY account_id DESC
-            LIMIT " . intval($limit) . " OFFSET " . intval($offset),
-            intval(ACCOUNT_BLOCKED),
-            db_concat('ch.channel_address', ' '),
-            intval(ACCOUNT_BLOCKED | ACCOUNT_PENDING)
-        );
+            WHERE $where
+            ORDER BY $blanksLast $col $dir, account_id $dir
+            LIMIT " . intval($limit) . " OFFSET " . intval($offset), ...$args) ?: [];
+
+        $channels = [];
+        if ($users) {
+            $ids = implode(',', array_map('intval', array_column($users, 'account_id')));
+            $chs = dbq("SELECT channel_account_id, channel_name, channel_address FROM channel
+                WHERE channel_removed = 0 AND channel_account_id IN ($ids) ORDER BY channel_id");
+            foreach ($chs ?: [] as $ch)
+                $channels[intval($ch['channel_account_id'])][] = [
+                    'name'    => (string) $ch['channel_name'],
+                    'address' => (string) $ch['channel_address'],
+                ];
+        }
+        foreach ($users as &$u) {
+            $own   = $channels[intval($u['account_id'])] ?? [];
+            $flags = intval($u['account_flags']);
+            $u['blocked']      = ($flags & ACCOUNT_BLOCKED) ? 1 : 0;
+            $u['expired']      = (bool) ($flags & ACCOUNT_EXPIRED);
+            $u['is_admin']     = (bool) (intval($u['account_roles']) & ACCOUNT_ROLE_ADMIN);
+            $u['is_self']      = intval($u['account_id']) === get_account_id();
+            $u['channels']     = implode(' ', array_column($own, 'address'));
+            $u['channel_list'] = $own;
+            unset($u['account_flags'], $u['account_roles']);
+        }
+        unset($u);
 
         $raw_pending = get_pending_accounts(true);
         $pending = [];
         foreach ($raw_pending ?: [] as $p) {
+            // Signed up without an email: the login name the hub made up instead.
+            $who = (string) ($p['reg_email'] ?: $p['reg_did2']);
+            if ($search !== '' && !str_contains(mb_strtolower($who), $search))
+                continue;
             $stuff = json_decode($p['reg_stuff'] ?? '', true) ?: [];
             $pending[] = [
                 'reg_id'      => intval($p['reg_id']),
                 'reg_hash'    => (string) $p['reg_hash'],
-                'reg_email'   => (string) $p['reg_email'],
+                'reg_email'   => $who,
                 'reg_created' => (string) $p['reg_created'],
                 'reg_expires' => (string) $p['reg_expires'],
                 'reg_atip'    => (string) $p['reg_atip'],
@@ -406,13 +497,14 @@ class Admin
         }
 
         Response::send([
-            'data'    => $users ?: [],
+            'data'    => $users,
             'meta'    => [
                 'offset'     => $offset,
                 'limit'      => $limit,
-                'count'      => count($users ?: []),
+                'count'      => count($users),
                 'root_count' => $total,
                 'has_more'   => ($offset + $limit) < $total,
+                'counts'     => $counts + ['pending' => count($pending)],
             ],
             'pending' => $pending,
         ]);
@@ -432,14 +524,20 @@ class Admin
                 $uid = intval($data['account_id'] ?? 0);
                 if (!$uid)
                     Response::error(400, 'account_id required');
+                // Also what keeps the last admin: whoever asks is one.
+                if ($action !== 'unblock' && $uid === get_account_id())
+                    Response::error(409, "You can't block or delete your own account here");
                 if ($action === 'block')
                     q("UPDATE account SET account_flags = (account_flags | %d) WHERE account_id = %d",
                         intval(ACCOUNT_BLOCKED), $uid);
                 elseif ($action === 'unblock')
                     q("UPDATE account SET account_flags = (account_flags & ~%d) WHERE account_id = %d",
                         intval(ACCOUNT_BLOCKED), $uid);
-                else
-                    account_remove($uid, true, false);
+                else {
+                    require_once('include/channel.php');
+                    if (!account_remove($uid, true, false))
+                        Response::error(500, 'Account could not be deleted');
+                }
                 break;
 
             case 'approve':
@@ -555,6 +653,12 @@ class Admin
                 }
                 q("UPDATE account SET account_expires = '%s' WHERE account_id = %d",
                     dbesc($expires), $uid);
+                // Core's daily job flags a lapsed account and nothing in core
+                // ever takes the flag off, so a new date has to: without this
+                // the extended account still can't log in.
+                if ($raw === '' || $expires > datetime_convert())
+                    q("UPDATE account SET account_flags = (account_flags & ~%d) WHERE account_id = %d",
+                        intval(ACCOUNT_EXPIRED), $uid);
                 break;
 
             default:
@@ -655,35 +759,82 @@ class Admin
 
     // ── Channels ──────────────────────────────────────────────────────────────
 
+    // The channel table has no creation date; ids only grow, so they sort by it.
+    private const CHANNEL_SORTS = [
+        'created' => 'channel_id',
+        'name'    => 'LOWER(channel_name)',
+        'active'  => 'channel_active',
+        'post'    => 'channel_lastpost',
+    ];
+
+    /**
+     * GET /spa/admin/channels ?page &search &filter=censored|code
+     * &sort=(CHANNEL_SORTS) &dir=asc|desc. All optional; without them the
+     * newest channels come first. `search` matches name, address and the
+     * account's email, and narrows `meta.counts` too.
+     */
     private function getChannels(): void
     {
-        $page   = max(0, intval($_GET['page'] ?? 0));
-        $limit  = 50;
-        $offset = $page * $limit;
+        $limit = 50;
+        $where = 'channel_removed = 0 AND channel_system = 0';
+        $args  = [];
+        // People type the @ of an address.
+        if ($like = self::searchLike(ltrim(mb_strtolower(trim((string) ($_GET['search'] ?? ''))), '@'))) {
+            $where .= " AND (LOWER(channel_name) LIKE '%s' OR LOWER(channel_address) LIKE '%s'
+                OR EXISTS (SELECT 1 FROM account AS ac WHERE ac.account_id = channel_account_id AND LOWER(ac.account_email) LIKE '%s'))";
+            $args = [$like, $like, $like];
+        }
 
-        $total_r = q("select count(*) as total from channel where channel_removed = 0 and channel_system = 0");
-        $total   = intval($total_r[0]['total'] ?? 0);
+        $filters = [
+            'censored' => '(channel_pageflags & ' . intval(PAGE_CENSORED) . ') > 0',
+            'code'     => '(channel_pageflags & ' . intval(PAGE_ALLOWCODE) . ') > 0',
+        ];
+        $counts = self::listCounts('channel', $where, $args, $filters);
 
-        $rows = q("select * from channel where channel_removed = 0 and channel_system = 0 order by channel_id desc limit %d offset %d",
-            intval($limit),
-            intval($offset)
-        );
+        $filter = (string) ($_GET['filter'] ?? '');
+        if (isset($filters[$filter]))
+            $where .= " AND {$filters[$filter]}";
+        else
+            $filter = 'all';
+        $total  = $counts[$filter];
+        $offset = self::listOffset($total, $limit);
+        $dir    = self::listDir();
+        $col    = self::CHANNEL_SORTS[(string) ($_GET['sort'] ?? '')] ?? 'channel_id';
+
+        // The channel's connection to itself is made with it: that's its date here.
+        $rows = q("SELECT channel_id, channel_name, channel_address, channel_account_id, channel_active,
+            channel_lastpost, channel_pageflags, account_email, xchan_photo_s,
+            (SELECT MIN(abook_created) FROM abook WHERE abook_channel = channel_id AND abook_self = 1) AS created
+            FROM channel
+            LEFT JOIN account ON account_id = channel_account_id
+            LEFT JOIN xchan ON xchan_hash = channel_hash
+            WHERE $where
+            ORDER BY $col $dir, channel_id $dir
+            LIMIT " . intval($limit) . " OFFSET " . intval($offset), ...$args) ?: [];
 
         $result = [];
-        foreach ($rows ?: [] as $ch) {
+        foreach ($rows as $ch) {
             $result[] = [
                 'channel_id'         => intval($ch['channel_id']),
                 'channel_name'       => (string) $ch['channel_name'],
                 'channel_address'    => (string) $ch['channel_address'],
-                'channel_created'    => (string) ($ch['channel_active'] ?? ''),
+                'channel_created'    => (string) ($ch['created'] ?? ''),
+                // Good to the day: core writes it once per day of use.
+                'channel_active'     => (string) $ch['channel_active'],
                 'channel_lastpost'   => (string) $ch['channel_lastpost'],
                 'channel_account_id' => intval($ch['channel_account_id']),
+                'account_email'      => (string) ($ch['account_email'] ?? ''),
+                'photo'              => (string) ($ch['xchan_photo_s'] ?? ''),
                 'blocked'            => (bool) (intval($ch['channel_pageflags']) & PAGE_CENSORED),
                 'allowcode'          => (bool) (intval($ch['channel_pageflags']) & PAGE_ALLOWCODE),
+                'is_self'            => intval($ch['channel_id']) === intval(local_channel()),
             ];
         }
 
-        Response::paginate($result, $offset, $limit, $total);
+        Response::paginate($result, $offset, $limit, $total, false, [
+            'has_more' => ($offset + $limit) < $total,
+            'counts'   => $counts,
+        ]);
     }
 
     private function postChannels(): void
@@ -729,6 +880,10 @@ class Admin
                 break;
 
             case 'delete':
+                // The session would be left on a channel that's gone. Settings
+                // deletes it, asking for the password and signing out.
+                if ($uid === intval(local_channel()))
+                    Response::error(409, "You can't delete the channel you are using");
                 channel_remove($uid, true);
                 break;
 

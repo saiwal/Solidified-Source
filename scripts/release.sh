@@ -29,6 +29,11 @@ t merge-base --is-ancestor origin/main main || die "origin/main is ahead of main
 grep -q "$(t rev-parse 'main^{tree}')" < <(t log --format=%T dev) \
   || die "main has changes dev does not, bring them over first: git -C $themes diff dev main"
 
+# A name shared by two themes is a 500 when a hub enables both. It comes from
+# composer.json's autoloader-suffix, at `composer dump-autoload`.
+dup="$(grep -ho 'class ComposerAutoloaderInit[[:alnum:]_]*' "$themes"/*/vendor/composer/autoload_real.php | sort | uniq -d)"
+[ -z "$dup" ] || die "themes share an autoloader name, run composer dump-autoload in them: $dup"
+
 npm run check:hooks
 npm run check:help
 npm run check:keymap

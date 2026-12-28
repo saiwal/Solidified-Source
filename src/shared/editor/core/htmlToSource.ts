@@ -235,6 +235,8 @@ function nodeTobbcode(node: Node): string {
       // generic div handling below would drop the tag on the first round trip.
       if (el.classList?.contains("wall-item-footer"))
         return `[footer]${children()}[/footer]`;
+      if (el.classList?.contains("bb-summary"))
+        return `[summary]${children()}[/summary]`;
       const align = getStyle(el, "text-align");
       const inner = children();
       return align === "center" ? `[center]${inner}[/center]` : inner;
@@ -314,6 +316,8 @@ function nodeTobbcode(node: Node): string {
     case "td":  return children();
 
     case "details": {
+      // The rest of a [summary] post (bbSummary in bbcode.ts), not a [spoiler].
+      if (el.classList.contains("bb-summary-full")) return children();
       // <summary> serializes to "" (case below), so children() drops it for us
       // while still giving the body's block children their own lines.
       //

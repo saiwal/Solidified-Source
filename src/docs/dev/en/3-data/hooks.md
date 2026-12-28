@@ -31,13 +31,21 @@ The list is `SpaTheme::HOOKS` (`packages/spa-core/php/Api/SpaTheme.php`), one
   stores a hash of the table (config `spa/hooks_sig`), and `Router::dispatch`
   calls `SpaTheme::sync()`, which re-registers the owner's table when the hash
   differs. The hooks fire from the *next* request on, and nothing happens until
-  someone opens the SPA. A row deleted from the database by hand isn't noticed:
-  disable + enable the owner. `ArticlePerms::migrate()` runs with it, but a
+  someone opens the SPA. The same call restores a row that went missing (core
+  deletes one that fires while its file isn't there, e.g. halfway through a
+  theme update). `ArticlePerms::migrate()` runs with it, but a
   change to `migrate()` alone doesn't change the hash.
 - Only **one** enabled spa-core theme owns the hooks (and the `/spa` route).
   With two sets registered, every push, chat notice and forum notification
-  would fire twice. On disable, ownership passes to the next enabled theme that
-  ships `mod/spa.php`.
+  would fire twice, and two `/spa` routes are a fatal on every request. The
+  other themes use the owner's. On disable, ownership passes to the next enabled
+  theme that ships `mod/spa.php`. If the owner's folder is deleted instead, that
+  happens on the next page render (`SpaTheme::claim()`, called from
+  `solidified_init()`). A second theme's route or shared hooks, left by an older
+  release, are dropped the same way.
+- With **no** spa-core theme enabled nothing answers `/spa`, but core still
+  picks a disabled theme for the hub's default and for channels set to it. Those
+  pages then render in redbasic, so an admin can log in and enable one again.
 
 Adding a hook: write `src/hooks/<file>.php` with `solidified_<fn>`, put the
 logic in a spa-core class, add the row to `SpaTheme::HOOKS`, build, open the
@@ -110,13 +118,15 @@ changing the handler: an addon written against core relies on them.
 
 ## Pitfalls
 
-- **Re-enable after changing `SpaTheme::HOOKS`.** This is the usual reason a
-  new hook "doesn't work" on a hub that otherwise has the new code.
+- **A new hook needs one `/spa` request before it fires.** This is the usual
+  reason it "doesn't work" on a hub that otherwise has the new code.
 - **Hooks run outside the SPA's request.** The Notifier, QueueWorker, cron and
   incoming deliveries have no session: no `local_channel()`, and `zid()` is a
   no-op. Take everything from the payload.
 - **CLI tests and overlay themes.** `cli_startup()` loads every registered
   hook file, so a check may get *another deployed theme's* copy of a spa-core
   class. Run `npm run build:all` before testing hooks on ddev, or the stale
-  copies answer. `Cannot redeclare class ComposerAutoloaderInit…` from an
-  overlay theme's copy of a check is this same issue.
+  copies answer.
+- **`Cannot redeclare class ComposerAutoloaderInit…`** means two themes'
+  `vendor/` share an autoloader name, and enabling the second one is a 500. See
+  "Overlay themes" in the theme scaffold page.

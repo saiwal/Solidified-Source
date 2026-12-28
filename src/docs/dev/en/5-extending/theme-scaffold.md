@@ -235,7 +235,10 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   picker show; without one the overlay shows solidified's.
 - Deploying for the first time needs the `core/view/theme/<slug>` symlink
   (like the other Utsukta themes) and `composer install` in the deployed
-  theme folder.
+  theme folder, after the first build: the build writes the slug into
+  `composer.json` as `autoloader-suffix`, which names the theme's autoloader
+  class. Two themes with the same name can't be enabled on one hub (a 500);
+  `npm run release` refuses to ship that, and `SpaTheme.test.php` checks it.
 
 `stardate` is the reference. Its `Layout.tsx` fills three openings: an elbow
 column around solidified's `DesktopMenu`, and a bar above and below `<main>`.
@@ -345,7 +348,8 @@ Pick the lightest of three ways:
    the base element (no visual change in solidified) and style it in the
    overlay's `index.css`. Gazette does post cards this way: the byline
    (`hz-post-head`/`-avatar`/`-author`/`-date`), the reaction row
-   (`hz-post-actions`), the read-more link (`hz-post-more`) and comments signed
+   (`hz-post-actions`), the read-more link (`hz-post-more`), a post's
+   summary and its toggle (`bb-summary`, `bb-summary-full`) and comments signed
    like letters (`hz-comment-inner`/`-head`/`-body`/`-actions`, reordered with
    flex `order`). The same goes for messages (`hz-msg-*`), the profile name
    and bio (`hz-profile-*`), event dates (`hz-date-badge*`, `hz-ev-*`,

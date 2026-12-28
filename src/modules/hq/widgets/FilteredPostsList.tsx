@@ -12,6 +12,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import formatPostDate from "@utsukta/spa-core/lib/date";
 import { fetchNetworkStream, parseNetworkParams } from "@/modules/network/api";
 import { openPost } from "@/shared/views/modal-host";
+import { excerptOf } from "@/shared/stream/feedviews/postExcerpt";
 import { WidgetShell } from "@ui/WidgetShell";
 import { IconButton, iconButtonClass } from "@ui/Button";
 import { Avatar } from "@ui/Avatar";
@@ -38,11 +39,6 @@ export const PRESETS = [
   { key: "rss",   labelKey: "network.rss_feeds" },
 ] as const;
 export type PresetKey = (typeof PRESETS)[number]["key"];
-
-// Post.body is already-rendered HTML; DOMParser never runs scripts.
-function snippet(html: string): string {
-  return (new DOMParser().parseFromString(html, "text/html").body.textContent ?? "").trim().slice(0, 120);
-}
 
 export function FilteredPostsList(props: {
   title: string;
@@ -120,7 +116,7 @@ export function FilteredPostsList(props: {
                             <span class="ml-auto shrink-0">{formatPostDate(post.created, locale())}</span>
                           </div>
                           <p class="text-sm text-txt line-clamp-2 group-hover:text-accent-txt transition-colors">
-                            {post.title || snippet(post.body) || t("widgets.untitled")}
+                            {post.title || excerptOf(post, 120) || t("widgets.untitled")}
                           </p>
                         </div>
                       </button>

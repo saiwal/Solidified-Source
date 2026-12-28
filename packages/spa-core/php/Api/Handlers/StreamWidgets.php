@@ -177,6 +177,7 @@ class StreamWidgets
         $items = dbq(
             "SELECT item.uuid,
                     item.title,
+                    item.summary,
                     item.body,
                     item.created,
                     item.author_xchan,
@@ -205,7 +206,7 @@ class StreamWidgets
         $popular = array_map(fn($item) => [
             'uuid'         => $item['uuid'],
             'title'        => Response::decodeEntities($item['title'] ?? ''),
-            'body'         => $item['body']  ?? '',
+            'body'         => self::teaserBody($item),
             'authorName'   => Response::decodeEntities($item['author']['xchan_name'] ?? ''),
             'authorAvatar' => $item['author']['xchan_photo_m'] ?? '',
             'created'      => $item['created'],
@@ -213,6 +214,12 @@ class StreamWidgets
         ], $items);
 
         Response::send(['popular' => $popular]);
+    }
+
+    /** These rows only tease a body, so they get its summary when there is one. */
+    private static function teaserBody(array $item): string
+    {
+        return trim($item['summary'] ?? '') !== '' ? $item['summary'] : Find::beforeFold($item['body'] ?? '');
     }
 
     // ── /spa/stream-widgets/related ──────────────────────────────────────────
@@ -303,7 +310,7 @@ class StreamWidgets
             Response::send(['related' => []]);
         }
 
-        $items = dbq("SELECT item.id, item.uuid, item.title, item.body, item.created,
+        $items = dbq("SELECT item.id, item.uuid, item.title, item.summary, item.body, item.created,
                 item.author_xchan, " . ReactionCounts::commentCountSubquery() . " AS comment_count
             FROM item WHERE item.id IN (" . implode(',', array_map('intval', array_keys($scores))) . ")");
 
@@ -315,7 +322,7 @@ class StreamWidgets
         Response::send(['related' => array_map(fn($item) => [
             'uuid'         => $item['uuid'],
             'title'        => Response::decodeEntities($item['title'] ?? ''),
-            'body'         => $item['body'] ?? '',
+            'body'         => self::teaserBody($item),
             'authorName'   => Response::decodeEntities($item['author']['xchan_name'] ?? ''),
             'authorAvatar' => $item['author']['xchan_photo_m'] ?? '',
             'created'      => $item['created'],

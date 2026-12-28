@@ -9,6 +9,9 @@
         "minishlink/web-push": "^10.0",
         "utsukta/spa-core": "*"
     },
+    "config": {
+        "autoloader-suffix": "__THEME_SLUG__"
+    },
     "minimum-stability": "dev",
     "prefer-stable": true
 }

@@ -52,6 +52,7 @@ Klick einen Titel an, um ihn abzuspielen. Die **Player-Leiste** unten auf der Se
 - Zufall, Wiederholen (alle oder einen) und einer Suchleiste,
 - **Warteschlange** – Titel zum Umsortieren ziehen, × zum Entfernen, Klick zum Springen,
 - **Liedtext** – wenn ein Titel einen hat; synchronisierte Texte laufen mit dem Lied mit. **A−/A+** ändern die Textgröße,
+- **Visualisierung** – Lichter, die sich zur Musik bewegen: wähle eine von zwölf, von schlichten **Balken** bis **Kaleidoskop** und **Gewebe**, einem Tuch, an dem jede Oktave zieht. Die Palette wechselt zwischen Regenbogen und den Farben deines Themes; die Schaltfläche daneben (oder ein Doppelklick) füllt den Bildschirm und hält ihn wach, solange Musik läuft – für Beamer oder Fernseher,
 - **Party** – gemeinsam hören (siehe unten).
 
 Das Menü **⋯** jedes Titels hat **Als Nächstes abspielen**, **Zur Warteschlange**, **Zur Playlist hinzufügen** (oder eine neue anlegen), **Sofort-Mix** und **Abspielen auf…** einem anderen deiner Geräte. Das ♥ fügt ihn deinen Jellyfin-Favoriten hinzu.
@@ -60,7 +61,7 @@ Deine Warteschlange und Position werden gemerkt: Nach einem Neuladen drückst du
 
 **Tastatur**: `p` Wiedergabe/Pause, `,` und `.` 10 Sekunden springen, `<` und `>` vorheriger/nächster, `m` stumm, `-` und `=` Lautstärke, `F` Favorit.
 
-Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenleiste, und der Sperrbildschirm deines Handys und die Kopfhörertasten steuern die Wiedergabe.
+Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenleiste – ein Klick darauf öffnet dort den vollen Player –, und der Sperrbildschirm deines Handys und die Kopfhörertasten steuern die Wiedergabe.
 
 <!-- watching -->
 ## Schauen

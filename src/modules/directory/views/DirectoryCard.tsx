@@ -4,6 +4,7 @@ import { addConnection, censorEntry, chanviewHref, type DirectoryEntry } from ".
 import { isDirectoryAdmin, setEntryCensored } from "../people/store";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n } from "@utsukta/spa-core/i18n";
+import { stopBubble } from "@utsukta/spa-core/lib/stop-bubble";
 import { MdFillCheck, MdOutlineBlock, MdOutlineForum, MdOutlinePlace, MdOutlineReport, MdOutlineWarning_amber } from "solid-icons/md";
 import { Button, buttonClass, iconButtonClass } from "@ui/Button";
 import { Menu, MenuItem } from "@ui/Menu";
@@ -101,10 +102,10 @@ const DirectoryCard: Component<Props> = (props) => {
         </Show>
       </div>
 
-      {/* ── Actions — stopPropagation so they don't open the detail. ── */}
+      {/* ── Actions — stopBubble so they don't open the detail. ── */}
       <div
         class="hz-dir-actions flex items-center gap-2 px-4 py-3 border-t border-rim mt-auto"
-        onClick={(ev) => ev.stopPropagation()}
+        onClick={stopBubble}
       >
         <Show
           when={!e().is_connected && connectState() !== "done"}

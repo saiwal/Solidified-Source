@@ -140,6 +140,22 @@ if ($boost) {
     skip('no boosted item in this database');
 }
 
+// The summary column leads the body as [summary], as in core's prepare_body().
+$sum = pick("i.summary != '' AND i.mimetype = 'text/bbcode'");
+if ($sum) {
+    $ob  = actAs($sum);
+    $out = fmt('Item', intval($sum['id']), $ob);
+    $s   = q("SELECT summary FROM item WHERE id = %d", intval($sum['id']))[0]['summary'];
+    check('summary leads the body', str_starts_with($out['body'], "[summary]{$s}[/summary]\n"));
+} else {
+    skip('no item with a summary in this database');
+}
+$bare = pick("i.summary = '' AND i.mimetype = 'text/bbcode' AND i.body != '' AND i.body NOT LIKE '%[summary]%'");
+if ($bare) {
+    $ob = actAs($bare);
+    check('no summary, no [summary]', !str_contains(fmt('Item', intval($bare['id']), $ob)['body'], '[summary]'));
+}
+
 $loc = pick("i.location != ''");
 if ($loc) {
     $ob  = actAs($loc);

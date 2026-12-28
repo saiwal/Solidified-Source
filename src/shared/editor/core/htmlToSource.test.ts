@@ -173,11 +173,11 @@ for (const src of CORPUS) {
 // must not come back as an authored title or quote author — nor when the
 // language changes between the two steps.
 for (const lang of ["en", "de", "hi"]) {
-  for (const src of ["[spoiler]x[/spoiler]", "[open]x[/open]", "[quote=Jane]hi[/quote]"]) {
+  for (const src of ["[spoiler]x[/spoiler]", "[open]x[/open]", "[quote=Jane]hi[/quote]", "[summary]s[/summary]\nx [b]y[/b]\nz"]) {
     doc.documentElement.lang = lang;
     const html = bbcodeToHtml(src);
     doc.documentElement.lang = "en";
-    const want = lang === "en" ? /Spoiler|Click to|wrote:/ : lang === "de" ? /Spoiler|klicken|schrieb:/ : /[\u0900-\u097f]/;
+    const want = lang === "en" ? /Spoiler|Click to|wrote:|Read more/ : lang === "de" ? /Spoiler|klicken|schrieb:|Weiterlesen/ : /[\u0900-\u097f]/;
     assert.match(html, want, `${lang}: ${html}`);
     assert.equal(bb(html), src, `${lang}: ${JSON.stringify(bb(html))}`);
   }

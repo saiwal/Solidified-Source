@@ -3,8 +3,9 @@ if (PHP_SAPI !== 'cli') exit;   // deployed into the web root by the build; neve
 /**
  * SpaTheme: with two spa-core themes enabled exactly one holds /spa and the
  * shared hooks, a non-owner's enable/disable changes nothing, and disabling
- * the owner hands both to the other. Uses a throwaway view/theme/<tmp> and
- * restores routes, hooks and allowed_themes after.
+ * the owner hands both to the other. Duplicates and lost rows are put right.
+ * And every deployed spa-core theme loads beside the others. Uses a throwaway
+ * view/theme/<tmp> and restores routes, hooks and allowed_themes after.
  *
  *   ddev exec php core/extend/theme/utsukta-themes/solidified/spa-core/Api/SpaTheme.test.php
  */
@@ -48,6 +49,16 @@ $hooks   = q("SELECT * FROM hook WHERE file LIKE 'view/theme/%%/hooks/%%'") ?: [
 // The count to expect is whatever SpaTheme registers, not a copy of it.
 $n = count((new ReflectionClassConstant(SpaTheme::class, 'HOOKS'))->getValue());
 
+// Core runs the owner's hooks in the request that enables the next theme, so
+// both autoloaders load there. Own process: a clash is a fatal.
+$loaders = array_map(fn($d) => dirname($d) . '/vendor/autoload.php', glob('view/theme/*/spa-core', GLOB_ONLYDIR));
+$out = shell_exec(PHP_BINARY . ' -r ' . escapeshellarg('foreach (array_slice($argv, 1) as $f) require $f; echo "loaded";')
+    . ' -- ' . implode(' ', array_map('escapeshellarg', $loaders)) . ' 2>&1');
+check(count($loaders) . ' themes load in one request', str_ends_with((string) $out, 'loaded'));
+
+$perm = fn() => (bool) q("SELECT id FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%"));
+$drop = fn() => q("DELETE FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%"));
+
 try {
     // Only the two themes under test are enabled, so a handover can only go
     // to the other one — a hub with more spa-core themes (ddev has five)
@@ -60,16 +71,36 @@ try {
     check("$me owns /spa", SpaTheme::owner() === $me && spaRoutes() === 1);
     check("$me has its hooks ($n)", hookRows($me) === $n);
 
-    // An update changed the table: one row missing, one no longer in it.
-    q("DELETE FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%"));
+    // load_hooks(): sync reads App::$hooks, which a real request fills first.
     register_hook('spa_gone', "view/theme/$me/hooks/gone.php", "{$me}_gone");
+    load_hooks();
     SpaTheme::sync();
     check('sync leaves a known table alone', (bool) q("SELECT id FROM hook WHERE hook = 'spa_gone'"));
+    // An update changed the table: one row missing, one no longer in it.
+    $drop();
     Config::Set('spa', 'hooks_sig', 'old');
     SpaTheme::sync();
     check('sync after an update adds and drops rows', hookRows($me) === $n
-        && !q("SELECT id FROM hook WHERE hook = 'spa_gone'")
-        && q("SELECT id FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%")));
+        && !q("SELECT id FROM hook WHERE hook = 'spa_gone'") && $perm());
+
+    // Core drops a row that fires while its file is missing; the table is unchanged.
+    $drop();
+    load_hooks();
+    SpaTheme::sync();
+    check('sync restores a lost row', hookRows($me) === $n && $perm());
+
+    // Two themes registered (releases before SpaTheme): only the owner stays.
+    $dup = function () use ($tmp) {
+        Route::register("view/theme/$tmp/mod/spa.php", 'spa');
+        register_hook('permissions_list', "view/theme/$tmp/hooks/articleperms.php", "{$tmp}_articleperms_permissions_list");
+        load_hooks();
+    };
+    $single = fn() => SpaTheme::owner() === $me && spaRoutes() === 1 && hookRows($me) === $n && hookRows($tmp) === 0;
+    $dup();
+    SpaTheme::sync();
+    check('sync drops a second theme\'s route and hooks', $single());
+    $dup();
+    check('a page render does too', SpaTheme::claim() && $single());
 
     Config::Set('system', 'allowed_themes', "$me,$tmp");
     SpaTheme::enable($tmp);
@@ -93,8 +124,14 @@ try {
     SpaTheme::disable($me);
     SpaTheme::enable($tmp);
     unlink("view/theme/$tmp/mod/spa.php");
+    Config::Set('system', 'allowed_themes', '');
+    check('no theme enabled: none takes over', !SpaTheme::claim() && SpaTheme::owner() === $tmp);
+    Config::Set('system', 'allowed_themes', $me);
+    check('dead owner is replaced on a page render', SpaTheme::claim() && $single());
+    SpaTheme::disable($me);
+    Route::register("view/theme/$tmp/mod/spa.php", 'spa');
     SpaTheme::enable($me);
-    check('dead owner is replaced', SpaTheme::owner() === $me && spaRoutes() === 1 && hookRows($tmp) === 0);
+    check('…and on enable', $single());
 } finally {
     q("DELETE FROM hook WHERE file LIKE 'view/theme/%%/hooks/%%'");
     foreach ($hooks as $h) {

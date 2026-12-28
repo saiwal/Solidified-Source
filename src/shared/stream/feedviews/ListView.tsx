@@ -21,6 +21,7 @@ import { MdFillKeyboard_arrow_down, MdFillPush_pin, MdOutlineChat_bubble_outline
 import { audienceOf, isDirectMessage as isDM, DmBadge, DmRecipients } from "@/shared/stream/components/DmMeta";
 
 import { openPost } from "@/shared/views/modal-host";
+import { stopBubble } from "@utsukta/spa-core/lib/stop-bubble";
 import CardShell from "../CardShell";
 import { excerptOf } from "./postExcerpt";
 import { Button, IconButton } from "@ui/Button";
@@ -497,7 +498,7 @@ function InlineThread(props: {
   return (
     <div
       class="border-t border-rim bg-base"
-      onClick={(e) => e.stopPropagation()}
+      onClick={stopBubble}
     >
       <div class="max-h-[60vh] overflow-y-auto divide-y divide-rim">
         <Show

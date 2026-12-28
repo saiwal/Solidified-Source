@@ -12,7 +12,7 @@ import {
 import { party, partyKind } from "../syncplay";
 import { Art } from "../ui";
 import { Motion, Presence, slideUp } from "../anim";
-import { openPlayer } from "../chrome/player-ui";
+import { fullOpen, openPlayer } from "../chrome/player-ui";
 import { MdOutlineGroups } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
 
@@ -25,7 +25,8 @@ export default function PlayerBar() {
       <Show when={current()}>
         {(track) => (
           <Motion.div {...slideUp} data-playing={playing() ? "" : undefined}
-            class="hz-np hz-np-bar sticky bottom-[4.75rem] lg:bottom-4 z-30 mt-10 rounded-2xl bg-surface/85 backdrop-blur-xl shadow-xl ring-1 ring-rim/40 overflow-hidden">
+            // Out of sight behind the full player, but still there to take the focus back
+            class={`hz-np hz-np-bar sticky bottom-[4.75rem] lg:bottom-4 z-30 mt-10 rounded-2xl bg-surface/85 backdrop-blur-xl shadow-xl ring-1 ring-rim/40 overflow-hidden ${fullOpen() ? "opacity-0" : ""}`}>
             <div class="h-0.5 bg-elevated/60" aria-hidden="true">
               <div class="hz-np-progress h-full bg-accent transition-[width] duration-300 ease-linear" style={{ width: `${pct()}%` }} />
             </div>

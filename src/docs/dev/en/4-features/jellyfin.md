@@ -28,7 +28,7 @@ current track to `/spa/jellyfin-nowplaying`). Visitors never contact Jellyfin.
 | File | Role |
 |---|---|
 | `index.ts` | Module: `/jellyfin` route, nav item, `frontendFeature` toggle (off by default), header / content / sidebar mini-player widgets |
-| `widgets/NowPlayingWidget.tsx` | The global sidebar widget — a 3 KB gate that imports nothing of the player and lazy-loads `MiniPlayer.tsx` only when Jellyfin is enabled. Keep it that way: global widgets mount on every page for every local user, so anything it imports statically is downloaded by people who never use Jellyfin |
+| `widgets/NowPlayingWidget.tsx` | The global sidebar widget — a 3 KB gate that imports nothing of the player and lazy-loads `MiniPlayer.tsx` (which also mounts the full player) only when Jellyfin is enabled. Keep it that way: global widgets mount on every page for every local user, so anything it imports statically is downloaded by people who never use Jellyfin |
 | `api.ts` | Every Jellyfin endpoint, typed; device profile; URL builders |
 | `store.ts` | Servers (sessions) + the music player: queue, `<audio>`, shuffle/repeat, resume, Media Session, party hooks |
 | `remote.ts` | Other sessions: polling, one WebSocket per server, commands both ways, "Play here" |
@@ -36,7 +36,7 @@ current track to `/spa/jellyfin-nowplaying`). Visitors never contact Jellyfin.
 | `settings.ts`, `presence.ts`, `recap.ts`, `share.tsx` | Profile audience + daily reminder; pushing now-playing; recap posts; Share button |
 | `chrome/` | `section.ts` (Music \| Video in the URL), `player-ui.ts` (full-player open state) |
 | `library/` | `views.tsx` (tabs, home shelves, detail pages, `Hero`, `TextTabs`), `common.tsx` (cards, shelves, track list), `sort.ts`, `TrackMenu.tsx`, `FavoriteButton.tsx`, `mix.ts` |
-| `player/` | `PlayerBar.tsx` (sticky bar), `FullPlayer.tsx` (dialog), `Queue.tsx` |
+| `player/` | `PlayerBar.tsx` (sticky bar), `FullPlayer.tsx` (dialog), `Queue.tsx`, `Visualizer.tsx` + `visuals.ts` (LED wall) |
 | `video/` | `VideoPlayer.tsx`, `capture.ts` (screenshot + clip), `ClipStrip.tsx`, `CaptureDialog.tsx`, `state.ts` |
 | `party/PartyBar.tsx` | Start/invite/chat/leave UI (`mode="start"` / `"panel"`) |
 | `ui.tsx`, `anim.ts` | `Art`, skeletons, `iconBtn`/`primaryPill`/`ghostPill`, `fmtTime`/`fmtClock`/`parseClock`; motion presets tamed for reduced motion |
@@ -130,6 +130,33 @@ current track first. Playback is reported to Jellyfin
 `reorderQueue`, `toggleShuffle`, `cycleRepeat`, `pause`/`resume` and the
 `ended` handler route to `PartyHooks` (set by `syncplay.ts`) instead of acting.
 The sync engine acts through `partyLoad` / `partySetQueue` / `partyMedia`.
+
+## Full player and visualizer
+
+`FullPlayer.tsx` is a dialog over whatever page is up: `MiniPlayer` mounts it
+(lazily) while `fullOpen()`, and `openPlayer(tab?)` opens it from anywhere. It
+must not depend on the `/jellyfin` route, and it closes itself when the
+address changes. Mount it nowhere else, or `/jellyfin` shows two. The bar and
+the mini player go to `opacity-0` behind it, not `invisible` — a hidden
+element can't take the focus back when the dialog closes.
+
+The Visualizer tab is one canvas: `visuals.ts` lights a small grid of LEDs
+(`leds()`: about 4800 whatever the size, 14 400 for the fabric's thin threads), `Visualizer.tsx` enlarges it and covers it
+with a sheet of round holes. Opening the tab calls `analyser()`, which routes
+the audio through Web Audio for the rest of the page's life — iOS may then
+stop the music in the background, so nothing else may call it.
+
+- **New visual**: a function in `VISUALS` returning a `draw(frame)`, plus
+  `jellyfin.viz_<id>` in the three locales. Colour comes from `lit()`'s hue,
+  never a literal: the palette is a rainbow or shades of the theme's accent.
+- `createListener()` turns the analyser's bins into pitch-spaced bands, level,
+  bass and beat, scaled to the loudest recent moment (the analyser sits after
+  the volume control). Beats are at least 0.4 s apart: faster flashing can
+  trigger seizures. For the same reason a picture that fills the wall follows
+  `energy` (slow) and never `level` or `beat`. Under reduced motion there are
+  no beats and it runs slower.
+- Full screen holds a screen wake lock while music plays (projectors, TVs).
+- Check: `node --experimental-strip-types src/modules/jellyfin/player/visuals.test.ts`.
 
 ## Remote (`remote.ts`)
 

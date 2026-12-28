@@ -674,6 +674,21 @@ div:has(> .hz-module-title) .hz-btn-primary { background: var(--color-accent); c
 :is(.hz-post-more, .hz-post-tile .absolute.h-16 > button, [data-col="post"] > button.w-full, [data-col="post"] > div > .hz-btn-ghost:only-child):is(:hover, :active) { background: var(--ink); color: var(--color-surface); }
 [data-col="post"] > div:has(> .hz-btn-ghost:only-child) { margin: 0; padding: 0; }
 
+/* A summary is set bold. In a post its toggle is a row of the slab, like the
+   one above; in a comment or a message, a box. */
+.bb-summary { max-width: 43rem; font-weight: 700; font-size: 1.1875em; line-height: 1.35; }
+.bb-summary-full > summary { min-height: 2.75rem; margin-top: 1rem; padding: 0 .875rem; border: var(--row); color: var(--ink); font-weight: 700; font-size: .875rem; }
+.bb-summary-full > summary::before { display: none; }
+.bb-summary-full > summary::after { content: "+" / ""; flex: none; height: auto; margin-left: auto; background: none; opacity: 1; font: 900 1.375rem/1 var(--brut-display); }
+.bb-summary-full[open] > summary::after { content: "\2212" / ""; }
+.bb-summary-full > summary:hover > span { text-decoration: none; }
+.bb-summary-full > summary:hover, .bb-summary-full[open] > summary { background: var(--ink); color: var(--color-surface); }
+.bb-summary-full[open] > summary { margin-bottom: 1rem; }
+:is(.hz-post-body, .hz-post-tile .post-body) > .bb-summary-full > summary { margin-inline: calc(-1 * var(--pp)); padding-inline: var(--pp); border-inline: 0; }
+:is(.hz-post-body, .hz-post-tile .post-body) > .bb-summary-full:last-child:not([open]) > summary { border-bottom: 0; }
+.hz-post-body > .bb-summary-full:last-child:not([open]) { margin-bottom: -1.25rem; }
+.hz-post-tile .post-body > .bb-summary-full:last-child:not([open]) { margin-bottom: -.75rem; }
+
 /* Media runs from rule to rule, also out of a paragraph that keeps its measure. */
 :is(.hz-post-body, .hz-article-body, .hz-card-body:not(.hz-card-quote-text)) :is(.plyr, video, iframe, img:not(.emoji, .share-avatar, .bb-latex-img, [width], [style^="width"], [style*=" width"], [style*="float"])):not(.plyr *, .bb-share *, li *, td *, blockquote *) {
   width: var(--full, calc(100cqi + 2 * var(--pp))) !important; /* a plain <video> carries both inline */
@@ -870,7 +885,7 @@ div.hz-tile-actions .hz-btn { min-height: 2.5rem; border-right: var(--row); }
 :is(.hz-article-page, .hz-card-page) { --full: 100cqi; --pp: var(--pad); container-type: inline-size; max-width: none; padding: 0; }
 .hz-article-page > div > *, .hz-card-page > *, .hz-card-content > *, :is(.hz-article-head, .hz-card-head) > * { margin: 0; }
 /* the way back: the row above the title */
-.hz-article-page > div > div:first-child, .hz-card-back, #main-content .mx-auto:not(.hz-section-strip) > :is(a:first-child, div:first-child:has(> a.print\:hidden:only-child)) { display: flex; min-height: 2.75rem; padding: 0 var(--pad); background: var(--color-surface); color: var(--ink); font-size: .875rem; }
+.hz-article-page > div > div:first-child, .hz-card-back, #main-content .mx-auto > :is(a:first-child, div:first-child:has(> a.print\:hidden:only-child)) { display: flex; min-height: 2.75rem; padding: 0 var(--pad); background: var(--color-surface); color: var(--ink); font-size: .875rem; }
 .hz-article-page > div > div:first-child, .hz-card-back { border-bottom: var(--row); }
 #main-content .mx-auto:has(> .hz-card, > ol) > a:first-child { box-shadow: 0 0 0 var(--r) var(--ink); }
 :is(.hz-article-headline, .hz-card-headline) { padding: 1.75rem var(--pad) 1.25rem; font-size: clamp(2.25rem, 9.2cqi, 7rem); line-height: .9; letter-spacing: -.05em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
@@ -896,7 +911,7 @@ div.hz-tile-actions .hz-btn { min-height: 2.5rem; border-right: var(--row); }
 .hz-card-attr { margin: 1rem 0 0; padding-inline: var(--pad); color: var(--ink); font-weight: 700; font-size: 1.125rem; }
 .hz-card-overline { padding: .75rem var(--pad) 0; color: var(--ink); }
 .hz-card-link { margin: 0; border-block: var(--row); background: none; }
-.hz-card-content > .hz-card-standfirst { padding: 0 var(--pad) 1rem; color: var(--ink); }
+.hz-card-head > .hz-card-standfirst { max-width: 44rem; padding: 0 var(--pad) .5rem; color: var(--ink); font-size: clamp(1.125rem, 2.4cqi, 1.5rem); line-height: 1.5; }
 
 /* On this page: a column of the slab beside the text */
 aside:has(> .hz-toc) { width: 18rem; border-left: var(--rule); background: var(--color-surface); }
@@ -1126,11 +1141,8 @@ div:has(> .hz-file-path) { align-content: center; }
 
 /* ── Talk: messenger, chatrooms, inbox ──────────────────────────────
    Two columns of full height, everything in them a ruled row or a cell. */
-.hz-msgr-list > .space-y-3 { padding: 0; }
-.hz-msgr-list > .space-y-3 > * { margin: 0; }
+.hz-msgr-list > div:has(> .hz-msgr-search) { padding: 0; }
 .hz-msgr-search { height: 3rem; padding-inline: var(--pad); border-width: 0 0 2px; border-color: var(--ink); }
-.hz-msgr-list .hz-tabs-segmented { border-width: 0 0 2px; }
-.hz-msgr-list .hz-tab { min-height: 2.75rem; }
 .hz-msgr-section { padding: .875rem var(--pad) .5rem; border-bottom: var(--row); color: var(--ink); font-weight: 700; font-size: .8125rem; }
 .hz-msgr-row { gap: 0; align-items: stretch; padding: 0; border-bottom: var(--row); }
 .hz-msgr-row > .hz-item { gap: 0; padding: 0 .875rem 0 0; }
@@ -1186,6 +1198,8 @@ div:has(> .hz-file-path) { align-content: center; }
 .hz-wire-slip[data-self] { background: var(--ink); color: var(--color-surface); }
 .hz-wire-slip[data-self] :is(a, .post-body) { color: inherit; }
 .hz-wire-slip[data-self] a { text-decoration: underline; }
+.hz-wire-slip[data-self] .bb-summary-full > summary { border-color: currentColor; color: inherit; }
+.hz-wire-slip[data-self] .bb-summary-full > summary:hover, .hz-wire-slip[data-self] .bb-summary-full[open] > summary { background: var(--color-surface); color: var(--ink); }
 :is(.hz-wire-from, .hz-wire-meta) { padding: .375rem 1rem; color: var(--ink); font-size: .8125rem; }
 .hz-wire-from { font-weight: 700; }
 :has(> .hz-wire-compose) { padding: 0; }
@@ -1396,6 +1410,10 @@ li.hz-item.hz-card > :first-child > svg { place-self: center; }
   .divide-y > *, > .overflow-hidden > .flex { padding-inline: var(--pad); }
   p:has(+ .grid > .hz-stat) { margin: 0; padding: .875rem var(--pad); font-weight: 700; }
 }
+/* Accounts, channels: the lists fill the slab, with every tick box on one line. */
+.hz-admin-list > [role="tabpanel"], .hz-admin-list > [role="tabpanel"] > section { padding: 0; }
+.hz-admin-list :is(.hz-admin-head, .hz-admin-row, .hz-admin-pending, .hz-admin-pager) { padding-inline: var(--pad); }
+.hz-admin-list :is(.hz-admin-head, .hz-admin-pager) { padding-block: .75rem; }
 /* (a legend is a row as well, not a break in the rule above it) */
 .hz-subpage legend { float: left; width: 100%; }
 .hz-subpage legend + * { clear: both; }
@@ -1516,17 +1534,11 @@ li.hz-item.hz-card > :first-child > svg { place-self: center; }
 /* Help: which guide, then the text with its contents beside it, full height */
 [data-widget="help.chooser"] > div { gap: 0; align-items: stretch; min-height: var(--bar); background: var(--color-surface); box-shadow: 0 0 0 var(--r) var(--ink); }
 [data-widget="help.chooser"] h1 { flex: 1; align-content: center; padding: .5rem var(--pad); font: 900 1.625rem/1 var(--brut-display); font-synthesis-weight: none; letter-spacing: -.035em; text-transform: uppercase; }
-.hz-section-strip { gap: 0; align-items: stretch; margin: 0; padding: 0; background: none; }
-.hz-section-tab { display: grid; place-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-left: var(--rule); color: var(--ink); font-weight: 700; font-size: .9375rem; }
-.hz-section-tab[aria-current="true"] { background: var(--ink); color: var(--color-surface); }
-.hz-section-tab:not([aria-current="true"]):hover { background: var(--color-elevated); }
 #main-content [data-widget="help.chooser"] div > form { flex: 0 1 auto; border: 0; border-left: var(--rule); }
 [data-widget="help.chooser"] form .hz-input { height: auto; padding-inline: 1rem; border: 0; }
 [data-widget="help.chooser"] form .hz-btn { min-width: 3rem; height: auto; border: 0; border-left: var(--row); }
 @media (width < 48rem) {
-  .hz-section-strip { order: 1; flex: 1 1 100%; border-top: var(--rule); }
-  .hz-section-tab { flex: 1; }
-  .hz-section-tab:first-child { border-left: 0; }
+  [data-widget="help.chooser"] .hz-tabs { order: 1; }
   [data-widget="help.chooser"] form { min-height: 2.75rem; }
 }
 [data-widget="help.content"] > div, [data-widget="help.content"] > div > .xl\:flex { gap: 0; padding: 0; }

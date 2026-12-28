@@ -36,7 +36,7 @@ export default function GraphView() {
   const pageNick = usePageNick();
   const owner = usePageOwnerName();
   const nick = () => params.nick || pageNick() || null;
-  const [graph] = createQueryResource("links-graph", nick, fetchGraph);
+  const [graph] = createQueryResource("links-graph", nick, fetchGraph, { keepPrevious: false });
 
   // Filters live in ../filters, shared with the sidebar widget that toggles them.
   const [query, setQuery] = createSignal("");

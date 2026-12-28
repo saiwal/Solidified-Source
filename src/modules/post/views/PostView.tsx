@@ -134,7 +134,7 @@ export default function PostView() {
     fetchPost,
     // loadMoreComments/addLocalComment grow the cached tree; a background
     // refetch would cut it back to the first comment page and jump the page.
-    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+    { refetchOnWindowFocus: false, refetchOnReconnect: false, keepPrevious: false },
   );
 
   // The just-posted reply is appended in place rather than refetched — a

@@ -170,7 +170,7 @@ body {
   letter-spacing: 0.01em;
 }
 /* Capitals are for labels and names, never for running text or inputs. */
-:where(h1, h2, h3, .hz-btn, .hz-tab, .hz-chip, .hz-badge, .hz-menu-item, [role="tab"], .hz-section-tab, .hz-lcars-left nav, .hz-lcars-left a > .label, .hz-mobilebar-btn,
+:where(h1, h2, h3, .hz-btn, .hz-tab, .hz-chip, .hz-badge, .hz-menu-item, [role="tab"], .hz-lcars-left nav, .hz-lcars-left a > .label, .hz-mobilebar-btn,
   .hz-card-header, .hz-field > label, .hz-table [role="columnheader"], .bb-share-header,
   .hz-post-author, .hz-tile-author, .hz-comment a.font-medium.text-txt, .hz-row-title, .hz-tile-label) {
   text-transform: uppercase;
@@ -230,6 +230,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 .hz-lcars-elbow-top a span.bg-rim { background: var(--lcars-ink); }
 .hz-lcars-elbow-top a :is(span, img) { min-width: 0; }
 .hz-lcars-elbow-top a > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.hz-lcars-elbow-top a > img { width: 2.5rem; height: 2.5rem; }
 /* …and not again at the top of DesktopMenu (its first child is the brand row). */
 .hz-lcars-left .hz-nav-sidebar > :first-child { display: none; }
 /* The bottom elbow: the clock left, the switch for the sounds right. */
@@ -506,7 +507,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
    row must stay in its widget's box), it is an ordinary row of the page.
    On screen only: paper has no bar to dock to.
    The row is the bar's peach run; what sits on it stands on black. */
-.slot-grid:not(.slot-grid-packed):has(> [data-widget$=".header"]) {
+.slot-grid:not(.slot-grid-packed):has(> :is([data-widget$=".header"], [data-widget="help.chooser"])) {
   /* Older browsers let a container trap its fixed descendants. A packed grid
      keeps it: the widths the user gave the widgets need it. */
   container-type: normal;
@@ -522,7 +523,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 
   @media screen {
     /* The page says its title itself (h1), so the bar's copy goes. */
-    .hz-app-root:not([data-editing]) .hz-main-col:has(> #main-content :is([data-widget$=".header"] div > .hz-module-title, .hz-briefs > div > .hz-module-title, .hz-stream-bar .hz-module-title)) > .hz-lcars-bar-top > .label { display: none; }
+    .hz-app-root:not([data-editing]) .hz-main-col:has(> #main-content :is(:is([data-widget$=".header"], [data-widget="help.chooser"]) div > .hz-module-title, .hz-briefs > div > .hz-module-title, .hz-stream-bar .hz-module-title)) > .hz-lcars-bar-top > .label { display: none; }
     /* Leftovers of a row that is gone from the page. */
     .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget="webpages.header"], [data-widget="wiki.header"]) > div {
       padding: 0;
@@ -531,7 +532,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   }
 
   @media screen and (min-width: 1024px) {
-    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget$=".header"] div:has(> .hz-module-title), .hz-briefs > div:has(> .hz-module-title), .hz-stream-bar) {
+    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is(:is([data-widget$=".header"], [data-widget="help.chooser"]) div:has(> .hz-module-title), .hz-briefs > div:has(> .hz-module-title), .hz-stream-bar) {
       position: fixed;
       z-index: 2;
       top: anchor(--bar-a top);
@@ -542,6 +543,8 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
       margin: 0;
       padding: 0;
       background: var(--fr-peach);
+      /* Tabs follow the title; a row without actions must not spread them to the far end. */
+      justify-content: flex-start;
       &:has(.hz-module-title) { left: calc(anchor(--bar-a right) + var(--lcars-gap)); }
       &, div { display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--lcars-gap); }
       div { order: 0; flex: 0 1 auto; min-width: 0; height: 100%; }
@@ -615,6 +618,9 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
       }
       .hz-seg button span { font-size: inherit; text-transform: uppercase; }
       .hz-seg [role="tab"] > svg { display: none; }  /* the word says it */
+      /* A search field (help) is a window in the bar, at its far end. */
+      > form { height: 100%; align-items: stretch; gap: var(--lcars-gap); margin-left: auto; }
+      .hz-input { height: 100%; border: 0; padding: 0 0.75rem; background: var(--color-base); box-shadow: calc(-1 * var(--lcars-gap)) 0 var(--color-base); }
     }
 
     /* A form's Save: the key at the end of the bottom bar, not a button over
@@ -678,16 +684,16 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 
 /* Tabs. Segmented = a row of blocks with end caps; underline = labels over a
    thick orange bar. The stream's sort and view groups (hz-seg) are blocks too. */
-:is(.hz-tabs-segmented, .hz-section-strip) { background: transparent; padding: 0; gap: var(--lcars-gap); }
+.hz-tabs-segmented { background: transparent; padding: 0; gap: var(--lcars-gap); }
 .hz-seg { border: 0; border-radius: 9999px; gap: var(--lcars-gap); }
 .hz-seg > * { border: 0; }
-.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab { border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
-:is(.hz-tabs-segmented .hz-tab, .hz-section-tab) { padding-inline: 0.9rem; }
-:is(.hz-tabs-segmented .hz-tab, .hz-section-tab):first-child { border-radius: 9999px 0 0 9999px; }
-:is(.hz-tabs-segmented .hz-tab, .hz-section-tab):last-child { border-radius: 0 9999px 9999px 0; }
+.hz-tabs-segmented .hz-tab, .hz-seg button { border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
+.hz-tabs-segmented .hz-tab { padding-inline: 0.9rem; }
+.hz-tabs-segmented .hz-tab:first-child { border-radius: 9999px 0 0 9999px; }
+.hz-tabs-segmented .hz-tab:last-child { border-radius: 0 9999px 9999px 0; }
 .hz-tabs-segmented .hz-tab:only-child { border-radius: 9999px; }
-:is(.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab):hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
-:is(.hz-tabs-segmented .hz-tab, .hz-seg button, .hz-section-tab):is([aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background: var(--lcars-orange); }
+:is(.hz-tabs-segmented .hz-tab, .hz-seg button):hover { background: var(--lcars-lavender); color: var(--lcars-ink); }
+:is(.hz-tabs-segmented .hz-tab, .hz-seg button):is([aria-selected="true"], [aria-pressed="true"]) { background: var(--lcars-orange); }
 .hz-tabs-underline .hz-tab { color: var(--lcars-lavender); }
 .hz-tabs-underline .hz-tab[aria-selected="true"] { color: var(--lcars-orange); }
 .hz-tabs-underline .hz-tab > span:last-child { height: 4px; background: var(--lcars-orange); }
@@ -910,6 +916,15 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
   border-width: 1rem 0 0 var(--rail);
   border-radius: inherit;
 }
+/* A summary hangs on a lit bar; the key on the strip under it unfolds the rest. */
+.bb-summary { padding: 0.125rem 0 0.125rem 0.875rem; border-left: 0.375rem solid var(--lcars-tan); border-radius: 0.375rem 0 0 0.375rem; }
+.bb-summary-full > summary { gap: var(--lcars-gap); margin-top: 0.75rem; padding: 0; color: var(--lcars-ink); font-family: Antonio, var(--hz-font-family, sans-serif); font-weight: 500; letter-spacing: 0.04em; }
+.bb-summary-full > summary::before { display: none; }
+.bb-summary-full > summary > span { padding: 0.1875rem 0.875rem 0.1875rem 1.125rem; border-radius: 9999px 0 0 9999px; background: var(--lcars-orange); text-transform: uppercase; }
+.bb-summary-full > summary::after { align-self: stretch; height: auto; border-radius: 0 9999px 9999px 0; background: var(--color-rim); opacity: 1; }
+.bb-summary-full[open] > summary { margin-bottom: 0.75rem; }
+.bb-summary-full[open] > summary > span { background: var(--lcars-lavender); }
+.bb-summary-full > summary:hover > span { background: var(--lcars-tan); text-decoration: none; }
 /* The colour says who can see it, as the padlock and the badge do in signs
    and words: lavender public, blue restricted, tan a direct message. */
 [data-audience="public"] { --post-c: var(--lcars-lavender); }
@@ -1023,7 +1038,10 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-post { margin-bottom: 1.5rem; }
 /* A reply shown on its own (unthreaded) hangs from a square corner. */
 .hz-post.border-l-4 { border-top-left-radius: 0; }
-.hz-lcars-sd { color: var(--lcars-orange); font-weight: 500; }
+/* "80976.3 · 5 days ago": without the dot the two numbers read as one. */
+.hz-post-date { display: inline-flex; gap: 0.4em; }
+.hz-lcars-sd { display: inline-flex; gap: inherit; color: var(--lcars-orange); font-weight: 500; }
+.hz-lcars-sd::after { content: "\B7"; color: var(--color-muted); }
 .hz-post-head { align-items: center; }
 .hz-post-author { color: var(--lcars-orange); font-size: 1.1875rem; line-height: 1.3; }
 .hz-post-title { color: var(--lcars-tan); }
@@ -1098,7 +1116,6 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-comment.border-l-2 { border-left-width: 4px; border-left-color: var(--lcars-lavender); }
 .hz-comment.border-accent { border-left-color: var(--lcars-orange); background: color-mix(in oklab, var(--lcars-orange) 8%, transparent); }
 .hz-comment .border-t.border-rim { border-top: 2px solid var(--lcars-violet); }
-.hz-comment .hz-lcars-sd { margin-right: 0.4em; }
 
 /* [share] embeds: src/index.css restyles .bb-share per the user's saved
    widget style (<html data-widget-shell>), which this theme ignores. Same
@@ -1219,7 +1236,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-article-entry .hz-article-cat:nth-child(1 of .hz-article-cat) { right: auto; left: calc(var(--rail-in) + 0.25rem); color: var(--lcars-orange); }
 .hz-article-entry .hz-article-meta > [aria-hidden] { display: none; }
 .hz-article-tag { border: 1px solid var(--lcars-violet); border-radius: 9999px; padding: 0.05rem 0.6rem; }
-.hz-article-standfirst { color: var(--color-txt); }
+:is(.hz-article-standfirst, .hz-card-standfirst) { color: var(--color-txt); }
 .hz-catcard-kind { position: absolute; top: 0; left: calc(var(--rail-in) + 0.1rem); display: flex; align-items: center; height: 1rem; margin: 0; color: var(--lcars-ink); }
 .hz-catcard-inner { padding: 0.35rem 0.75rem 0.25rem 0; }
 .hz-catcard :is(.hz-catcard-term, .hz-catcard-title) { color: var(--lcars-orange); }
@@ -1561,7 +1578,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 
 /* ── Site info, help, games ─────────────────────────────────────────── */
 /* These pages' titles only repeat the word in the bar. */
-:is([data-module="help"], [data-module="moderate"], [data-module="search"]) #main-content .hz-module-title { position: absolute; clip-path: inset(50%); }
+:is([data-module="moderate"], [data-module="search"]) #main-content .hz-module-title { position: absolute; clip-path: inset(50%); }
 .hz-imprint-sec { border: 0; border-radius: 0; padding: 0; }
 .hz-imprint-sec > :not(.hz-imprint-head) { padding-inline: 1rem; }
 .hz-imprint-name { color: var(--lcars-orange); font-size: 1.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -1721,7 +1738,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
   /* The module's title takes the bar's label place; its tabs stay in the page
      as one row of equal keys. */
   @supports (anchor-name: --x) {
-    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is([data-widget$=".header"] div, .hz-briefs > div) > .hz-module-title {
+    .hz-app-root:not([data-editing]) .hz-lcars-bar-top ~ #main-content :is(:is([data-widget$=".header"], [data-widget="help.chooser"]) div, .hz-briefs > div) > .hz-module-title {
       position: fixed;
       z-index: 2;
       top: anchor(--bar-a top);
@@ -1741,8 +1758,8 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
       white-space: nowrap;
     }
   }
-  [data-widget$=".header"] div:has(> .hz-module-title) > .hz-tabs { flex: 1; margin: 0; }
-  [data-widget$=".header"] div:has(> .hz-module-title) .hz-tab { flex: 1; min-height: 2.25rem; border-radius: 0; }
+  :is([data-widget$=".header"], [data-widget="help.chooser"]) div:has(> .hz-module-title) > .hz-tabs { flex: 1; margin: 0; }
+  :is([data-widget$=".header"], [data-widget="help.chooser"]) div:has(> .hz-module-title) .hz-tab { flex: 1; min-height: 2.25rem; border-radius: 0; }
   /* …and what is left of the notifications' row is the bar over the list. */
   .hz-briefs > div:has(> .hz-module-title) { height: 1.5rem; margin-bottom: var(--lcars-gap); border-radius: 1.25rem 0 0 0; background: var(--lcars-violet); }
   .hz-briefs > div:has(> .hz-module-title) > svg { display: none; }

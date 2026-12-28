@@ -18,7 +18,7 @@ export function usePageOwnerName(): () => string | null {
   const viewerRole = useViewerRole();
   // No nick in the URL (e.g. /cdav/calendar) means the viewer's own page.
   const isOwner = () => viewerRole() === "owner" || !nick();
-  const [profile] = createQueryResource("contact-card", () => !isOwner() && nick(), fetchProfile);
+  const [profile] = createQueryResource("contact-card", () => !isOwner() && nick(), fetchProfile, { keepPrevious: false });
   // The nick stands in until the name arrives.
   return () => (isOwner() ? null : profile()?.channel_name || nick()!);
 }

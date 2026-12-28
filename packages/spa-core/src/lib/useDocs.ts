@@ -28,6 +28,7 @@ export function useDocs(path: Accessor<string>, docType: Accessor<DocType>) {
       const content = await fetchRawDoc(type, lang, path);
       if (content !== null) return content;
       return fetchRawDoc(type, "en", path);
-    }
+    },
+    { keepPrevious: false },
   );
 }

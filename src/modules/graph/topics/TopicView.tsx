@@ -33,7 +33,7 @@ export default function TopicView() {
 function AllTopics() {
   const { t } = useI18n();
   const params = useParams<{ nick: string }>();
-  const [topics, { refetch }] = createQueryResource("topics", () => params.nick, fetchTopics);
+  const [topics, { refetch }] = createQueryResource("topics", () => params.nick, fetchTopics, { keepPrevious: false });
   return (
     <div class="max-w-5xl mx-auto p-4">
       <section class={`${cardClass()} overflow-clip`}>

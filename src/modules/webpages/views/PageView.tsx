@@ -42,6 +42,7 @@ export default function PageView() {
     "webpage",
     () => ({ nick: nick(), pagelink: pagelink() }),
     ({ nick, pagelink }) => fetchWebPageByPagelink(nick, pagelink),
+    { keepPrevious: false },
   );
 
   const navigate = useNavigate();

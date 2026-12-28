@@ -52,7 +52,8 @@ function MasonryCard(props: {
   usePlyr(bodyRef, () => p.body);
   const [overflows, setOverflows] = createSignal(false);
   // A player's controls sit at its bottom edge, the first thing a height cap cuts.
-  const capped = () => !/<(video|audio)\b/i.test(p.body);
+  // A post behind its summary is folded already; the cap would cut it once opened.
+  const capped = () => !/<(video|audio)\b|class="bb-summary-full"/i.test(p.body);
   const { locale, t } = useI18n();
   const eventData = () =>
     p.eventData ??
@@ -116,8 +117,8 @@ function MasonryCard(props: {
         ref={cardRef}
         data-audience={audienceOf(p)}
         onClick={(e) => {
-          // Player controls live inside the tile — don't open the post on them.
-          if (!(e.target as Element).closest(".plyr")) props.onOpenModal();
+          // Player controls and fold toggles live inside the tile — don't open the post on them.
+          if (!(e.target as Element).closest(".plyr, summary")) props.onOpenModal();
         }}
         class={["hz-post-tile relative mb-3 bg-surface border border-rim rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer", { "border-l-4 border-l-accent/50": isFlatReply() }]}
       >

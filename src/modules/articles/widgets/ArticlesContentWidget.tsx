@@ -12,6 +12,7 @@ import { openShare } from "@utsukta/spa-core/store/share";
 import { useIsArticlesList } from "../lib/isArticlesList";
 import LoadFailed from "@/shared/stream/components/LoadFailed";
 import { Button, IconButton } from "@ui/Button";
+import { beforeFold } from "@utsukta/spa-core/lib/renderBody";
 import { cardClass } from "@ui/Card";
 import { ArticleByline } from "../components/ArticleByline";
 import { Skeleton } from "@ui/Skeleton";
@@ -29,7 +30,7 @@ function excerpt(post: Post, maxLen = 200): { text: string; fromSummary: boolean
   // Fall back to body (already rendered HTML): space out block tags so
   // headings don't run together, then let the parser drop tags and decode
   // entities (a regex strip left "&nbsp;" in the text).
-  const html = (post.body ?? "").replace(/<br\s*\/?>|<\/?(p|div|h[1-6]|li|ul|ol|blockquote|pre|tr|td|table)\b[^>]*>/gi, " $& ");
+  const html = beforeFold(post.body ?? "").replace(/<br\s*\/?>|<\/?(p|div|h[1-6]|li|ul|ol|blockquote|pre|tr|td|table)\b[^>]*>/gi, " $& ");
   const plain = (new DOMParser().parseFromString(html, "text/html").body.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();

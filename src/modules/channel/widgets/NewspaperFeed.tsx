@@ -55,7 +55,7 @@ export function NewspaperBody(props: { categories: string[] }) {
 
 export function NewspaperMasthead() {
   // Masthead name + emblem; shares ContactCardWidget's cache.
-  const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile);
+  const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile, { keepPrevious: false });
   return (
     <Masthead
       title={profile()?.channel_name}

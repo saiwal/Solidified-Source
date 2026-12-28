@@ -18,6 +18,7 @@ export default function PhotoSlideshowWidget(props: WidgetProps) {
     () => (nick() ? { nick: nick(), album: album() } : null),
     async (p) =>
       p.album ? (await fetchPhotoAlbum(p.nick, p.album)).photos : await fetchPhotoSummary(p.nick),
+    { keepPrevious: false },
   );
 
   const [idx, setIdx] = createSignal(0);

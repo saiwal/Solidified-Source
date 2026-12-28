@@ -45,7 +45,7 @@ export function UsedInList(props: { items: UsageItem[] }) {
 }
 
 const useUsage = (source: () => { hashes: string[]; at?: number } | null) =>
-  createQueryResource("file-usage", source, ({ hashes }) => fetchUsage(hashes));
+  createQueryResource("file-usage", source, ({ hashes }) => fetchUsage(hashes), { keepPrevious: false });
 
 /** Section on a photo's page. */
 export function UsedInSection(props: { hash: string }) {

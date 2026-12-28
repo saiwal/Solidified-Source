@@ -28,6 +28,7 @@ export default function ProfileVisibility(props: { profileId: number }) {
 
   const [assigned] = createQueryResource(
     "profile-contacts", () => props.profileId, (id) => fetchProfileContacts(id),
+    { keepPrevious: false }, // removing toggles a row on this profile
   );
   const [profiles] = createQueryResource("profiles", fetchProfiles);
   const [results] = createQueryResource(

@@ -104,8 +104,35 @@ export interface AdminAccount {
   account_expires: string;
   account_service_class: string;
   blocked: boolean | number;
+  /** The trial ran out and core's daily job closed the account to logins. */
+  expired: boolean;
+  is_admin: boolean;
+  is_self: boolean;
   channels: string;
+  channel_list: { name: string; address: string }[];
 }
+
+export type AccountFilter = "" | "blocked" | "expires" | "admin";
+export type AccountSort = "created" | "login" | "email" | "class" | "expires";
+
+/** What the Accounts and Channels lists send… */
+export interface AdminListQuery<S extends string, F extends string = string> {
+  page: number;
+  search: string;
+  filter: F;
+  sort: S;
+  dir: "asc" | "desc";
+}
+/** …and what comes back about the page, besides its rows. */
+export interface AdminListMeta {
+  offset: number;
+  limit: number;
+  count: number;
+  root_count: number;
+  has_more: boolean;
+}
+
+export type AccountsQuery = AdminListQuery<AccountSort, AccountFilter>;
 
 export interface AdminPendingAccount {
   reg_id: number;
@@ -179,11 +206,22 @@ export interface AdminChannel {
   channel_name: string;
   channel_address: string;
   channel_created: string;
+  /** Good to the day: core writes it once per day of use. */
+  channel_active: string;
   channel_lastpost: string;
   channel_account_id: number;
+  account_email: string;
+  photo: string;
+  /** Censored: kept out of directory search and this site's public feeds. */
   blocked: boolean;
   allowcode: boolean;
+  /** The channel you are using. */
+  is_self: boolean;
 }
+
+export type ChannelFilter = "" | "censored" | "code";
+export type ChannelSort = "created" | "name" | "active" | "post";
+export type ChannelsQuery = AdminListQuery<ChannelSort, ChannelFilter>;
 
 // ── Security ──────────────────────────────────────────────────────────────────
 

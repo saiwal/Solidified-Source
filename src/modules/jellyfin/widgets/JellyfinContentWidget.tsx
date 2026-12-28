@@ -5,7 +5,6 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { authenticate, normaliseServer, JellyfinError } from "../api";
 import { Modal } from "@ui/Modal";
 import PlayerBar from "../player/PlayerBar";
-import FullPlayer from "../player/FullPlayer";
 import { Browser } from "../library/views";
 import VaultUnlock from "../VaultUnlock";
 import { vaultStatus, unlockVault, VAULT_MIN_PASSPHRASE, type VaultStatus } from "@utsukta/spa-core/lib/vault";
@@ -78,7 +77,6 @@ export default function JellyfinContentWidget() {
           <Browser s={session()!} />
         </div>
         <PlayerBar />
-        <FullPlayer />
         <Show when={settingsOpen()}>
           <Modal onClose={() => setSettingsOpen(false)} label={t("jellyfin.settings")}
             class="z-[70] flex items-center justify-center p-4 bg-black/40">

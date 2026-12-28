@@ -249,7 +249,7 @@ export default function MenusView() {
 
   const [menus] = createQueryResource("my-menus", fetchMyMenus);
   const [selectedId, setSelectedId] = createSignal<number | null>(null);
-  const [raw] = createQueryResource("menu-raw", () => selectedId(), fetchRawMenu);
+  const [raw] = createQueryResource("menu-raw", () => selectedId(), fetchRawMenu, { keepPrevious: false }); // items are edited by menu id
 
   onCleanup(() => setCreating(false));
   const [renamingId, setRenamingId] = createSignal<number | null>(null);

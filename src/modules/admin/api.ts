@@ -1,7 +1,7 @@
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { getCsrfToken } from "@utsukta/spa-core/lib/csrf";
 import type {
-  AdminSummary, AdminSite, AdminAccount, AdminPendingAccount,
+  AdminSummary, AdminSite, AdminAccount, AdminPendingAccount, AccountsQuery, AdminListMeta, ChannelsQuery,
   AdminChannel, AdminSecurity, AdminFeatures, AdminAddon, AdminTheme,
   AdminQueue, AdminQueueworker, QueueworkerSettings,
   AdminProfileFields, ProfdefField, DbUpdate, AdminLogs,
@@ -105,12 +105,12 @@ export async function removeSiteLogo(): Promise<void> {
 
 export interface AccountsPage {
   data: AdminAccount[];
-  meta: { offset: number; limit: number; count: number; root_count: number; has_more: boolean };
+  meta: AdminListMeta & { counts: Record<"all" | "pending" | "blocked" | "expires" | "admin", number> };
   pending: AdminPendingAccount[];
 }
 
-export async function fetchAdminAccounts(page = 0): Promise<AccountsPage> {
-  const res = await apiFetch(`${BASE}/accounts?page=${page}`);
+export async function fetchAdminAccounts(q: AccountsQuery): Promise<AccountsPage> {
+  const res = await apiFetch(`${BASE}/accounts?${new URLSearchParams({ ...q, page: String(q.page) })}`);
   if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   const { data } = await res.json();
   return { pending: [], ...data };
@@ -151,11 +151,11 @@ export const setDefaultServiceClass = (name: string) =>
 
 export interface ChannelsPage {
   data: AdminChannel[];
-  meta: { offset: number; limit: number; count: number; root_count: number; has_more: boolean };
+  meta: AdminListMeta & { counts: Record<"all" | "censored" | "code", number> };
 }
 
-export async function fetchAdminChannels(page = 0): Promise<ChannelsPage> {
-  const res = await apiFetch(`${BASE}/channels?page=${page}`);
+export async function fetchAdminChannels(q: ChannelsQuery): Promise<ChannelsPage> {
+  const res = await apiFetch(`${BASE}/channels?${new URLSearchParams({ ...q, page: String(q.page) })}`);
   if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
   return res.json() as Promise<ChannelsPage>;
 }

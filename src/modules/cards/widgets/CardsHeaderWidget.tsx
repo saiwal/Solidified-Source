@@ -32,7 +32,7 @@ export default function CardsHeaderWidget() {
   const activeDbegin = () => p("dbegin");
   const activeSearch = () => p("search");
   // Same query key as CardsContentWidget and the board — one request.
-  const [kanban] = createQueryResource("kanban-config", nick, fetchKanban);
+  const [kanban] = createQueryResource("kanban-config", nick, fetchKanban, { keepPrevious: false });
   // resetPosts/loadCards are module-level (../store), so they still work when
   // the composer publishes from another page.
   const openCard = () =>

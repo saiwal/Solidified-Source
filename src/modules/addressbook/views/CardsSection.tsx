@@ -36,6 +36,7 @@ export default function CardsSection(props: Props) {
     "addressbook-cards",
     () => props.book.id,
     fetchCards,
+    { keepPrevious: false }, // delete and edit pair a card with this book
   );
 
   const [query, setQuery] = createSignal("");

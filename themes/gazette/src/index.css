@@ -654,6 +654,21 @@ input.hz-composer-title {
 :is(.hz-post-more, .hz-post-tile .bg-gradient-to-t > button) svg { display: none; }
 :is(.hz-post-more, .hz-post-tile .bg-gradient-to-t > button)::after { content: " \203A" / ""; }
 
+/* A summary is a standfirst, its toggle the same jump line; opened, a double
+   rule heads the story. */
+.bb-summary { font-family: var(--gz-text); font-style: italic; font-size: 1.1875em; line-height: 1.45; }
+.bb-summary-full > summary {
+  gap: 0.75rem;
+  font-family: var(--gz-text);
+  font-style: italic;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--color-txt);
+}
+.bb-summary-full > summary::before { display: none; }
+.bb-summary-full > summary > .bb-more::after { content: " \203A" / ""; }
+.bb-summary-full > summary::after { height: 4px; border-block: 1px solid var(--color-txt); background: none; }
+
 /* ── Comments as letters ───────────────────────────────────────────
    The author header moves below the text as a signature — "— Name",
    italic, right-aligned, date beside it — and the portrait goes. The
@@ -1749,7 +1764,7 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
   font-size: clamp(2rem, 4.5vw, 2.75rem) !important;
   line-height: 1.05 !important;
 }
-.hz-card-standfirst { font-family: var(--gz-text); }
+.hz-card-standfirst { font-family: var(--gz-text); font-style: italic; font-size: 1.1875rem; color: var(--color-txt); }
 :is(.hz-card-byline, .hz-card-deckline) {
   font-family: var(--gz-sans);
   font-size: 0.625rem !important;
@@ -3245,32 +3260,9 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 .hz-log-msg { font-family: ui-monospace, "Courier New", monospace !important; }
 
 /* ══ Help: the reader's guide ══════════════════════════════════════
-   Hooks: hz-section-strip, -tab (HelpChooserWidget, aria-current),
-   hz-help-doc, hz-help-body (HelpContentWidget), hz-toc, -item
+   Hooks: hz-help-doc, hz-help-body (HelpContentWidget), hz-toc, -item
    (shared ArticleToc, also on webpages), hz-helpnav, -item
    (HelpNavWidget), hz-coupon (HelpToursWidget). */
-.hz-section-strip {
-  background: transparent !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  gap: 0 !important;
-  border-top: 1px solid var(--color-txt);
-  border-bottom: 1px solid var(--color-txt);
-}
-.hz-section-tab {
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--color-txt) !important;
-  font-family: var(--gz-sans);
-  font-size: 0.625rem !important;
-  font-weight: 800 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  padding: 0.375rem 0.875rem !important;
-}
-.hz-section-tab + .hz-section-tab { border-left: 1px solid var(--color-txt); }
-.hz-section-tab[aria-current] { background: var(--color-txt) !important; color: var(--color-base) !important; }
-
 .hz-help-doc { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
 .hz-help-body { font-family: var(--gz-text); font-size: 1.0625rem; line-height: 1.7; color: var(--color-txt); }
 .hz-help-body h1 {
@@ -3783,7 +3775,7 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
     > .hz-masthead-dateline { grid-column: 1 / -1; max-height: none; padding-block: 1mm; border: 0; }
   }
   .hz-shell:has(.hz-nameplate) > .hz-masthead,
-  :is(.hz-toc, .hz-rsvp, .hz-feed-folio, .hz-btn-icon, .hz-tabs, .hz-section-strip, .hz-card-back, .hz-profile-more, .hz-profile-edit, .hz-tile-actions, .plyr, video, audio, iframe, form),
+  :is(.hz-toc, .hz-rsvp, .hz-feed-folio, .hz-btn-icon, .hz-tabs, .hz-card-back, .hz-profile-more, .hz-profile-edit, .hz-tile-actions, .plyr, video, audio, iframe, form),
   :is(.hz-feed, .hz-masonry) ~ *, .hz-post button[aria-expanded], .hz-post-tile .bg-gradient-to-t, .hz-page-headline ~ a,
   :has(> :is(.hz-post-more, .hz-wiki-contents)), .hz-article-body::after { display: none !important; }
 

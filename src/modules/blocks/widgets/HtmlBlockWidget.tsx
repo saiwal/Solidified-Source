@@ -30,6 +30,7 @@ export default function HtmlBlockWidget(props: WidgetProps) {
     "html-block-widget",
     () => (blockName() && nick() ? { nick: nick(), name: blockName() } : null),
     ({ nick, name }) => fetchBlockByName(nick, name),
+    { keepPrevious: false },
   );
 
   const customClean = createMemo(() =>

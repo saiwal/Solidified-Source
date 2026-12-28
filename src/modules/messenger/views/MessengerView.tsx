@@ -210,7 +210,7 @@ export default function MessengerView() {
   // ── Rooms: the channel's (the API filters by the viewer's permissions).
   // On your own, your bookmarked rooms (here or on other hubs) are its
   // pinned section, and a bookmarked room of yours is listed only there. ──
-  const [own] = createQueryResource("chat-rooms", () => nick() || null, fetchRooms);
+  const [own] = createQueryResource("chat-rooms", () => nick() || null, fetchRooms, { keepPrevious: false }); // pinned and deleted by nick + id
   onSettled(() => { if (auth()?.isLocal) void loadChatBookmarks(); });
   const matches = (name: string) => name.toLowerCase().includes(query().toLowerCase());
   const ownRooms = () =>
@@ -356,12 +356,34 @@ export default function MessengerView() {
   );
 
   return (
-    <Card class="hz-messenger flex h-[calc(100dvh-10.625rem-var(--hz-frame))] lg:h-[calc(100dvh-8rem-var(--hz-frame))] min-h-[20rem] overflow-hidden">
+    <div class="flex flex-col gap-4 h-[calc(100dvh-10.625rem-var(--hz-frame))] lg:h-[calc(100dvh-8rem-var(--hz-frame))] min-h-[20rem]">
+    {/* The title row of a header widget (as in Cards), and named like one so the
+        themes that dock it do so here too. It's in the view because the tab is
+        the view's own state. On a phone it goes with the list. */}
+    <div data-widget="messenger.header" class={["shrink-0", { "hidden md:block": selected() }]}>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h1 class="hz-module-title text-xl font-bold text-txt">{t("nav.messenger")}</h1>
+        <Show when={roomsOn() || matrixOn()}>
+          <Tabs
+            label={t("nav.messenger")}
+            class="mx-auto"
+            value={tab()}
+            onChange={setTab}
+            items={[
+              { value: "dms" as const, label: tabLabel(t("messenger.tab_dms"), () => groups().some((g) => g.unread)) },
+              ...(roomsOn() ? [{ value: "rooms" as const, label: t("messenger.tab_rooms") }] : []),
+              ...(matrixOn() ? [{ value: "matrix" as const, label: tabLabel(t("matrix.title"), () => matrixUnread() > 0) }] : []),
+            ]}
+          />
+        </Show>
+      </div>
+    </div>
+    <Card class="hz-messenger flex flex-1 min-h-0 overflow-hidden">
       {/* ── List ── */}
       <aside
         class={["hz-msgr-list flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-rim min-h-0", { "hidden md:flex": selected(), flex: !selected() }]}
       >
-        <div class="p-3 space-y-3 shrink-0">
+        <div class="p-3 shrink-0">
           <label class="hz-msgr-search flex items-center gap-2 px-3 py-1.5 rounded-xl border border-rim focus-within:border-accent">
             <MdOutlineSearch size={18} class="text-muted shrink-0" />
             <input
@@ -372,19 +394,6 @@ export default function MessengerView() {
               class="flex-1 min-w-0 bg-transparent text-sm text-txt outline-none"
             />
           </label>
-          <Show when={roomsOn() || matrixOn()}>
-          <Tabs
-            label={t("nav.messenger")}
-            stretch
-            value={tab()}
-            onChange={setTab}
-            items={[
-              { value: "dms" as const, label: tabLabel(t("messenger.tab_dms"), () => groups().some((g) => g.unread)) },
-              ...(roomsOn() ? [{ value: "rooms" as const, label: t("messenger.tab_rooms") }] : []),
-              ...(matrixOn() ? [{ value: "matrix" as const, label: tabLabel(t("matrix.title"), () => matrixUnread() > 0) }] : []),
-            ]}
-          />
-          </Show>
         </div>
 
         <Show when={tab() === "matrix"}>
@@ -536,5 +545,6 @@ export default function MessengerView() {
         </Switch>
       </main>
     </Card>
+    </div>
   );
 }

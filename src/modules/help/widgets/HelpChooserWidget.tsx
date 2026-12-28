@@ -5,6 +5,7 @@ import { MdFillSearch, MdFillClose } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Input } from "@ui/Field";
 import { IconButton } from "@ui/Button";
+import { Tabs } from "@ui/Tabs";
 import { helpPath } from "../api";
 
 export default function HelpChooserWidget() {
@@ -31,32 +32,21 @@ export default function HelpChooserWidget() {
     navigate(`/help/${section()}`);
   };
 
-  const sections = [
-    { id: "user", label: () => t("help.section_user") },
-    { id: "admin", label: () => t("help.section_admin") },
-    { id: "dev", label: () => t("help.section_dev") },
-  ] as const;
-
   return (
     <div class="max-w-5xl mx-auto flex items-center gap-3 flex-wrap">
       <h1 class="hz-module-title text-lg font-semibold text-txt">{t("nav.help")}</h1>
 
-      <div class="hz-section-strip flex gap-1 p-1 bg-elevated rounded-lg w-fit mx-auto">
-        {sections.map((s) => (
-          <a
-            href={`/help/${s.id}`}
-            aria-current={section() === s.id ? "true" : undefined}
-            class={`hz-section-tab px-3 text-center text-xs py-1 rounded-md transition-colors font-medium
-              ${
-                section() === s.id
-                  ? "bg-accent text-accent-fg font-semibold"
-                  : "text-muted hover:text-txt"
-              }`}
-          >
-            {s.label()}
-          </a>
-        ))}
-      </div>
+      <Tabs
+        label={t("nav.help")}
+        class="mx-auto"
+        value={section()}
+        onChange={(id) => navigate(`/help/${id}`)}
+        items={[
+          { value: "user", label: t("help.section_user") },
+          { value: "admin", label: t("help.section_admin") },
+          { value: "dev", label: t("help.section_dev") },
+        ]}
+      />
 
       <form onSubmit={submitSearch} class="flex items-center gap-1">
         <Input

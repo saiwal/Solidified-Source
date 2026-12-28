@@ -141,6 +141,10 @@ export function renderBody(
   }
 }
 
+// For a plain-text teaser: rendered HTML up to the text folded behind a
+// [summary] (bbcode.ts bbSummary), so neither it nor the toggle's words show.
+export const beforeFold = (html: string): string => html.split('<details class="bb-summary-full"')[0];
+
 // True when renderBody() cannot produce the body and the caller should offer a
 // link to the classic UI instead of an empty panel.
 export function needsServerRender(mimetype?: string | null): boolean {

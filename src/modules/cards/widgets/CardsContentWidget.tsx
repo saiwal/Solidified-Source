@@ -79,7 +79,7 @@ export default function CardsContentWidget() {
   const nick = usePageNick();
   const isList = useIsCardsList();
   // Same query key as the header switcher and the board — one request.
-  const [kanban] = createQueryResource("kanban-config", nick, fetchKanban);
+  const [kanban] = createQueryResource("kanban-config", nick, fetchKanban, { keepPrevious: false });
   const showKanban = () => boardView() === "kanban" && !!kanban()?.enabled;
   const [gridEl, setGridEl] = createSignal<HTMLDivElement>();
   const colCount = useColumnCount(gridEl, MIN_COLUMN_REM, MAX_COLUMNS);

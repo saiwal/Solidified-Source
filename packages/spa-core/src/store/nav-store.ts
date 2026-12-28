@@ -107,7 +107,8 @@ export function useNavActions() {
 
 export function useInstalledApps(): () => Set<string> {
   const navData = useNavData();
-  return () => new Set(navData()?.installed_apps ?? []);
+  // Empty = not known yet, which gates let through: never the previous channel's.
+  return () => new Set(navData.loading ? [] : navData()?.installed_apps ?? []);
 }
 
 // ── Derived: multi-channel switcher ──────────────────────────────────────────

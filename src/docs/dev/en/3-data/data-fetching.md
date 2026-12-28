@@ -48,7 +48,8 @@ const [files] = createQueryResource(
 Semantics (mirroring `createResource`):
 
 - Source of `null` / `undefined` / `false` → query disabled, no fetch.
-- When the source changes, the previous data stays visible while the new data loads (`keepPreviousData`).
+- When the source changes, the previous data stays visible while the new data loads, with `.loading` true — a search or sort keeps its rows. It is dropped when the source becomes empty or the new fetch fails. (`lib/query.ts` does the holding: solid-query 6 calls `placeholderData` without the previous data.)
+- Pass `{ keepPrevious: false }` when the source names *whose* data it is — a person, channel, page, photo, menu. There the old answer would be shown, or acted on, as the new one's: an edit pairing the old rows with the new id.
 - Accessor exposes `.loading`, `.error` (typed `Error | undefined`), `.latest`.
 - `.loading` is true for the initial load and source changes — **not** for background revalidation. No skeleton flash on refetch.
 - Second tuple element: `{ refetch, mutate }`. `refetch()` forces a fetch; `mutate(valueOrUpdater)` patches the cache entry directly.

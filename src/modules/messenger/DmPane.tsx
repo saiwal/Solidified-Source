@@ -12,7 +12,7 @@ import {
   apiToggleLike, apiEditItem, apiDeleteItem, apiFetchComposeSource,
 } from "@utsukta/spa-core/lib/item-api";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
-import { renderBody } from "@utsukta/spa-core/lib/renderBody";
+import { beforeFold, renderBody } from "@utsukta/spa-core/lib/renderBody";
 import { sanitizeHtml } from "@utsukta/spa-core/lib/sanitize";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { useAuth, currentNick } from "@utsukta/spa-core/store/auth-store";
@@ -215,7 +215,7 @@ const itemDate = (created: string) => new Date(created.replace(" ", "T") + "Z");
 /** A message's text, for a one-line quote. */
 function snippet(m: any): string {
   const div = document.createElement("div");
-  div.innerHTML = renderBody(m.body, m.mimetype, undefined, sanitizeHtml);
+  div.innerHTML = beforeFold(renderBody(m.body, m.mimetype, undefined, sanitizeHtml));
   return (div.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 

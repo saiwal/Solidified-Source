@@ -16,6 +16,7 @@ export function usePlatformSoftware(url: () => string | undefined | null) {
     "nodeinfo",
     () => url() || false,
     fetchSoftware,
+    { keepPrevious: false },
   );
   return software;
 }

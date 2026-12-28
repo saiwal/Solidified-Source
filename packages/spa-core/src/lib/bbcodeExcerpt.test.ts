@@ -16,4 +16,6 @@ assert.equal(bbcodeExcerpt("abcdef", 3), "abc…");
 assert.equal(bbcodeExcerpt("&quot;Tom &amp; Jerry&quot; &lt;3"), '"Tom & Jerry" <3');
 assert.equal(bbcodeExcerpt("[share author='A' link='https://x.org']hi[/share]"), "hi");
 assert.equal(bbcodeExcerpt("[list][*]one [*]two[/list]"), "one two");
+// The text behind a summary stays folded.
+assert.equal(bbcodeExcerpt("a [summary]b[/summary]\nhidden"), "a b");
 console.log("ok");

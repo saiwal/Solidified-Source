@@ -772,14 +772,14 @@ let analyserNode: AnalyserNode | null = null;
 /**
  * Routes <audio> through Web Audio, on first call only. That can't be undone
  * for the page's life, and a suspended context plays silence (iOS suspends it
- * in the background), so nothing calls this until the visualizer is turned on;
+ * in the background), so nothing calls this until the Visualizer tab is opened;
  * the "play" listener in el() resumes a suspended context.
  */
 export function analyser(): AnalyserNode {
   if (analyserNode) return analyserNode;
   ctx = new AudioContext();
   analyserNode = ctx.createAnalyser();
-  analyserNode.fftSize = 128;
+  analyserNode.fftSize = 2048; // fine enough to tell bass notes apart
   const a = el();
   // CORS mode, so the analyser may read the samples — a cross-origin stream
   // routed through Web Audio without it plays as silence. The loaded stream was

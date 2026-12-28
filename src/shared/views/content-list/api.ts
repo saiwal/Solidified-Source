@@ -14,7 +14,7 @@ export function useContentList(nick: () => string | undefined, config: () => Lis
   return createQueryResource("content-list", () => {
     const c = config();
     return nick() ? { nick: nick()!, types: c.types.join(","), topic: c.topic, order: c.order, limit: String(c.count) } : null;
-  }, ({ nick, ...q }) => get<{ items: TopicItem[]; more: string | null }>(`/spa/contentlist/${nick}?${new URLSearchParams(q)}`));
+  }, ({ nick, ...q }) => get<{ items: TopicItem[]; more: string | null }>(`/spa/contentlist/${nick}?${new URLSearchParams(q)}`), { keepPrevious: false });
 }
 
 export const fetchListNames = (nick: string) => get<{ names: string[] }>(`/spa/contentlist/${nick}?names=1`).then((d) => d.names);

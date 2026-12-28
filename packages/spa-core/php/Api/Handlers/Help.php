@@ -9,10 +9,10 @@ class Help {
     /** Folder slug → translated label, from the language root's sections.json. */
     private array $dirLabels = [];
 
-    // Absolute path to src/docs/ inside the theme
+    // docs/ of the theme this copy ships in (<theme>/spa-core/Api/Handlers):
+    // no other theme has to be installed. Relative to CWD, like core's Help module.
     private function docsBase(): string {
-        // Relative to CWD (/var/www/html/core) — same convention as core Help module
-        return 'view/theme/solidified/docs';
+        return 'view/theme/' . basename(dirname(__DIR__, 3)) . '/docs';
     }
 
     // ── dispatch ──────────────────────────────────────────────────────────────
@@ -95,12 +95,12 @@ class Help {
         $raw = file_get_contents($file);
 
         // Asset base for relative image srcs: the directory holding the resolved file.
-        // e.g. file = view/theme/solidified/docs/user/en/2-social/hq.md
-        //   → topicDir = 2-social → assetBase = /view/theme/solidified/docs/user/en/2-social/
+        // e.g. file = view/theme/<theme>/docs/user/en/2-social/hq.md
+        //   → topicDir = 2-social → assetBase = /view/theme/<theme>/docs/user/en/2-social/
         $fileDir    = dirname($file);                     // absolute-ish (relative to CWD)
         $docsRoot   = $this->docsBase() . '/' . $section . '/' . $lang;
         $topicDir   = ltrim(substr($fileDir, strlen($docsRoot)), '/');
-        $assetBase  = '/view/theme/solidified/docs/' . $section . '/' . $lang
+        $assetBase  = '/' . $docsRoot
                       . ($topicDir ? '/' . $topicDir : '') . '/';
 
         if ($wantRaw) {

@@ -139,7 +139,9 @@ function templateThemeSlug(): Plugin {
   return {
     name: "template-theme-slug",
     closeBundle() {
-      const files: string[] = [];
+      // composer.json: its autoloader-suffix names the theme's autoloader class,
+      // and two themes with the same one can't load in one request.
+      const files: string[] = [path.join(OUT_DIR, "../composer.json")].filter((f) => existsSync(f));
       for (const d of dirs) {
         const full = path.join(OUT_DIR, "..", d);
         try {

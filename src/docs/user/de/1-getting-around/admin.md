@@ -30,12 +30,16 @@ Hub-weite Konfiguration, in Gruppen:
 <!-- accounts -->
 ## Konten
 
-Jedes registrierte Konto mit E-Mail, Kanälen, Erstellungsdatum, Dienstklasse und Ablauf.
+Jedes registrierte Konto mit Kanälen, letzter Anmeldung und Erstellungsdatum.
+**Du**, **Admin**, **Blockiert**, eine Dienstklasse oder ein Ablaufdatum stehen nur
+dann neben der E-Mail, wenn sie zutreffen.
 
-- **Approve** nimmt eine ausstehende Registrierung an. Mit **Unverified** markierte Zeilen haben ihre E-Mail noch nicht bestätigt.
-- **Blockieren** / **Blockierung aufheben** sperrt die Anmeldung für das Konto oder gibt sie wieder frei.
-- **Bearbeiten** ändert die **Dienstklasse** des Kontos, setzt ein Datum **Testzeitraum endet** (danach fällt das Konto auf die Standardklasse zurück) oder setzt sein Passwort zurück. **Generieren** erzeugt ein starkes Passwort.
-- **Löschen** entfernt das Konto mit allen seinen Kanälen.
+- **Finden**: Suche nach E-Mail oder Kanalname und wechsle zwischen **Alle**, **Ausstehend**, **Blockiert**, **Läuft ab** und **Admins**. Sortiert wird mit **Sortieren nach** und dem Pfeil daneben oder per Klick auf eine Spaltenüberschrift.
+- **Kanalnamen** öffnen den jeweiligen Kanal.
+- **Genehmigen** und **Ablehnen** beantworten eine ausstehende Registrierung. **Unbestätigt** heißt, dass die E-Mail noch nicht bestätigt wurde.
+- **Klicke auf ein Konto**, um es zu öffnen. Dort änderst du die **Dienstklasse**, setzt ein Datum **Testzeitraum endet** (danach fällt das Konto auf die Standardklasse zurück; eines ohne eigene Klasse kann sich nicht mehr anmelden, bis du ein späteres Datum setzt) oder setzt das Passwort zurück. **Generieren** erzeugt ein starkes Passwort.
+- **Blockieren** / **Blockierung aufheben** sperrt die Anmeldung oder gibt sie wieder frei. **Löschen** entfernt das Konto mit allen seinen Kanälen. Beides geht nicht beim eigenen Konto.
+- **Wähle mehrere Konten aus**, um sie zusammen zu blockieren, freizugeben oder ihre Dienstklasse zu setzen, oder mehrere Registrierungen, um sie zusammen zu genehmigen oder abzulehnen.
 
 <!-- service-classes -->
 ## Dienstklassen
@@ -45,16 +49,22 @@ und wie viele Verbindungen ein Konto haben darf. 0 heißt unbegrenzt.
 
 - **Dienstklasse erstellen**, dann ihre Grenzen ausfüllen. Namen dürfen Buchstaben, Ziffern, `_` und `-` enthalten.
 - **Als Standard festlegen** gibt diese Klasse neuen Konten.
-- Eine Klasse weist du einem Konto unter **Konten → Bearbeiten** zu.
+- Eine Klasse weist du einem Konto unter **Konten** zu, indem du das Konto öffnest.
 
 <!-- channels -->
 ## Kanäle
 
-Alle Kanäle auf dem Hub. **Filter by name or address…** findet einen.
+Alle Kanäle auf dem Hub, mit Adresse, E-Mail des Kontos und wann sie zuletzt
+aktiv waren, zuletzt etwas geschrieben haben und erstellt wurden. **Du**,
+**Zensiert** und **Code erlaubt** stehen nur neben dem Namen, wenn es zutrifft.
 
-- **Censor** / **Uncensor** verbirgt die Inhalte eines Kanals auf diesem Hub oder stellt sie wieder her.
-- **Allow code** / **Disallow code** erlaubt einem Kanal, ausführbare Inhalte zu veröffentlichen, etwa PHP oder JavaScript in Webseiten. Gib das nur Leuten, denen du vollständig vertraust.
-- **Delete** entfernt den Kanal.
+- **Finden**: Suche nach Name, Adresse oder E-Mail und wechsle zwischen **Alle**, **Zensiert** und **Code erlaubt**. Sortiere mit **Sortieren nach** und dem Pfeil daneben oder per Klick auf eine Spaltenüberschrift.
+- **@Adressen** öffnen den Kanal.
+- **Klick auf einen Kanal** öffnet ihn. Seine E-Mail führt zum Konto.
+- **Zensieren** hält einen Kanal aus der Verzeichnissuche und den öffentlichen Streams dieser Seite heraus. Seine eigene Seite bleibt offen.
+- **Code erlauben** lässt einen Kanal PHP und JavaScript veröffentlichen, das auf deiner Seite läuft. Gib das nur Leuten, denen du vollständig vertraust.
+- **Löschen** entfernt den Kanal mit allen Beiträgen, Dateien und Verbindungen. Den Kanal, den du gerade benutzt, löschst du nur unter **Einstellungen → Gefahrenzone**.
+- **Mehrere Kanäle ankreuzen**, um sie auf einmal zu zensieren, die Zensur aufzuheben oder die Code-Erlaubnis zurückzunehmen.
 
 <!-- security -->
 ## Sicherheit

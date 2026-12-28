@@ -19,6 +19,7 @@ import type { CommentOrder } from "@utsukta/spa-core/store/comment-order";
 import { useThreadMode } from "@utsukta/spa-core/store/thread-mode";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
 import { markItemSeen, markItemOpened } from "@utsukta/spa-core/lib/markSeen";
+import { stopBubble } from "@utsukta/spa-core/lib/stop-bubble";
 import { approveModerationItem, dropModerationItem } from "@/modules/moderate/api";
 
 import ComposerModal from "@/shared/editor/components/ComposerModal";
@@ -443,6 +444,20 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
     } catch { /* ignore */ }
   }
 
+  // A link the router follows would open its page underneath a view that fills
+  // the screen, so fold to the pill (a nested view, which has none, closes).
+  // The router acts on document, after this handler: look once it has. Clicks in
+  // a portaled popover (the author card) come through here too.
+  const isWide = createMediaQuery("(min-width: 640px)");
+  function stepAside(e: MouseEvent) {
+    if (props.inline || e.defaultPrevented) return;
+    if (!(e.target as Element).closest('a[href]:not([href^="#"])')) return;
+    const docked = frame?.mode() === "dock" && isWide();
+    const away = docked ? undefined : frame ? () => frame.setMode("min") : props.onClose;
+    // Still not prevented = the browser's own: new tab, download, another site.
+    setTimeout(() => { if (e.defaultPrevented) away?.(); });
+  }
+
   const title = () =>
     nodeData() && isDirectMessage(nodeData()!) ? t("post.dm_title") : t("post.modal_title");
   createEffect(() => {
@@ -481,7 +496,7 @@ const PostDetailModal: Component<PostDetailModalProps> = (props) => {
             tabindex="-1"
             class={`flex-1 focus:outline-none ${split() ? "overflow-hidden" : "overflow-y-auto"}`}
             style={{ "-webkit-overflow-scrolling": "touch" }}
-            onClick={(e) => { e.stopPropagation(); handleBodyClick(e); }}
+            onClick={(e) => { stopBubble(e); handleBodyClick(e); stepAside(e); }}
           >
             <Show when={nodeLoading() && !nodeData()}>
               <PostSkeleton seamless split={split()} />

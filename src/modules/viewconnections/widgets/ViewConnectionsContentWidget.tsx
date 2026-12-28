@@ -112,7 +112,7 @@ export default function ViewConnectionsContentWidget() {
   const { t } = useI18n();
 
   // Same key as the contact-card widget, so a visit from the channel page is a cache hit.
-  const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile);
+  const [profile] = createQueryResource("contact-card", () => nick(), fetchProfile, { keepPrevious: false });
   const [data, { peek }] = createAsyncResource("channel-connections-all", () => nick(), (n: string) =>
     fetchConnections(n, 0, PAGE),
   );

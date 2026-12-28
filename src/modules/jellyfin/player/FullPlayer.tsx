@@ -1,10 +1,13 @@
 // The full player: one quiet room around the music. The cover, large, on a
 // slow-breathing wash of itself; the controls beneath; and beside them (below,
-// on a phone) the queue, the lyrics or the party.
-import { Show, Switch, Match, lazy, createEffect } from "solid-js";
+// on a phone) the queue, the lyrics, the visualizer or the party. A dialog over
+// whatever page is up: MiniPlayer mounts it while fullOpen(), so nothing in here
+// may lean on the /jellyfin route.
+import { Show, Switch, Match, Loading, lazy, createEffect } from "solid-js";
+import { useLocation } from "@solidjs/router";
 import {
   MdFillPlay_arrow, MdFillPause, MdFillSkip_next, MdFillSkip_previous, MdFillShuffle, MdFillRepeat,
-  MdFillRepeat_one, MdFillVolume_up, MdFillVolume_off, MdFillKeyboard_arrow_down, MdOutlineStop_circle, MdOutlineGraphic_eq,
+  MdFillRepeat_one, MdFillVolume_up, MdFillVolume_off, MdFillKeyboard_arrow_down, MdOutlineStop_circle,
 } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Modal } from "@ui/Modal";
@@ -23,7 +26,7 @@ import PartyBar from "../party/PartyBar";
 import FavoriteButton from "../library/FavoriteButton";
 import TrackMenu from "../library/TrackMenu";
 import Queue from "./Queue";
-import { fullOpen, setFullOpen, fullTab, setFullTab, visualizerOn, toggleVisualizer, type PlayerTab } from "../chrome/player-ui";
+import { setFullOpen, fullTab, setFullTab, type PlayerTab } from "../chrome/player-ui";
 import { IconButton } from "@ui/Button";
 import { EmptyState } from "@ui/EmptyState";
 
@@ -52,9 +55,10 @@ function Ambient(props: { src: string | null }) {
   );
 }
 
-const TABS: { id: PlayerTab; label: "jellyfin.tab_queue" | "jellyfin.lyrics" | "jellyfin.tab_party" }[] = [
+const TABS: { id: PlayerTab; label: "jellyfin.tab_queue" | "jellyfin.lyrics" | "jellyfin.visualizer" | "jellyfin.tab_party" }[] = [
   { id: "queue", label: "jellyfin.tab_queue" },
   { id: "lyrics", label: "jellyfin.lyrics" },
+  { id: "visualizer", label: "jellyfin.visualizer" },
   { id: "party", label: "jellyfin.tab_party" },
 ];
 
@@ -62,10 +66,13 @@ export default function FullPlayer() {
   const { t } = useI18n();
   // Nothing to show once the music stops
   createEffect(() => !!current(), (has) => { if (!has) setFullOpen(false); });
-
+  // A link followed from in here (the party's chat) or a party moving on to a
+  // video: get out of the way of the page it opened
+  const loc = useLocation();
+  createEffect(() => loc.pathname + loc.search, () => { setFullOpen(false); }, { defer: true });
 
   return (
-    <Show when={fullOpen() && current()}>
+    <Show when={current()}>
       <Modal onClose={() => setFullOpen(false)} label={t("jellyfin.now_playing")} bare
         class="fixed inset-0 z-[70] m-0 h-dvh w-screen max-h-none max-w-none bg-black/40 p-0 lg:p-8 flex items-stretch lg:items-center justify-center">
         <Motion.div {...pop} data-playing={playing() ? "" : undefined}
@@ -137,10 +144,6 @@ export default function FullPlayer() {
                     </IconButton>
                   </div>
 
-                  <Show when={visualizerOn()}>
-                    <div class="w-full max-w-md"><Visualizer /></div>
-                  </Show>
-
                   <div class="flex flex-wrap items-center justify-center gap-1">
                     <Show when={currentSession()}>
                       {(s) => (
@@ -152,14 +155,6 @@ export default function FullPlayer() {
                         </>
                       )}
                     </Show>
-                    <IconButton
-                      label={t("jellyfin.visualizer")}
-                      class="hz-np-ctl hz-np-viz"
-                      pressed={visualizerOn()}
-                      onClick={toggleVisualizer}
-                    >
-                      <MdOutlineGraphic_eq size={20} />
-                    </IconButton>
                     <IconButton
                       label={t("jellyfin.close_player")}
                       class="hz-np-ctl hz-np-stop"
@@ -184,9 +179,9 @@ export default function FullPlayer() {
               )}
             </Show>
 
-            {/* ── queue · lyrics · party ── */}
+            {/* ── queue · lyrics · visualizer · party ── */}
             <section class="flex flex-col min-h-0 px-4 pb-8 lg:py-12 lg:pr-12 lg:pl-0">
-              <div role="tablist" class="flex gap-6 px-2 mb-4">
+              <div role="tablist" class="flex flex-wrap gap-x-6 gap-y-1 px-2 mb-4">
                 {TABS.map((tab) => (
                   <button type="button" role="tab" aria-selected={(fullTab() === tab.id) ? "true" : "false"} data-key={tab.id === "lyrics" ? "jellyfin.lyrics" : undefined} onClick={() => setFullTab(tab.id)}
                     class={`relative pb-1.5 text-sm transition-colors ${fullTab() === tab.id ? "text-txt" : "text-muted hover:text-txt"}`}>
@@ -207,6 +202,9 @@ export default function FullPlayer() {
                           <Show when={current()?.HasLyrics && currentSession()} fallback={<EmptyState class="px-2">{t("jellyfin.no_lyrics")}</EmptyState>}>
                             <Lyrics s={currentSession()!} itemId={current()!.Id} />
                           </Show>
+                        </Match>
+                        <Match when={tab === "visualizer"}>
+                          <Loading><Visualizer /></Loading>
                         </Match>
                         <Match when={tab === "party"}>
                           <PartyBar s={currentSession()} kind="audio" title={current()?.Name ?? ""}

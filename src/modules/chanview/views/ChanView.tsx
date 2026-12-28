@@ -168,7 +168,7 @@ export default function ChanView() {
     };
   };
 
-  const [xchan] = createQueryResource("xchan", hash, fetchXchan);
+  const [xchan] = createQueryResource("xchan", hash, fetchXchan, { keepPrevious: false });
 
   const [connectState, setConnectState] = createSignal<ConnectState>({ tag: "idle" });
   const [editConn, setEditConn] = createSignal<Connection | null>(null);
@@ -562,7 +562,7 @@ function RemotePostCard(props: { post: RemotePost }) {
   return (
     <Card class="px-4 py-3 text-sm">
       <Show when={post.summary}>
-        <p class="text-xs font-medium text-muted mb-1 italic">{post.summary}</p>
+        <p class="bb-summary mb-2 text-txt">{post.summary}</p>
       </Show>
       <div
         class="text-txt leading-relaxed prose prose-sm dark:prose-invert max-w-none

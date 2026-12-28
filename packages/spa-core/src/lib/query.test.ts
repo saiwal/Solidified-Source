@@ -97,5 +97,53 @@ console.error("· row identity");
   dispose();
   queryClient.clear();
 }
+console.error("· previous data on a source change");
+// createQueryResource: the old answer stays (loading) until the new one lands;
+// not when it opts out, after the source was empty, or when the new one fails
+{
+  const { createQueryResource } = await import("./createQueryResource.ts");
+  const { QueryClientContext } = await import("./query.ts");
+  const { setContext } = await import("@solidjs/signals");
+  const later = new Map<string, () => void>();
+  const get = (s: string) => new Promise<string[]>((ok, no) =>
+    later.set(s, () => (s === "bad" ? no(new Error("boom")) : ok([s]))));
+  const land = async (s: string) => { later.get(s)!(); await settle(); };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const [src, setSrc] = createSignal<string | null>("a");
+  type Res = ReturnType<typeof createQueryResource<string[]>>[0];
+  let keep!: Res, drop!: Res, init!: Res;
+  const dispose = createRoot((d) => {
+    // What QueryClientProvider does, without a component to render.
+    setContext(QueryClientContext as never, (() => client) as never);
+    [keep] = createQueryResource("r", src, get);
+    [drop] = createQueryResource("r", src, get, { keepPrevious: false });
+    [init] = createQueryResource("r", src, get, { initialValue: ["none"], keepPrevious: false });
+    return d;
+  });
+  const now = (r: Res) => [r()?.[0], r.loading];
+  const go = async (s: string | null) => { setSrc(s); flush(); const at = now(keep); await settle(); assert.deepEqual(now(keep), at, "flipped before the fetch landed"); };
+  await settle();
+  assert.deepEqual(now(keep), [undefined, true]);
+  await land("a");
+  assert.deepEqual([now(keep), now(drop), now(init)], [["a", false], ["a", false], ["a", false]]);
+  await go("b");
+  assert.deepEqual([now(keep), now(drop), now(init)], [["a", true], [undefined, true], ["none", true]]);
+  await land("b");
+  assert.deepEqual([now(keep), now(drop)], [["b", false], ["b", false]]);
+  await go("bad");
+  assert.deepEqual(now(keep), ["b", true]);
+  await land("bad");
+  assert.deepEqual(now(keep), [undefined, false], "a failed source must not show the old answer");
+  assert.ok(keep.error);
+  await go("a"); // cached
+  assert.deepEqual(now(keep), ["a", false]);
+  await go(null);
+  assert.deepEqual(now(keep), [undefined, false], "no source, no data");
+  await go("c");
+  assert.deepEqual(now(keep), [undefined, true], "a cleared source came back");
+  dispose();
+  client.clear();
+}
+
 console.log("ok");
 process.exit(0); // query-core gc timers would keep node alive

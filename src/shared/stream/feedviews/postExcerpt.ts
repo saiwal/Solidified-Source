@@ -4,6 +4,7 @@
 // PostCard, so they each need a plain-text teaser and an optional hero image.
 import type { Post } from "@utsukta/spa-core/types/post.types";
 import { parseEventData } from "@utsukta/spa-core/lib/activity.mapper";
+import { beforeFold } from "@utsukta/spa-core/lib/renderBody";
 import { translate } from "@utsukta/spa-core/i18n";
 
 function decodeEntities(s: string): string {
@@ -25,7 +26,7 @@ export function excerptOf(post: Pick<Post, "body" | "bodyNsfw" | "eventData">, m
   // Emoji shortcodes (":cat_with_wry_smile:") are noise in a plain-text teaser
   // and became the lead story's drop cap. Whitespace-bounded runs only, so
   // "10:30:45" survives.
-  const text = stripHtml(ev ? (ev.description ?? "") : post.body)
+  const text = stripHtml(ev ? (ev.description ?? "") : beforeFold(post.body))
     .replace(/(^|\s)(?::[a-z0-9_+-]+:)+(?=\s|$)/gi, "$1")
     .replace(/\s+/g, " ")
     .trim();

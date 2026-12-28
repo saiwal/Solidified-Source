@@ -39,6 +39,7 @@ check('image: html', $img('<p><img class="a" src="/photo/a.jpg"></p>'), '/photo/
 check('image: nothing dangerous', $img('[img]javascript:alert(1)[/img]'), null);
 check('image: none', $img('text'), null);
 check('path keeps a slash, escapes the rest', Topics::path('n', 'a/b c?'), '/topic/n/a/b%20c%3F');
+check('teaser stops at a summary', Find::teaser("a [summary]b[/summary]\nhidden [b]c[/b]", 50), 'a b');
 check('teaser drops media', Find::teaser('[zmg=https://h/a.jpg]alt[/zmg] Words', 50), 'Words');
 
 $c = q("SELECT * FROM channel WHERE channel_address = 'utsuktaspike' AND channel_removed = 0 LIMIT 1");

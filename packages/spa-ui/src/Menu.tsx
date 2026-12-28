@@ -7,6 +7,7 @@ import type { JSX } from "@solidjs/web";
 import { Dynamic, Portal } from "@solidjs/web";
 import { MdOutlineMore_horiz } from "solid-icons/md";
 import { createPopover } from "@utsukta/spa-core/lib/createPopover";
+import { stopBubble } from "@utsukta/spa-core/lib/stop-bubble";
 import { topLayer } from "@utsukta/spa-core/lib/top-layer";
 import type { ContextMenuProps, MenuItemProps, MenuProps } from "@utsukta/spa-core/types/ui.types";
 import { IconButton } from "@ui/Button";
@@ -79,12 +80,8 @@ function MenuPanel(props: {
             onKeyDown={onKeyDown}
             // Solid's Portal bubbles delegated events to the component-tree
             // parent, so without this an item click also fires the row's
-            // onClick. Not stopPropagation(): Solid 2 listens on each render
-            // root, so a native stop here also kept the click from the
-            // router's document listener — every link in a menu (TopBar's
-            // apps, account) did a full page load. Shadowing cancelBubble ends
-            // only Solid's walk, which reads it after each handler.
-            onClick={(e) => { Object.defineProperty(e, "cancelBubble", { value: true, configurable: true }); }}
+            // onClick.
+            onClick={stopBubble}
             // An item that swaps the menu's contents (a sub-panel) removes the
             // focused node; catch focus before it falls to <body>.
             onFocusOut={(e) => {

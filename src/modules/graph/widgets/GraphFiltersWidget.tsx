@@ -32,7 +32,7 @@ function Filters() {
   const subject = useSubjectNick();
   const pageNick = usePageNick();
   const nick = () => subject() || pageNick() || null;
-  const [graph] = createQueryResource("links-graph", nick, fetchGraph);
+  const [graph] = createQueryResource("links-graph", nick, fetchGraph, { keepPrevious: false });
   // Drafts on, so their tags count too: the Drafts switch is what hides them.
   const all = createMemo(() => baseGraph(graph(), true));
   const types = createMemo(() => presentItemTypes(all()));

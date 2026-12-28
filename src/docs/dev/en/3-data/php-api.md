@@ -115,6 +115,11 @@ viewer_following
 attach[]
 ```
 
+`body` is the stored source, except that a bbcode item with a summary gets it in
+front as `[summary]…[/summary]`, the way core's `prepare_body()` displays it. To
+edit an item, take `GET /spa/item/:mid/compose` instead: it returns `body` and
+`summary` separately.
+
 ## Writing a New Handler
 
 1. Create `packages/spa-core/php/Api/Handlers/MyResource.php`:

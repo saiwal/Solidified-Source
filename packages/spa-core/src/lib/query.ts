@@ -15,8 +15,9 @@
 // effect — gave every mounted query an async flight that a navigation would
 // wait on; a same-module hop (article → list) then changed the URL but never
 // the screen. While a new key loads, placeholderData (keepPreviousData /
-// an initial value) is applied the way TanStack does. Errors stay on
-// `.error`, as in v5.
+// an initial value) is applied here: v6 calls it without the previous data, so
+// keepPreviousData kept nothing. A disabled query holds nothing, and errors
+// stay on `.error`, as in v5.
 //
 // Import from here, never "@tanstack/solid-query" directly.
 import {
@@ -29,10 +30,10 @@ import { createMemo } from "solid-js";
 
 export * from "@tanstack/solid-query";
 
-type Opts = { queryKey: readonly unknown[]; placeholderData?: unknown };
+type Opts = { queryKey: readonly unknown[]; enabled?: unknown; placeholderData?: unknown };
 
 function unsuspended<T extends object>(query: T, opts: () => Opts, client: QueryClient): T {
-  const meta = query as unknown as { status: string; fetchStatus: string; dataUpdatedAt: number; isPlaceholderData: boolean };
+  const meta = query as unknown as { status: string; fetchStatus: string; dataUpdatedAt: number };
   let last: unknown;
   const data = createMemo(() => {
     void meta.dataUpdatedAt; // re-read when a fetch lands or setQueryData writes
@@ -40,7 +41,8 @@ function unsuspended<T extends object>(query: T, opts: () => Opts, client: Query
     const o = opts();
     const v = client.getQueryData(o.queryKey);
     if (v !== undefined) return (last = v);
-    if (!meta.isPlaceholderData) return undefined;
+    if (client.getQueryState(o.queryKey)?.status === "error") return undefined;
+    if (o.enabled === false) last = undefined; // a cleared search must not come back with the next one
     const ph = o.placeholderData;
     return typeof ph === "function" ? (ph as (prev: unknown) => unknown)(last) : ph;
   });
@@ -50,9 +52,11 @@ function unsuspended<T extends object>(query: T, opts: () => Opts, client: Query
   // palette never opened). Plain status fields give the v5 answers.
   const fetching = () => meta.fetchStatus === "fetching";
   const pending = () => meta.status === "pending";
+  const held = () => (void meta.status, data() !== undefined && client.getQueryData(opts().queryKey) === undefined);
   return new Proxy(query, {
     get: (t, k) => {
       if (k === "data") return data();
+      if (k === "isPlaceholderData") return held();
       if (k === "isFetching") return fetching();
       if (k === "isLoading") return pending() && fetching();
       if (k === "isRefetching") return fetching() && !pending();

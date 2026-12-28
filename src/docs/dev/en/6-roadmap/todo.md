@@ -1337,3 +1337,112 @@ directly. Optional per hub, like the live layer: unconfigured = no call UI, noth
   channels)? Plan assumes every room; a switch would be an owner pconfig list of room ids (no schema change).
 - Join muted or unmuted by default?
 - Max participants per room (LiveKit `max_participants` on `CreateRoom`) — a site setting?
+
+## Delta Chat in Messenger (WASM core + sidecar tunnel)
+
+**Status: planned, not started (2026-12-28).** Researched by reading code and docs; nothing has been
+run except an idle `deltachat-rpc-server`. Today Delta Chat is links-only ([Chat apps](chat-apps)).
+
+A Delta Chat tab in Messenger, next to Matrix. Delta Chat's core runs in the browser as WebAssembly;
+the Bun sidecar only passes bytes between a WebSocket and the mail server's TCP port. TLS ends inside
+the WASM core, so the hub sees which mail server is used and when, never a password, key or message.
+
+```
+browser: core (WASM, worker) ══ TLS inside WebSocket ══► sidecar /live ── TCP ──► mail server (IMAP/SMTP)
+```
+
+### Building blocks (checked 2026-12-28)
+
+- **[`@slothfulchat/core-wasm`](https://www.npmjs.com/package/@slothfulchat/core-wasm)** 0.9.1, MPL-2.0,
+  from [slothfulchat-web](https://github.com/experintellia/slothfulchat-web). Unofficial; its author calls
+  it a feasibility prototype. Built from core 2.54.0-dev (upstream: 2.73). 17.9 MB WASM, 6.8 MB
+  gzipped. Upstream has no browser build.
+- **API**: the standard [`deltachat-jsonrpc`](https://github.com/chatmail/core/tree/main/deltachat-jsonrpc)
+  client, whatever runs the core. So the interface survives a swap to an official browser build or to
+  a server-side core.
+- **[`ws-tcp-proxy`](https://github.com/experintellia/slothfulchat-web/tree/HEAD/packages/ws-tcp-proxy)**
+  (Unlicense): the reference for the tunnel. It has no authentication, so don't deploy it as is.
+- **[Postmännche](https://github.com/astehlik/kitepost)** (MPL-2.0): a second browser client, a complete app
+  rather than a library. Its bridge checks and encrypted storage are worth reading.
+- slothfulchat's web app and `packages/calls` are **GPL-3.0**; this theme is MIT, so none of that code
+  can be copied in.
+
+### Proposed decisions (recommended, not confirmed yet)
+
+- **Core in the browser, not on the hub.** The sidecar could run the official `deltachat-rpc-server`
+  instead (9 MB idle, 49 MB with 50 *unconfigured* accounts), and alerts would then carry sender and
+  text. But the hub would hold every user's private keys and plain-text messages, against the
+  sidecar's "never holds content" rule. The RPC API also has no per-user permissions: any caller can
+  name any account id, and some calls take server file paths. Only defensible on a one-person hub.
+- **Same shape as Matrix**: a route-less `frontendFeature` module, off by default, lazy, in
+  `HEAVY_TOOLS`. Hidden on a hub without the sidecar or with the tunnel off; the links stay.
+- **Tunnel off by default**, its own switch in Admin → Live.
+
+### Implementation shape
+
+- **Sidecar** (`packages/spa-live/server.ts`): two requests, `/dns/<host>` (one JSON array of IPs)
+  and `/tcp/<ip>/<port>` (raw binary both ways).
+  - **Address**: the core builds `<base>/<kind>/<host>[/<port>]` by plain concatenation, so a base
+    of `wss://<hub>/live?t=<token>&p=` keeps the path at `/live`. That matters: the nginx rule we
+    document is `location = /live`, an exact match, and a sub-path would mean every admin editing
+    their server config.
+  - **Guards** (without them it is an open relay into the hub's network): a signed token with a
+    tunnel claim; ports 993/465 (143/587 only if STARTTLS turns out to be needed); refuse loopback,
+    private, link-local and CGNAT addresses, IPv4-mapped IPv6 included, checked on the IP in
+    `/tcp`; a cap on tunnels per observer; an optional domain allowlist for the admin. Tunnel
+    sockets must be in reach of the heartbeat's `drop` list, so a block closes them.
+  - **Backpressure**: today's handler drops a client at 1 MB buffered, which would cut a large
+    download. A tunnel must pause the TCP side and resume on drain.
+- **Token**: `Handlers/Live.php` mints it, for local channels only. The core takes its base URL once,
+  at start, and reconnects whenever it likes, so the usual 60 s token is too short. Either a
+  long-lived one (hours, tunnel claim only) or restart the core with a fresh one.
+- **Client** (`src/modules/messenger/deltachat/`): login or new account, chat list, timeline,
+  composer. Storage is OPFS under an exclusive lock, so one browser tab at a time: reuse the Web
+  Lock approach of `messenger/matrix/client.ts` (`claim()`). Decide what hub Logout does; for Matrix
+  it deletes the keys.
+- **Docs**: `live-protocol.md`, `chat-apps.md`, `api-reference.md`, user `admin.md`.
+
+### Phases
+
+1. **Trial on ddev**: the tunnel plus a bare test page. It must create an account on a chatmail
+   server, exchange messages with a phone, survive a reload and a dropped connection, and alert
+   while a tab is open. Stop here if any of that fails.
+2. **Messenger tab**: the client above; unread badge and open-tab alerts like Matrix.
+3. **Calls**, one-to-one audio and video. The core only carries the setup messages
+   (`placeOutgoingCall`, `acceptIncomingCall`, `endCall`, `iceServers`); media goes peer to peer or
+   through the chatmail server's TURN, never the hub. Embed the official
+   [calls-webapp](https://github.com/deltachat/calls-webapp) (one HTML file driven by a
+   `window.calls` object) rather than write our own peer, which must match its wire format. It is
+   GPL-3.0: ship it as a separate file with its source available, and check the licence question
+   first. Ringing needs an open hub tab.
+4. **"New message" push** with no tab open. Delta Chat's
+   [push proxy](https://github.com/chatmail/notifiers) accepts
+   `webpush:<endpoint>|<p256dh>|<auth>` tokens and sends a bare `ping`. Give it an endpoint on the
+   hub, which then alerts through the existing `spa_webpush` hook; no password or key needed.
+   Chatmail servers only. Needs a call to set the device token, which neither the WASM build nor
+   the upstream JSON-RPC API has.
+
+### Known ceilings (deliberate — mark with `ponytail:` comments when built)
+
+- Depends on one small project that lags upstream. Pin the version. Backup export is the users' way
+  out to the official apps.
+- Local data is unencrypted in the browser (no sqlcipher in the WASM build).
+- Push can't tell a message from a read receipt or a reaction: all are encrypted, and a service
+  worker can't run the core to look. The hub can throttle, and stay quiet while a tab is open.
+- A direct call shows each side the other's IP address.
+
+### Open questions
+
+- Does the live push service have its VAPID key set, and does it accept an endpoint on any host?
+- Do background tabs keep the connection long enough to be useful on phones?
+- Should the TUI do this too? It could run the official `deltachat-rpc-server` on the user's own
+  machine, with no sidecar and no tunnel.
+
+### Verification (when this gets picked up)
+
+- `packages/spa-live/server.test.ts`: no token, an expired one or one without the tunnel claim is
+  refused; so are other ports and every private range (IPv4-mapped too); bytes arrive intact both
+  ways; a slow reader pauses the TCP side instead of losing the connection.
+- `npm run test:php -- Live`: visitors get no tunnel token, and nobody does while the switch is off.
+- Live, on ddev: phase 1's list, with throwaway accounts. Phase 4 can't be tested there, because the
+  push proxy can't reach ddev; it needs a public address.

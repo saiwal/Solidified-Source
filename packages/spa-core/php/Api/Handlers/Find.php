@@ -231,11 +231,17 @@ class Find
         };
     }
 
+    /** What a preview may show of a body: only its [summary] if it has one, as the rest is folded away. */
+    public static function beforeFold(string $body): string
+    {
+        return preg_replace('/\[summary\](.*?)\[\/summary\].*$/is', '$1', $body, 1) ?? $body;
+    }
+
     /** The opening ~$len characters of a body's words: no media, code or quoted shares. */
     public static function teaser(string $body, int $len): string
     {
         return self::excerpt(preg_replace(
-            ['/\[(zmg|img|zvideo|video|zaudio|audio|attachment|code|share)\b[^\]]*\].*?\[\/\1\]/is', '/!\[[^\]]*\]\([^)]*\)/'], ' ', $body), '', $len);
+            ['/\[(zmg|img|zvideo|video|zaudio|audio|attachment|code|share)\b[^\]]*\].*?\[\/\1\]/is', '/!\[[^\]]*\]\([^)]*\)/'], ' ', self::beforeFold($body)), '', $len);
     }
 
     /** ~$len chars of plain text around the first hit (or the start). */

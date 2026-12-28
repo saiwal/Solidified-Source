@@ -26,7 +26,7 @@ export default function PhotoLocation(props: { nick: string; resourceId: string;
   const { t } = useI18n();
   const mapsOn = useMapsEnabled();
   const coord = () => (props.coord ? parseCoord(props.coord) : null);
-  const [name] = createQueryResource("reverse-geocode", () => (mapsOn() && coord()) || null, (c) => reverseGeocode(c).catch(() => null));
+  const [name] = createQueryResource("reverse-geocode", () => (mapsOn() && coord()) || null, (c) => reverseGeocode(c).catch(() => null), { keepPrevious: false });
   const [open, setOpen] = createSignal(false);
   const [picking, setPicking] = createSignal(false);
 

@@ -31,13 +31,16 @@ Hub-wide configuration, in groups:
 <!-- accounts -->
 ## Accounts
 
-Every registered account, with its email, channels, creation date, service
-class and expiry.
+Every registered account, with its channels, last login and creation date.
+**You**, **Admin**, **Blocked**, a service class or an expiry date show beside
+the email only when they apply.
 
-- **Approve** accepts a pending registration. Rows marked **Unverified** haven't confirmed their email yet.
-- **Block** / **Unblock** stops or restores logins for that account.
-- **Edit** changes the account's **Service class**, sets a **Trial expires** date (after that date the account drops to the default class), or resets its password. **Generate** creates a strong password.
-- **Delete** removes the account and all its channels.
+- **Find**: search by email or channel name, and switch between **All**, **Pending**, **Blocked**, **Expires** and **Admins**. Sort with **Sort by** and the arrow beside it, or by clicking a column heading.
+- **Channel names** open that channel.
+- **Approve** and **Deny** answer a pending registration. **Unverified** means they haven't confirmed their email yet.
+- **Click an account** to open it. There you change its **Service class**, set a **Trial expires** date (after it the account drops to the default class; one with no class of its own can't log in any more, until you set a later date), or reset its password. **Generate** creates a strong password.
+- **Block** / **Unblock** stops or restores logins. **Delete** removes the account and all its channels. Neither works on your own account.
+- **Tick several accounts** to block, unblock or set the service class of all of them at once, or several registrations to approve or deny them together.
 
 <!-- service-classes -->
 ## Service Classes
@@ -48,16 +51,22 @@ unlimited.
 
 - **Create Service Class**, then fill in its limits. Names may use letters, digits, `_` and `-`.
 - **Set as default** gives that class to new accounts.
-- Assign a class to an account from **Accounts → Edit**.
+- Assign a class to an account from **Accounts**, by opening the account.
 
 <!-- channels -->
 ## Channels
 
-Every channel on the hub. **Filter by name or address…** finds one.
+Every channel on the hub, with its address, its account's email, and when it
+was last active, last posted and was created. **You**, **Censored** and **Code
+allowed** show beside the name only when they apply.
 
-- **Censor** / **Uncensor** hides or restores a channel's content on this hub.
-- **Allow code** / **Disallow code** lets a channel post executable content, like PHP or JavaScript in webpages. Only give this to people you trust completely.
-- **Delete** removes the channel.
+- **Find**: search by name, address or email, and switch between **All**, **Censored** and **Code allowed**. Sort with **Sort by** and the arrow beside it, or by clicking a column heading.
+- **@addresses** open that channel.
+- **Click a channel** to open it. Its email leads to its account.
+- **Censor** keeps a channel out of directory search and this site's public feeds. Its own page stays open.
+- **Allow code** lets a channel publish PHP and JavaScript that runs on your site. Only give this to people you trust completely.
+- **Delete** removes the channel with its posts, files and connections. The channel you are using can only be deleted in **Settings → Danger zone**.
+- **Tick several channels** to censor or uncensor them, or to take back code permission, all at once.
 
 <!-- security -->
 ## Security

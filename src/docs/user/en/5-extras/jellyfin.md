@@ -49,6 +49,7 @@ Click a track to play it. The **player bar** at the bottom of the page has play/
 - shuffle, repeat (all or one), and a seek bar,
 - **Queue** — drag tracks to reorder, × to remove, click to jump,
 - **Lyrics** — when a track has them; synced lyrics follow the song. **A−/A+** change the text size,
+- **Visualizer** — lights that move to the music: pick one of twelve, from plain **Bars** to **Kaleidoscope** and **Fabric**, a woven sheet each octave tugs at. The palette button switches between rainbow and your theme's colours; the corner button (or a double-click) fills the screen and keeps it awake while music plays, for a projector or TV,
 - **Party** — listen together (see below).
 
 Each track's **⋯** menu has **Play next**, **Add to queue**, **Add to playlist** (or create one), **Instant mix**, and **Play on** another of your devices. The ♥ adds it to your Jellyfin favourites.
@@ -57,7 +58,7 @@ Your queue and position are remembered: after a reload, press play to carry on w
 
 **Keyboard**: `p` play/pause, `,` and `.` seek 10 seconds, `<` and `>` previous/next, `m` mute, `-` and `=` volume, `F` favourite.
 
-A small player also appears in the right sidebar on other pages, and your phone's lock screen and headphone buttons control playback.
+A small player also appears in the right sidebar on other pages — click it to open the full player right there — and your phone's lock screen and headphone buttons control playback.
 
 ## Watching
 

@@ -558,7 +558,8 @@ export default function FilesContentWidget() {
   const [files] = createQueryResource(
     "files-folder",
     () => ({ nick: nick(), hash: current().hash }),
-    ({ nick: n, hash }) => listFolderMeta(n, hash)
+    ({ nick: n, hash }) => listFolderMeta(n, hash),
+    { keepPrevious: false }, // carries this folder's write permission and default ACL
   );
 
   // Category filter: ?cat= (set by the cloud.categories widget, or a core
@@ -569,7 +570,8 @@ export default function FilesContentWidget() {
   const [catHits] = createQueryResource(
     "files-cat",
     () => (cat() ? { nick: nick(), cat: cat(), hash: current().hash } : null),
-    ({ nick: n, cat: c, hash }) => filesInCategory(n, c, hash)
+    ({ nick: n, cat: c, hash }) => filesInCategory(n, c, hash),
+    { keepPrevious: false },
   );
   createEffect(cat, () => { clearSelection(); }, { defer: true });
 

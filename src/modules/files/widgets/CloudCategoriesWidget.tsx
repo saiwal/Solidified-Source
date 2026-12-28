@@ -19,6 +19,7 @@ export default function CloudCategoriesWidget() {
     "files-categories",
     () => nick() || null,
     (n) => listCategoryCounts(n),
+    { keepPrevious: false },
   );
 
   const active = () => (typeof params.cat === "string" ? params.cat : undefined);

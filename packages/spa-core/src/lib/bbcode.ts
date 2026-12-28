@@ -514,7 +514,9 @@ function bbSummary(pre: string, summary: string, full: string): string {
   return (
     pre +
     `<div class="bb-summary">${summary}</div>` +
-    `<details class="bb-summary-full"><summary>${bbText().fullArticle}</summary>${full}</details>`
+    // Both words, and index.css shows the one that fits the state.
+    `<details class="bb-summary-full"><summary><span class="bb-more">${bbText().readMore}</span>` +
+    `<span class="bb-less">${bbText().showLess}</span></summary>${full}</details>`
   );
 }
 
@@ -1428,10 +1430,12 @@ export default bbcode;
  * Strip bbcode down to a plain-text teaser. Media tags lose their *contents*
  * too — an [img] body is a URL, not prose — while everything that isn't a
  * well-formed tag (prose brackets, "[see note]") is left alone. Stored bodies
- * are entity-encoded, so the result is decoded for plain-text rendering.
+ * are entity-encoded, so the result is decoded for plain-text rendering. A
+ * [summary] is all that shows: the text after it is folded away.
  */
 export function bbcodeExcerpt(src: string, max = 220): string {
   const text = decodeEntities(src
+    .replace(/\[summary\]([\s\S]*?)\[\/summary\][\s\S]*$/i, "$1")
     .replace(/\[(img|zmg|audio|video|attachment)[^\]]*\][\s\S]*?\[\/\1\]/gi, " ")
     .replace(/\[\*\]|\[\/?[a-z0-9]+(?:=[^\]]*|\s+[a-z_]+=[^\]]*)?\]/gi, "")
     .replace(/\s+/g, " ")

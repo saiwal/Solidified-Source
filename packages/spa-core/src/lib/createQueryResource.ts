@@ -12,7 +12,10 @@
 //
 // Mirrored createResource semantics:
 // - source of null/undefined/false → no fetch (query disabled)
-// - previous data stays visible while a new source's data loads
+// - previous data stays visible while a new source's data loads, with
+//   `loading` true — right for a search or a sort. Pass `keepPrevious: false`
+//   when the source names *whose* data it is (a person, page, photo, menu):
+//   there the old answer would be shown, or acted on, as the new one's
 // - `loading` is true only for the initial load / source change, NOT for
 //   background revalidation (that's the point of the cache)
 //
@@ -23,7 +26,7 @@ import {
   useQuery,
   useQueryClient,
   keepPreviousData,
-} from "./query";
+} from "./query.ts"; // with .ts: query.test.ts runs this in plain node
 
 export type QueryResource<T> = {
   (): T | undefined;
@@ -49,6 +52,8 @@ type InitOpts<T> = {
   /** 0 = revalidate on every mount (the cached list still renders at once).
    *  For lists other views change without invalidating this query. */
   staleTime?: number;
+  /** false = no data while a new source loads, instead of the old source's. */
+  keepPrevious?: boolean;
 };
 
 export function createQueryResource<T>(
@@ -92,8 +97,8 @@ export function createQueryResource<T, S>(
       // Cast: TanStack's NonFunctionGuard<T> rejects generic T even though
       // the runtime shape is exactly what placeholderData expects.
       placeholderData: (options.initialValue !== undefined
-        ? (prev: T | undefined) => prev ?? options.initialValue
-        : keepPreviousData) as typeof keepPreviousData,
+        ? (prev: T | undefined) => (options.keepPrevious === false ? undefined : prev) ?? options.initialValue
+        : options.keepPrevious === false ? undefined : keepPreviousData) as typeof keepPreviousData,
     };
   });
 
