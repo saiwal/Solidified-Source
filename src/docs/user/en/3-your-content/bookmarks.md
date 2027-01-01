@@ -9,7 +9,7 @@ Bookmarks keeps the links you want to come back to, sorted into folders. Open
 
 - From a post: links in a post get a small bookmark button beside them. Click it to save that link.
 - By hand: click **Add bookmark**, paste the **Link**, give it a **Title**, and pick a **Folder**. Leave the folder empty and type a name under **New folder** to start a new one.
-- From a chatroom: bookmarking a room adds it to your **Bookmarked Rooms** as well.
+- From a chatroom: bookmarking a room also lists it under **Pinned** in Messenger and in the Chatrooms widget.
 
 ## Folders
 

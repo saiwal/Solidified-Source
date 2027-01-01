@@ -11,6 +11,13 @@ und so weiter. **Verwalten** (im Kontomenü) listet sie alle auf.
 Klick bei einem Kanal auf **Wechseln**, um ihn zu benutzen. Die Seite lädt neu als
 dieser Kanal. Der Kanal, den du gerade nutzt, trägt das Abzeichen **aktuell**.
 
+Was zum Offline-Lesen gespeichert wurde, wird für jeden Kanal getrennt aufbewahrt: Die
+Nachrichten eines Kanals siehst du nie in einem anderen. Das Wechseln selbst braucht
+eine Verbindung.
+
+Ist Solidified noch in anderen Tabs offen, sagen sie dir, dass der Kanal gewechselt hat.
+Tippe auf die Meldung, um sie neu zu laden: Was du dort tust, geschieht als der neue Kanal.
+
 <!-- default_channel -->
 ## Standardkanal
 

@@ -2,6 +2,7 @@ import { useNavigate } from "@solidjs/router";
 import { storageDel } from "@utsukta/spa-core/lib/storage";
 import { deleteServerDraft } from "@/shared/editor/api/drafts";
 import DraftsWidgetBase, { type DraftEntry } from "@/shared/editor/components/DraftsWidgetBase";
+import { ComposerKindIcon } from "@/shared/editor/components/ComposerModal";
 import { openComposer, type ComposerKind } from "@/shared/views/modal-host";
 import { useAuth, channelKey } from "@utsukta/spa-core/store/auth-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -34,7 +35,7 @@ function isLoadable(scope: string): boolean {
 // ── Widget ────────────────────────────────────────────────────────────────────
 // The list itself (fetch, refetch on draftsVersion, delete, rows) is
 // DraftsWidgetBase, shared with the per-module drafts widgets; this supplies
-// what is HQ's own: every type at once, a badge per type, and where each
+// what is HQ's own: every type at once, an icon per type, and where each
 // kind of draft reopens.
 
 export default function DraftsWidget() {
@@ -130,9 +131,10 @@ export default function DraftsWidget() {
         emptyText={t("hq.no_drafts")}
         refreshTitle={t("hq.retry")}
         deleteTitle={t("hq.delete_draft")}
-        untitledText={t("hq.untitled_draft")}
         emptyDraftText={t("hq.empty_draft")}
         badgeLabel={scopeLabel}
+        // DRAFT_TYPES only holds types that have an icon.
+        kindIcon={(scope) => <ComposerKindIcon kind={scopeParts(scope).type as ComposerKind | "webpage" | "wiki"} />}
         isLoadable={isLoadable}
         onLoad={handleLoad}
       />

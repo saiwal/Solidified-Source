@@ -50,7 +50,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **search** | `GET /search?q=<url>` | Resolve a public post URL to a local `uuid` (Zot/ActivityPub lookup) | `{ uuid }` |
 | **pubsites** | `GET /pubsites` | Directory of public Hubzilla hubs | `{ sites }` |
 | **weather** | `GET /weather?place=&unit=` | Geocode + current conditions (proxied via Open-Meteo) | weather data |
-| **rss-feed** | `GET /rss-feed?url=&limit=` | Server-side fetch/parse of an RSS/Atom feed (SSRF-guarded) | feed items |
+| **rss-feed** | `GET /rss-feed?url=&limit=` | Server-side fetch/parse of an RSS/Atom feed (SSRF-guarded); an item without a title gets its first words as one | feed items |
 | **announcements** | `GET /announcements` | Latest site-wide announcements (public) | list of announcements |
 | | `POST /announcements` `{ action:'create'\|'delete', ... }` | Admin: create/delete announcement | updated list/status |
 | **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick. `meta.can_post_wall`; for a visitor holding `post_wall`, `meta.wall_compose` (`uid` = the `profile_uid` to post with, `name`, `is_group`, `allow_location`, `write_storage`, `features`) | `{ ...posts/meta }` |
@@ -94,7 +94,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **bookmarks** | `GET /bookmarks[/chat]` | All bookmark menus + items, or chatroom bookmarks only (each with `visit_url` — `zid()`-wrapped for zot links, what the widget opens for a room on another hub — and, for a room on another hub, `last_other` from chat notices) | bookmarks |
 | | `POST /bookmarks` `{ url, title, ischat? }` | Add a bookmark | new bookmark |
 | | `POST /bookmarks/chat-push` `{ id, push }` | Web Push on/off for a chat bookmark on another hub (`push` is also on each `GET /bookmarks/chat` row) | `{ success }` |
-| | `POST /bookmarks/item` `{ item, urls?, menu_id?, menu_name? }` | Save links out of a post; a `/chat/<nick>/<id>` link is stored as a chatroom bookmark (`MENU_ITEM_CHATROOM`), so a saved invite lands in Bookmarked Rooms | `{ count }` |
+| | `POST /bookmarks/item` `{ item, urls?, menu_id?, menu_name? }` | Save links out of a post; a `/chat/<nick>/<id>` link is stored as a chatroom bookmark (`MENU_ITEM_CHATROOM`), so a saved invite lands in the bookmarked rooms | `{ count }` |
 | | `DELETE /bookmarks/:id` | Remove a bookmark item | `{ status }` |
 | **delivery** | `GET /delivery` | The channel's recent outgoing deliveries (dreport, ~10 days): counts and the 10 worst failing sites with each one's last result | `{ ok, pending, failed, total, oldest, sites[] }` |
 | | `GET /delivery?site=<host>` | Every failed delivery to that site, newest first (zot `dreport_site` is a host, AP an inbox URL — matched by host) | `{ site, failures: [{ name, recip, result, time, mid }] }` |
@@ -187,6 +187,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 - **Auth model**: most `/spa/*` GET/POST calls require an active local-channel session; a handful (`csrf`, `login`, `register`, `regate`, `password-reset`, `pubsites`, `pubstream`, `announcements` GET, `directory`, `siteinfo`, `manifest`, `sw`, `rss-feed`, `weather`, `search`) are public or work for anonymous/remote visitors.
 - **Pagination**: list-heavy endpoints (`network`, `articles` comments, item comments, etc.) use `Response::paginate()`, returning `offset`, `limit`, `count`, `root_count`, and `has_more` in `meta`.
 - **CSRF**: all state-changing (`POST`/`DELETE`) endpoints validate a CSRF token obtained from `GET /spa/csrf` (or a form-specific token, e.g. `spa_login_tok`, `spa_pwreset_tok`).
+- **Whose answer it is**: every answer carries `X-Spa-Observer: <xchan hash>` of the session it was given to, `-` when signed out. A channel switch or login is already answered under the new name. The web app files its offline copies by it ([Offline support](offline)).
 - **Naming the author** (optional): with `X-Spa-Observer: <xchan hash>`, endpoints that go through `Auth::requireLoggedIn()` (new posts and comments among them) answer `401 Signed in as another channel` unless the session belongs to that observer. For clients that send something later than it was written.
 - **Rate limiting**: `login`, `register`, `regate`, and `password-reset` enforce per-IP attempt limits before returning `429`.
 - Full route-level comments live at the top of each file in `packages/spa-core/php/Api/Handlers/`.

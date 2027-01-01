@@ -1,4 +1,4 @@
-import { currentLocale } from "@utsukta/spa-core/i18n";
+import type { JSX } from "@solidjs/web";
 import { createEffect, For, Show, onSettled, untrack, createOptimistic, action, Loading } from "solid-js";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
@@ -8,7 +8,10 @@ import type { SavedDraft } from "../store/createComposerStore";
 import { listServerDrafts, deleteServerDraft, draftsVersion } from "../api/drafts";
 import { MdFillDelete, MdOutlineDescription, MdOutlineRefresh } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
+import { ListRow } from "@ui/ListRow";
+import { Skeleton } from "@ui/Skeleton";
 import { WidgetShell } from "@ui/WidgetShell";
+import ListTime from "@/shared/views/ListTime";
 
 // Shared list UI behind the per-module drafts widgets (articles, webpages,
 // wiki, …) — one card with header/skeleton/empty-state/list chrome, fetching
@@ -31,11 +34,11 @@ export interface DraftsWidgetBaseProps {
   emptyText: string;
   refreshTitle: string;
   deleteTitle: string;
-  untitledText: string;
   emptyDraftText: string;
-  /** Tailwind classes for the line-3 type/status badge — constant per widget,
-   *  or per scope where one widget lists several types. */
+  /** What kind of draft it is ("Edit", a wiki's name…): a badge on the second line. */
   badgeLabel: (scope: string) => string;
+  /** For a list of several types: an icon in front instead, named by `badgeLabel`. */
+  kindIcon?: (scope: string) => JSX.Element;
   /** Defaults to always-loadable when omitted */
   isLoadable?: (scope: string) => boolean;
   /** Called (after the pending-draft key is written) when a loadable entry is clicked */
@@ -44,22 +47,9 @@ export interface DraftsWidgetBaseProps {
   apiRef?: (api: DraftsWidgetApi) => void;
 }
 
-// Short absolute date — "Jul 30", falling back to a year suffix once it's stale
-function formatDate(ms: number): string {
-  const d = new Date(ms);
-  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString(currentLocale(), opts);
-}
-
 const SkeletonRow = () => (
-  <div class="px-(--ws-px) py-3 animate-pulse space-y-2">
-    <div class="h-3.5 bg-overlay rounded w-2/3" />
-    <div class="h-3 bg-overlay rounded w-4/5" />
-    <div class="flex items-center justify-between pt-0.5">
-      <div class="h-3.5 w-10 bg-overlay rounded" />
-      <div class="h-3 w-10 bg-overlay rounded" />
-    </div>
+  <div aria-hidden="true">
+    <ListRow title={<Skeleton tone="overlay" class="h-3.5 w-2/3" />} subtitle={<Skeleton tone="overlay" class="h-3 w-4/5" />} />
   </div>
 );
 
@@ -146,60 +136,59 @@ export default function DraftsWidgetBase(props: DraftsWidgetBaseProps) {
 
       {/* Draft list */}
       <Show when={entries().length > 0}>
-        <div class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
+        <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
           <For each={entries()}>
             {(entry) => {
-              const canLoad = () => loadable(entry.scope);
-
+              const title = () => entry.draft.title;
+              const preview = () => entry.draft.preview;
+              const badge = () => !props.kindIcon && props.badgeLabel(entry.scope);
+              // Most posts have no title: their text takes its place, over both
+              // lines when nothing else needs the second.
+              const second = () => badge() || title();
               return (
-                <div class="hz-draft px-(--ws-px) py-3 hover:bg-elevated group transition-colors">
-
-                  {/* Line 1 + 2 — title & summary */}
-                  <div
-                    class={canLoad() ? "cursor-pointer" : ""}
-                    onClick={() => { if (canLoad()) void handleLoad(entry); }}
-                  >
-                    <p class="text-sm font-medium text-txt truncate leading-snug">
-                      <Show when={entry.draft.title} fallback={<em class="font-normal text-muted">{props.untitledText}</em>}>
-                        {entry.draft.title}
-                      </Show>
-                    </p>
-                    <p class="text-xs text-muted truncate mt-0.5">
-                      <Show when={entry.draft.preview} fallback={<em>{props.emptyDraftText}</em>}>
-                        {entry.draft.preview}
-                      </Show>
-                    </p>
-                  </div>
-
-                  {/* Line 3 — badge · delete · date (right-aligned) */}
-                  <div class="flex items-center justify-between mt-1.5">
-                    <span class="hz-draft-badge shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded
-                                 border border-rim bg-elevated text-txt leading-none select-none">
-                      {props.badgeLabel(entry.scope)}
-                    </span>
-                    <div class="flex items-center gap-2.5">
+                <li>
+                  <ListRow
+                    class="hz-draft"
+                    leading={props.kindIcon && (
+                      <span class="block mt-0.5" role="img" aria-label={props.badgeLabel(entry.scope)} title={props.badgeLabel(entry.scope)}>
+                        {props.kindIcon(entry.scope)}
+                      </span>
+                    )}
+                    title={
+                      <span class={`font-medium ${second() ? "block truncate" : "line-clamp-2 break-words"}`}>
+                        {title() || preview() || <em class="font-normal text-muted">{props.emptyDraftText}</em>}
+                      </span>
+                    }
+                    subtitle={second() && (
+                      <span class="flex items-center gap-1.5">
+                        <Show when={badge()}>
+                          <span class="hz-draft-badge shrink-0 max-w-[50%] truncate text-[0.625rem] font-semibold px-1 rounded border border-rim bg-elevated text-txt leading-3.5 select-none">
+                            {badge()}
+                          </span>
+                        </Show>
+                        <Show when={title()}>
+                          <span class="min-w-0 truncate">{preview() || <em>{props.emptyDraftText}</em>}</span>
+                        </Show>
+                      </span>
+                    )}
+                    time={<ListTime when={new Date(entry.draft.updated)} />}
+                    onClick={loadable(entry.scope) ? () => void handleLoad(entry) : undefined}
+                    actions={
                       <IconButton
                         label={props.deleteTitle}
                         variant="danger"
                         size="sm"
-                        class="-m-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
                         onClick={() => void deleteDraft(entry.scope, entry.draft.id)}
                       >
-                        <MdFillDelete size={12} />
+                        <MdFillDelete size={14} />
                       </IconButton>
-                      <span
-                        class="text-[0.6875rem] text-muted tabular-nums shrink-0"
-                        title={new Date(entry.draft.created).toLocaleString(currentLocale())}
-                      >
-                        {formatDate(entry.draft.created)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                    }
+                  />
+                </li>
               );
             }}
           </For>
-        </div>
+        </ul>
       </Show>
       </AsyncBoundary>
     </WidgetShell>

@@ -601,6 +601,10 @@ export interface EmptyStateProps {
  * A compact row: leading avatar/icon, title, optional subtitle/meta, trailing
  * control. Renders a link when `href`, a button when `onClick`, else a plain
  * row. For dense multi-column data use DataTable.
+ *
+ * Every list in a widget is made of these: who or what in `title`, one line of
+ * text in `subtitle`, when in `time`. Set `[--row-px:var(--ws-px)]` on the list
+ * so its rows line up with the widget's header.
  */
 export interface ListRowProps {
   leading?: JSX.Element;
@@ -608,10 +612,22 @@ export interface ListRowProps {
   subtitle?: JSX.Element;
   /** Small quiet line under the title (a date, count or address). */
   meta?: JSX.Element;
-  /** Right-aligned slot (badge, action, chevron). */
+  /** Right-aligned slot (badge, chevron, count). Inside the link or button, unless the row has `actions`. */
   trailing?: JSX.Element;
+  /** When, in the top right corner (theme: `ListTime`). */
+  time?: JSX.Element;
+  /**
+   * Small `IconButton`s in the bottom right corner (beside the title without a
+   * `time`), shown on hover and focus; always on touch, and always for a switch
+   * (one with `pressed`), which goes last. They can't sit inside a link or
+   * button, so the row then is a plain box whose title is the link or button.
+   */
+  actions?: JSX.Element;
   href?: string;
-  onClick?: () => void;
+  /** The link leaves the site: it opens in a new tab. */
+  external?: boolean;
+  /** With `href` too, the row is a link and this runs first (`preventDefault()` to handle it here). */
+  onClick?: (e: MouseEvent) => void;
   class?: string;
 }
 

@@ -1,10 +1,10 @@
 // src/modules/files/widgets/CloudBookmarksWidget.tsx
 import { For, Show } from "solid-js";
-import { useNavigate } from "@solidjs/router";
 import { MdOutlineBookmark_border, MdOutlineDelete } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useCloudBookmarks } from "../bookmarks";
 import { IconButton } from "@ui/Button";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 
 /** Bookmarks pointing into a /cloud/ — folders open in the file view, files preview.
@@ -12,7 +12,6 @@ import { WidgetShell } from "@ui/WidgetShell";
  *  still loading) takes no space. */
 export default function CloudBookmarksWidget() {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const bm = useCloudBookmarks();
 
   // The path part, under the title, so two "Documents" can be told apart.
@@ -26,30 +25,29 @@ export default function CloudBookmarksWidget() {
         actions={<span class="text-xs text-muted tabular-nums">{bm.list().length}</span>}
       >
 
-        <div class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
+        <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
           <For each={bm.list()}>
             {(b) => (
-              <div class="flex items-center gap-2 px-3 py-2.5 hover:bg-elevated group transition-colors">
-                <button
-                  class="flex-1 min-w-0 text-left hover:text-accent transition-colors"
-                  onClick={() => navigate(b.path.split("/").map(encodeURIComponent).join("/"))}
-                >
-                  <span class="block text-xs text-txt truncate">{b.title}</span>
-                  <span class="block text-[0.6875rem] text-muted truncate">{where(b.path)}</span>
-                </button>
-                <IconButton
-                  label={t("files_mod.unbookmark") as string}
-                  variant="danger"
-                  size="sm"
-                  class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
-                  onClick={() => void bm.remove(b.id)}
-                >
-                  <MdOutlineDelete class="w-3.5 h-3.5" />
-                </IconButton>
-              </div>
+              <li>
+                <ListRow
+                  href={b.path.split("/").map(encodeURIComponent).join("/")}
+                  title={<span class="block truncate font-medium">{b.title}</span>}
+                  subtitle={<span class="block truncate">{where(b.path)}</span>}
+                  actions={
+                    <IconButton
+                      label={t("files_mod.unbookmark") as string}
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void bm.remove(b.id)}
+                    >
+                      <MdOutlineDelete class="w-3.5 h-3.5" />
+                    </IconButton>
+                  }
+                />
+              </li>
             )}
           </For>
-        </div>
+        </ul>
       </WidgetShell>
     </Show>
   );

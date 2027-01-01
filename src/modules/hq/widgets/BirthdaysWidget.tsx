@@ -37,20 +37,22 @@ export default function BirthdaysWidget() {
     <AsyncBoundary quiet>
     <Show when={list().length > 0}>
       <WidgetShell title={t("widgets.birthdays")}>
-<div class="px-(--ws-px) py-3">
-        <For each={list()}>
-          {(b) => (
-            <ListRow
-              href={`/chanview?f=&hash=${encodeURIComponent(b.hash)}`}
-              leading={<Avatar src={b.photo} name={b.name} size={8} />}
-              title={b.name}
-              meta={`${day(b.date)} · ${when(b.days)}`}
-              class={b.days === 0 ? "text-accent-txt" : undefined}
-            />
-          )}
-        </For>
-      </div>
-</WidgetShell>
+        <ul class="divide-y divide-rim [--row-px:var(--ws-px)]">
+          <For each={list()}>
+            {(b) => (
+              <li>
+                <ListRow
+                  href={`/chanview?f=&hash=${encodeURIComponent(b.hash)}`}
+                  leading={<Avatar src={b.photo} name={b.name} size={8} />}
+                  title={<span class="block truncate font-medium">{b.name}</span>}
+                  subtitle={day(b.date)}
+                  time={<span class={b.days === 0 ? "text-accent-txt" : undefined}>{when(b.days)}</span>}
+                />
+              </li>
+            )}
+          </For>
+        </ul>
+      </WidgetShell>
     </Show>
     </AsyncBoundary>
   );

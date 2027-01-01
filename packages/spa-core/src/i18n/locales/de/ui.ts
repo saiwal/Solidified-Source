@@ -22,6 +22,7 @@ export const ui: RawDictionary["ui"] = {
   error_desc:             "Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.",
   try_again:              "Erneut versuchen",
   pwa_update:             "Update verfügbar — zum Anwenden neu laden",
+  session_changed:        "Du hast in einem anderen Tab den Kanal gewechselt. Was du hier tust, geschieht jetzt als jener Kanal. Zum Neuladen tippen.",
   outbox_queued:          "Offline — wird gesendet, sobald die Verbindung zurück ist",
   outbox_sent:            "{{count}} wartende(r) Beitrag/Beiträge gesendet",
   outbox_waiting:         "Ein wartender Beitrag wurde noch nicht gesendet ({{error}}). Er bleibt in der Warteschlange.",

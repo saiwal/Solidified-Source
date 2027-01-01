@@ -4,6 +4,7 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { MdFillLock } from "solid-icons/md";
 import { wikis, wikisLoading, wikisError, loadWikis } from "../store";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 import { EmptyState } from "@ui/EmptyState";
 
@@ -48,23 +49,23 @@ export default function WikiListWidget() {
 
         {/* List */}
         <Show when={!wikisLoading() && wikis().length > 0}>
-          <div class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
+          <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
             <For each={wikis()}>
               {(wiki) => (
-                <a
-                  href={`/wiki/${nick()}/${wiki.url_name}`}
-                  class="flex items-center gap-2 px-(--ws-px) py-2.5 hover:bg-elevated transition-colors group"
-                >
-                  <span class="flex-1 text-xs text-txt truncate group-hover:text-accent transition-colors">
-                    {wiki.name}
-                  </span>
-                  <Show when={wiki.is_private}>
-                    <MdFillLock size={12} class="text-muted shrink-0" />
-                  </Show>
-                </a>
+                <li>
+                  <ListRow
+                    href={`/wiki/${nick()}/${wiki.url_name}`}
+                    title={<span class="block truncate font-medium">{wiki.name}</span>}
+                    trailing={wiki.is_private && (
+                      <span class="flex h-5 items-center text-muted" role="img" aria-label={t("wiki.restricted_label")} title={t("wiki.restricted_label")}>
+                        <MdFillLock size={12} />
+                      </span>
+                    )}
+                  />
+                </li>
               )}
             </For>
-          </div>
+          </ul>
         </Show>
       </WidgetShell>
     </Show>

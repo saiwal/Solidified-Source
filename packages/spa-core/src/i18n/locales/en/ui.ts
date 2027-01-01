@@ -22,6 +22,7 @@ export const ui: RawDictionary["ui"] = {
   error_desc:             "An unexpected error occurred. You can try again or go back to the home page.",
   try_again:              "Try again",
   pwa_update:             "Update available — reload to apply",
+  session_changed:        "You switched to another channel in another tab. What you do here now happens as that channel. Tap to reload.",
   outbox_queued:          "Offline — it will be sent when the connection is back",
   outbox_sent:            "Sent {{count}} queued post(s)",
   outbox_waiting:         "A queued post has not been sent yet ({{error}}). It stays in the queue.",

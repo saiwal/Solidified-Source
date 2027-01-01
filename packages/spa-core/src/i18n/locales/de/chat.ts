@@ -45,7 +45,6 @@ export const chat: RawDictionary["chat"] = {
   status_online:    "Online (klicken für abwesend)",
   status_away:      "Abwesend (klicken für online)",
   // Bookmarks
-  bookmarked_rooms: "Räume mit Lesezeichen",
   bookmark:         "Lesezeichen setzen",
   unbookmark:       "Lesezeichen entfernen",
   notify_sound:     "Ton bei neuen Nachrichten — klicken für Push-Benachrichtigungen",
@@ -64,7 +63,6 @@ export const chat: RawDictionary["chat"] = {
   people: "Personen in diesem Raum",
   session_encrypted:        "Sitzung verschlüsselt",
   session_encrypt_disable:  "Sitzungsverschlüsselung deaktivieren",
-  no_bookmarks:     "Noch keine Räume mit Lesezeichen.",
   bookmarked:       "Mit Lesezeichen versehen",
   // Privacy indicator
   privacy_public:   "Öffentlich",

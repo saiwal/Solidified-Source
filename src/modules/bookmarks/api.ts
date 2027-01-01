@@ -52,7 +52,7 @@ export interface NewBookmark {
   menu_id?: number;
   menu_name?: string;
   private?: boolean;
-  /** A chatroom: lands in Bookmarked Rooms (MENU_ITEM_CHATROOM). */
+  /** A chatroom: lands in the bookmarked rooms (MENU_ITEM_CHATROOM). */
   ischat?: boolean;
 }
 
@@ -72,7 +72,7 @@ export async function saveBookmarksFromItem(opts: {
   const data = await send<{ count: number }>(
     "/spa/bookmarks/item", { method: "POST", body: JSON.stringify(opts) },
     translate("ui.err_save"));
-  // A saved chatroom link (e.g. from an invite) belongs in the Bookmarked Rooms widget too.
+  // A saved chatroom link (e.g. from an invite) belongs in the Chatrooms widget too.
   void import("@/modules/chat/bookmarks").then((m) => { m.resetChatBookmarks(); void m.loadChatBookmarks(); });
   return data.count;
 }

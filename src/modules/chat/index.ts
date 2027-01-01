@@ -29,14 +29,6 @@ registerModule({
       helpTarget: "widgets.chatrooms_list",
     },
     {
-      id: "chat.bookmarkedRooms",
-      label: () => useI18n().t("widgets.bookmarked_rooms"),
-      loader: () => import("./widgets/BookmarkedRoomsWidget"),
-      slot: "right",
-      visitorVisible: false,
-      helpTarget: "widgets.bookmarked_rooms",
-    },
-    {
       // Opt-in chatroom showcase; place several, each configured with a room
       id: "chat.room_card",
       label: () => useI18n().t("widgets.room_card"),

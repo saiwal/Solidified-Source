@@ -1,6 +1,8 @@
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { createMemo, createSignal, For, Show, lazy, type Component } from "solid-js";
 import { FOLDER_ICON_PATH, TYPE_ICON_PATH, type ViewMode } from "./MessageList";
+import { ListRow } from "@ui/ListRow";
+import { Skeleton } from "@ui/Skeleton";
 import { createFolderCounts, type FolderCount } from "@/modules/inbox/folders";
 
 const FolderMessagesModal = lazy(() => import("./FolderMessagesModal"));
@@ -8,10 +10,10 @@ const FolderMessagesModal = lazy(() => import("./FolderMessagesModal"));
 type FolderEntry = Pick<FolderCount, "name" | "count"> & { special?: "starred" };
 
 const SkeletonListRow: Component = () => (
-  <div class="px-3.5 py-2 flex items-center gap-2 animate-pulse">
-    <div class="w-7 h-7 rounded-lg bg-overlay shrink-0" />
-    <div class="h-2.5 bg-overlay rounded w-2/5" />
-  </div>
+  <ListRow
+    leading={<Skeleton tone="overlay" class="w-5 h-5" />}
+    title={<Skeleton tone="overlay" class="h-3.5 w-2/5" />}
+  />
 );
 
 const SkeletonTile: Component = () => (
@@ -53,7 +55,7 @@ export default function HqFoldersWidget(props: { viewMode: ViewMode }) {
   return (
     <div class="flex-1 flex flex-col overflow-hidden">
       {/* ── Body ── */}
-      <div class="flex-1 overflow-y-auto pt-1">
+      <div class="flex-1 overflow-y-auto [--row-px:var(--ws-px)]">
         <Show
           when={!foldersData.loading}
           fallback={
@@ -101,27 +103,24 @@ export default function HqFoldersWidget(props: { viewMode: ViewMode }) {
               </div>
             }
           >
-            <For each={entries()}>
-              {(folder) => (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => openFolder(folder)}
-                    class="w-full text-left px-3.5 py-2 flex items-center gap-2.5
-                           hover:bg-overlay transition-colors"
-                  >
-                    <svg class={`w-5 h-5 shrink-0 ${iconColor(folder)}`} fill="currentColor" viewBox="0 0 24 24">
-                      <path d={iconPath(folder)} />
-                    </svg>
-                    <span class="flex-1 text-[0.8125rem] text-txt truncate">{folder.name}</span>
-                    <Show when={folder.count > 0}>
-                      <span class="text-[0.625rem] text-muted tabular-nums shrink-0">{folder.count}</span>
-                    </Show>
-                  </button>
-                  <div class="mx-3.5 h-px bg-rim" />
-                </>
-              )}
-            </For>
+            <ul class="divide-y divide-rim">
+              <For each={entries()}>
+                {(folder) => (
+                  <li>
+                    <ListRow
+                      leading={
+                        <svg class={`w-5 h-5 ${iconColor(folder)}`} fill="currentColor" viewBox="0 0 24 24">
+                          <path d={iconPath(folder)} />
+                        </svg>
+                      }
+                      title={<span class="block truncate font-medium">{folder.name}</span>}
+                      trailing={folder.count > 0 && <span class="flex h-5 items-center text-xs text-muted tabular-nums">{folder.count}</span>}
+                      onClick={() => openFolder(folder)}
+                    />
+                  </li>
+                )}
+              </For>
+            </ul>
           </Show>
         </Show>
       </div>

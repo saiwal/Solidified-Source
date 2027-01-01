@@ -6,6 +6,7 @@ import { savedSearches, loadSavedSearches, removeSavedSearch, type SavedSearch }
 import { applyNetwork } from "../store";
 import { parseNetworkParams } from "../api";
 import { IconButton } from "@ui/Button";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 
 const ALL_PARAM_KEYS = [
@@ -32,32 +33,28 @@ export default function SavedSearchesWidget() {
         icon={<MdFillBookmarks size={14} />}
         title={t("network.saved_searches")}
       >
-        <div class="px-3 py-2 space-y-1 max-h-[26rem] overflow-y-auto">
+        <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
           <For each={savedSearches()}>
             {(s) => (
-              <div class="flex items-center gap-1 group">
-                <button
+              <li>
+                <ListRow
+                  title={<span class="block truncate font-medium">{s.label}</span>}
                   onClick={() => apply(s)}
-                  class="flex-1 flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm
-                         text-left text-muted hover:bg-elevated hover:text-txt transition-colors
-                         min-w-0"
-                >
-                  <MdFillBookmarks size={13} class="shrink-0 text-accent opacity-70" />
-                  <span class="truncate">{s.label}</span>
-                </button>
-                <IconButton
-                  label={t("network.delete_saved_search")}
-                  variant="danger"
-                  size="sm"
-                  class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
-                  onClick={() => void removeSavedSearch(s.id)}
-                >
-                  <MdFillDelete size={13} />
-                </IconButton>
-              </div>
+                  actions={
+                    <IconButton
+                      label={t("network.delete_saved_search")}
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void removeSavedSearch(s.id)}
+                    >
+                      <MdFillDelete size={14} />
+                    </IconButton>
+                  }
+                />
+              </li>
             )}
           </For>
-        </div>
+        </ul>
       </WidgetShell>
     </Show>
   );

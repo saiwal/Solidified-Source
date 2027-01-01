@@ -329,6 +329,7 @@ export type RawDictionary = {
     error_desc:              string;
     try_again:               string;
     pwa_update:              string;
+    session_changed:         string;
     outbox_queued:           string;
     outbox_sent:             string;
     outbox_waiting:          string;
@@ -870,7 +871,6 @@ export type RawDictionary = {
     cfg_room:           string;
     cfg_event:          string;
     photo_albums:       string;
-    bookmarked_rooms:   string;
     wiki_list:          string;
     help_nav:           string;
     help_chooser:       string;
@@ -2864,7 +2864,8 @@ export type RawDictionary = {
     scheduled:            string;
     scheduled_for:        string;
     publish_now:          string;
-    cancel_scheduled:     string;
+    delete_scheduled:     string;
+    confirm_delete_scheduled: string;
     no_activity:          string;
     no_drafts:            string;
     no_messages:          string;
@@ -2900,7 +2901,6 @@ export type RawDictionary = {
     draft_label:          string;
     just_now:             string;
     empty_draft:          string;
-    untitled_draft:       string;
     load_in_composer:     string;
     load:                 string;
     delete_draft:         string;
@@ -3488,7 +3488,6 @@ export type RawDictionary = {
     presence_away: string;
     status_online:    string;
     status_away:      string;
-    bookmarked_rooms: string;
     bookmark:         string;
     unbookmark:       string;
     notify_sound:     string;
@@ -3507,7 +3506,6 @@ export type RawDictionary = {
     people: string;
     session_encrypted:        string;
     session_encrypt_disable:  string;
-    no_bookmarks:     string;
     bookmarked:       string;
     privacy_public:   string;
     privacy_private:  string;

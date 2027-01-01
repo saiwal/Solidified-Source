@@ -72,7 +72,6 @@ export default function CardDraftsWidget() {
         emptyText={t("cards.no_drafts")}
         refreshTitle={t("cards.refresh_drafts")}
         deleteTitle={t("cards.delete_draft")}
-        untitledText={t("cards.untitled")}
         emptyDraftText={t("cards.empty_draft")}
         badgeLabel={(scope) => scopeParts(scope).action === "edit" ? t("cards.draft_edit") : t("cards.draft_new")}
         onLoad={loadDraft}

@@ -13,18 +13,21 @@
 // feeds only ever add what they already fetched.
 //
 // idb-keyval gives one object store per database, hence three databases rather
-// than three stores in one.
+// than three stores in one. Each channel has its own mailbox in them: every key
+// goes through scoped() (offline-owner.ts), and nothing is saved while the hub
+// answers as another channel than the page was opened as.
 
-import { createStore, get, set, getMany, setMany, delMany, keys, clear } from "idb-keyval";
+import { createStore, get, set, getMany, setMany, delMany } from "idb-keyval";
 import { snapshot, createSignal } from "solid-js";
 import { apiFetch, apiError } from "./fetch";
+import { clearOwned, ownKeys, scoped, sessionIsOther } from "./offline-owner";
 
-const entryDb = createStore("hz-inbox-entries", "entries");
-const listDb = createStore("hz-inbox-lists", "lists");
+const entryDb = createStore("hz-inbox-entries-v2", "entries");
+const listDb = createStore("hz-inbox-lists-v2", "lists");
 // Full items, as opposed to the list headers above. Filled incrementally by
 // whatever the app already fetched — stream pages carry complete post bodies,
 // so nothing here costs an extra request.
-const postDb = createStore("hz-inbox-posts", "posts");
+const postDb = createStore("hz-inbox-posts-v2", "posts");
 
 // Starred and filed messages are what the user deliberately kept, so their
 // indexes are never trimmed. Everything else keeps a recent window.
@@ -111,42 +114,44 @@ const isPinned = (key: string) => key.startsWith("starred|") || key.startsWith("
 // ── store ────────────────────────────────────────────────────────────────
 
 async function saveList(key: string, entries: MessageEntry[]): Promise<void> {
+  if (sessionIsOther()) return;
   const kept = isPinned(key) ? entries : entries.slice(0, LIST_CAP);
-  await setMany(kept.map((e) => [e.b64mid, e] as [string, MessageEntry]), entryDb);
-  await set(key, kept.map((e) => e.b64mid), listDb);
+  await setMany(kept.map((e) => [scoped(e.b64mid), e] as [string, MessageEntry]), entryDb);
+  await set(scoped(key), kept.map((e) => e.b64mid), listDb);
 }
 
 async function readList(key: string): Promise<MessageEntry[]> {
-  const ids = (await get<string[]>(key, listDb)) ?? [];
+  const ids = (await get<string[]>(scoped(key), listDb)) ?? [];
   if (!ids.length) return [];
-  const rows = await getMany<MessageEntry | undefined>(ids, entryDb);
+  const rows = await getMany<MessageEntry | undefined>(ids.map((id) => scoped(id)), entryDb);
   return rows.filter((e): e is MessageEntry => !!e);
+}
+
+/** Logout: every mailbox goes, or only the one of channel `who`. */
+export async function clearMessageStore(who?: string): Promise<void> {
+  await Promise.all([entryDb, listDb, postDb].map((db) => clearOwned(db, who)));
 }
 
 // Optimistic local edits. The inbox flips star/read/folder state in its own
 // signal for instant feedback; mirroring it into the store is what keeps an
 // offline reload from showing the pre-action state again.
-/** Logout: the mailbox belongs to the channel that just signed out. */
-export async function clearMessageStore(): Promise<void> {
-  await Promise.all([entryDb, listDb, postDb].map((db) => clear(db)));
-}
 
 export async function patchEntry(b64mid: string, partial: Partial<MessageEntry>): Promise<void> {
-  const cur = await get<MessageEntry>(b64mid, entryDb);
+  const key = scoped(b64mid);
+  const cur = await get<MessageEntry>(key, entryDb);
   // unwrap: partials come from UI rows (Solid proxies) — IDB can't clone those.
-  if (cur) await set(b64mid, { ...cur, ...snapshot(partial) }, entryDb);
+  if (cur) await set(key, { ...cur, ...snapshot(partial) }, entryDb);
 }
 
 // Drops entries no list points at any more — the only way stored messages are
 // ever deleted, so a message stays as long as some folder still lists it.
 export async function pruneInbox(): Promise<void> {
-  const listKeys = (await keys(listDb)) as string[];
+  const listKeys = await ownKeys(listDb);
   const live = new Set<string>();
   for (const k of listKeys) {
-    for (const id of (await get<string[]>(k, listDb)) ?? []) live.add(id);
+    for (const id of (await get<string[]>(scoped(k), listDb)) ?? []) live.add(id);
   }
-  const stored = (await keys(entryDb)) as string[];
-  const dead = stored.filter((id) => !live.has(id));
+  const dead = (await ownKeys(entryDb)).filter((id) => !live.has(id)).map((id) => scoped(id));
   if (dead.length) await delMany(dead, entryDb);
 }
 
@@ -166,6 +171,7 @@ interface StoredPost {
 }
 
 export async function savePosts(items: any[]): Promise<void> {
+  if (sessionIsOther()) return;
   const t = Date.now();
   const rows: [string, StoredPost][] = [];
   for (const item of items) {
@@ -173,7 +179,7 @@ export async function savePosts(items: any[]): Promise<void> {
     // Callers open posts by uuid (streams) or by mid (permalinks), and
     // /spa/display accepts either, so index both.
     for (const id of [item.uuid, item.mid]) {
-      if (id) rows.push([String(id), { item, t }]);
+      if (id) rows.push([scoped(String(id)), { item, t }]);
     }
   }
   if (!rows.length) return;
@@ -185,14 +191,14 @@ export async function savePosts(items: any[]): Promise<void> {
 }
 
 export async function getStoredPost(id: string): Promise<any | undefined> {
-  return (await get<StoredPost>(id, postDb))?.item;
+  return (await get<StoredPost>(scoped(id), postDb))?.item;
 }
 
 // Oldest-written first. Two keys per post, so the cap is roughly half as many
 // posts as entries — deliberately loose, this only exists to stop unbounded
 // growth on a heavy scroller.
 async function prunePosts(): Promise<void> {
-  const ks = (await keys(postDb)) as string[];
+  const ks = (await ownKeys(postDb)).map((k) => scoped(k));
   if (ks.length <= POST_CAP) return;
   const rows = await getMany<StoredPost | undefined>(ks, postDb);
   const oldestFirst = ks
@@ -299,10 +305,10 @@ function warmBodies(ids: string[], budget: number, onStep?: () => void): Promise
 // Kept messages first — those are the ones the user asked to have around —
 // then the rest of what's been synced.
 async function warmAllLists(): Promise<void> {
-  const listKeys = (await keys(listDb)) as string[];
+  const listKeys = await ownKeys(listDb);
   const ordered = [...listKeys.filter(isPinned), ...listKeys.filter((k) => !isPinned(k))];
   const ids: string[] = [];
-  for (const k of ordered) ids.push(...((await get<string[]>(k, listDb)) ?? []));
+  for (const k of ordered) ids.push(...((await get<string[]>(scoped(k), listDb)) ?? []));
   const unique = [...new Set(ids)];
   const total = unique.length;
   let done = 0;

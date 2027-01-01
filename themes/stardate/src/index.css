@@ -176,6 +176,8 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* A widget's rows hold titles and first lines of text, next to Messages' names. */
+.hz-ws-body .hz-row-title { text-transform: none; letter-spacing: normal; }
 h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 
 /* The reading face: Saira (bundled with every theme as a font choice) for
@@ -845,6 +847,10 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-ws-lcars > header > :last-child:not(h3) * { color: var(--lcars-ink); }
 .hz-ws-lcars > header .hz-count { background: var(--lcars-ink); }
 .hz-ws-lcars > header > :last-child .hz-count { color: var(--ws-main); }
+/* So is the pressed half of a switch (Folders: list or grid). */
+.hz-ws-lcars > header > :last-child div:has(> [aria-pressed]) { background: none; }
+.hz-ws-lcars > header > :last-child [aria-pressed="true"] { background: var(--lcars-ink); }
+.hz-ws-lcars > header > :last-child [aria-pressed="true"] * { color: var(--ws-main); }
 .hz-ws-lcars:not(:has(> header)) > .hz-ws-body::before { content: ""; margin-bottom: 0.5rem; }
 .hz-ws-lcars > .hz-ws-body { padding: 0.5rem 0 0 var(--ws-in); }
 .hz-ws-lcars:not(:has(> header)) > .hz-ws-body { padding-top: 0; }

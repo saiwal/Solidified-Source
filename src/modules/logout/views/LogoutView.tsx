@@ -1,6 +1,7 @@
 import { onSettled } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { clearOfflineData } from "@utsukta/spa-core/lib/offline-fallback";
+import { pageOwner } from "@utsukta/spa-core/lib/offline-owner";
 import { clearMessageStore } from "@utsukta/spa-core/lib/message-store";
 import { clearOutbox } from "@utsukta/spa-core/lib/outbox";
 import { forgetMatrix } from "@/modules/messenger/matrix-session";
@@ -11,16 +12,19 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 export default function LogoutView() {
   const { t } = useI18n();
   onSettled(() => { void (async () => {
+    const leaving = pageOwner();
     // The session ends first, so that nothing still polling saves private data
     // again behind the clean-up.
     const out: { data?: { returned?: boolean } } | null =
       await apiFetch("/spa/logout", { method: "POST", body: "{}" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
+    // A delegate is handed back their own session, which goes on: only what
+    // they saw as this channel goes.
+    const only = out?.data?.returned ? leaving : undefined;
     // Even if that failed: the user asked to leave this device.
-    const wipe: Promise<unknown>[] = [clearOfflineData(), clearMessageStore()];
-    // Not a delegate handed back their own session: that one goes on.
-    if (!out?.data?.returned) {
+    const wipe: Promise<unknown>[] = [clearOfflineData(only), clearMessageStore(only)];
+    if (only === undefined) {
       forgetJellyfin();
       // The unread badge on the installed app's icon outlives the page.
       (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});

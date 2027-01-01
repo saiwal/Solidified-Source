@@ -8,21 +8,6 @@ import assert from 'assert';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// The stream poll tick (createStreamStore.checkForNew) requests
-// /spa/network?...&dbegin=<now> — a brand-new URL every ~30s. Caching those
-// would churn the whole offline archive out of the LRU within an hour, so
-// they're routed NetworkOnly. Same for the live-count poll
-// (refreshCounts), whose URL changes with whatever posts are on screen, and
-// the admin log tail (?after=<offset> every few seconds).
-// The credential vault rides the same rule: its ciphertext must never be cached.
-const POLL_URL = /\/spa\/(.*[?&]dbegin=|item\/counts\b|admin\/logs\b|vault\b)/;
-assert(POLL_URL.test('https://h/spa/network?order=created&dbegin=2026-08-16%2010%3A00%3A00'));
-assert(POLL_URL.test('https://h/spa/channel/bob?dbegin=x'));
-assert(!POLL_URL.test('https://h/spa/network?star=1'));
-assert(POLL_URL.test('https://h/spa/item/counts?uid=2&uuids%5B%5D=x'));
-assert(POLL_URL.test('https://h/spa/admin/logs?after=1024'));
-assert(POLL_URL.test('https://h/spa/vault/jellyfin'));
-
 // The "remote-avatars" rule below must never match the hub's own images: a
 // same-origin /cloud/ hit lands in SabreDAV, and /photo/ has its own rule.
 // Workbox serialises that rule's arrow into sw.js with toString(), so it can't
@@ -102,56 +87,19 @@ const { count, size } = await generateSW({
   clientsClaim: true,
 
   runtimeCaching: [
-    {
-      urlPattern: /\/pconfig(\?.*)?$/,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'api-config',
-        networkTimeoutSeconds: 5,
-        expiration: { maxAgeSeconds: 86400 },
-        cacheableResponse: { statuses: [0, 200] },
-      },
-    },
-    {
-      urlPattern: /\?format=json/,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'api-json',
-        networkTimeoutSeconds: 8,
-        expiration: { maxEntries: 120, maxAgeSeconds: 300 },
-        cacheableResponse: { statuses: [0, 200] },
-      },
-    },
-    { urlPattern: POLL_URL, handler: 'NetworkOnly' },
-    {
-      // Long-lived offline archive: online this always tries the network
-      // first, so nothing goes stale; offline the last-seen response for each
-      // stream URL stays readable for a month.
-      urlPattern: /^https?:\/\/[^/]+\/spa\//,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'theme-api',
-        // Only fires when the hub is reachable but slow — offline, fetch()
-        // rejects at once and the cached copy is served without waiting. Kept
-        // high because the fallback here can be a month-old response, and
-        // silently serving one (a folder listing missing its newest files) is
-        // worse than making the user wait.
-        networkTimeoutSeconds: 25,
-        expiration: { maxEntries: 300, maxAgeSeconds: 30 * 86400 },
-        cacheableResponse: { statuses: [0, 200] },
-        // Every /spa/ response carries `Vary: Accept-Encoding`. The browser
-        // hides Accept-Encoding from the SW's view of a Request, so a stored
-        // entry can become unmatchable — a cache that looks empty offline.
-        matchOptions: { ignoreVary: true },
-      },
-    },
+    // No rule for /spa/: the worker can't tell which channel an answer belongs
+    // to, so the app keeps those itself, each channel's apart
+    // (spa-core lib/offline-fallback.ts).
     {
       // Without this a cold start while offline (reopened tab, PWA launch)
       // gets no HTML at all and the precached assets are unreachable. The
       // shell names content-hashed assets, so a refresh whenever online keeps
       // it pointing at whatever the precache currently holds.
+      // Not /spa/ either: a navigation there is a download (an export, a
+      // calendar), and neither to be kept nor to be answered with a page.
       urlPattern: ({ request, url }) =>
-        request.mode === 'navigate' && url.origin === self.location.origin,
+        request.mode === 'navigate' && url.origin === self.location.origin
+        && !url.pathname.startsWith('/spa/'),
       handler: 'NetworkFirst',
       options: {
         cacheName: 'app-shell',
@@ -201,7 +149,9 @@ const { count, size } = await generateSW({
         cacheName: 'hz-photos',
         expiration: { maxEntries: 500, maxAgeSeconds: 30 * 86400 },
         cacheableResponse: { statuses: [200] },
-        // /photo/ responses carry Vary too — see the theme-api rule above.
+        // /photo/ responses carry `Vary: Accept-Encoding`, which the browser hides
+        // from the worker's view of a Request: an entry could become
+        // unmatchable, a cache that looks empty offline.
         matchOptions: { ignoreVary: true },
         plugins: [
           {
@@ -299,44 +249,34 @@ const PUSH_SW_SNIPPET = `
 // The PWA launches at start_url /hq, but /hq is only ever reached by the
 // client-side redirect in App.tsx — so no navigation response for it exists,
 // and the first-ever visit isn't SW-controlled either. Without this warm, a
-// first launch while offline gets no HTML at all and renders blank.
-// /spa/pconfig + /spa/nav are the only two requests the chrome needs to render.
+// first launch while offline gets no HTML at all and renders blank. The answers
+// that page asks for are the app's to keep (keepBootAnswers()).
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    Promise.all([
-      ['/hq', 'hz-shell'],
-      ['/spa/pconfig', 'theme-api'],
-      ['/spa/nav', 'theme-api'],
-    ].map(function (pair) {
-      return Promise.all([
-        fetch(pair[0], { credentials: 'same-origin', cache: 'reload' }),
-        caches.open(pair[1]),
-      ]).then(function (r) {
-        var res = r[0];
-        if (!res.ok) return;
-        // A Response with the redirect flag set cannot be handed to a
-        // navigation's respondWith() — the browser throws and the launch fails
-        // with "unable to open". /hq redirects for a logged-out install, so
-        // rebuild the response body-first to clear the flag before storing.
-        return res.blob().then(function (body) {
-          return r[1].put(
-            pair[0],
-            new Response(body, { status: 200, headers: res.headers }),
-          );
-        });
+    fetch('/hq', { credentials: 'same-origin', cache: 'reload' }).then(function (res) {
+      if (!res.ok) return;
+      // A Response with the redirect flag set cannot be handed to a
+      // navigation's respondWith() — the browser throws and the launch fails
+      // with "unable to open". /hq redirects for a logged-out install, so
+      // rebuild the response body-first to clear the flag before storing.
+      return Promise.all([res.blob(), caches.open('hz-shell')]).then(function (r) {
+        return r[1].put('/hq', new Response(r[0], { status: 200, headers: res.headers }));
       });
       // A failed warm must never fail the install — no SW at all is far worse
       // than a cold cache.
-    })).catch(function () {})
+    }).catch(function () {})
   );
 });
 
 // Navigation entries name the content-hashed chunks of the build that served
 // them; once this SW's precache replaces those chunks, an old entry boots
 // nothing offline. The /hq warmed above is in a cache of its own — the
-// navigation route's handlerDidError serves it for every URL.
+// navigation route's handlerDidError serves it for every URL. The api- caches
+// are an earlier worker's, with every channel's answers in one pile.
 self.addEventListener('activate', function (event) {
-  event.waitUntil(caches.delete('app-shell'));
+  event.waitUntil(Promise.all(
+    ['app-shell', 'theme-api', 'api-config', 'api-json'].map(function (n) { return caches.delete(n); })
+  ));
 });
 
 self.addEventListener('push', function (event) {

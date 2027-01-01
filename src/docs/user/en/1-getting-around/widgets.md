@@ -70,7 +70,6 @@ Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archi
 | archive               | articles, channel, profile, notepad            | right, footer                              | -      | -        |
 | article series        | articles                                       | right                                      | -      | -        |
 | article teaser        | channel, profile, articles                     | right                                      | -      | ✅       |
-| bookmarked rooms      | chat*                                          | right                                      | -      | -        |
 | categories            | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
 | channel feed          | channel                                        | contentTop                                 | -      | -        |
 | chat room card        | channel, profile, chat                         | right                                      | -      | ✅       |
@@ -202,11 +201,6 @@ Your connections' birthdays in the next 30 days, soonest first, with "today" mar
 ### Bookmarked Files
 
 Shortcuts to the files and folders you've bookmarked in your cloud storage. Click one to open it, or **Remove bookmark** to drop it. Only you see this widget.
-<!-- bookmarked_rooms -->
-
-### Bookmarked Rooms
-
-Lists the chatrooms you've bookmarked for quick access, with a way to jump straight into a room or remove a bookmark. A dot marks rooms on this hub with unread messages; rooms open in a docked chat window. A room on another hub does too, or links to its own hub if that hub can't serve it, and shows a dot only if that hub also runs this interface; its bell turns on push notifications for that room.
 <!-- card_deck -->
 
 ### Card Deck
@@ -264,7 +258,7 @@ In edit mode, click the widget's ⚙ (**Configure**) to change it: pick the **Ch
 
 ### Chatrooms
 
-Lists the channel's chatrooms with how many people are in each, and a dot on any with unread messages; click one to join it in a chat window that can be docked, maximised or minimised while you keep browsing. On your own pages, the rooms you bookmarked on other channels and other hubs follow (a globe marks another hub's), with the same unread dot. Shown in your dashboard's sidebar by default, and can also be placed in a page's main column.
+Lists the channel's chatrooms with how many people are in each, and a dot on any with unread messages; click one to join it in a chat window that can be docked, maximised or minimised while you keep browsing. On your own pages, the rooms you bookmarked on other channels and other hubs follow (a server icon marks another hub's), with the same unread dot and a button to remove the bookmark. The bell turns on push notifications for a room. Shown in your dashboard's sidebar by default, and can also be placed in a page's main column.
 <!-- clock_card -->
 
 ### Clock Card Widget

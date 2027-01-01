@@ -157,7 +157,7 @@ browser ═══════ wss://<owner hub>/live?token=… (minted there, fe
 - **Client**: `remoteRoomOf(bm)` (`chat/bookmarks.ts`) turns a bookmark into the
   session target, named `<nick>@<host>`, which keeps its window, drafts and alert setting apart from a
   same-numbered local room. `chatApi(nick, id, remote)` picks the proxy. The
-  Bookmarked Rooms and Chatrooms (`chat.rooms_list`, own pages only) widgets open it in a chat window (`openRemoteChat`); Messenger
+  Chatrooms widget (`chat.rooms_list`, own pages only) opens it in a chat window (`openRemoteChat`); Messenger
   opens it in its pane at `/messenger/<you>/remote/<bookmark id>` — under your own
   Messenger, so the sidebar (your pins) stays, rather than a `/chat/<nick>@<host>`
   url whose sidebar would try to list the other hub's rooms. Seen
@@ -196,9 +196,10 @@ A true two-hub test needs a second ddev hub.
 
 ## Web Push
 
-Per room, off by default: the bell (`chat/PushToggle.tsx`) on a row of the
-Bookmarked Rooms widget calls `POST /spa/bookmarks/chat-push { id, push }`; on a
-room row (Chatrooms widget, Messenger's room list) `POST /spa/chat/:nick/:room/push
+Per room, off by default: the bell (`chat/PushToggle.tsx`) on a
+bookmarked room's row in the Chatrooms widget calls
+`POST /spa/bookmarks/chat-push { id, push }`; on a room of this hub (there, or
+in Messenger's room list) `POST /spa/chat/:nick/:room/push
 { push }`. Both set pconfig `spa_chat_push` through `ChatFed::setPush()`. The
 room's own alert bell (sound → push → silent, `ChatRoomPane`) is the same switch
 for a local channel: its "push" state is this setting (read from the room list's

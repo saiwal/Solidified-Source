@@ -90,7 +90,7 @@ export default function NewRoomForm(props: {
           for (const xchan of allowCids) {
             const fd = new FormData();
             // #^ marks it a bookmark link (the room name becomes its title), so the
-            // recipient can save it straight into Bookmarked Rooms; zrl logs a
+            // recipient can save it straight into their bookmarked rooms; zrl logs a
             // visitor from another hub in when they follow it.
             fd.append("body", t("chat.invited_message", { room: `#^[zrl=${roomUrl}]${name.replace(/[[\]]/g, "")}[/zrl]` }));
             fd.append("mimetype", "text/bbcode");

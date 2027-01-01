@@ -40,22 +40,21 @@ export default function BacklinksWidget() {
         icon={<MdOutlineHub size={16} />}
         footer={
           <Show when={nick()}>
-            <a href={`/graph/${nick()}`} class="block px-(--ws-px) py-2 text-xs text-accent-txt hover:underline">
+            <a href={`/graph/${nick()}`} class="text-xs text-accent-txt hover:underline">
               {t("nav.graph")}
             </a>
           </Show>
         }
       >
-        <ul class="py-1">
+        <ul class="divide-y divide-rim [--row-px:var(--ws-px)]">
           <For each={data()!.from}>
             {(n) => (
               <li>
                 <ListRow
                   href={n.url ?? undefined}
-                  class="px-(--ws-px)"
                   leading={<NodeShape type={n.type} class="mt-1.5 block" />}
-                  title={n.title}
-                  meta={t(`graph.type_${n.type}`)}
+                  title={<span class="block truncate font-medium">{n.title}</span>}
+                  subtitle={t(`graph.type_${n.type}`)}
                 />
               </li>
             )}

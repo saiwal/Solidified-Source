@@ -7,7 +7,7 @@ export const bookmarks: RawDictionary["bookmarks"] = {
   rbmark_heading:      "Save a bookmark",
   rbmark_chat_heading: "Bookmark this chatroom",
   rbmark_bad_url:      "This link has no valid web address to bookmark.",
-  rbmark_chat_saved:   "Saved to your Bookmarked Rooms.",
+  rbmark_chat_saved:   "Saved to your bookmarked rooms.",
   rbmark_back:         "Go back",
   rbmark_back_room:    "Back to the room",
   add_failed:          "Couldn't add the bookmark.",

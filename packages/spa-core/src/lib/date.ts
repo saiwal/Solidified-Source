@@ -56,3 +56,34 @@ export function shortSpan(seconds: number, locale = "en"): string {
   }
   return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(n);
 }
+
+/** Hub times are UTC without saying so ("2027-01-01 09:00:00"). */
+export const utcDate = (utc: string): Date => new Date(utc.replace(" ", "T") + "Z");
+
+/** Calendar days from `when` to `now`: 0 today, 1 yesterday, whatever the hour. */
+export function dayAge(when: Date, now = new Date()): number {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((day(now) - day(when)) / 864e5); // rounded: a clock change makes a 23h day
+}
+
+/** "23 Dec", with the year once it could be read as another one's. */
+export function shortDate(
+  when: Date,
+  locale = "en",
+  { time = false, now = new Date() }: { time?: boolean; now?: Date } = {},
+): string {
+  return when.toLocaleString(locale, {
+    day: "numeric",
+    month: "short",
+    ...(Math.abs(dayAge(when, now)) > 300 && { year: "numeric" }),
+    ...(time && { hour: "numeric", minute: "2-digit" }),
+  });
+}
+
+/** The time of a list row: "5m", "3h", "4d", then the date after a week. */
+export function listDate(when: Date, locale = "en", now?: Date): string {
+  if (!now) relativeTick();
+  const at = now ?? new Date();
+  const secs = (at.getTime() - when.getTime()) / 1000;
+  return secs < 7 * 86400 ? shortSpan(secs, locale) : shortDate(when, locale, { now: at });
+}

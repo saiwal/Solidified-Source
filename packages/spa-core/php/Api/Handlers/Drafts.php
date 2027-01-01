@@ -261,15 +261,17 @@ class Drafts
     private function formatDraft(array $item): array
     {
         $meta     = json_decode($item['route'] ?? '{}', true) ?? [];
-        $created  = (int)(strtotime($item['created']) * 1000);
-        $updated  = (int)(strtotime($item['edited'])  * 1000);
+        // Stored in UTC; PHP runs in the channel's time zone here.
+        $created  = (int)(strtotime($item['created'] . 'Z') * 1000);
+        $updated  = (int)(strtotime($item['edited']  . 'Z') * 1000);
         $body     = ContentTypes::decode($item['body'] ?? '', $item['mimetype'] ?? '');
 
-        $preview  = mb_substr(
+        // Two lines of a drafts list.
+        $preview  = mb_strimwidth(
             trim(preg_replace('/\s+/', ' ',
                 strip_tags(preg_replace('/\[[\w\/]+(?:=[^\]]+)?\]/', '', $body))
             )),
-            0, 80
+            0, 160, '…'
         );
 
         return [

@@ -10,6 +10,12 @@ and so on. **Manage** (in the account menu) lists them all.
 Click **Switch** on a channel to start using it. The page reloads as that
 channel. The one you're using now has a **current** badge.
 
+What was saved for reading offline is kept for each channel separately, so you
+never see one channel's messages in another. Switching itself needs a connection.
+
+If you have Solidified open in other tabs, they tell you that the channel has
+changed. Tap the message to reload them: what you do there happens as the new channel.
+
 ## Default Channel
 
 **Make default** picks the channel you're logged into when you sign in. It has

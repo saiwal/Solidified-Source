@@ -99,6 +99,8 @@ Rolle zurück. Änderungen gelten beim Speichern.
 Was deine Navigation dir zeigt und was Besucher auf deinem Kanal öffnen können.
 Beides ist getrennt: Das eine zu ändern ändert das andere nicht.
 
+![Navigations-Einstellungen](../../en/1-getting-around/settings/navigation.png)
+
 ### Deine Navigation
 
 Zuerst kommen deine Favoriten, dann deine Apps in Gruppen. Unter

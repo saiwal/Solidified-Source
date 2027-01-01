@@ -150,7 +150,6 @@ export const widgets: RawDictionary["widgets"] = {
   cfg_room:           "चैटरूम",
   cfg_event:          "इवेंट",
   photo_albums:       "फ़ोटो एल्बम",
-  bookmarked_rooms:   "बुकमार्क किए गए रूम",
   wiki_list:          "विकि सूची",
   help_nav:           "नेविगेशन",
   help_chooser:       "दस्तावेज़ अनुभाग",

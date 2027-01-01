@@ -3,6 +3,10 @@ import { useQuery } from "@utsukta/spa-core/lib/query";
 import { toast } from "@utsukta/spa-core/store/toast";
 import SubPageContent from "@/shared/views/SubPageContent";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { clearOfflineData } from "@utsukta/spa-core/lib/offline-fallback";
+import { clearMessageStore } from "@utsukta/spa-core/lib/message-store";
+import { clearOutbox } from "@utsukta/spa-core/lib/outbox";
+import { currentHash } from "@utsukta/spa-core/store/auth-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { Button } from "@ui/Button";
 import { Field, Input } from "@ui/Field";
@@ -43,6 +47,9 @@ export default function DangerSection() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error?.message ?? t("ui.error_title"));
+      // Nothing of it stays on this device either.
+      const gone = currentHash();
+      await Promise.allSettled([clearOfflineData(gone), clearMessageStore(gone), clearOutbox(gone)]);
       window.location.href = json.data?.redirect ?? "/";
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("ui.error_title"));

@@ -35,7 +35,6 @@ export default function WebpageDraftsWidget() {
         emptyText={t("webpages.no_drafts")}
         refreshTitle={t("webpages.refresh_drafts")}
         deleteTitle={t("webpages.delete_draft")}
-        untitledText={t("webpages.untitled")}
         emptyDraftText={t("webpages.empty_draft")}
         badgeLabel={(scope) => scopeParts(scope).action === "edit" ? t("webpages.draft_edit") : t("webpages.draft_new")}
         isLoadable={isLoadable}

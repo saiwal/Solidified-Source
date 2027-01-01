@@ -45,7 +45,6 @@ export const chat: RawDictionary["chat"] = {
   status_online:    "Online (click to go away)",
   status_away:      "Away (click to go online)",
   // Bookmarks
-  bookmarked_rooms: "Bookmarked Rooms",
   bookmark:         "Bookmark",
   unbookmark:       "Remove bookmark",
   notify_sound:     "Sound on new messages — click for push notifications",
@@ -64,7 +63,6 @@ export const chat: RawDictionary["chat"] = {
   people: "People in this room",
   session_encrypted:        "Session encrypted",
   session_encrypt_disable:  "Disable session encryption",
-  no_bookmarks:     "No bookmarked rooms yet.",
   bookmarked:       "Bookmarked",
   // Privacy indicator
   privacy_public:   "Public",

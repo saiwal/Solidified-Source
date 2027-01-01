@@ -7,7 +7,7 @@ export const bookmarks: RawDictionary["bookmarks"] = {
   rbmark_heading:      "बुकमार्क सहेजें",
   rbmark_chat_heading: "इस चैटरूम को बुकमार्क करें",
   rbmark_bad_url:      "इस लिंक में बुकमार्क करने लायक कोई मान्य वेब पता नहीं है।",
-  rbmark_chat_saved:   "आपके Bookmarked Rooms में सहेजा गया।",
+  rbmark_chat_saved:   "आपके बुकमार्क किए चैटरूम में सहेजा गया।",
   rbmark_back:         "वापस जाएँ",
   rbmark_back_room:    "Room पर वापस",
   add_failed:          "बुकमार्क जोड़ा नहीं जा सका।",

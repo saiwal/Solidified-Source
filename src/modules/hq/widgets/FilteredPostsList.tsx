@@ -9,13 +9,15 @@ import { For, Show, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { MdOutlineOpen_in_new, MdOutlineRefresh, MdOutlineInbox } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import formatPostDate from "@utsukta/spa-core/lib/date";
+import { utcDate } from "@utsukta/spa-core/lib/date";
+import ListTime from "@/shared/views/ListTime";
 import { fetchNetworkStream, parseNetworkParams } from "@/modules/network/api";
 import { openPost } from "@/shared/views/modal-host";
 import { excerptOf } from "@/shared/stream/feedviews/postExcerpt";
 import { WidgetShell } from "@ui/WidgetShell";
 import { IconButton, iconButtonClass } from "@ui/Button";
 import { Avatar } from "@ui/Avatar";
+import { ListRow } from "@ui/ListRow";
 import { EmptyState } from "@ui/EmptyState";
 import { Skeleton } from "@ui/Skeleton";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
@@ -47,7 +49,7 @@ export function FilteredPostsList(props: {
   count?: number;
   empty?: JSX.Element;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   // A changed filter keeps the current list up until the new one is ready.
   const key = () => ["hq-filtered", props.params] as const;
   const q = useAsyncQuery(() => ({
@@ -98,28 +100,24 @@ export function FilteredPostsList(props: {
               when={shown().length > 0}
               fallback={<EmptyState size="sm" class="px-(--ws-px) pb-4" icon={<MdOutlineInbox class="w-7 h-7" />}>{t("widgets.no_matching_posts")}</EmptyState>}
             >
-              <ul class="overflow-y-auto divide-y divide-rim border-t border-rim">
+              <ul class="overflow-y-auto divide-y divide-rim [--row-px:var(--ws-px)]">
                 <For each={shown()}>
                   {(post) => (
                     <li>
-                      <button
-                        onClick={() => openPost(post.uuid)}
-                        class="w-full px-(--ws-px) py-2.5 flex items-start gap-2.5 text-left hover:bg-elevated transition-colors group"
-                      >
-                        <Avatar src={post.authorAvatar} name={post.authorName} size={6} />
-                        <div class="flex-1 min-w-0">
-                          <div class="flex items-center gap-1.5 text-xs text-muted">
-                            <span class="truncate font-medium text-txt">{post.authorName}</span>
+                      <ListRow
+                        leading={<Avatar src={post.authorAvatar} name={post.authorName} size={7} class="hz-face" />}
+                        title={
+                          <span class="flex items-center gap-1.5">
+                            <span class="truncate font-medium">{post.authorName}</span>
                             <Show when={post.flags.includes("unseen")}>
-                              <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-label={t("widgets.unread")} />
+                              <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0" role="img" aria-label={t("widgets.unread")} />
                             </Show>
-                            <span class="ml-auto shrink-0">{formatPostDate(post.created, locale())}</span>
-                          </div>
-                          <p class="text-sm text-txt line-clamp-2 group-hover:text-accent-txt transition-colors">
-                            {post.title || excerptOf(post, 120) || t("widgets.untitled")}
-                          </p>
-                        </div>
-                      </button>
+                          </span>
+                        }
+                        subtitle={<span class="block truncate">{post.title || excerptOf(post, 120) || t("widgets.untitled")}</span>}
+                        time={<ListTime when={utcDate(post.created)} />}
+                        onClick={() => openPost(post.uuid)}
+                      />
                     </li>
                   )}
                 </For>

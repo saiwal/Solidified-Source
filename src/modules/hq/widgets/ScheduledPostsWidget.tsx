@@ -1,11 +1,13 @@
 import { For, Show, createOptimistic, action } from "solid-js";
-import { MdOutlineSchedule } from "solid-icons/md";
+import { MdFillDelete, MdOutlineSend } from "solid-icons/md";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n } from "@utsukta/spa-core/i18n";
+import { shortDate, utcDate } from "@utsukta/spa-core/lib/date";
 import { ComposerKindIcon } from "@/shared/editor/components/ComposerModal";
 
 import { openPost } from "@/shared/views/modal-host";
-import { Button } from "@ui/Button";
+import { IconButton } from "@ui/Button";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import { invalidate } from "@utsukta/spa-core/lib/query-client";
@@ -27,14 +29,7 @@ function makePreview(body: string): string {
     .replace(/\[[^\]]*\]/g, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 80);
-}
-
-function publishAt(created: string): string {
-  return new Date(created.replace(" ", "T") + "Z").toLocaleString(currentLocale(), {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+    .slice(0, 160);
 }
 
 /**
@@ -43,7 +38,7 @@ function publishAt(created: string): string {
  * while there is something scheduled.
  */
 export default function ScheduledPostsWidget() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // Cached, so the widget is there on return to HQ instead of popping in
   // after its fetch. A failed fetch throws → no data → stays hidden.
   const key = ["hq-scheduled"] as const;
@@ -60,6 +55,11 @@ export default function ScheduledPostsWidget() {
   // The queue, with a publish/cancel taking the row out at once; a failed
   // request puts it back on its own.
   const [posts, setPosts] = createOptimistic((): ScheduledPost[] => q.data);
+
+  // It was never published, so nothing of it is left anywhere else.
+  const remove = (uuid: string) => {
+    if (confirm(t("hq.confirm_delete_scheduled"))) void act(uuid, "delete");
+  };
 
   const act = action(function* (uuid: string, what: "publish" | "delete") {
     setPosts((p) => p.filter((x) => x.uuid !== uuid));
@@ -80,59 +80,50 @@ export default function ScheduledPostsWidget() {
         actions={<span class="text-xs text-muted tabular-nums">{posts().length}</span>}
       >
 
-        <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-rim">
+        <ul class="flex-1 min-h-0 overflow-y-auto divide-y divide-rim [--row-px:var(--ws-px)]">
           <For each={posts()}>
-            {(post) => (
-              <div
-                class="px-(--ws-px) py-2.5 hover:bg-elevated transition-colors cursor-pointer"
-                onClick={() => openPost(post.uuid, { onClose: () => void load() })}
-              >
-                {/* The queue mixes wall posts and DMs — the same glyphs the
-                    composer header and dock pills use, so a kind reads the same
-                    wherever it appears. */}
-                <div class="flex items-start gap-2">
-                  <span
-                    class="shrink-0 mt-0.5"
-                    title={post.dm ? t("editor.dm_new_message") : t("editor.new_post")}
-                  >
-                    <ComposerKindIcon kind={post.dm ? "dm" : "post"} />
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <Show when={post.title}>
-                      <p class="text-xs font-medium text-txt truncate leading-snug">
-                        {post.title}
-                      </p>
-                    </Show>
-                    <p class="text-xs text-muted truncate">{makePreview(post.body)}</p>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-2 mt-1.5">
-                  <span class="flex items-center gap-1 text-[0.6875rem] text-muted truncate" title={t("hq.scheduled_for")}>
-                    <MdOutlineSchedule size={11} class="shrink-0" />
-                    {publishAt(post.created)}
-                  </span>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => { e.stopPropagation(); void act(post.uuid, "publish"); }}
-                    >
-                      {t("hq.publish_now")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => { e.stopPropagation(); void act(post.uuid, "delete"); }}
-                    >
-                      {t("hq.cancel_scheduled")}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+            {(post) => {
+              const at = () => utcDate(post.created);
+              const kind = () => t(post.dm ? "editor.dm_new_message" : "editor.new_post");
+              return (
+                <li>
+                  <ListRow
+                    // The queue mixes wall posts and DMs — the same glyphs the
+                    // composer header and dock pills use, so a kind reads the
+                    // same wherever it appears.
+                    leading={
+                      <span class="block mt-0.5" role="img" aria-label={kind()} title={kind()}>
+                        <ComposerKindIcon kind={post.dm ? "dm" : "post"} />
+                      </span>
+                    }
+                    title={
+                      <span class={`font-medium ${post.title ? "block truncate" : "line-clamp-2 break-words"}`}>
+                        {post.title || makePreview(post.body)}
+                      </span>
+                    }
+                    subtitle={post.title && <span class="block truncate">{makePreview(post.body)}</span>}
+                    time={
+                      <time datetime={at().toISOString()} title={`${t("hq.scheduled_for")} ${at().toLocaleString(locale())}`}>
+                        {shortDate(at(), locale(), { time: true })}
+                      </time>
+                    }
+                    onClick={() => openPost(post.uuid, { onClose: () => void load() })}
+                    actions={
+                      <>
+                        <IconButton label={t("hq.publish_now")} size="sm" onClick={() => void act(post.uuid, "publish")}>
+                          <MdOutlineSend size={14} />
+                        </IconButton>
+                        <IconButton label={t("hq.delete_scheduled")} variant="danger" size="sm" onClick={() => remove(post.uuid)}>
+                          <MdFillDelete size={14} />
+                        </IconButton>
+                      </>
+                    }
+                  />
+                </li>
+              );
+            }}
           </For>
-        </div>
+        </ul>
       </WidgetShell>
 
     </Show>

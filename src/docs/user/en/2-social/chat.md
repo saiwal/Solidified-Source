@@ -41,7 +41,7 @@ Alerts only fire while you aren't looking at the room — the tab is in the back
 
 ## Unread Rooms
 
-A room with messages you haven't seen yet gets a small coloured dot next to its name — in the Chat page's room list, the Chatrooms widget and the Bookmarked Rooms widget. Opening the room clears it. Your own messages never count as unread.
+A room with messages you haven't seen yet gets a small coloured dot next to its name — in Messenger's room list and the Chatrooms widget. Opening the room clears it. Your own messages never count as unread.
 
 The **Chat** item in the navigation also shows how many of *your own* rooms have unread messages. It checks about once a minute while the tab is visible, so a new message can take up to a minute to show.
 
@@ -61,13 +61,13 @@ Navigate to `/chat/<their-nick>` to see the public chatrooms on another channel.
 
 When the owner creates a room restricted to specific people, they can tick **Notify invited members** — each invitee gets a private post with a link to the room. The link logs you in on the owner's hub when you follow it, so the room recognises you even if your channel lives elsewhere.
 
-To keep the room for later, click the bookmark icon next to the room link (**Bookmark this link**): it is saved straight into your **Bookmarked Rooms**. (On an older invite the saved bookmark is titled "Join here" — rename it from the Bookmarks page.) You can also open the room and click its bookmark button. When you're visiting a room on someone else's hub, that button opens **your own hub** in a new tab with a "Bookmark this chatroom" card: check the title, click **Save**, then **Back to the room**.
+To keep the room for later, click the bookmark icon next to the room link (**Bookmark this link**): the room then shows under **Pinned** in Messenger's Chatrooms tab, and in the Chatrooms widget on your own pages. (On an older invite the saved bookmark is titled "Join here" — rename it from the Bookmarks page.) You can also open the room and click its bookmark button. When you're visiting a room on someone else's hub, that button opens **your own hub** in a new tab with a "Bookmark this chatroom" card: check the title, click **Save**, then **Back to the room**.
 
 A chat window here can only join rooms on your own hub. A bookmarked room on another hub opens on that hub in a new tab, logged in as you — straight into the room, full-page, if that hub also runs this interface.
 
 Bookmarked rooms on another hub get an unread dot too, and count toward the Chat badge, **if that hub also runs this interface**: bookmarking the room asks the owner's hub to tell yours when someone posts. It does so at most once every 5 minutes per room, and not while you're in the room. Clicking the bookmark clears the dot. Rooms on a hub running classic Hubzilla only never get a dot.
 
-For such a room you can also get a **push notification**: click the bell on its row in the Bookmarked Rooms widget. The first time, your browser asks for notification permission. Push is off by default, set per room, and follows the same 5-minute limit. Tapping the notification opens the room on its hub, logged in as you.
+For such a room you can also get a **push notification**: click the bell on its row in the Chatrooms widget. The first time, your browser asks for notification permission. Push is off by default, set per room, and follows the same 5-minute limit. Tapping the notification opens the room on its hub, logged in as you.
 
 ## Matrix in Messenger
 
@@ -83,10 +83,6 @@ Messenger can also hold your [Matrix](https://matrix.org) conversations. Turn on
 - **Staying connected** — Matrix connects when you open it, and stays connected until you close or reload the page. To have it connect by itself, choose **Connect when the hub opens** in the **⋯** menu. Alerts need an open hub tab.
 - **One tab at a time** — open Matrix in a second tab and it moves there. **Use it here** brings it back.
 - **Signing out** — logging out of the hub signs this browser out of Matrix too and deletes its encryption keys. To read older encrypted messages after signing in again, you need the recovery key you saved in another Matrix app, or another session that is still signed in.
-
-## Bookmarked Rooms Widget
-
-Lists chatrooms you've bookmarked, with a quick link to jump back into any of them. Rooms show an unread dot (on another hub, only if it also runs this interface); rooms on other hubs open there in a new tab. Only visible to you, not visitors.
 
 ## Room Card Widget
 

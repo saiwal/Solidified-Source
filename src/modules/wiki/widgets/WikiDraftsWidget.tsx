@@ -35,7 +35,6 @@ export default function WikiDraftsWidget() {
         emptyText={t("wiki.no_drafts")}
         refreshTitle={t("wiki.refresh_drafts")}
         deleteTitle={t("wiki.delete_draft")}
-        untitledText={t("wiki.untitled")}
         emptyDraftText={t("wiki.empty_draft")}
         badgeLabel={(scope) => {
           const { wikiName } = scopeParts(scope);

@@ -2,7 +2,7 @@
 // The page channel's chatrooms; a click joins the room in a hosted chat window
 // (openChat), so it works from HQ or any sidebar without leaving the page.
 // On your own pages your bookmarked rooms elsewhere (other channels, other
-// hubs) follow, with the Bookmarked Rooms widget's dots and push toggles.
+// hubs) follow (BookmarkedRoomsList).
 import { For, Show, onSettled } from "solid-js";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
@@ -12,11 +12,12 @@ import { openChat } from "@/shared/views/modal-host";
 import { MdFillPeople } from "solid-icons/md";
 import { fetchRooms, setRoomPush } from "../api";
 import PushToggle from "../PushToggle";
-import RemoteHubIcon from "../RemoteHubIcon";
 import { currentNick, isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { bookmarks, loadChatBookmarks, type ChatBookmark } from "../bookmarks";
 import { isChatUnread } from "../unread";
-import { BookmarkedRoomsList, localRoomOf } from "./BookmarkedRoomsWidget";
+import { BookmarkedRoomsList, RoomName, localRoomOf } from "../BookmarkedRoomsList";
+import { EmptyState } from "@ui/EmptyState";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 
 export default function ChatRoomsListWidget() {
@@ -30,7 +31,7 @@ export default function ChatRoomsListWidget() {
   const hasElsewhere = () => isLocalUser() && nick() === currentNick() && bookmarks().some(elsewhere);
 
   const skeleton = () => (
-    <div class="px-(--ws-px) pb-3 space-y-2 animate-pulse">
+    <div class="px-(--ws-px) py-3 space-y-2 animate-pulse">
       <For each={[1, 2, 3]}>{() => <div class="h-3 bg-elevated rounded w-4/5" />}</For>
     </div>
   );
@@ -48,57 +49,37 @@ export default function ChatRoomsListWidget() {
         }
       >
         <Show when={data() && data()!.rooms.length === 0 && !hasElsewhere()}>
-          <p class="px-(--ws-px) pb-4 text-xs text-muted text-center">{t("chat.no_chatrooms")}</p>
+          <EmptyState size="sm" class="px-(--ws-px)">{t("chat.no_chatrooms")}</EmptyState>
         </Show>
 
-        <div class="divide-y divide-rim border-t border-rim empty:border-t-0 max-h-[26rem] overflow-y-auto">
+        <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
           <For each={data()?.rooms}>
             {(room) => (
-              <div class="flex items-center gap-1 pr-2 hover:bg-elevated transition-colors">
-                <button
-                  type="button"
+              <li>
+                <ListRow
+                  title={<RoomName name={room.name} />}
                   onClick={() => openChat(nick(), room.id, room.name)}
-                  class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
-                >
-                  <span class="flex-1 min-w-0 text-sm text-txt line-clamp-2 break-words" title={room.name}>{room.name}</span>
-                  <Show when={isChatUnread(nick(), room)}>
-                    <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
-                  </Show>
-                  <span class="flex items-center gap-1 shrink-0 text-xs text-muted tabular-nums">
-                    <MdFillPeople class="text-sm" />
-                    {room.in_room}
-                  </span>
-                </button>
-                {/* Outside the row's button: a button can't hold another. */}
-                <Show when={isLocalUser()}>
-                  <PushToggle on={!!room.push} set={(on) => setRoomPush(nick(), room.id, on)} />
-                </Show>
-              </div>
+                  trailing={
+                    <span class="flex h-5 items-center gap-2 text-xs text-muted tabular-nums">
+                      <Show when={isChatUnread(nick(), room)}>
+                        <span class="w-2 h-2 rounded-full bg-accent shrink-0" role="img" aria-label={t("chat.unread") as string} />
+                      </Show>
+                      <span class="flex items-center gap-1">
+                        <MdFillPeople class="text-sm" />
+                        {room.in_room}
+                      </span>
+                    </span>
+                  }
+                  actions={isLocalUser() && <PushToggle on={!!room.push} set={(on) => setRoomPush(nick(), room.id, on)} />}
+                />
+              </li>
             )}
           </For>
-        </div>
+        </ul>
 
         <Show when={hasElsewhere()}>
-          <div class="border-t border-rim">
-            <BookmarkedRoomsList
-              filter={elsewhere}
-              row={(bm, parts) => (
-                <div class="flex items-center gap-1 pr-2 hover:bg-elevated transition-colors">
-                  <button
-                    type="button"
-                    onClick={parts.open}
-                    class="flex-1 min-w-0 flex items-center gap-2 pl-(--ws-px) py-2.5 text-left"
-                  >
-                    <span class="flex-1 min-w-0 text-sm text-txt line-clamp-2 break-words" title={bm.title}>{bm.title}</span>
-                    {parts.unread}
-                    <Show when={!parts.room}>
-                      <RemoteHubIcon url={bm.url} />
-                    </Show>
-                  </button>
-                  {parts.push}
-                </div>
-              )}
-            />
+          <div class={data()?.rooms.length ? "border-t border-rim" : undefined}>
+            <BookmarkedRoomsList filter={elsewhere} />
           </div>
         </Show>
       </WidgetShell>

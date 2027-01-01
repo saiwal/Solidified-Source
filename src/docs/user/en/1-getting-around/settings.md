@@ -95,6 +95,8 @@ these limits to the new role's defaults. Changes apply when you save.
 What your nav shows you, and what visitors can open on your channel. The two
 are separate: changing one doesn't change the other.
 
+![Navigation settings section](settings/navigation.png)
+
 ### Your nav
 
 Your favorites come first, then your apps in groups. **Hidden** holds the ones

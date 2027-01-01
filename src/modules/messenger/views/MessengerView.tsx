@@ -33,7 +33,7 @@ import { PushMenuItem } from "@/modules/chat/PushToggle";
 import RemoteHubIcon from "@/modules/chat/RemoteHubIcon";
 import { addChatBookmark, setChatPush, bookmarkIdForRoom, bookmarks, loaded as bookmarksLoaded, isRoomBookmarked, loadChatBookmarks, remoteRoomOf, removeChatBookmark } from "@/modules/chat/bookmarks";
 import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "@/modules/chat/unread";
-import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/widgets/BookmarkedRoomsWidget";
+import { BookmarkedRoomsList, type BookmarkRowParts } from "@/modules/chat/BookmarkedRoomsList";
 import type { ChatBookmark } from "@/modules/chat/bookmarks";
 import NewRoomForm from "@/modules/chat/NewRoomForm";
 import { deleteChatRoom } from "@/modules/chat/store";
@@ -432,7 +432,7 @@ export default function MessengerView() {
           </Show>
 
           <Show when={tab() === "rooms"}>
-            {/* Your bookmarked rooms: the Bookmarked Rooms widget's own list. */}
+            {/* Your bookmarked rooms: the list the Chatrooms widget shows too. */}
             <Show when={pinnedRooms().length}>
               {section(t("messenger.pinned") as string)}
               <BookmarkedRoomsList

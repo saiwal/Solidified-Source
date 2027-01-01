@@ -213,7 +213,7 @@ with `buttonClass()` / `iconButtonClass()`. The `iconBtn` / `primaryPill` /
 | `<ErrorState message detail retry>` (`@ui/ErrorState`) | A failed load: `role="alert"` message, muted detail and a ghost Retry button. `EmptyState` is for "nothing here"; this is for "it didn't load" |
 | `<Tooltip content placement>` (`@ui/Tooltip`) | A short hover/focus hint on a small trigger (a dot, a "?", a glyph). Portalled, `role="tooltip"`; don't put actions in it or rely on it for essential text |
 | `<MenuButton label>` (`@ui/MenuButton`) | The labelled "More actions" button + chevron that opens a `Menu`; use `Menu` directly for an icon-only trigger. `menuClass` sizes the panel |
-| `<ListRow leading title subtitle meta trailing>` (`@ui/ListRow`) | A single row: avatar/icon, title, quiet meta line, right slot. `href` makes a link, `onClick` a button, neither a static row. For multi-column data use `DataTable` |
+| `<ListRow leading title subtitle meta trailing time actions>` (`@ui/ListRow`) | A single row: avatar/icon, title, quiet meta line, right slot. `time` stands at the end of the title's line, `actions` (small `IconButton`s) under it. `href` makes a link (`external`: in a new tab; with `onClick` too, that runs first), `onClick` alone a button, neither a static row; with `actions` the title is the link or button and the rest of the row clicks it. For multi-column data use `DataTable` |
 | `<LoadMore hasMore loading onClick label>` (`@ui/LoadMore`) | The tail of a paginated list. Button mode by default; `auto` uses an IntersectionObserver sentinel for feed-style paging. Renders nothing when `hasMore` is false |
 | `<Sheet onClose label side>` (`@ui/Sheet`) | A panel attached to an edge — right/left drawer or bottom sheet. Built on `Modal`, so focus trap/Escape/inert page come for free; the caller mounts it with `<Show when={open}>` and supplies padding via `class` |
 | `<DataTable columns rows rowKey sort onSort>` (`@ui/DataTable`) | A sortable table with controlled sort (`aria-sort` + header buttons) and optional keyboard-operable row clicks. `columns[].width` (rem) sizes a column; when they don't fit, rows fold into wrapped `label value` lines instead of hiding columns or scrolling. Prefer it over a hand-written `<table>` |
@@ -248,6 +248,21 @@ go in a ⋯ menu.
   `hover:bg-elevated/40`, current row `bg-elevated/60` with `text-accent-txt`.
   No dividers, no outer border. Row actions can fade in on hover, but must
   stay visible at phone width (`max-md:opacity-100`).
+- **Lists in a widget** (Drafts, Scheduled, posts by a filter, Channel
+  Activity, Popular, RSS, the sidebar's notifications, Chatrooms, wikis, saved
+  searches, bookmarked files, folders, Birthdays, backlinks; Messages has its
+  own row, set to the same sizes): `ListRow`s of one or two lines in
+  `<ul class="divide-y divide-rim [--row-px:var(--ws-px)]">`, which lines the
+  rows up with the widget's header. Unlike page lists they do have rules. Line
+  one is who wrote it, or the title of your own things, with `time` at its end;
+  line two is one line of text. Without a title the text moves up; never print
+  "Untitled". A title with no text under it (Popular, RSS) may take two lines,
+  a notification's sentence three. A kind is an icon in `leading` with its name as tooltip, not a
+  word. `time` is `<ListTime when={date}>` (`src/shared/views/ListTime.tsx`):
+  `3h` or `4d` within a week, then the date, in full on hover. Counts and
+  state (people in a room, unread, private) go in `trailing`, on the title's
+  line: `flex h-5 items-center text-xs text-muted`. Delete is an action, shown
+  on hover; a switch (the chatroom bell) is the last action and stays in sight.
 - **Grids:** `gap-x-5 gap-y-7`. Cards are `block w-full` buttons. A bare
   `<button>` shrinks to its content, so a `w-full` image inside it measures
   against itself. Hover changes only the title colour.

@@ -343,7 +343,7 @@ class Bookmarks
 
         foreach ($chosen as $t) {
             // A chatroom link (e.g. from an invite) becomes a room bookmark,
-            // so it lands in the Bookmarked Rooms widget like core's
+            // so it lands in the Chatrooms widget like core's
             // "Bookmark this room" does.
             $ischat = self::isChatroomUrl($t['url']);
             bookmark_add($channel, $s[0], $t, $item['item_private'], $opts + ['ischat' => $ischat ? 1 : 0]);
@@ -366,7 +366,7 @@ class Bookmarks
      * and a title containing '&' read as a literal '&amp;'.
      *
      * Safe for the title because every SPA render site interpolates it as a text
-     * node (BookmarksContentWidget, BookmarkedRoomsWidget) and never as innerHTML,
+     * node (BookmarksContentWidget, BookmarkedRoomsList) and never as innerHTML,
      * so the framework re-escapes it on the way into the DOM.
      *
      * Decoded on read rather than stored decoded, so core's own /bookmarks page,

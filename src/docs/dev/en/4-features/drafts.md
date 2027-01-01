@@ -52,7 +52,7 @@ POST /spa/drafts/delete                     delete
 `src/modules/hq/widgets/DraftsWidget.tsx` is the cross-type list. It:
 
 - Fetches `listServerDrafts("post,article,webpage,wiki,note,dm")` and filters client-side to the types it knows how to render (`SHOWN_TYPES`).
-- Renders three lines per entry: title (or an "Untitled draft" fallback) / preview snippet / a footer row with the type badge, a delete button, and the draft's `created` date, right-aligned.
+- Renders each entry as a two-line `ListRow`: the type as an icon, the title with the time of the last edit (`updated`, which is also the sort order), then the preview and a delete button. Without a title the preview moves up to its place.
 - Uses a per-type `isLoadable()` gate — clicking a non-loadable entry does nothing (delete still works). An entry is loadable only when the scope carries everything the target composer needs to render *without* an extra fetch:
   - `post:new`, `article:new`/`edit`, `note:new`/`edit` — always loadable; these composers need nothing beyond what the draft itself stores.
   - `webpage:new` — loadable; `webpage:edit:<uuid>` is **not**, because `WebpageEditorView` needs the page's numeric `iid` to fetch the rest of the page (ACL, layout template, etc.) before it can mount the composer, and the scope only carries the `uuid`. Fixing this would mean either encoding `iid` into the scope or adding a uuid→iid lookup — left as a known gap.
@@ -74,9 +74,9 @@ The HQ widget is the cross-type view; a module can also show *just its own* draf
   emptyText={t("webpages.no_drafts")}
   refreshTitle={t("webpages.refresh_drafts")}
   deleteTitle={t("webpages.delete_draft")}
-  untitledText={t("webpages.untitled")}
   emptyDraftText={t("webpages.empty_draft")}
   badgeLabel={(scope) => /* "New" / "Edit" from the scope's action segment */}
+  // kindIcon={(scope) => …}          // HQ only: an icon instead of the badge, named by badgeLabel
   isLoadable={(scope) => /* per-type resumability rule, e.g. webpage:new only */}
   onLoad={(entry) => /* open a modal, or navigate() to a routed editor */}
   apiRef={(api) => { /* keep api.reload() around to refetch after an external save */ }}

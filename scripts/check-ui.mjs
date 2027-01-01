@@ -95,6 +95,10 @@ try {
   assert(/aria-haspopup="menu"/.test(out), "a menu button advertises its menu");
   assert(/aria-expanded="false"/.test(out), "a menu button starts collapsed");
   assert.match(out, /<button[^>]*hz-row[^>]*>[\s\S]*?Row title/, "a list row renders as a button when clickable");
+  const busy = out.match(/<div[^>]*hz-row[^>]*>(?:(?!hz-row )[\s\S])*?Busy row[\s\S]*?Delete row/)?.[0] ?? "";
+  assert.match(busy, /<button[^>]*data-open[^>]*>Busy row[\s\S]*?<\/button>[\s\S]*Delete row/, "a row with actions opens by its title, its buttons beside it");
+  const timeless = out.match(/Timeless row[\s\S]*?Mute row/)?.[0] ?? "";
+  assert(timeless && !/hz-row-time/.test(timeless), "a row without a time has no empty time element");
   assert.match(out, /Meta/, "a list row shows its meta line");
   assert.match(out, /Load more/, "load-more renders its button");
   assert(!/Gone/.test(out), "load-more renders nothing once the list is exhausted");

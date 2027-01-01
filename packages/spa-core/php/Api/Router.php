@@ -104,6 +104,12 @@ class Router
         // Decode percent-encoded segments (needed for mid values in /spa/item/:mid/*)
         \App::$argv = array_map('urldecode', \App::$argv);
 
+        // Whose answer this is; "-" when signed out, since a proxy may drop an
+        // empty header. The app files its offline copies under it
+        // (offline-owner.ts). Sent as late as possible: a channel switch or a
+        // login changes the answer on the way.
+        header_register_callback(fn() => header('X-Spa-Observer: ' . (get_observer_hash() ?: '-')));
+
         SpaTheme::sync();
 
         $resource = \App::$argv[1] ?? null;

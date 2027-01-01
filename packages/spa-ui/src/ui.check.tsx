@@ -61,6 +61,8 @@ export const html = () =>
       <Tooltip content="Hint"><button aria-label="Tip target">?</button></Tooltip>
       <MenuButton label="More"><MenuItem>One</MenuItem></MenuButton>
       <ListRow title="Row title" meta="Meta" onClick={() => {}} />
+      <ListRow title="Busy row" time="4d" onClick={() => {}} actions={<button aria-label="Delete row" />} />
+      <ListRow title="Timeless row" onClick={() => {}} actions={<button aria-label="Mute row" />} />
       <LoadMore hasMore loading={false} onClick={() => {}} label="Load more" />
       <LoadMore hasMore={false} loading={false} onClick={() => {}} label="Gone" />
       <DataTable<{ id: number; name: string; count: number }>

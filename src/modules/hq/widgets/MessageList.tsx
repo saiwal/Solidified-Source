@@ -1,6 +1,7 @@
 import { markItemSeen } from '@utsukta/spa-core/lib/markSeen';
 import { liveJoinedUser, liveSubscribeUser } from '@utsukta/spa-core/lib/live';
-import { shortSpan } from "@utsukta/spa-core/lib/date";
+import { dayAge } from "@utsukta/spa-core/lib/date";
+import ListTime from "@/shared/views/ListTime";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { MdOutlineChevron_left, MdOutlineExpand_less, MdOutlineExpand_more, MdOutlineMenu, MdOutlineSearch, MdOutlineWarning } from "solid-icons/md";
 import { createSignal, createMemo, onCleanup, lazy, For, Show, Loading, type Component, createEffect, createOptimisticStore, deep, untrack } from "solid-js";
@@ -41,11 +42,12 @@ type TimeGroup = (typeof TIME_GROUPS)[number];
 type GroupKey = TimeGroup | "hq.group_unread";
 
 function getTimeGroup(dateStr: string): TimeGroup {
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (diff < 300) return "hq.group_now";
-  if (diff < 86400) return "hq.group_today";
-  if (diff < 172800) return "hq.group_yesterday";
-  if (diff < 604800) return "hq.group_week";
+  const when = new Date(dateStr);
+  if (Date.now() - when.getTime() < 300_000) return "hq.group_now";
+  const days = dayAge(when);
+  if (days < 1) return "hq.group_today";
+  if (days < 2) return "hq.group_yesterday";
+  if (days < 7) return "hq.group_week";
   return "hq.group_older";
 }
 
@@ -274,7 +276,7 @@ const MessageItem: Component<{
   onPointerDown?: (e: PointerEvent) => void;
   registerRef?: (el: HTMLElement) => void;
 }> = (props) => {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const e = () => props.entry;
   // Hoisted: a ref callback must not read props (each read is a memo).
   const registerRef = untrack(() => props.registerRef);
@@ -318,9 +320,9 @@ const MessageItem: Component<{
         style={props.swipeDx ? { transform: `translateX(${props.swipeDx}px)` } : undefined}
         data-unread={isAnyUnseen() ? "" : undefined}
         class={[`
-          hz-item hz-msg-row group w-full text-left px-3.5 py-2 flex items-start gap-2
+          hz-item hz-msg-row group w-full text-left px-(--ws-px) py-2 flex items-start gap-3
           transition-colors duration-150 relative cursor-pointer touch-pan-y
-          hover:bg-overlay
+          hover:bg-elevated
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent
         `, {
           // Lives here, not in the class string above: a reactive `class`
@@ -335,7 +337,7 @@ const MessageItem: Component<{
           // Glass: the row drops its fill so the frosted card shows through;
           // the action rail gets its own (index.css, .hz-glass-clear > .bg-inherit).
           "hz-glass-clear": !!props.actions && !isAnyUnseen(),
-          "focus-within:bg-overlay": !!props.actions,
+          "focus-within:bg-elevated": !!props.actions,
           "bg-elevated": props.active || props.selected,
           "opacity-50": props.dragging,
         }]}
@@ -385,7 +387,7 @@ const MessageItem: Component<{
           <div class="flex items-baseline justify-between gap-2">
             <div class="flex items-center gap-1 min-w-0">
               <span
-                class={`hz-msg-from text-[0.8125rem] truncate leading-snug ${
+                class={`hz-msg-from text-sm truncate leading-snug ${
                   isAnyUnseen() ? "font-semibold text-txt" : "font-medium text-txt"
                 }`}
               >
@@ -394,14 +396,12 @@ const MessageItem: Component<{
               {/* The resharer, or the group this came through — whoever put it
                   in the stream when that isn't the author. */}
               <Show when={e().via}>
-                <span class="text-[0.625rem] text-muted truncate shrink min-w-0 leading-snug">
+                <span class="text-xs text-muted truncate shrink min-w-0 leading-snug">
                   {t("hq.via", { name: e().via! })}
                 </span>
               </Show>
             </div>
-            <time class="hz-msg-time text-[0.625rem] text-muted shrink-0 tabular-nums">
-              {shortSpan((Date.now() - new Date(e().created).getTime()) / 1000, locale())}
-            </time>
+            <ListTime class="hz-msg-time text-xs text-muted shrink-0 tabular-nums" when={new Date(e().created)} />
           </div>
 
           <Show when={e().title}>
@@ -476,7 +476,7 @@ const MessageItem: Component<{
         </Show>
       </div>
 
-      <div class="mx-3.5 h-px bg-rim" />
+      <div class="h-px bg-rim" />
     </>
   );
 };
@@ -484,7 +484,7 @@ const MessageItem: Component<{
 // ── Skeleton loader ───────────────────────────────────────────────────────
 
 const SkeletonRow: Component = () => (
-  <div class="px-3.5 py-2 flex items-start gap-2 animate-pulse">
+  <div class="px-(--ws-px) py-2 flex items-start gap-3 animate-pulse">
     <div class="w-7 h-7 rounded-full bg-overlay shrink-0" />
     <div class="flex-1 space-y-1.5">
       <div class="h-2.5 bg-overlay rounded w-2/5" />
@@ -496,7 +496,7 @@ const SkeletonRow: Component = () => (
 // ── Group header ──────────────────────────────────────────────────────────
 
 const GroupHeader: Component<{ label: string; count: number }> = (props) => (
-  <div class="hz-msg-group hz-glass-sticky sticky top-0 z-10 bg-surface px-3.5 py-1 flex items-center gap-2 border-b border-rim">
+  <div class="hz-msg-group hz-glass-sticky sticky top-0 z-10 bg-surface px-(--ws-px) py-1 flex items-center gap-2 border-b border-rim">
     <span class="hz-msg-group-label text-[0.625rem] font-semibold uppercase tracking-widest text-muted">
       {props.label}
     </span>
@@ -1023,7 +1023,7 @@ export const MessageList: Component<{
     >
       {/* Bulk bar — takes over the top of the list while rows are selected. */}
       <Show when={mailable() && props.selectable && selected().size > 0}>
-        <div class="sticky top-0 z-20 flex items-center gap-1 px-3.5 py-1.5 bg-elevated border-b border-rim">
+        <div class="sticky top-0 z-20 flex items-center gap-1 px-(--ws-px) py-1.5 bg-elevated border-b border-rim">
           <span class="text-xs font-medium text-txt mr-1">
             {t("hq.n_selected", { count: String(selected().size) })}
           </span>

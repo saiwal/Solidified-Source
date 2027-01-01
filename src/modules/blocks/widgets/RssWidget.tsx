@@ -5,10 +5,12 @@ import { apiError } from "@utsukta/spa-core/lib/fetch";
 import { For, Show } from "solid-js";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
+import ListTime from "@/shared/views/ListTime";
 import type { WidgetProps } from "@utsukta/spa-core/types/module.types";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
-import { currentLocale, useI18n } from "@utsukta/spa-core/i18n";
+import { useI18n } from "@utsukta/spa-core/i18n";
 import { Card } from "@ui/Card";
+import { ListRow } from "@ui/ListRow";
 import { WidgetShell } from "@ui/WidgetShell";
 import { Spinner } from "@ui/Spinner";
 
@@ -32,12 +34,6 @@ async function fetchFeed(params: { url: string; count: number }): Promise<Feed> 
   if (!res.ok) throw await apiError(res);
   const json = await res.json();
   return (json.data ?? json) as Feed;
-}
-
-function itemDate(published: string | null): string {
-  if (!published) return "";
-  const d = new Date(published);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString(currentLocale());
 }
 
 export default function RssWidget(props: WidgetProps) {
@@ -84,23 +80,16 @@ export default function RssWidget(props: WidgetProps) {
             when={(feed()?.items.length ?? 0) > 0}
             fallback={<p class="px-(--ws-px) py-3 text-xs text-muted">{t("widgets.rss_empty")}</p>}
           >
-            <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
+            <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
               <For each={feed()!.items}>
                 {(item) => (
                   <li>
-                    <a
+                    <ListRow
                       href={item.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="block px-(--ws-px) py-2.5 hover:bg-elevated transition-colors"
-                    >
-                      <span class="block text-sm text-txt line-clamp-2">{item.title}</span>
-                      <Show when={itemDate(item.published)}>
-                        <span class="block text-xs text-muted mt-0.5">
-                          {itemDate(item.published)}
-                        </span>
-                      </Show>
-                    </a>
+                      external
+                      title={<span class="line-clamp-2 font-medium">{item.title || item.link}</span>}
+                      time={item.published && <ListTime when={new Date(item.published)} />}
+                    />
                   </li>
                 )}
               </For>

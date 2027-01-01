@@ -37,8 +37,7 @@ import { toast, toasts } from "@utsukta/spa-core/store/toast";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
 import { resolveNotifyPath, connectionRequestId } from "@utsukta/spa-core/lib/notifyLink";
 import { openConnectionRequestModal } from "@utsukta/spa-core/store/connection-request-modal";
-import { relativeTime } from "@utsukta/spa-core/lib/relativeTime";
-import { relativeTick } from "@utsukta/spa-core/lib/date";
+import ListTime from "@/shared/views/ListTime";
 import {
   fetchManageApi,
   switchChannel,
@@ -276,7 +275,41 @@ function GroupHeader(props: {
   );
 }
 
-// ── NotifRow ──────────────────────────────────────────────────────────────────
+// ── Rows ──────────────────────────────────────────────────────────────────────
+// The list rows of every widget (design-guidelines.md, "Lists in a widget"),
+// lined up with the group headers.
+const LIST = "divide-y divide-rim [--row-px:0.5rem]";
+const SCROLL_LIST = `${LIST} max-h-80 overflow-y-auto overscroll-contain`;
+
+/** Who and when, then what happened. */
+function Entry(props: {
+  photo?: string;
+  name?: string;
+  text: string;
+  /** In the channel's time zone; an event's is words ("8 AM Friday January 18 [today]"). */
+  when?: string;
+  href: string;
+  onClick: (e: MouseEvent) => void;
+  actions?: JSX.Element;
+}) {
+  const dated = () => /^\d{4}-\d\d-/.test(props.when ?? "");
+  const text = () => <span class="line-clamp-3">{props.text}</span>;
+  return (
+    <li>
+      <ListRow
+        class="hz-notify-item"
+        leading={props.photo && <Avatar src={props.photo} name={props.name ?? ""} size={7} class="hz-face" />}
+        title={props.name ? <span class="block truncate font-medium">{props.name}</span> : text()}
+        subtitle={props.name && props.text && text()}
+        meta={dated() ? undefined : props.when}
+        time={dated() && <ListTime when={new Date(props.when!.replace(" ", "T"))} />}
+        href={props.href}
+        onClick={props.onClick}
+        actions={props.actions}
+      />
+    </li>
+  );
+}
 
 function NotifRow(props: {
   n: HzNotification;
@@ -288,11 +321,6 @@ function NotifRow(props: {
   const [hidden, setHidden] = createSignal(false);
   const uuid = () => getDisplayUuid(props.n);
   const navigate = useNavigate();
-
-  const when = () => {
-    relativeTick();
-    return relativeTime(props.n.when, t);
-  };
 
   const dismiss = () => {
     if (props.n.b64mid || props.n.notify_id) setHidden(true);
@@ -324,53 +352,21 @@ function NotifRow(props: {
     dismiss();
   };
 
-  const handleDismiss = (e: MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dismiss();
-  };
-
   return (
     <Show when={!hidden()}>
-    {/* The mark-read × sits over the right end of the date row (a button
-        can't live inside the link), so the text takes the full width; the
-        date row always keeps one line for it. */}
-    <div class="relative group">
-      <a
+      <Entry
+        photo={props.n.photo}
+        name={props.n.name}
+        text={stripHtml(props.n.message)}
+        when={props.n.when}
         href={resolveNotifyPath(props.n.notify_link)}
         onClick={handleClick}
-        class="hz-notify-item flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
-               hover:bg-elevated/50 flex-1 min-w-0"
-      >
-        <Show when={props.n.photo}>
-          <Avatar src={props.n.photo} name={props.n.name ?? ""} size={7} class="hz-face mt-0.5 shrink-0" />
-        </Show>
-        <div class="min-w-0 flex-1">
-          <p class="text-xs text-txt leading-snug">
-            <Show when={props.n.name}>
-              <span class="font-semibold">{props.n.name} </span>
-            </Show>
-            <span innerHTML={DOMPurify.sanitize(props.n.message ?? "")} />
-          </p>
-          <div class="flex items-center gap-1.5 mt-0.5 min-h-6 pr-7">
-            <Show when={props.n.when}>
-              <p class="text-[0.6875rem] text-muted tabular-nums">{when()}</p>
-            </Show>
-          </div>
-        </div>
-      </a>
-
-      <Show when={props.n.b64mid}>
-        <IconButton
-          label={t("notify.mark_read")}
-          size="sm"
-          class="absolute right-1.5 bottom-2 !p-1 opacity-60 hover:opacity-100 focus-visible:opacity-100"
-          onClick={handleDismiss}
-        >
-          <MdFillClose class="w-3.5 h-3.5" />
-        </IconButton>
-      </Show>
-    </div>
+        actions={props.n.b64mid && (
+          <IconButton label={t("notify.mark_read")} size="sm" onClick={dismiss}>
+            <MdFillClose class="w-3.5 h-3.5" />
+          </IconButton>
+        )}
+      />
     </Show>
   );
 }
@@ -586,17 +582,19 @@ function StreamGroup(props: {
             </EmptyState>
           }
         >
-          <div class="space-y-0.5 max-h-80 overflow-y-auto overscroll-contain">
-            <For each={notifications()}>
-              {(n) => (
-                <NotifRow
-                  n={n}
-                  onDismiss={props.onDismiss}
-                  onNotifySeen={props.onNotifySeen}
-                  onOpenModal={props.onOpenModal}
-                />
-              )}
-            </For>
+          <div class="max-h-80 overflow-y-auto overscroll-contain">
+            <ul class={LIST}>
+              <For each={notifications()}>
+                {(n) => (
+                  <NotifRow
+                    n={n}
+                    onDismiss={props.onDismiss}
+                    onNotifySeen={props.onNotifySeen}
+                    onOpenModal={props.onOpenModal}
+                  />
+                )}
+              </For>
+            </ul>
             <Show when={loading()}>
               <div class="px-2 py-1">
                 <Skeleton class="h-9 w-full" rounded="lg" />
@@ -653,7 +651,6 @@ function NoticeRow(props: {
   entry: HqNoticeEntry;
   onOpen: (uuid: string) => void;
 }) {
-  const { t } = useI18n();
   const handleClick = (e: MouseEvent) => {
     const connId = connectionRequestId(props.entry.href);
     if (connId) {
@@ -671,25 +668,14 @@ function NoticeRow(props: {
   };
 
   return (
-    <a
+    <Entry
+      photo={props.entry.author_img}
+      name={props.entry.author_name}
+      text={decodeHtmlEntities(props.entry.summary)}
+      when={props.entry.created}
       href={resolveNotifyPath(props.entry.href)}
       onClick={handleClick}
-      class="hz-notify-item flex gap-2.5 items-start px-2 py-2 rounded-lg transition-colors
-             hover:bg-elevated/50"
-    >
-      <Show when={props.entry.author_img}>
-        <Avatar src={props.entry.author_img} name={props.entry.author_name} size={7} class="hz-face mt-0.5 shrink-0" />
-      </Show>
-      <div class="min-w-0 flex-1">
-        <p class="text-xs text-txt leading-snug">
-          <span class="font-semibold">{props.entry.author_name} </span>
-          <span>{decodeHtmlEntities(props.entry.summary)}</span>
-        </p>
-        <p class="text-[0.6875rem] text-muted mt-0.5 tabular-nums">
-          {relativeTime(props.entry.created, t)}
-        </p>
-      </div>
-    </a>
+    />
   );
 }
 
@@ -743,11 +729,11 @@ function NoticesGroup(props: {
             </EmptyState>
           }
         >
-          <div class="space-y-0.5 max-h-80 overflow-y-auto overscroll-contain">
+          <ul class={SCROLL_LIST}>
             <For each={props.entries}>
               {(entry) => <NoticeRow entry={entry} onOpen={props.onOpenModal} />}
             </For>
-          </div>
+          </ul>
         </Show>
       </Show>
     </Collapsible>
@@ -809,24 +795,22 @@ function OtherChannelsGroup(props: {
         />
       )}
     >
-      <div class="space-y-0.5">
+      <ul class={LIST}>
         <For each={props.channels}>
           {(c) => (
-            <ListRow
-              leading={
-                <Show when={c.photo}>
-                  <Avatar src={c.photo} name={c.channel_name} size={7} />
-                </Show>
-              }
-              title={c.channel_name}
-              subtitle={c.channel_address}
-              trailing={<span class="text-[0.6875rem] text-accent-txt tabular-nums">{footer(c)}</span>}
-              onClick={() => switching() === null && go(c)}
-              class={`rounded-lg ${switching() !== null ? "opacity-50 pointer-events-none" : ""}`}
-            />
+            <li>
+              <ListRow
+                leading={<Avatar src={c.photo} name={c.channel_name} size={7} class="hz-face" />}
+                title={<span class="block truncate font-medium">{c.channel_name}</span>}
+                subtitle={<span class="block truncate">{c.channel_address}</span>}
+                trailing={<span class="text-xs text-accent-txt tabular-nums">{footer(c)}</span>}
+                onClick={() => switching() === null && go(c)}
+                class={switching() !== null ? "opacity-50 pointer-events-none" : ""}
+              />
+            </li>
           )}
         </For>
-      </div>
+      </ul>
     </Collapsible>
   );
 }
@@ -843,7 +827,7 @@ function AnnouncementsGroup(props: {
   onCreate: (title: string, body: string) => Promise<boolean>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const formId = createUniqueId();
   const [title, setTitle] = createSignal("");
   const [body, setBody] = createSignal("");
@@ -865,11 +849,6 @@ function AnnouncementsGroup(props: {
     } finally {
       setPosting(false);
     }
-  };
-
-  const fmtDate = (iso: string) => {
-    const d = new Date(iso);
-    return isNaN(d.getTime()) ? "" : d.toLocaleDateString(locale());
   };
 
   return (
@@ -899,34 +878,31 @@ function AnnouncementsGroup(props: {
             </EmptyState>
           }
         >
-          <div class="space-y-0.5">
+          <ul class={LIST}>
             <For each={props.list}>
               {(a) => (
-                <div class="hz-notify-item flex items-start gap-2 px-2 py-2 rounded-lg hover:bg-elevated/50">
-                  <div class="min-w-0 flex-1">
-                    <Show when={a.title}>
-                      <p class="text-xs font-semibold text-txt">{a.title}</p>
-                    </Show>
-                    <Show when={a.body}>
-                      <p class="text-xs text-muted mt-0.5 whitespace-pre-wrap">{a.body}</p>
-                    </Show>
-                    <p class="text-[0.6875rem] text-subtle mt-1 tabular-nums">{fmtDate(a.created)}</p>
-                  </div>
-                  <Show when={props.isAdmin}>
-                    <IconButton
-                      label={t("widgets.delete_announcement")}
-                      size="sm"
-                      variant="danger"
-                      class="shrink-0 opacity-60 hover:opacity-100"
-                      onClick={() => void props.onDelete(a.id)}
-                    >
-                      <MdOutlineDelete class="w-3.5 h-3.5" />
-                    </IconButton>
-                  </Show>
-                </div>
+                <li>
+                  {/* In full: it is here to be read. */}
+                  <ListRow
+                    class="hz-notify-item"
+                    title={<span class="block whitespace-pre-wrap font-medium">{a.title || a.body}</span>}
+                    subtitle={a.title && a.body && <span class="block whitespace-pre-wrap">{a.body}</span>}
+                    time={<ListTime when={new Date(a.created)} />}
+                    actions={props.isAdmin && (
+                      <IconButton
+                        label={t("widgets.delete_announcement")}
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void props.onDelete(a.id)}
+                      >
+                        <MdOutlineDelete class="w-3.5 h-3.5" />
+                      </IconButton>
+                    )}
+                  />
+                </li>
               )}
             </For>
-          </div>
+          </ul>
         </Show>
       </Show>
 

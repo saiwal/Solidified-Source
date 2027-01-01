@@ -46,7 +46,7 @@ Hinweise kommen nur, solange du nicht auf den Raum schaust – der Tab im Hinter
 <!-- unread_rooms -->
 ## Ungelesene Räume
 
-Ein Raum mit Nachrichten, die du noch nicht gesehen hast, bekommt einen kleinen farbigen Punkt neben seinem Namen – in der Raumliste der Chat-Seite, im Widget Chatrooms und im Widget Räume mit Lesezeichen. Das Öffnen des Raums entfernt ihn. Deine eigenen Nachrichten zählen nie als ungelesen.
+Ein Raum mit Nachrichten, die du noch nicht gesehen hast, bekommt einen kleinen farbigen Punkt neben seinem Namen – in der Raumliste des Messengers und im Widget Chatrooms. Das Öffnen des Raums entfernt ihn. Deine eigenen Nachrichten zählen nie als ungelesen.
 
 Der Eintrag **Chat** in der Navigation zeigt außerdem, wie viele *deiner eigenen* Räume ungelesene Nachrichten haben. Er prüft etwa einmal pro Minute, solange der Tab sichtbar ist, also kann eine neue Nachricht bis zu einer Minute brauchen, bis sie erscheint.
 
@@ -69,13 +69,13 @@ Geh zu `/chat/<deren-nick>`, um die öffentlichen Chaträume eines anderen Kanal
 
 Legt die Besitzerin oder der Besitzer einen Raum an, der auf bestimmte Leute beschränkt ist, kann sie **Notify invited members** anhaken – jede eingeladene Person bekommt einen privaten Beitrag mit einem Link zum Raum. Der Link meldet dich beim Folgen auf dem Hub der Besitzerin an, sodass der Raum dich erkennt, auch wenn dein Kanal woanders lebt.
 
-Um den Raum für später zu behalten, klick auf das Lesezeichen-Symbol neben dem Raumlink (**Diesen Link als Lesezeichen speichern**): Er wird direkt in deine **Räume mit Lesezeichen** gespeichert. (Bei einer älteren Einladung heißt das gespeicherte Lesezeichen „Join here“ – benenne es auf der Lesezeichen-Seite um.) Du kannst auch den Raum öffnen und seine Lesezeichen-Schaltfläche klicken. Besuchst du einen Raum auf dem Hub von jemand anderem, öffnet diese Schaltfläche **deinen eigenen Hub** in einem neuen Tab mit einer Karte „Diesen Chatraum als Lesezeichen speichern“: prüfe den Titel, klick auf **Speichern**, dann **Zurück zum Raum**.
+Um den Raum für später zu behalten, klick auf das Lesezeichen-Symbol neben dem Raumlink (**Diesen Link als Lesezeichen speichern**): Der Raum erscheint dann unter **Angeheftet** im Messenger-Tab Chaträume und auf deinen eigenen Seiten im Widget Chatrooms. (Bei einer älteren Einladung heißt das gespeicherte Lesezeichen „Join here“ – benenne es auf der Lesezeichen-Seite um.) Du kannst auch den Raum öffnen und seine Lesezeichen-Schaltfläche klicken. Besuchst du einen Raum auf dem Hub von jemand anderem, öffnet diese Schaltfläche **deinen eigenen Hub** in einem neuen Tab mit einer Karte „Diesen Chatraum als Lesezeichen speichern“: prüfe den Titel, klick auf **Speichern**, dann **Zurück zum Raum**.
 
 Ein Chatfenster hier kann nur Räumen auf deinem eigenen Hub beitreten. Ein gemerkter Raum auf einem anderen Hub öffnet sich auf diesem Hub in einem neuen Tab, angemeldet als du – direkt im Raum, ganzseitig, wenn auch dieser Hub diese Oberfläche nutzt.
 
 Gemerkte Räume auf einem anderen Hub bekommen ebenfalls einen Ungelesen-Punkt und zählen zum Chat-Zähler, **wenn dieser Hub auch diese Oberfläche nutzt**: Das Merken des Raums bittet den Hub der Besitzerin, deinem Bescheid zu geben, wenn jemand schreibt. Das passiert höchstens alle 5 Minuten pro Raum und nicht, während du im Raum bist. Ein Klick auf das Lesezeichen entfernt den Punkt. Räume auf einem Hub, der nur klassisches Hubzilla nutzt, bekommen nie einen Punkt.
 
-Für so einen Raum kannst du auch eine **Push-Benachrichtigung** bekommen: Klick auf die Glocke in seiner Zeile im Widget Räume mit Lesezeichen. Beim ersten Mal fragt dein Browser nach der Erlaubnis für Benachrichtigungen. Push ist standardmäßig aus, wird pro Raum eingestellt und folgt derselben 5-Minuten-Grenze. Ein Tipp auf die Benachrichtigung öffnet den Raum auf seinem Hub, angemeldet als du.
+Für so einen Raum kannst du auch eine **Push-Benachrichtigung** bekommen: Klick auf die Glocke in seiner Zeile im Widget Chatrooms. Beim ersten Mal fragt dein Browser nach der Erlaubnis für Benachrichtigungen. Push ist standardmäßig aus, wird pro Raum eingestellt und folgt derselben 5-Minuten-Grenze. Ein Tipp auf die Benachrichtigung öffnet den Raum auf seinem Hub, angemeldet als du.
 
 <!-- matrix_in_messenger -->
 ## Matrix im Messenger
@@ -92,11 +92,6 @@ Der Messenger kann auch deine [Matrix](https://matrix.org)-Unterhaltungen aufneh
 - **Verbunden bleiben** – Matrix verbindet sich, wenn du es öffnest, und bleibt verbunden, bis du die Seite schließt oder neu lädst. Soll es sich von selbst verbinden, wähle im **⋯**-Menü **Beim Öffnen des Hubs verbinden**. Für Hinweise muss ein Tab des Hubs offen sein.
 - **Ein Tab zur Zeit** – öffnest du Matrix in einem zweiten Tab, wechselt es dorthin. **Hier verwenden** holt es zurück.
 - **Abmelden** – meldest du dich vom Hub ab, wirst du in diesem Browser auch von Matrix abgemeldet, und seine Schlüssel für verschlüsselte Nachrichten werden gelöscht. Um ältere verschlüsselte Nachrichten nach einer neuen Anmeldung zu lesen, brauchst du den Wiederherstellungsschlüssel, den du in einer anderen Matrix-App gespeichert hast, oder eine andere Sitzung, die noch angemeldet ist.
-
-<!-- bookmarked_rooms_widget -->
-## Widget Räume mit Lesezeichen
-
-Listet die Chaträume, die du dir gemerkt hast, mit einem schnellen Link zurück in jeden davon. Räume zeigen einen Ungelesen-Punkt (auf einem anderen Hub nur, wenn er auch diese Oberfläche nutzt); Räume auf anderen Hubs öffnen sich dort in einem neuen Tab. Nur für dich sichtbar, nicht für Besucher.
 
 <!-- room_card_widget -->
 ## Widget Chatroom-Karte

@@ -81,7 +81,8 @@ export const hq: RawDictionary["hq"] = {
   scheduled:            "Geplant",
   scheduled_for:        "Wird veröffentlicht am",
   publish_now:          "Jetzt veröffentlichen",
-  cancel_scheduled:     "Abbrechen",
+  delete_scheduled:     "Geplanten Beitrag löschen",
+  confirm_delete_scheduled: "Diesen geplanten Beitrag löschen? Er wurde nie veröffentlicht, sein Text geht verloren.",
   // Empty states
   no_activity:          "Keine aktuelle Aktivität",
   no_drafts:            "Keine gespeicherten Entwürfe",
@@ -123,7 +124,6 @@ export const hq: RawDictionary["hq"] = {
   draft_label:          "Entwurf",
   just_now:             "gerade eben",
   empty_draft:          "Leerer Entwurf",
-  untitled_draft:       "Unbenannter Entwurf",
   load_in_composer:     "Im Editor laden",
   load:                 "Laden",
   delete_draft:         "Entwurf löschen",

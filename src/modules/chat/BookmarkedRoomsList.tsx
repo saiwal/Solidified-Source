@@ -1,31 +1,26 @@
-// src/modules/chat/widgets/BookmarkedRoomsWidget.tsx
+// src/modules/chat/BookmarkedRoomsList.tsx
 import { For, Show, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { openChat, openRemoteChat } from "@/shared/views/modal-host";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import {
   bookmarks,
-  loading,
   loadChatBookmarks,
   removeChatBookmark,
   remoteRoomOf,
   setChatPush,
   isRemoteBookmark,
   type ChatBookmark,
-} from "../bookmarks";
-import {
-  MdOutlineBookmark_border,
-  MdOutlineDelete,
-} from "solid-icons/md";
-import PushToggle from "../PushToggle";
+} from "./bookmarks";
+import { MdOutlineDelete } from "solid-icons/md";
+import PushToggle from "./PushToggle";
+import RemoteHubIcon from "./RemoteHubIcon";
 import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
-import { fetchRooms } from "../api";
-import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "../unread";
+import { fetchRooms } from "./api";
+import { isChatUnread, isRemoteChatUnread, markRemoteChatSeen } from "./unread";
 import { IconButton } from "@ui/Button";
-import { WidgetShell } from "@ui/WidgetShell";
-import { EmptyState } from "@ui/EmptyState";
+import { ListRow } from "@ui/ListRow";
 
 /**
  * Unread dot for a bookmarked room. On this hub it reads the channel's room
@@ -57,27 +52,28 @@ export function localRoomOf(bm: ChatBookmark): { nick: string; id: number } | nu
   }
 }
 
+/** A room's name as a list row's title. */
+export function RoomName(props: { name: string }) {
+  return <span class="line-clamp-2 break-words font-medium" title={props.name}>{props.name}</span>;
+}
+
 /** What a custom row gets: the behaviour, with the layout left to the host. */
 export interface BookmarkRowParts {
   open: () => void;
   remove: () => void;
-  /** Unread dot (renders nothing when read). */
-  unread: JSX.Element;
-  /** Web Push toggle (rooms here and on other hubs). */
-  push: JSX.Element;
   /** This hub's room behind the bookmark, or null for another hub's. */
   room: { nick: string; id: number } | null;
 }
 
 /**
- * The bookmark rows: open, unread dot, remote push toggle, unbookmark. The
- * widget frames them in a card; Messenger draws its own rows (`row`) as its
+ * The bookmark rows: open, unread dot, push toggle, unbookmark. The Chatrooms
+ * widget shows them as they are; Messenger draws its own rows (`row`) as its
  * pinned rooms.
  */
 export function BookmarkedRoomsList(props: {
   /** Which bookmarks to show — the host's search box. */
   filter?: (bm: ChatBookmark) => boolean;
-  /** Custom row layout; omitted, the widget's compact row. */
+  /** Custom row layout; omitted, the widget's row. */
   row?: (bm: ChatBookmark, parts: BookmarkRowParts) => JSX.Element;
 }) {
   const { t } = useI18n();
@@ -107,70 +103,46 @@ export function BookmarkedRoomsList(props: {
   }
 
   return (
-    <div class="divide-y divide-rim max-h-[26rem] overflow-y-auto">
+    <ul class="divide-y divide-rim max-h-[26rem] overflow-y-auto [--row-px:var(--ws-px)]">
       <For each={props.filter ? bookmarks().filter(props.filter) : bookmarks()}>
         {(bm) => {
-          const push = <PushToggle on={!!bm.push} set={(on) => setChatPush(bm.id, on)} />;
           const parts: BookmarkRowParts = {
             open: () => openBookmark(bm),
             remove: () => void removeChatBookmark(bm.id),
-            unread: <UnreadDot bm={bm} />,
-            push,
             room: localRoomOf(bm),
           };
-          if (props.row) return props.row(bm, parts);
+          if (props.row) return <li>{props.row(bm, parts)}</li>;
           return (
-            <div class="flex items-center gap-2 px-3 py-2.5 hover:bg-elevated group transition-colors">
-              <button
-                class="flex-1 min-w-0 text-left text-xs text-txt line-clamp-2 break-words hover:text-accent transition-colors"
-                title={bm.title}
+            <li>
+              <ListRow
+                title={<RoomName name={bm.title} />}
                 onClick={parts.open}
-              >
-                {bm.title}
-              </button>
-              {parts.unread}
-              {parts.push}
-              <IconButton
-                label={t("chat.unbookmark") as string}
-                variant="danger"
-                size="sm"
-                class="opacity-100 md:opacity-0 md:group-hover:opacity-100 shrink-0"
-                onClick={parts.remove}
-              >
-                <MdOutlineDelete class="w-3.5 h-3.5" />
-              </IconButton>
-            </div>
+                trailing={
+                  <span class="flex h-5 items-center gap-2">
+                    <UnreadDot bm={bm} />
+                    <Show when={!parts.room}>
+                      <RemoteHubIcon url={bm.url} />
+                    </Show>
+                  </span>
+                }
+                actions={
+                  <>
+                    <IconButton
+                      label={t("chat.unbookmark") as string}
+                      variant="danger"
+                      size="sm"
+                      onClick={parts.remove}
+                    >
+                      <MdOutlineDelete class="w-3.5 h-3.5" />
+                    </IconButton>
+                    <PushToggle on={!!bm.push} set={(on) => setChatPush(bm.id, on)} />
+                  </>
+                }
+              />
+            </li>
           );
         }}
       </For>
-    </div>
-  );
-}
-
-export default function BookmarkedRoomsWidget() {
-  const { t } = useI18n();
-  return (
-    <Show when={isLocalUser()}>
-      <WidgetShell
-        icon={<MdOutlineBookmark_border class="w-4 h-4 text-accent" />}
-        title={t("chat.bookmarked_rooms")}
-        actions={!loading() && bookmarks().length > 0 ? <span class="text-xs text-muted tabular-nums">{bookmarks().length}</span> : undefined}
-      >
-
-        {/* Skeleton */}
-        <Show when={loading()}>
-          <div class="px-(--ws-px) py-3 space-y-2 animate-pulse">
-            <For each={[1, 2, 3]}>{() => <div class="h-3 bg-elevated rounded w-4/5" />}</For>
-          </div>
-        </Show>
-
-        {/* Empty */}
-        <Show when={!loading() && bookmarks().length === 0}>
-          <EmptyState size="sm" class="px-(--ws-px)">{t("chat.no_bookmarks")}</EmptyState>
-        </Show>
-
-        <BookmarkedRoomsList />
-      </WidgetShell>
-    </Show>
+    </ul>
   );
 }

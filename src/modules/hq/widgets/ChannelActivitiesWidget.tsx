@@ -1,13 +1,15 @@
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { currentLocale, useI18n, translate } from "@utsukta/spa-core/i18n";
+import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
 import { isModuleActive } from "@utsukta/spa-core/module-registry";
 import { WidgetShell } from "@ui/WidgetShell";
 import { EmptyState } from "@ui/EmptyState";
+import { ListRow } from "@ui/ListRow";
 import { useAsyncQuery } from "@utsukta/spa-core/lib/query";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
+import ListTime from "@/shared/views/ListTime";
 
 // ── Types & API ───────────────────────────────────────────────────────────────
 
@@ -162,47 +164,24 @@ export default function ChannelActivitiesWidget() {
   );
 }
 
-// Short absolute date — "Jul 30", with a year suffix once it is stale.
-// Same treatment DraftsWidget gives its dates.
-function formatDate(when: string): string {
-  const d = new Date(when.replace(" ", "T"));
-  if (isNaN(d.getTime())) return when;
-  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString(currentLocale(), opts);
-}
-
-function fullDate(when: string): string {
-  const d = new Date(when.replace(" ", "T"));
-  return isNaN(d.getTime()) ? when : d.toLocaleString(currentLocale());
-}
-
 function ItemRows(props: { items: ActivityItem[] }) {
   const navigate = useNavigate();
 
   return (
-    <For each={props.items}>
-      {(i, idx) => (
-        <button
-          onClick={() => navigate(i.url)}
-          class={["w-full text-left px-(--ws-px) py-2 flex items-start justify-between gap-2.5\n                 hover:bg-elevated transition-colors", { "border-b border-rim": idx() < props.items.length - 1 }]}
-        >
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-txt truncate leading-snug">
-              {i.title}
-            </p>
-            <Show when={i.summary}>
-              <p class="text-xs text-muted truncate mt-0.5">{i.summary}</p>
-            </Show>
-          </div>
-          <span
-            class="text-[0.6875rem] text-muted tabular-nums shrink-0"
-            title={fullDate(i.edited)}
-          >
-            {formatDate(i.edited)}
-          </span>
-        </button>
-      )}
-    </For>
+    <ul class="divide-y divide-rim [--row-px:var(--ws-px)]">
+      <For each={props.items}>
+        {(i) => (
+          <li>
+            <ListRow
+              title={<span class="block truncate font-medium">{i.title}</span>}
+              subtitle={i.summary && <span class="block truncate">{i.summary}</span>}
+              // Sent in the channel's time zone, not UTC.
+              time={<ListTime when={new Date(i.edited.replace(" ", "T"))} />}
+              onClick={() => navigate(i.url)}
+            />
+          </li>
+        )}
+      </For>
+    </ul>
   );
 }

@@ -22,6 +22,7 @@ class Logout
             $_SESSION = $_SESSION['delegate_push'];
         } else {
             \App::$session->nuke();
+            \App::set_observer(null);
         }
 
         Response::send(['success' => true, 'returned' => $returned]);

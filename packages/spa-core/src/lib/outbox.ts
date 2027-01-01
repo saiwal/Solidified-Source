@@ -68,8 +68,14 @@ export async function enqueue(path: string, body: string): Promise<Response> {
   });
 }
 
-/** Logout: nothing written here stays on the device. */
-export const clearOutbox = () => clear(store());
+/** Logout: nothing written here stays on the device. With `whose`, only that
+ *  channel's posts go: it was removed, so nobody can send them any more. */
+export async function clearOutbox(whose?: string): Promise<void> {
+  if (whose === undefined) return clear(store());
+  for (const k of (await keys(store())) as string[]) {
+    if ((await get<Queued>(k, store()))?.who === whose) await del(k, store());
+  }
+}
 
 /**
  * Sends what the viewer queued, oldest first. Another channel's entries wait

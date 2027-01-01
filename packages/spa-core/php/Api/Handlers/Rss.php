@@ -210,7 +210,7 @@ class Rss
                 $date = (string)($item->children($dc)->date ?? '');
             }
             $out[] = [
-                'title' => trim((string)$item->title),
+                'title' => self::title_of((string)$item->title, (string)$item->description),
                 'link' => trim((string)$item->link),
                 'published' => self::to_iso($date),
             ];
@@ -228,7 +228,7 @@ class Rss
         foreach ($feed->entry as $entry) {
             if (count($out) >= self::MAX_ITEMS) break;
             $out[] = [
-                'title' => trim((string)$entry->title),
+                'title' => self::title_of((string)$entry->title, (string)($entry->summary ?: $entry->content)),
                 'link' => self::atom_link($entry),
                 'published' => self::to_iso((string)($entry->published ?: $entry->updated)),
             ];
@@ -238,6 +238,15 @@ class Rss
             'link' => self::atom_link($feed),
             'items' => $out,
         ];
+    }
+
+    /** A post in a feed often has no title (Mastodon's never do): its first words stand in. */
+    private static function title_of(string $title, string $html): string
+    {
+        $title = trim($title);
+        if ($title !== '') return $title;
+        $text = html_entity_decode(strip_tags(preg_replace('/<(br|\/p)/i', ' $0', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $text)), 0, 160, '…');
     }
 
     /** Prefers rel="alternate" (or unqualified) links, as browsers do. */

@@ -4,7 +4,8 @@ import { useI18n } from "@utsukta/spa-core/i18n";
 import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { notifCount } from "@utsukta/spa-core/lib/notificationCount";
 import { OUTBOX_EVENT, flushOutbox, setOutboxOwner, type OutboxEvent } from "@utsukta/spa-core/lib/outbox";
-import { REACHABILITY_EVENT } from "@utsukta/spa-core/lib/offline-fallback";
+import { REACHABILITY_EVENT, isOwnWorker, keepBootAnswers } from "@utsukta/spa-core/lib/offline-fallback";
+import { OWNER_EVENT } from "@utsukta/spa-core/lib/offline-owner";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { openComposer } from "@/shared/views/modal-host";
 
@@ -21,9 +22,15 @@ export function sharedBody(params: URLSearchParams): string {
 export function usePWA() {
   const { t } = useI18n();
   const auth = useAuth();
-  const handler = () => toast.info(t("ui.pwa_update"), 0, () => window.location.reload());
+  const handler = () => { if (!isOwnWorker()) toast.info(t("ui.pwa_update"), 0, () => window.location.reload()); };
   window.addEventListener("pwa-update-available", handler);
   onCleanup(() => window.removeEventListener("pwa-update-available", handler));
+
+  // Another tab switched the channel: this page still shows the old one, but
+  // whatever is done here now happens as the new one.
+  const onOwner = () => toast.warning(t("ui.session_changed"), 0, () => window.location.reload());
+  window.addEventListener(OWNER_EVENT, onOwner);
+  onCleanup(() => window.removeEventListener(OWNER_EVENT, onOwner));
 
   // Offline outbox (spa-core lib/outbox.ts): say what happened to a queued
   // post, and send the queue at login and whenever the hub answers again.
@@ -48,7 +55,11 @@ export function usePWA() {
   // A visitor from another hub can comment here too, so theirs count as well.
   createEffect(
     () => auth()?.hash || auth()?.observerHash || "",
-    (who) => { setOutboxOwner(who); flush(); },
+    (who) => {
+      setOutboxOwner(who);
+      flush();
+      if (who) void keepBootAnswers().catch(() => {});
+    },
   );
 
   // The installed app's icon carries the unread count, like a native app's.

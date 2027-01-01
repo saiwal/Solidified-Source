@@ -150,7 +150,6 @@ export const widgets: RawDictionary["widgets"] = {
   cfg_room:           "Chatroom",
   cfg_event:          "Termin",
   photo_albums:       "Fotoalben",
-  bookmarked_rooms:   "Räume mit Lesezeichen",
   wiki_list:          "Wiki-Liste",
   help_nav:           "Navigation",
   help_chooser:       "Dokumentationsbereich",

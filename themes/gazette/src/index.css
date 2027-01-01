@@ -992,12 +992,18 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .hz-msg-unread { border-radius: 0; }
 .hz-msg-subject { font-family: var(--gz-text); font-size: 0.875rem !important; }
 .hz-msg-summary { font-family: var(--gz-text); font-style: italic; }
-.hz-msg-time {
+.hz-msg-time, .hz-row-time {
   font-family: var(--gz-sans);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+/* The other widget lists (Drafts, Scheduled, Chatrooms, Folders) are set the
+   same: titles in serif, and a row with a face leads with its sender. */
+.hz-row:is(.hz-ws-gazette *, :has(.hz-row-time)) { font-family: var(--gz-text); }
+.hz-row-title > [data-open] { font-family: inherit; }
+.hz-row:is(.hz-ws-gazette *, :has(.hz-row-time)) .hz-row-sub { font-style: italic; }
+.hz-row:is(.hz-ws-gazette *, :has(.hz-row-time)):has(> * > .hz-face) .hz-row-title { font-family: var(--gz-sans); font-size: 0.6875rem; text-transform: uppercase; }
 
 /* ── About the author (channel profile) ────────────────────────────
    The name as a masthead in display serif over a double rule, the
@@ -3110,7 +3116,7 @@ div:has(> .hz-bm-section) { max-width: 64rem; }
   line-height: 1;
   color: var(--color-muted) !important;
 }
-li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
+li:first-child > .hz-row > * > .hz-rank { color: var(--color-accent-txt) !important; }
 
 /* ── Faces: square, framed, in colour. */
 .hz-face { border-radius: 0 !important; outline: 1px solid var(--color-txt); outline-offset: 2px; --tw-ring-shadow: 0 0 #0000 !important; }
@@ -3133,7 +3139,7 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 
 /* ── Readouts (clock, timer, weather, stats) in display figures. */
 .hz-readout { font-family: var(--gz-display) !important; font-weight: 900 !important; font-variant-numeric: lining-nums tabular-nums; }
-.hz-rank ~ div > p:first-child { font-family: var(--gz-text) !important; font-weight: 700 !important; font-size: 0.9375rem !important; }
+.hz-row:has(.hz-rank) .hz-row-title .font-medium { font-weight: 700; font-size: 0.9375rem; }
 
 /* ══ Siteinfo: the imprint ═════════════════════════════════════════
    Hooks: hz-imprint-mast, -logo, -name, -reg (SiteinfoHeaderWidget),
@@ -3409,8 +3415,7 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 
 /* ══ Notifications: the stop press ═════════════════════════════════
    Hooks: hz-briefs, -title, -list, hz-brief (data-seen), -body, -who,
-   -text, -when, -new (NotificationsListView, NotifyListView), and
-   hz-notify-item in the sidebar's expanded groups. Each one is a late
+   -text, -when, -new (NotificationsListView, NotifyListView). Each one is a late
    brief: who in bold small caps, the rest in serif, the time as a
    dateline on the right, NEW as a red stamp. */
 .hz-briefs-title { font-family: var(--gz-display); font-weight: 900 !important; font-size: 1.75rem !important; }
@@ -3431,7 +3436,7 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 .hz-brief-body { display: contents; }
 .hz-brief-text { font-family: var(--gz-text); font-size: 0.9375rem !important; grid-column: 2; }
 .hz-brief:not(:has(> .hz-face)) .hz-brief-text { grid-column: 1 / 3; }
-.hz-brief-who, .hz-notify-item p:first-child > .font-semibold, [data-module="moderate"] .hz-item .font-semibold {
+.hz-brief-who, [data-module="moderate"] .hz-item .font-semibold {
   margin-inline-end: 0.2em;
   font-family: var(--gz-sans);
   font-size: 0.75em;
@@ -3459,8 +3464,6 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
 }
 .hz-brief[data-seen] { opacity: 1 !important; color: var(--color-muted); }
 .hz-brief[data-seen] .hz-brief-text { color: var(--color-muted) !important; }
-.hz-notify-item { border-radius: 0 !important; border-bottom: 1px dotted var(--color-rim); }
-.hz-notify-item p:first-child { font-family: var(--gz-text); font-size: 0.8125rem !important; }
 .hz-letter .hz-post-avatar, .hz-letter .hz-post-avatar * { border-radius: 0 !important; }
 .hz-letter .hz-post-avatar { outline: 1px solid var(--color-txt); outline-offset: 2px; }
 .hz-briefs-title { font-size: clamp(1.25rem, 5vw, 1.75rem) !important; }
@@ -3594,7 +3597,6 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
   .hz-quick-post { max-width: none; }
   :is([data-tour="hq.messages"] > *, [data-widget="hq.channel_activities"] .max-h-80) { max-height: max(30rem, 100dvh - 21rem) !important; }
   .hz-msg-group { background: var(--color-base) !important; }
-  [data-widget="hq.channel_activities"] p:first-child { font-family: var(--gz-text); }
 }
 @media (min-width: 768px) {
 .slot-grid-packed { column-gap: 2rem !important; overflow-x: clip; }
@@ -3626,9 +3628,8 @@ li:first-child > * > .hz-rank { color: var(--color-accent-txt) !important; }
   box-shadow: inset -3px 0 0 var(--color-txt);
 }
 
-/* Drafts (DraftsWidgetBase, every drafts widget): proof slips. The type
-   pill becomes a tilted ink stamp; the untitled line stays italic. */
-.hz-draft { border-bottom: 1px dotted var(--color-muted); }
+/* Drafts (DraftsWidgetBase, every drafts widget): the "Edit" pill becomes a
+   tilted ink stamp; an empty one stays italic. */
 .hz-draft-badge {
   background: transparent !important;
   border: 1.5px solid var(--color-accent-txt) !important;

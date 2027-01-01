@@ -24,7 +24,7 @@ const [bookmarks, setBookmarks] = createSignal<ChatBookmark[]>([]);
 const [loaded, setLoaded] = createSignal(false);
 const [loading, setLoading] = createSignal(false);
 
-export { bookmarks, loaded, loading };
+export { bookmarks, loaded };
 
 export async function loadChatBookmarks(): Promise<void> {
   if (loaded() || loading() || !isLocalUser()) return;

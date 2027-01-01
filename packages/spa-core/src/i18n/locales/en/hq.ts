@@ -81,7 +81,8 @@ export const hq: RawDictionary["hq"] = {
   scheduled:            "Scheduled",
   scheduled_for:        "Publishes at",
   publish_now:          "Publish now",
-  cancel_scheduled:     "Cancel",
+  delete_scheduled:     "Delete scheduled post",
+  confirm_delete_scheduled: "Delete this scheduled post? It was never published, so its text is lost.",
   // Empty states
   no_activity:          "No recent activity",
   no_drafts:            "No saved drafts",
@@ -123,7 +124,6 @@ export const hq: RawDictionary["hq"] = {
   draft_label:          "Draft",
   just_now:             "just now",
   empty_draft:          "Empty draft",
-  untitled_draft:       "Untitled draft",
   load_in_composer:     "Load in composer",
   load:                 "Load",
   delete_draft:         "Delete draft",

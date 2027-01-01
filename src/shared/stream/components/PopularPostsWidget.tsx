@@ -17,15 +17,15 @@ import { For, Show, type Component } from "solid-js";
 import { createAsyncResource } from "@utsukta/spa-core/lib/createAsyncResource";
 import AsyncBoundary from "@/shared/views/AsyncBoundary";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import formatPostDate from "@utsukta/spa-core/lib/date";
+import { utcDate } from "@utsukta/spa-core/lib/date";
 import DOMPurify from "dompurify";
-import type { StreamHandlers } from "../types";
 import { bbcodeDisplay } from "@utsukta/spa-core/lib/renderBody";
 import { MdOutlineChat_bubble_outline } from "solid-icons/md";
 import { openPost } from "@/shared/views/modal-host";
-import { useNavigate } from "@solidjs/router";
 import { WidgetShell } from "@ui/WidgetShell";
-import { Avatar } from "@ui/Avatar";
+import { ListRow } from "@ui/ListRow";
+import { Skeleton } from "@ui/Skeleton";
+import ListTime from "@/shared/views/ListTime";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -65,25 +65,19 @@ async function fetchPopular(params: {
 // Skeleton
 // ---------------------------------------------------------------------------
 
+const LIST = "divide-y divide-rim [--row-px:var(--ws-px)]";
+
 function PopularSkeleton(props: { count: number }) {
   return (
-    <ul class="divide-y divide-rim animate-pulse">
-      <For each={Array(props.count).fill(0)}>
-        {(_, i) => (
-          <li class="px-(--ws-px) py-3 flex items-start gap-3">
-            <div class="w-5 h-5 rounded-full bg-elevated shrink-0 mt-0.5" />
-            <div class="flex-1 space-y-2">
-              <div
-                class="h-2.5 bg-elevated rounded"
-                style={{ width: i() % 2 === 0 ? "80%" : "65%" }}
-              />
-              <div class="h-2 bg-elevated rounded w-40%" />
-              <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded-full bg-elevated shrink-0" />
-                <div class="h-2 bg-elevated rounded w-20" />
-                <div class="h-2 bg-elevated rounded w-12 ml-auto" />
-              </div>
-            </div>
+    <ul class={LIST} aria-hidden="true">
+      <For each={Array.from({ length: props.count })}>
+        {() => (
+          <li>
+            <ListRow
+              leading={<Skeleton rounded="full" tone="overlay" class="w-5 h-5" />}
+              title={<Skeleton tone="overlay" class="h-3.5 w-4/5" />}
+              subtitle={<Skeleton tone="overlay" class="h-3 w-1/3" />}
+            />
           </li>
         )}
       </For>
@@ -92,90 +86,56 @@ function PopularSkeleton(props: { count: number }) {
 }
 
 // ---------------------------------------------------------------------------
-// Row — owns its own modal signal so each row is self-contained
+// Row
 // ---------------------------------------------------------------------------
 
 function PopularPostRow(props: {
   post: PopularPost;
   rank: number;
-  handlers?: StreamHandlers;
-  locale: string;
   /** Set for articles/cards: the row opens the app page, not the post modal */
   appPath?: string;
 }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const p = props.post;
-  // App views canonicalise a uuid to the slug themselves.
-  const open = () => (props.appPath ? navigate(`${props.appPath}/${p.uuid}`) : openPost(p.uuid));
 
   const snippet = () => {
     const div = document.createElement("div");
-    div.innerHTML = DOMPurify.sanitize(bbcodeDisplay(p.body));
+    div.innerHTML = DOMPurify.sanitize(bbcodeDisplay(props.post.body));
     return (div.textContent ?? "").trim().slice(0, 90);
   };
+  const comments = () => `${props.post.commentCount} ${t(props.post.commentCount === 1 ? "ui.comment_singular" : "ui.comment_plural")}`;
 
   return (
-    <>
-      <li>
-        <button
-          onClick={open}
-          class="w-full px-(--ws-px) py-3 flex items-start gap-3 text-left
-                 hover:bg-elevated transition-colors group"
-        >
-          {/* Rank badge */}
+    <li>
+      <ListRow
+        leading={
           <span
-            class={["hz-rank shrink-0 w-5 h-5 rounded-full flex items-center justify-center\n                   text-[0.625rem] font-bold mt-0.5 transition-colors", {
+            class={["hz-rank w-5 h-5 rounded-full flex items-center justify-center text-[0.625rem] font-bold", {
               "bg-accent text-accent-fg": props.rank === 1,
               "bg-elevated text-muted": props.rank !== 1,
             }]}
           >
             {props.rank}
           </span>
-
-          <div class="flex-1 min-w-0 space-y-1.5">
-            {/* Title / snippet */}
-            <p class="text-sm font-medium text-txt leading-snug line-clamp-2
-                      group-hover:text-accent transition-colors">
-              {p.title || snippet() || t("widgets.untitled")}
-            </p>
-
-            {/* Author + date */}
-            <div class="flex items-center gap-1.5">
-              <Show
-                when={p.authorAvatar}
-                fallback={
-                  <div class="w-4 h-4 rounded-full bg-accent-muted shrink-0
-                              flex items-center justify-center text-[0.5rem] text-accent font-bold">
-                    {p.authorName?.[0]?.toUpperCase() ?? "?"}
-                  </div>
-                }
-              >
-                <Avatar src={p.authorAvatar} name={p.authorName} size={4} />
-              </Show>
-              <span class="text-xs text-muted truncate">{p.authorName}</span>
-              <span class="text-xs text-subtle shrink-0">·</span>
-              <span
-                class="text-xs text-muted shrink-0"
-                title={new Date(p.created + "Z").toLocaleString(props.locale)}
-              >
-                {formatPostDate(p.created, props.locale)}
+        }
+        title={<span class="line-clamp-2 font-medium">{props.post.title || snippet() || t("widgets.untitled")}</span>}
+        subtitle={
+          <span class="flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate">{props.post.authorName}</span>
+            <Show when={props.post.commentCount > 0}>
+              <span class="shrink-0 flex items-center gap-1 tabular-nums" title={comments()}>
+                <MdOutlineChat_bubble_outline class="w-3 h-3" aria-hidden="true" />
+                <span aria-hidden="true">{props.post.commentCount}</span>
+                <span class="sr-only">{comments()}</span>
               </span>
-            </div>
-
-            {/* Comment count */}
-            <div class="flex items-center gap-1">
-              <MdOutlineChat_bubble_outline class="w-3 h-3 text-muted shrink-0" />
-              <span class="text-xs text-muted">
-                {p.commentCount}{" "}
-                {p.commentCount === 1 ? t("ui.comment_singular") : t("ui.comment_plural")}
-              </span>
-            </div>
-          </div>
-        </button>
-      </li>
-
-    </>
+            </Show>
+          </span>
+        }
+        time={<ListTime when={utcDate(props.post.created)} />}
+        // App views canonicalise a uuid to the slug themselves.
+        href={props.appPath && `${props.appPath}/${props.post.uuid}`}
+        onClick={props.appPath ? undefined : () => openPost(props.post.uuid)}
+      />
+    </li>
   );
 }
 
@@ -186,7 +146,6 @@ function PopularPostRow(props: {
 export interface PopularPostsWidgetProps {
   channelNick?: string;
   type?: "articles" | "cards" | "posts";
-  handlers?: StreamHandlers;
   /** Pre-fetched data — skips the internal fetch when provided */
   data?: PopularPost[];
   /** How many posts to show. Default: 5 */
@@ -200,7 +159,7 @@ export interface PopularPostsWidgetProps {
 // ---------------------------------------------------------------------------
 
 const PopularPostsWidget: Component<PopularPostsWidgetProps> = (props) => {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const limit = () => props.limit ?? 5;
 
   const [remote] = createAsyncResource(
@@ -244,14 +203,12 @@ const PopularPostsWidget: Component<PopularPostsWidgetProps> = (props) => {
             </p>
           }
         >
-          <ul class="divide-y divide-rim">
+          <ul class={LIST}>
             <For each={posts()}>
               {(post, idx) => (
                 <PopularPostRow
                   post={post}
                   rank={idx() + 1}
-                  handlers={props.handlers}
-                  locale={locale()}
                   appPath={appPath()}
                 />
               )}

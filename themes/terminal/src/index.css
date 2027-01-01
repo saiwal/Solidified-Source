@@ -1600,7 +1600,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .hz-row { min-height: calc(var(--row) + 0.25rem); padding: 0 1ch; gap: 1ch; align-items: center; }
 /* (Avatar sets its size inline.) */
 :is(.hz-row, .hz-staff-card, .hz-title-row, [data-module="addressbook"] .hz-item) .hz-avatar { width: 1.5rem !important; height: 1.5rem !important; font-size: 0.5625rem !important; box-shadow: none; }
-.hz-row > .shrink-0:has(> .rounded-full.bg-elevated) { display: none; }
+.hz-row > .shrink-0:has(> .rounded-full.bg-elevated:not(.hz-rank)) { display: none; }
 .hz-row > .flex-1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2ch; }
 .hz-row > .flex-1 > * { max-width: 100%; margin: 0; font-size: inherit; line-height: 1.5rem; }
 .hz-row-meta { margin-left: auto; }
@@ -1611,6 +1611,20 @@ main :is(h1, .hz-module-title) > svg { display: none; }
 .divide-y:has(> li > a.hz-row) > li { border: 0; }
 .divide-y > li > a.hz-row > .flex-1 > .hz-row-meta { margin: 0; }
 .divide-y > li > a.hz-row > .flex-1::after { content: "" / ""; flex: 1; min-width: 2ch; border-bottom: 1px dotted var(--color-rim); }
+/* A widget's list is set like its messages: no face, two lines, the time at the
+   end of the first, no rules. */
+.hz-row:is(.hz-ws-term *, :has(.hz-row-time)) { align-items: flex-start; padding-block: 0.25rem; }
+.hz-row:is(.hz-ws-term *, :has(.hz-row-time)) > .shrink-0:not(.hz-row-end) { padding-top: 0.125rem; }
+.hz-row:is(.hz-ws-term *, :has(.hz-row-time)) > .shrink-0:has(> .hz-avatar) { display: none; }
+.hz-row:is(.hz-ws-term *, :has(.hz-row-time)) > .flex-1 { display: block; }
+.hz-row:is(.hz-ws-term *, :has(.hz-row-time)):has(.hz-row-time, .hz-row-sub) > .flex-1::after { content: none !important; }
+.hz-row-time { line-height: 1.5rem; }
+.divide-y:has(> li > .hz-row:is(.hz-ws-term *, :has(.hz-row-time))), .divide-y > li:has(> .hz-row:is(.hz-ws-term *, :has(.hz-row-time))) { border: 0; }
+/* A name alone is an index line here too, its buttons on that line. */
+.hz-ws-term .hz-row:not(:has(.hz-row-time, .hz-row-sub)) > .flex-1 { display: flex; flex-wrap: nowrap; }
+.hz-ws-term .hz-row:not(:has(.hz-row-time, .hz-row-sub)) > .flex-1 > .hz-row-title { min-width: 0; }
+.hz-ws-term .hz-row:not(:has(.hz-row-time, .hz-row-sub)) > .flex-1::after { content: "" / ""; flex: 1; min-width: 2ch; border-bottom: 1px dotted var(--color-rim); }
+.hz-row:not(:has(.hz-row-time)) .hz-row-actions { margin-block: -1px; }
 /* A group opened: who is in it. */
 .hz-row + .pl-16 { padding: 0 0 0.25rem 4ch; }
 .hz-row + .pl-16 li { padding: 0; margin-right: 1ch; background: transparent; font-size: inherit; }

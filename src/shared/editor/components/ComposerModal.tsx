@@ -12,7 +12,7 @@ import {
   type ComposerMode,
 } from "@/shared/views/modal-host";
 import { draftSavedAt, draftSaving } from "../store/createComposerStore";
-import { MdOutlineArticle, MdOutlineCalendar_today, MdOutlineChat, MdOutlineChat_bubble_outline, MdOutlineClose, MdOutlineDescription, MdOutlineForum, MdOutlineEdit, MdOutlineMail_outline, MdOutlineRemove } from "solid-icons/md";
+import { MdOutlineArticle, MdOutlineCalendar_today, MdOutlineChat, MdOutlineChat_bubble_outline, MdOutlineClose, MdOutlineDescription, MdOutlineForum, MdOutlineEdit, MdOutlineMail_outline, MdOutlineMenu_book, MdOutlineRemove, MdOutlineWeb } from "solid-icons/md";
 
 import { Modal } from "@ui/Modal";
 // Shared modal shell for the compose surfaces (post, DM, article, note) —
@@ -28,7 +28,7 @@ import { Modal } from "@ui/Modal";
 // class instead of a <Show>).
 
 /** One glyph per kind, so the header says what is being written at a glance. */
-const KIND_ICON: Record<ComposerKind, () => JSX.Element> = {
+const KIND_ICON: Record<ComposerKind | "webpage" | "wiki", () => JSX.Element> = {
   post: () => (
     <MdOutlineEdit class="w-4 h-4" />
   ),
@@ -59,10 +59,17 @@ const KIND_ICON: Record<ComposerKind, () => JSX.Element> = {
   matrix: () => (
     <MdOutlineChat_bubble_outline class="w-4 h-4" />
   ),
+  // Written on their own pages, not in a composer window: here for the drafts list.
+  webpage: () => (
+    <MdOutlineWeb class="w-4 h-4" />
+  ),
+  wiki: () => (
+    <MdOutlineMenu_book class="w-4 h-4" />
+  ),
 };
 
-/** Shared by this header, the dock's minimized pills and the scheduled queue. */
-export function ComposerKindIcon(props: { kind: ComposerKind }) {
+/** Shared by this header, the dock's minimized pills, the scheduled queue and the drafts list. */
+export function ComposerKindIcon(props: { kind: keyof typeof KIND_ICON }) {
   return <span class="shrink-0 text-muted">{KIND_ICON[props.kind]()}</span>;
 }
 

@@ -10,7 +10,7 @@ Lesezeichen behält die Links, zu denen du zurückkehren willst, in Ordnern sort
 
 - Aus einem Beitrag: Links in einem Beitrag bekommen eine kleine Lesezeichen-Schaltfläche daneben. Klick darauf, um den Link zu speichern.
 - Von Hand: Klick auf **Lesezeichen hinzufügen**, füge den **Link** ein, gib ihm einen **Titel** und wähle einen **Ordner**. Lass den Ordner leer und tippe unter **Neuer Ordner** einen Namen, um einen neuen anzulegen.
-- Aus einem Chatraum: Das Merken eines Raums fügt ihn auch deinen **Räumen mit Lesezeichen** hinzu.
+- Aus einem Chatraum: Ein gemerkter Raum erscheint auch unter **Angeheftet** im Messenger und im Widget Chatrooms.
 
 <!-- folders -->
 ## Ordner

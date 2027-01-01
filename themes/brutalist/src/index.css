@@ -590,7 +590,7 @@ div:has(> .hz-module-title) .hz-btn-primary { background: var(--color-accent); c
 /* Message list: a rule between two rows, the unread count a block in the
    row's corner. */
 .hz-msg-row { padding-block: .625rem; }
-.hz-msg-row + .mx-3\.5 { height: 2px; margin-inline: 0; }
+.hz-msg-row + .h-px { height: 2px; }
 .hz-msg-group { border-bottom: var(--row); font-weight: 700; }
 .hz-msg-group :is(span, h3) { color: var(--ink); }
 .hz-msg-unread { right: 0; bottom: 0; min-width: 1.75rem; height: 1.5rem; background: var(--color-accent); color: var(--color-accent-fg); font-size: .9375rem; }
@@ -1378,7 +1378,7 @@ li.hz-item.hz-card > :first-child > svg { place-self: center; }
 :is(.hz-row:not(.hz-ws *), li.hz-item.hz-card) > :nth-child(3) > .flex { gap: 0; align-items: stretch; }
 :is(.hz-row:not(.hz-ws *), li.hz-item.hz-card) > :nth-child(3) .hz-btn { align-self: stretch; height: auto; min-width: 3rem; border: 0; border-left: var(--row); }
 :is(.hz-row:not(.hz-ws *), li.hz-item.hz-card) > :nth-child(3) .hz-btn:not([aria-pressed="true"]):is(:hover, :active) { background: var(--ink); color: var(--color-surface); }
-:is(.hz-row-title a, .hz-conn-name) { color: var(--ink); font-weight: 700; font-size: 1.125rem; }
+:is(.hz-row-title a:not([data-open]), .hz-conn-name) { color: var(--ink); font-weight: 700; font-size: 1.125rem; }
 :is(.hz-row-sub, .hz-row-meta) { color: var(--ink); }
 /* the directory's channels: a photo as wide as its cell, the name below */
 .hz-dir-grid { gap: var(--r); }
