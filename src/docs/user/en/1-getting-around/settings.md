@@ -303,6 +303,7 @@ and off.
 - **Search apps…** filters the list. **Installed** and **Available** narrow it to apps that are on or off.
 - **Switch**: turns an app on or off for this channel. Turning off a part of this interface, like Inbox, Tools and Games, only hides it here.
 - **Gear**: opens an app's own settings, where it has any.
+- **No page in this interface**: this app, often an addon your hub admin added, can only be turned on or off here. It may still work in the background. Classic apps known to do nothing here aren't listed, unless you already have them installed.
 - A long description is cut short. Click it to read the rest.
 
 Where an app goes in your nav is set in **Navigation**.

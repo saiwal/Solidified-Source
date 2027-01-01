@@ -332,6 +332,7 @@ export const settings: RawDictionary["settings"] = {
   integ_move_up:            "Move up",
   integ_move_down:          "Move down",
   integ_nav_hint: "Where an app goes in your nav is set in",
+  integ_no_page: "No page in this interface. It may still work in the background.",
   title_navigation: "Navigation",
   desc_navigation: "What your nav shows you, and what visitors can open on your channel.",
   nav_tab_own: "Your nav",

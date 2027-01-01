@@ -331,6 +331,7 @@ export const settings: RawDictionary["settings"] = {
   integ_move_up:            "ऊपर ले जाएँ",
   integ_move_down:          "नीचे ले जाएँ",
   integ_nav_hint: "ऐप आपके नेव में कहाँ दिखे, यह यहाँ तय होता है:",
+  integ_no_page: "इस इंटरफ़ेस में इसका कोई पेज नहीं है। यह बैकग्राउंड में फिर भी काम कर सकता है।",
   title_navigation: "नेविगेशन",
   desc_navigation: "आपका नेव आपको क्या दिखाए, और विज़िटर आपके चैनल पर क्या खोल सकें।",
   nav_tab_own: "आपका नेव",

@@ -2161,6 +2161,7 @@ export type RawDictionary = {
     integ_move_up:            string;
     integ_move_down:          string;
     integ_nav_hint:           string;
+    integ_no_page:            string;
     title_navigation: string;
     desc_navigation: string;
     nav_tab_own: string;

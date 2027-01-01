@@ -8,6 +8,8 @@ import { MdOutlineSettings } from "solid-icons/md";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { appDescription, appLabel } from "@utsukta/spa-core/lib/app-labels";
+import { appNavigable } from "@utsukta/spa-core/lib/useNav";
+import { appSupport } from "../../app-support";
 import NsfwConfigModal from "./NsfwConfigModal";
 import CardsConfigModal from "./CardsConfigModal";
 import ArticlesConfigModal from "./ArticlesConfigModal";
@@ -41,6 +43,8 @@ interface Row {
   icon: JSX.Element;
   enabled: boolean;
   app?: AppEntry;
+  /** No page here, and we can't say what else it does. */
+  noPage?: boolean;
   /** The frontend feature its switch flips. */
   feature?: string;
 }
@@ -70,14 +74,18 @@ export default function IntegrationsSection() {
   const [configApp, setConfigApp] = createSignal<string | null>(null);
 
   const rows = createMemo<Row[]>(() => {
-    const apps: Row[] = (query.data?.apps ?? []).map((app) => ({
-      key: `app:${app.name}`,
-      label: appLabel(app.name, t),
-      description: appDescription(app.name, app.description),
-      icon: <AppIcon app={app} />,
-      enabled: app.installed,
-      app,
-    }));
+    const apps: Row[] = (query.data?.apps ?? []).flatMap((app) => {
+      const support = appSupport(app, window.location.origin, appNavigable);
+      return support === "hidden" ? [] : [{
+        key: `app:${app.name}`,
+        label: appLabel(app.name, t),
+        description: appDescription(app.name, app.description),
+        icon: <AppIcon app={app} />,
+        enabled: app.installed,
+        noPage: support === "unknown",
+        app,
+      }];
+    });
 
     const str = (v?: string | (() => string)) => (typeof v === "function" ? v() : v) ?? "";
     const disabled = disabledFrontendModules();
@@ -236,6 +244,9 @@ function AppRow(props: { row: Row; onToggle: () => void | Promise<void>; onConfi
           >
             {props.row.description}
           </p>
+        </Show>
+        <Show when={props.row.noPage}>
+          <p class="mt-0.5 text-xs italic leading-relaxed text-muted">{t("settings.integ_no_page")}</p>
         </Show>
       </div>
 

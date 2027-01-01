@@ -2,7 +2,7 @@
 
 Notizen sind ein privater Schmierzettel, der an deinen Kanal gebunden ist. Notizen erscheinen nie in Streams, werden nie föderiert und sind nur für dich sichtbar.
 
-Geh zu `/notepad` oder öffne **Notizblock** in der Seitenleiste.
+Geh zu `/notepad` oder öffne **Notizblock** in der Seitenleiste. Wenn du ihn nicht brauchst, schalte **Notizblock** unter **Einstellungen → Integrationen** aus; deine Notizen bleiben erhalten.
 
 ![Notizblock: links deine Notizen, rechts die geöffnete, Notizbücher als Reiter darüber](../../en/3-your-content/notepad/notepad.png)
 

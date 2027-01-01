@@ -332,6 +332,7 @@ export const settings: RawDictionary["settings"] = {
   integ_move_up:            "Nach oben",
   integ_move_down:          "Nach unten",
   integ_nav_hint: "Wo eine App in deiner Navigation steht, stellst du ein unter",
+  integ_no_page: "Keine Seite in dieser Oberfläche. Im Hintergrund kann die App trotzdem arbeiten.",
   title_navigation: "Navigation",
   desc_navigation: "Was deine Navigation dir zeigt und was Besucher auf deinem Kanal öffnen können.",
   nav_tab_own: "Deine Navigation",

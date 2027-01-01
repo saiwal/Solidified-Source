@@ -16,6 +16,13 @@ registerModule({
 		hidden: false,
     context: "local",
   },
+  // On until switched off in Settings → Integrations, where this switch stands
+  // in for core's Notes app (see IntegrationsSection). Not appUrlSlug: core
+  // doesn't install that app by default, so most channels would lose theirs.
+  frontendFeature: {
+    label: () => useI18n().t("nav.notepad"),
+    description: () => useI18n().t("hub.app_notes"),
+  },
   slots: {},
   widgets: [
     {

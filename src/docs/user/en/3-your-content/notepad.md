@@ -2,7 +2,7 @@
 
 Notes is a private scratchpad attached to your channel. Notes never appear in streams, are never federated, and are only visible to you.
 
-Navigate to `/notepad` or open **Notepad** from the sidebar.
+Navigate to `/notepad` or open **Notepad** from the sidebar. If you don't use it, switch **Notepad** off in **Settings → Integrations**; your notes are kept.
 
 ![Notepad: your notes on the left, the open one on the right, notebooks as tabs above](notepad/notepad.png)
 

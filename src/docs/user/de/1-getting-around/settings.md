@@ -318,6 +318,7 @@ und aus.
 - **Apps durchsuchen…** filtert die Liste. **Installiert** und **Verfügbar** zeigen nur Apps, die an oder aus sind.
 - **Schalter**: schaltet eine App für diesen Kanal ein oder aus. Einen Teil dieser Oberfläche auszuschalten, wie Posteingang, Werkzeuge und Spiele, blendet ihn nur hier aus.
 - **Zahnrad**: öffnet die eigenen Einstellungen einer App, falls sie welche hat.
+- **Keine Seite in dieser Oberfläche**: Diese App, oft ein Addon deines Hub-Admins, lässt sich hier nur ein- oder ausschalten. Im Hintergrund kann sie trotzdem arbeiten. Klassische Apps, die hier nichts bewirken, stehen nicht in der Liste, außer du hast sie schon installiert.
 - Lange Beschreibungen sind gekürzt. Klick darauf, um den Rest zu lesen.
 
 Wo eine App in deiner Navigation steht, stellst du unter **Navigation** ein.

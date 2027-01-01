@@ -2,6 +2,7 @@ import { useAuth } from "@utsukta/spa-core/store/auth-store";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
 import { isModuleActive, isAppInstalled } from "@utsukta/spa-core/module-registry";
+import { disabledFrontendModules } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { openComposer, openEvent } from "@/shared/views/modal-host";
 import { resetPosts as resetCards } from "@/modules/cards/store";
@@ -89,7 +90,7 @@ export function useQuickActions() {
           }),
       });
     }
-    if (isModuleActive("notepad", apps)) {
+    if (isModuleActive("notepad", apps, disabledFrontendModules())) {
       list.push({
         key: "note",
         label: t("notepad.new_note"),

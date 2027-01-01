@@ -145,6 +145,14 @@ disabled-module list rather than the installed-apps set. The stored list holds
 ids whose state *differs* from the module's default, so the effective state is
 `default XOR override` (`frontendFeatureEnabled`).
 
+Settings → Integrations lists the hub's apps next to these. Which of them get a
+row is decided in `src/modules/settings/app-support.ts`, by the app's address: a
+classic app known to do nothing here is left out unless it is installed; one
+with a page here, or on the `SUPPORTED` list, is a plain row; anything else (a
+third-party addon) keeps its row with a "no page in this interface" note, since
+an addon can work without a page. When a module starts using an app that has no
+nav page, add its address to `SUPPORTED`.
+
 ## Recommended Folder Structure
 
 ```
