@@ -1719,7 +1719,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 
 /* Music: the player is a piece of the frame, over the bottom bar. What has
    played fills its cells; the keys are square, play is the orange one. */
-.hz-np { border-radius: 0; background: var(--color-elevated); box-shadow: 0 0 0 var(--lcars-gap) var(--color-base); backdrop-filter: none; }
+.hz-np:not(.hz-np-mini) { border-radius: 0; background: var(--color-elevated); box-shadow: 0 0 0 var(--lcars-gap) var(--color-base); backdrop-filter: none; }
 .hz-np-bar { bottom: 4rem; border-left: 0.625rem solid var(--lcars-lavender); border-radius: 1.25rem 0 0 1.25rem; }
 .hz-np-bar > div:first-child { height: 0.5rem; background: var(--lcars-cell); mask: repeating-linear-gradient(90deg, #000 0 0.6rem, transparent 0.6rem calc(0.6rem + 3px)); }
 .hz-np-title { color: var(--lcars-orange); font-size: 1.0625rem; }
@@ -1727,6 +1727,20 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-np-ctl.hz-np-toggle { border-radius: 0; background: var(--lcars-orange); }
 .hz-np-full { border: 0 solid var(--lcars-lavender); border-width: 1.5rem 0 0 1.25rem; border-radius: 3rem 0 0 1.75rem; }
 @media (min-width: 1024px) { .hz-np-bar { bottom: 0; } }
+/* In the sidebar: cells for the time too, cut by black gaps lying over them,
+   and the keys as one row of blocks across the frame. */
+.hz-np-mini .hz-np-art { gap: 0.625rem; padding-top: 0.25rem; }
+.hz-np-mini .hz-np-art > :first-child { width: 3.5rem; height: 3.5rem; border-radius: 0; }
+.hz-np-mini .hz-np-title { font-size: 1rem; }
+.hz-np-mini .hz-np-time { padding-top: 0.5rem; }
+.hz-np-mini .hz-np-track { height: 0.5rem; border-radius: 0; background: var(--lcars-cell); }
+.hz-np-mini .hz-np-track::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 0.6rem, var(--color-base) 0.6rem calc(0.6rem + 3px)); }
+.hz-np-mini .hz-np-progress { border-radius: 0; background: var(--lcars-orange); }
+.hz-np-mini .hz-np-knob { display: none; }
+.hz-np-mini .hz-np-keys { grid-template-columns: 1fr 3fr 1fr; gap: 3px; padding-block: 0.5rem 0.25rem; }
+.hz-np-mini .hz-np-keys > * { gap: 3px; justify-self: stretch; margin: 0; }
+.hz-np-mini .hz-np-keys button { flex: 1 1 0; width: auto; height: 2.25rem; margin: 0; padding: 0; border-radius: 0; }
+.hz-np-mini .hz-np-fav button { background: var(--lcars-cell); }
 
 /* ── Phone: a slim frame ─────────────────────────────────────────────
    The top bar with the title and the stardate, a rail inside the page's own

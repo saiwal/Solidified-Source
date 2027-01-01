@@ -61,7 +61,7 @@ Deine Warteschlange und Position werden gemerkt: Nach einem Neuladen drückst du
 
 **Tastatur**: `p` Wiedergabe/Pause, `,` und `.` 10 Sekunden springen, `<` und `>` vorheriger/nächster, `m` stumm, `-` und `=` Lautstärke, `F` Favorit.
 
-Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenleiste – ein Klick darauf öffnet dort den vollen Player –, und der Sperrbildschirm deines Handys und die Kopfhörertasten steuern die Wiedergabe.
+Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenleiste. Ein Klick auf Cover oder Titel öffnet dort den vollen Player, mit dem Balken springst du an eine andere Stelle, ♥ fügt den Titel deinen Favoriten hinzu, und die Taste rechts öffnet die Warteschlange. Läuft hier nichts, aber auf einem anderen deiner Geräte, zeigt und steuert er dieses, und die Taste rechts setzt die Wiedergabe in diesem Browser fort. Der Sperrbildschirm deines Handys und die Kopfhörertasten steuern die Wiedergabe ebenfalls.
 
 <!-- watching -->
 ## Schauen

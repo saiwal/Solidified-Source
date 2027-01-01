@@ -1904,7 +1904,7 @@ kbd.border { border: 0; padding: 0; background: transparent; font-weight: 700; f
 /* ── Music ─────────────────────────────────────────────────────────
    Transport as signs, the rest as the words the buttons are called by; a
    narrow window keeps the icons. */
-.hz-np { border: 1px solid var(--color-rim); border-radius: 0; background: var(--color-base); box-shadow: none; backdrop-filter: none; --tw-ring-shadow: 0 0 #0000; }
+.hz-np:not(.hz-np-mini) { border: 1px solid var(--color-rim); border-radius: 0; background: var(--color-base); box-shadow: none; backdrop-filter: none; --tw-ring-shadow: 0 0 #0000; }
 .hz-np-art > div { box-shadow: none; }
 /* No colour wash behind a player or an album's head. */
 .blur-3xl { display: none; }

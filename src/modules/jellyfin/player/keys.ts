@@ -6,7 +6,7 @@
 // binds the same keys to the video), so the hint line shows them only then.
 import { useQueryClient } from "@utsukta/spa-core/lib/query";
 import { useShortcuts } from "@utsukta/spa-core/lib/shortcuts";
-import { setFavorite } from "../api";
+import { toggleFavorite } from "../library/FavoriteButton";
 import { current, currentSession, muted, next, position, prev, seek, setMuted, setVolume, stop, toggle, volume } from "../store";
 import { videoActive } from "../video/state";
 
@@ -25,18 +25,10 @@ export function usePlayerShortcuts(): void {
           "player.volume_up": () => { setVolume(volume() + 0.1); },
           "player.volume_down": () => { setVolume(volume() - 0.1); },
           "player.stop": () => { stop(); },
-          // The full player's heart if it's open (it keeps its own state),
-          // else straight to the server.
           "player.fav": () => {
-            const heart = document.querySelector<HTMLElement>(".hz-np-fav button");
-            if (heart?.getClientRects().length) return void heart.click();
             const it = current(), s = currentSession();
             if (!it || !s) return false;
-            const want = !it.UserData?.IsFavorite;
-            void setFavorite(s, it.Id, want).then((ok) => {
-              if (it.UserData) it.UserData.IsFavorite = ok;
-              void qc.invalidateQueries({ queryKey: ["jellyfin", s.server, s.userId, "favorites"] });
-            });
+            void toggleFavorite(qc, s, it);
           },
         },
   );

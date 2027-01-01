@@ -58,7 +58,7 @@ Your queue and position are remembered: after a reload, press play to carry on w
 
 **Keyboard**: `p` play/pause, `,` and `.` seek 10 seconds, `<` and `>` previous/next, `m` mute, `-` and `=` volume, `F` favourite.
 
-A small player also appears in the right sidebar on other pages — click it to open the full player right there — and your phone's lock screen and headphone buttons control playback.
+A small player also appears in the right sidebar on other pages. Click the cover or title to open the full player right there, drag the bar to jump to another spot, tap ♥ to add the track to your favourites, or open the queue with the button on the right. When nothing plays here but something does on another of your devices, it shows and controls that one, and the button on the right continues it in this browser. Your phone's lock screen and headphone buttons control playback.
 
 ## Watching
 

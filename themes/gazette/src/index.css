@@ -1184,6 +1184,8 @@ html:root .hz-post-body .bb-share:not(.bb-share-card) .bb-share-body::before {
 .plyr { container: gz-player / inline-size; }
 .plyr--audio .plyr__controls { border: 0; border-block: 1px solid var(--color-txt); }
 @container gz-player (max-width: 25rem) { .plyr .plyr__volume input[type="range"] { display: none; } }
+/* The sidebar's music player is set like any other item of the column. */
+.hz-np-mini .hz-np-art { font-family: var(--gz-text); }
 
 /* ── Grid: column briefs ───────────────────────────────────────────
    No tiles: the grid is a page of columns divided by hairlines, each

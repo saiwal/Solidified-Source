@@ -1654,18 +1654,24 @@ li.hz-item.hz-card > :first-child > svg { place-self: center; }
 
 /* What plays: a strip of cells with a square bar */
 .hz-np, .hz-np-bar > .flex { gap: 0; align-items: stretch; padding: 0; }
-.hz-np { background: var(--color-surface); box-shadow: 0 0 0 var(--r) var(--ink); }
+.hz-np:not(.hz-np-mini) { background: var(--color-surface); box-shadow: 0 0 0 var(--r) var(--ink); }
 .hz-np-title { font-weight: 700; }
 :is(.hz-np, [data-module="jellyfin"] #main-content) .rounded-full:not(.hz-avatar) { border-radius: 0; }
 .hz-np .hz-np-ctl { flex: 1; height: auto; min-width: 3rem; min-height: 2.75rem; margin: 0; border: 0; border-left: var(--row); color: var(--ink); }
 .hz-np .hz-np-ctl:is(:hover, :active) { background: var(--ink); color: var(--color-surface); }
-.hz-np .hz-np-toggle { background: var(--color-accent); color: var(--color-accent-fg); box-shadow: none; }
+.hz-np .hz-np-toggle { background: var(--color-accent); color: var(--color-accent-fg); box-shadow: none; transform: none; }
 .hz-np :is(.hz-np-ctl, .hz-np-art):first-child, .hz-np .hz-np-shuffle { border-left: 0; }
-#right-sidebar .hz-np .hz-np-art { border-right: var(--row); }
-#right-sidebar .hz-np .hz-np-art > * { width: 5.5rem; height: 100%; }
-#right-sidebar .hz-np-art + div { gap: 0; }
-#right-sidebar .hz-np-art + div > * { margin: 0; padding: .625rem .75rem; }
-#right-sidebar .hz-np-art + div > .flex { gap: 0; padding: 0; border-top: var(--row); }
+/* in the sidebar: picture beside words, the time under them, a strip of five keys */
+.hz-np-mini .hz-np-art { gap: 0; align-items: stretch; padding: 0; border-bottom: var(--row); }
+.hz-np-mini .hz-np-art > :first-child { width: 5.5rem; height: auto; min-height: 5.5rem; border-right: var(--row); }
+.hz-np-mini .hz-np-art > :last-child { align-self: center; padding: .625rem .75rem; }
+.hz-np-mini .hz-np-time { padding: .625rem .75rem; color: var(--ink); }
+.hz-np-mini .hz-np-track { height: 10px; border: 2px solid var(--ink); background: var(--color-surface); }
+.hz-np-mini .hz-np-knob { display: none; }
+.hz-np-mini .hz-np-keys { grid-template-columns: 1fr 3fr 1fr; align-items: stretch; padding: 0; border-top: var(--row); }
+.hz-np-mini .hz-np-keys > * { display: flex; gap: 0; align-items: stretch; justify-self: stretch; margin: 0; }
+.hz-np-mini .hz-np-keys .hz-np-ctl { flex: 1 1 0; width: auto; min-width: 0; border-left: var(--row); }
+.hz-np-mini .hz-np-fav button { flex: 1; min-height: 2.75rem; border: 0; }
 .hz-np-bar { bottom: 0; margin-top: auto; }
 .hz-np-bar > div:first-child { height: 6px; background: var(--color-surface); border-bottom: 2px solid var(--ink); }
 .hz-np-bar .hz-np-art > :first-child { width: 4rem; height: 4rem; border-right: var(--row); }

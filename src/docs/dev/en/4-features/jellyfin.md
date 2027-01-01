@@ -140,6 +140,14 @@ address changes. Mount it nowhere else, or `/jellyfin` shows two. The bar and
 the mini player go to `opacity-0` behind it, not `invisible` — a hidden
 element can't take the focus back when the dialog closes.
 
+The mini player sits in a `WidgetShell`, so it follows the user's widget style
+and each theme's frame. Its slider is a real range input lying invisibly over a
+plain bar (`hz-np-track`/`-progress`/`-knob`), and it seeks once, on release:
+on another device every seek is a request. Themes style it through `hz-np-mini`;
+`hz-np` alone also matches the bar and the full player. A favourite is kept on
+the track object itself (`toggleFavorite()` in `library/FavoriteButton.tsx`), so
+every heart and the `F` key agree.
+
 The Visualizer tab is one canvas: `visuals.ts` lights a small grid of LEDs
 (`leds()`: about 4800 whatever the size, 14 400 for the fabric's thin threads), `Visualizer.tsx` enlarges it and covers it
 with a sheet of round holes. Opening the tab calls `analyser()`, which routes
