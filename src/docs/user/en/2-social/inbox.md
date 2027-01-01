@@ -42,9 +42,16 @@ pattern, a hashtag, a mention, a category, a language, the sender's name or
 address, or a date the rule runs **Only until**. **Edit as text** shows the same
 rule as an expression, for advanced filters.
 
-Auto-filing runs when the inbox loads and applies to mail that arrives from
-then on. **Run on existing mail** files what you already have too — posts you
-took out of a folder by hand may be filed again.
+**Body text** finds parts of words too: `apple` also matches *Apples* and
+*pineapple*. A **Hashtag** has to be the whole tag. Capitals don't matter in
+either, except for letters like ö or é: to find both *Köln* and *KÖLN*, use
+**Body matches pattern** with `/köln/iu`.
+
+Auto-filing runs when the inbox loads and goes through everything that arrived
+since it last did; posts from before you made the rule stay where they are. It
+looks at the first post of a thread, not at the replies. **Run on existing mail**
+files what you already have too — posts you took out of a folder by hand may be
+filed again. In a very large mailbox that takes a few loads, oldest mail first.
 
 ## What gets saved for offline
 

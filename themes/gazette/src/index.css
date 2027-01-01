@@ -138,7 +138,7 @@ button.rounded-full { border-radius: 0; }
 body { font-family: var(--gz-text); font-variant-numeric: lining-nums; }
 /* Playfair's own figures are old-style: a 1 reads as a small I. */
 .tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
-:is(button, input, select, .hz-menu-item, .hz-tab, .hz-btn, label, th) { font-family: var(--gz-sans); }
+:is(button, input, select, .hz-menu-item, .hz-menu-tree, .hz-tab, .hz-btn, label, th) { font-family: var(--gz-sans); }
 :is(input, textarea, [contenteditable], .prose) { font-family: var(--gz-text); }
 :root { accent-color: var(--color-txt); } /* sliders and radio buttons in ink */
 :is(h1, h2, h3) {

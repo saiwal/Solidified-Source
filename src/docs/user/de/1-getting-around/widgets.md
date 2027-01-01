@@ -9,7 +9,7 @@ Die rechte Seitenleiste (und einige andere Bereiche, etwa über dem Inhalt, Kopf
 <!-- entering_edit_mode -->
 ## Bearbeitungsmodus starten
 
-Klick auf jeder Seite, die dir gehört, auf das **Stift-Symbol** (**Layout bearbeiten**) bei den Symbolen oben auf der Seite (am Handy in der App-Schublade). Jeder Widget-Bereich bekommt einen gestrichelten Rahmen, und jedes Widget zeigt eine kleine Werkzeugleiste mit Breite, Verschieben, Entfernen und (bei manchen Widgets) Einstellungen, dazu eine Schaltfläche **Widget hinzufügen** am Ende der Liste. Klick auf das **✓** (**Bearbeitung beenden**), wenn du fertig bist.
+Klick auf jeder Seite, die dir gehört, auf das Symbol mit den **Kacheln und dem Plus** (**Layout bearbeiten**) bei den Symbolen oben auf der Seite (am Handy in der App-Schublade). Jeder Widget-Bereich bekommt einen gestrichelten Rahmen, und jedes Widget zeigt eine kleine Werkzeugleiste mit Breite, Verschieben, Entfernen und (bei manchen Widgets) Einstellungen, dazu eine Schaltfläche **Widget hinzufügen** am Ende der Liste. Klick auf das **✓** (**Bearbeitung beenden**), wenn du fertig bist.
 
 ![Rechte Seitenleiste im Bearbeitungsmodus mit Werkzeugleisten und der Schaltfläche Widget hinzufügen](../../en/1-getting-around/widgets/edit-mode.png)
 

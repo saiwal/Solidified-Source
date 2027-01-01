@@ -44,5 +44,5 @@ export const tour: RawDictionary["tour"] = {
   ui_sidebar_title:     "The sidebar",
   ui_sidebar_text:      "Widgets that travel with you or belong to the current app. Which ones appear is per-app, and up to you.",
   ui_edit_layout_title: "Layout editing",
-  ui_edit_layout_text:  "The pencil turns on layout editing: add, move or remove widgets in any area, per app, and reset to the defaults whenever you want.",
+  ui_edit_layout_text:  "This button turns on layout editing: add, move or remove widgets in any area, per app, and reset to the defaults whenever you want.",
 };

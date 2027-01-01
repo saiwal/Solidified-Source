@@ -668,7 +668,7 @@ class Settings
     {
         $channel = App::get_channel();
         Response::send(['tabs' => array_map(
-            // A link of the owner's has its name and address too.
+            // A link or a menu the owner added has its name and address too.
             fn($t) => ['id' => $t['id'], 'icon' => $t['icon'], 'shown' => $t['shown']]
                 + (isset($t['label']) ? ['name' => $t['label'], 'url' => $t['url']] : []),
             ChannelTabs::all(intval($channel['channel_id']), $channel['channel_address'])
@@ -1006,7 +1006,7 @@ class Settings
                 if (!is_array($data['order'] ?? null) || !is_array($data['hidden'] ?? null))
                     Response::error(400, 'Invalid request');
                 // Without `links` (an older client) they stay as they are.
-                $links = isset($data['links']) ? NavLinks::clean($data['links']) : null;
+                $links = isset($data['links']) ? NavLinks::clean($data['links'], true) : null;
                 if ($links !== null && count($links) !== count((array) $data['links']))
                     Response::error(400, 'Invalid URL');
                 ChannelTabs::save($uid, $data['order'], $data['hidden'], $links);
@@ -1033,21 +1033,27 @@ class Settings
      * Auto-filing rules for the inbox. Read back through the boot payload
      * (cat `spa` is dumped wholesale by Pconfig.php), so there is no GET here.
      *
-     * `reset` moves the cursor back so the rules re-run over existing mail on
-     * the next inbox load — including posts pulled out of a folder by hand,
+     * `reset` moves the cursor back so the rules re-run over existing mail from
+     * the next inbox load on — including posts pulled out of a folder by hand,
      * which is why it is an explicit action rather than something a save does.
      */
     private function postInboxRules(int $uid, array $data): void
     {
         if (!empty($data['reset'])) {
-            // Not del_pconfig: an unset cursor means "first run, adopt the high
-            // water mark and file nothing". An epoch value means "consider
-            // everything", which is what re-running the rules is.
+            // Not del_pconfig: an unset cursor means "first run, start from
+            // now". An epoch value means "consider everything", which is what
+            // re-running the rules is.
             set_pconfig($uid, 'spa', 'rules_cursor', '0001-01-01 00:00:00');
             Response::send(['reset' => true]);
         }
 
         $rules = self::validateRules(is_array($data['rules'] ?? null) ? $data['rules'] : []);
+
+        // The cursor stands still while no rule is on, so without this turning
+        // one on would file everything that arrived in the meantime.
+        if (!in_array(true, array_column(self::inboxRules($uid), 'enabled'), true)) {
+            self::startRulesNow($uid);
+        }
 
         if ($rules) {
             set_pconfig($uid, 'spa', 'inbox_rules', json_encode($rules));

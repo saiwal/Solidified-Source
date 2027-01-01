@@ -44,5 +44,5 @@ export const tour: RawDictionary["tour"] = {
   ui_sidebar_title:     "Die Seitenleiste",
   ui_sidebar_text:      "Widgets, die dich überallhin begleiten oder zur aktuellen App gehören. Welche erscheinen, ist pro App einstellbar — von dir.",
   ui_edit_layout_title: "Layout bearbeiten",
-  ui_edit_layout_text:  "Der Stift schaltet die Layout-Bearbeitung ein: Widgets in jedem Bereich hinzufügen, verschieben oder entfernen, pro App — und jederzeit auf die Standardwerte zurücksetzen.",
+  ui_edit_layout_text:  "Diese Schaltfläche schaltet die Layout-Bearbeitung ein: Widgets in jedem Bereich hinzufügen, verschieben oder entfernen, pro App — und jederzeit auf die Standardwerte zurücksetzen.",
 };

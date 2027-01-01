@@ -5,7 +5,7 @@ import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import TemplateNameForm from "@/shared/views/TemplateNameForm";
 import { setCurrentPageTemplateId } from "@/modules/webpages/store";
 import { editingWidgets, setEditingWidgets } from "@utsukta/spa-core/store/widget-layout";
-import { MdFillAdd, MdOutlineEdit, MdFillCheck } from "solid-icons/md";
+import { MdFillAdd, MdOutlineDashboard_customize, MdFillCheck } from "solid-icons/md";
 import { createComposerStore, resumeEdit } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
 import { slugify } from "../lib/slugify";
@@ -366,17 +366,16 @@ export default function WebpageComposer(props: Props) {
                         {t("webpages.new_template")}
                       </Button>
 
-                      {/* Same pencil/checkmark toggle as Layout.tsx's sidebar header and
+                      {/* Same toggle as the nav's utility icons (NavUtilities.tsx) and
                           LayoutTemplatesView.tsx's per-row button — one-click access to
-                          editing this page's real regions without hunting for the
-                          sidebar pencil separately. */}
+                          editing this page's real regions. */}
                       <IconButton
                         label={editingWidgets() ? t("widgets.done_editing") : t("widgets.edit_layout")}
                         size="sm"
                         pressed={editingWidgets()}
                         onClick={() => setEditingWidgets(!editingWidgets())}
                       >
-                        <Show when={editingWidgets()} fallback={<MdOutlineEdit size={14} />}>
+                        <Show when={editingWidgets()} fallback={<MdOutlineDashboard_customize size={14} />}>
                           <MdFillCheck size={14} />
                         </Show>
                       </IconButton>

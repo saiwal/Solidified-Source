@@ -35,6 +35,10 @@ require_once 'include/security.php';
  * contact_allow/group_allow/contact_deny/group_deny arrays of xchan
  * hashes / group ids). Omitting `scope` on an edit leaves the item's
  * existing ACL untouched.
+ *
+ * Core stores names, labels and links escape_tags()'d; they are decoded on
+ * the way out, and a name is escaped again to look it up (a no-op on one that
+ * already is).
  */
 class Menus
 {
@@ -69,8 +73,8 @@ class Menus
         Response::send([
             'menus' => array_map(fn($m) => [
                 'id'         => intval($m['menu_id']),
-                'name'       => $m['menu_name'],
-                'desc'       => $m['menu_desc'],
+                'name'       => Response::decodeEntities($m['menu_name']),
+                'desc'       => Response::decodeEntities($m['menu_desc']),
                 'created'    => $m['menu_created'],
                 'edited'     => $m['menu_edited'],
                 'item_count' => intval($m['item_count']),
@@ -99,13 +103,13 @@ class Menus
         Response::send([
             'menu'  => [
                 'id'   => intval($menu[0]['menu_id']),
-                'name' => $menu[0]['menu_name'],
-                'desc' => $menu[0]['menu_desc'],
+                'name' => Response::decodeEntities($menu[0]['menu_name']),
+                'desc' => Response::decodeEntities($menu[0]['menu_desc']),
             ],
             'items' => array_map(fn($it) => [
                 'id'         => intval($it['mitem_id']),
-                'label'      => $it['mitem_desc'],
-                'link'       => $it['mitem_link'],
+                'label'      => Response::decodeEntities($it['mitem_desc']),
+                'link'       => Response::decodeEntities($it['mitem_link']),
                 'order'      => intval($it['mitem_order']),
                 'zid'        => (bool)(intval($it['mitem_flags']) & MENU_ITEM_ZID),
                 'newwin'     => (bool)(intval($it['mitem_flags']) & MENU_ITEM_NEWWIN),
@@ -135,26 +139,33 @@ class Menus
         if (!perm_is_allowed($owner, $ob_hash, 'view_pages'))
             Response::error(403, 'Permission denied');
 
+        Response::send(self::tree($owner, $ob_hash, $name) ?? Response::error(404, 'Menu not found'));
+    }
+
+    /**
+     * A menu with its submenus, as this observer may see it; null = no such
+     * menu. The caller checks view_pages.
+     *
+     * @return array{name: string, desc: string, items: array}|null
+     */
+    public static function tree(int $owner, string $ob_hash, string $name): ?array
+    {
+        $name = escape_tags($name);
         $menu = q(
             "SELECT menu_id, menu_name, menu_desc FROM menu
              WHERE menu_channel_id = %d AND menu_name = '%s' AND menu_flags = 0 LIMIT 1",
             intval($owner),
             dbesc($name)
         );
-        if (!$menu)
-            Response::error(404, 'Menu not found');
-
-        $visited = [strtolower($name)];
-        $items = $this->resolveItems($owner, $ob_hash, intval($menu[0]['menu_id']), 1, $visited);
-
-        Response::send([
-            'name'  => $menu[0]['menu_name'],
-            'desc'  => $menu[0]['menu_desc'],
-            'items' => $items,
-        ]);
+        return $menu ? [
+            'name'  => Response::decodeEntities($menu[0]['menu_name']),
+            'desc'  => Response::decodeEntities($menu[0]['menu_desc']),
+            'items' => self::resolveItems($owner, $ob_hash, intval($menu[0]['menu_id']), [strtolower($name)]),
+        ] : null;
     }
 
-    private function resolveItems(int $owner, string $ob_hash, int $menu_id, int $depth, array &$visited): array
+    /** $path: the menus this one is nested in, itself last. One may appear twice in a tree, but never inside itself. */
+    private static function resolveItems(int $owner, string $ob_hash, int $menu_id, array $path): array
     {
         $sql_options = permissions_sql($owner, $ob_hash);
 
@@ -174,7 +185,7 @@ class Menus
             if (str_starts_with(strtolower($link), 'menu:')) {
                 $sub_name = trim(substr($link, 5));
                 $sub_key  = strtolower($sub_name);
-                if ($depth >= self::MAX_DEPTH || !$sub_name || in_array($sub_key, $visited, true))
+                if (count($path) >= self::MAX_DEPTH || !$sub_name || in_array($sub_key, $path, true))
                     continue;
 
                 $sub = q(
@@ -186,19 +197,19 @@ class Menus
                 if (!$sub)
                     continue;
 
-                $visited[] = $sub_key;
-                $children = $this->resolveItems($owner, $ob_hash, intval($sub[0]['menu_id']), $depth + 1, $visited);
+                $children = self::resolveItems($owner, $ob_hash, intval($sub[0]['menu_id']), [...$path, $sub_key]);
                 if ($children) {
                     $out[] = [
-                        'label' => $it['mitem_desc'],
+                        'label' => Response::decodeEntities($it['mitem_desc']),
                         'items' => $children,
                     ];
                 }
                 continue;
             }
 
+            $link = Response::decodeEntities($link);
             $entry = [
-                'label' => $it['mitem_desc'],
+                'label' => Response::decodeEntities($it['mitem_desc']),
                 'url'   => ($flags & MENU_ITEM_ZID) ? zid($link) : $link,
             ];
             if ($flags & MENU_ITEM_NEWWIN)

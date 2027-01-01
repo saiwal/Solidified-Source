@@ -1,4 +1,5 @@
-import { Show, type Component } from "solid-js";
+import { Show, createSignal, type Component } from "solid-js";
+import { useLocation } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { biToNavIcon } from "@utsukta/spa-core/lib/nav-api";
@@ -46,9 +47,14 @@ import {
   MdFillSearch,
   MdFillLink,
   MdFillOpen_in_new,
+  MdFillMenu,
+  MdFillExpand_more,
 } from "solid-icons/md";
+import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { IconButton } from "@ui/Button";
 import { CountBadge } from "@ui/Badge";
+import { Collapsible } from "@ui/Collapsible";
+import { MenuAccordion, menuHas } from "./MenuTree";
 import { useNavLink } from "./nav-link";
 
 
@@ -104,6 +110,7 @@ const ICON_MAP: Record<string, (size: number) => JSX.Element> = {
   poll: (s) => <MdFillPoll size={s} />,
   link: (s) => <MdFillLink size={s} />,
   external: (s) => <MdFillOpen_in_new size={s} />,
+  menu: (s) => <MdFillMenu size={s} />,
 };
 
 export function getNavIcon(token?: string, size = 20): JSX.Element {
@@ -211,5 +218,31 @@ const NavItem: Component<Props> = (props) => {
     </Show>
   );
 };
+
+/** A webpage menu in the rail (NavItemDef.items): a row that opens in place. Open on a page of its own until folded. */
+export function NavMenu(props: { item: NavItemDef }) {
+  const location = useLocation();
+  const [toggled, setToggled] = createSignal<boolean>();
+  const here = () => menuHas(props.item.items!, location.pathname);
+  const open = () => toggled() ?? here();
+  return (
+    <Collapsible
+      open={open()}
+      onOpenChange={setToggled}
+      panelClass="pl-3 pt-0.5 text-muted"
+      header={(trigger) => (
+        <button type="button" {...trigger} data-active={here() && !open() ? "" : undefined} class={`${itemClass} ${activeClass} w-full`}>
+          <span aria-hidden="true" class="shrink-0 w-5 h-5 flex items-center justify-center">{getNavIcon(props.item.icon, 20)}</span>
+          <span class="min-w-0 flex-1 truncate text-left leading-tight label">
+            {typeof props.item.label === "function" ? props.item.label() : props.item.label}
+          </span>
+          <MdFillExpand_more size={16} aria-hidden="true" class={`shrink-0 transition-transform ${open() ? "rotate-180" : ""}`} />
+        </button>
+      )}
+    >
+      <MenuAccordion items={props.item.items!} />
+    </Collapsible>
+  );
+}
 
 export default NavItem;

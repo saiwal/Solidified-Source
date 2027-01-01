@@ -170,7 +170,7 @@ body {
   letter-spacing: 0.01em;
 }
 /* Capitals are for labels and names, never for running text or inputs. */
-:where(h1, h2, h3, .hz-btn, .hz-tab, .hz-chip, .hz-badge, .hz-menu-item, [role="tab"], .hz-lcars-left nav, .hz-lcars-left a > .label, .hz-mobilebar-btn,
+:where(h1, h2, h3, .hz-btn, .hz-tab, .hz-chip, .hz-badge, .hz-menu-item, [role="tab"], .hz-lcars-left nav, .hz-lcars-left :is(a, button) > .label, .hz-mobilebar-btn,
   .hz-card-header, .hz-field > label, .hz-table [role="columnheader"], .bb-share-header,
   .hz-post-author, .hz-tile-author, .hz-comment a.font-medium.text-txt, .hz-row-title, .hz-tile-label) {
   text-transform: uppercase;
@@ -363,7 +363,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
    !important declarations an *earlier* layer wins — base beats utilities,
    where an unlayered rule would lose. */
 @layer base {
-  .hz-lcars-left a:has(> .label) {
+  .hz-lcars-left :is(a, button):has(> .label) {
     --blk: var(--fr-peach);
     min-height: 2.25rem !important;
     margin: 0 0.375rem var(--lcars-gap) 0;
@@ -381,23 +381,36 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
   .hz-lcars-left a:has(> .label):nth-child(4n + 3) { --blk: var(--fr-tan); }
   .hz-lcars-left :nth-child(4n + 4) > a:has(> .label),
   .hz-lcars-left a:has(> .label):nth-child(4n + 4) { --blk: var(--fr-blue); }
+  /* The channel switcher's list, under its violet header: one colour. */
+  .hz-lcars-left .hz-nav-channels > :is(a, button):has(> .label) { --blk: var(--fr-lavender); }
+  .hz-lcars-left .hz-nav-channels { gap: 0; margin: 0; }
+  .hz-lcars-left .hz-nav-channels > .bg-rim { display: none; }
   /* Where you are: orange, and one step wider than the rest. */
-  .hz-lcars-left a[data-active]:has(> .label) { margin-right: 0; background: var(--fr-orange) !important; }
+  .hz-lcars-left :is(a[data-active], .hz-nav-channels > [aria-current]):has(> .label) { margin-right: 0; background: var(--fr-orange) !important; }
   /* Badge, label, then the icon at the right edge, so icons line up in a
      column whatever the label's length (NavItem renders icon, label, badge). */
   .hz-lcars-left a > .label ~ .hz-count { order: 0; margin-left: 0.25rem !important; }
   .hz-lcars-left a > .label:not(.hz-count) { order: 1; margin-left: auto; }
   .hz-lcars-left a:has(> .label) > span:first-child { order: 2; }
   /* Category group headers: violet spacer blocks. */
-  .hz-lcars-left nav button[aria-expanded] {
+  .hz-lcars-left :is(nav button[aria-expanded], button[aria-expanded]:has(> .label)) {
     border-radius: 0 !important;
     background: var(--fr-violet) !important;
     color: var(--lcars-ink) !important;
     justify-content: flex-end;
+    text-transform: uppercase;
   }
+  .hz-lcars-left :is(nav button[aria-expanded], button:has(> .label)) > svg { color: inherit !important; }
+  .hz-lcars-left button[aria-expanded]:has(> .label) { margin-right: 0; }
+  /* A webpage menu among a channel's tabs (NavMenu) and the channel switcher:
+     label, then the icon in the tabs' icon column; the arrow or the current
+     channel's tick goes to the other end. */
+  .hz-lcars-left button:has(> .label) > svg { order: -1; }
+  .hz-lcars-left button > .label { text-align: right !important; }
+  .hz-lcars-left button:has(> .label) > span:first-child { order: 1; }
 }
 /* A long name takes a second line, it is not cut. */
-:is(.hz-lcars-left a > .label:not(.hz-count), .hz-subnav-item > .truncate, .hz-toc-item) { white-space: normal; text-wrap: balance; hyphens: auto; }
+:is(.hz-lcars-left :is(a, .hz-nav-channels > button) > .label:not(.hz-count), .hz-subnav-item > .truncate, .hz-toc-item) { white-space: normal; text-wrap: balance; hyphens: auto; }
 .hz-lcars-left a > .label { text-align: right; }
 /* The number on a block is the key that opens it: keymap nav.tab counts the
    same visible links in the same order. Blank after nine. */
@@ -448,8 +461,8 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 /* Every key of the frame: brighter under the pointer, a black ring inside
    when focused (it is a solid fill, so an outer ring would touch its
    neighbour), and a fade when the condition changes. */
-:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left a:has(> .label), .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):hover { filter: brightness(1.15); }
-:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left a:has(> .label), .hz-lcars-left nav button, .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):focus-visible {
+:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left :is(a, button):has(> .label), .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):hover { filter: brightness(1.15); }
+:is(.hz-lcars-sound, .hz-lcars-cell, .hz-lcars-left :is(a, button):has(> .label), .hz-lcars-left nav button, .hz-lcars-left .hz-nav-utils .hz-btn-icon, .hz-mobilebar-btn):focus-visible {
   outline: 2px solid var(--lcars-ink);
   outline-offset: -5px;
 }
@@ -735,6 +748,14 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 }
 :is(.hz-modal-panel, .hz-sheet):not(:has(> .hz-card-header)) { border-top: 1rem solid var(--lcars-orange); }
 .hz-modal-panel > .hz-card-header { padding-block: 0.45rem; background: var(--lcars-orange); }
+/* The bar fills the frame's corner: round it too, not every panel clips. */
+.hz-modal-panel > .hz-card-header:first-child { border-top-left-radius: 1.125rem; }
+/* Where a panel does clip, its black showed as a hairline along that corner. */
+:is(.hz-modal-panel:has(> .hz-card-header:first-child), .hz-composer-modal, .hz-composer-dock) {
+  background-image: linear-gradient(var(--post-c, var(--lcars-orange)) 0 0);
+  background-size: 100% 1.75rem; /* as tall as the curve */
+  background-repeat: no-repeat;
+}
 .hz-modal-panel > .hz-card-header :is(h2, p, .hz-btn-icon) { color: var(--lcars-ink); }
 .hz-modal-panel > .hz-card-header .hz-btn-icon:hover { background: var(--lcars-ink); color: var(--lcars-orange); }
 .hz-modal-panel > .border-t:last-child { border-top: 0.25rem solid var(--lcars-violet); }
@@ -753,7 +774,7 @@ h1, h2 { color: var(--lcars-orange); font-weight: 500; }
 .hz-menu { padding: var(--lcars-gap); }
 .hz-menu-item { border-radius: 0; background: var(--lcars-violet); color: var(--lcars-ink); }
 .hz-menu-item:not(:last-child) { margin-bottom: var(--lcars-gap); }
-.hz-menu-item > span { color: inherit; }
+.hz-menu-item > :is(span, svg) { color: inherit; }
 .hz-menu-item.text-danger-txt { background: var(--lcars-red); }
 .hz-menu-item:is(:hover, :focus-visible) { background: var(--lcars-tan); }
 .hz-menu-item:is([aria-checked="true"], [aria-current], [data-active]) { background: var(--lcars-orange); }
@@ -1153,7 +1174,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-composer-modal, .hz-composer-dock {
   border: 0;
   border-left: 0.625rem solid var(--post-c);
-  background: var(--color-base);
+  background-color: var(--color-base);
   box-shadow: 0 0 0 1px var(--lcars-violet), 0 1.5rem 3rem -1rem var(--lcars-ink);
 }
 .hz-composer-modal { border-radius: 1.75rem 0 0 1.75rem; }

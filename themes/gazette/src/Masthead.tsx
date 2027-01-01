@@ -40,7 +40,7 @@ export default function Masthead(props: { chrome: LayoutChrome }) {
   };
   const favorites = useFavorites(navItems);
   const folio = () => {
-    const tabs = viewerRole() === "owner" ? favorites() : navItems();
+    const tabs = viewerRole() === "owner" ? favorites() : navItems().filter((i) => !i.items); // a menu is no page
     const n = tabs.findIndex((tab) => moduleIdForPath(tab.path) === activeModuleId()) + 1;
     return n < 10 ? n : 0;
   };

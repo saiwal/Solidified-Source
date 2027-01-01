@@ -3,7 +3,6 @@ import { useLocation } from "@solidjs/router";
 import {
   MdFillChevron_right,
   MdFillGrid_view,
-  MdOutlineCheck,
   MdOutlineClose,
   MdOutlinePerson,
   MdOutlineStar,
@@ -20,7 +19,7 @@ import { IconButton } from "@ui/Button";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { getNavIcon } from "../NavItem";
 import { useNavLink } from "../nav-link";
-import { switchToChannel } from "../ChannelSwitcher";
+import { ChannelMenuItems } from "../ChannelSwitcher";
 import AppDrawer, { TileFace, tileClass } from "./AppDrawer";
 import { anyUnread } from "./app-categories";
 import { useFavorites } from "./favorites";
@@ -251,30 +250,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
                     a menu can't nest an accordion, so the same entries sit
                     flat in its place. */}
                 <MenuSeparator />
-                <For each={navChannels()}>
-                  {(ch) => {
-                    const isCurrent = () => ch.nick === navViewer()?.nick;
-                    return (
-                      <MenuItem
-                        icon={getNavIcon("person", 16)}
-                        disabled={isCurrent()}
-                        aria-current={isCurrent() ? "true" : undefined}
-                        onClick={() => void switchToChannel(ch.id)}
-                      >
-                        <span class={`min-w-0 flex-1 truncate ${isCurrent() ? "font-medium" : ""}`}>{ch.name}</span>
-                        <Show when={isCurrent()}>
-                          <MdOutlineCheck size={14} class="shrink-0 text-accent-txt" />
-                        </Show>
-                      </MenuItem>
-                    );
-                  }}
-                </For>
-                <MenuItem href="/new_channel" icon={getNavIcon("register", 16)}>
-                  <span class="min-w-0 flex-1 truncate">{t("nav.new_channel")}</span>
-                </MenuItem>
-                <MenuItem href="/manage" icon={getNavIcon("manage", 16)}>
-                  <span class="min-w-0 flex-1 truncate">{t("nav.manage_channels")}</span>
-                </MenuItem>
+                <ChannelMenuItems channels={navChannels()} currentNick={navViewer()?.nick} iconSize={16} />
                 <MenuSeparator />
               </Show>
             )}

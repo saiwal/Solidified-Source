@@ -129,6 +129,7 @@ so weiter, in der Reihenfolge, die du wählst.
 - **Schalter**: zeigt den Tab Besuchern oder blendet ihn aus. Der Kanal selbst ist immer da.
 - **Griff**: zieh einen Tab an eine andere Stelle, oder nimm die Pfeiltasten.
 - **Link hinzufügen**: ein Tab, der zu einer beliebigen Adresse führt, etwa zu deinem Shop oder einer Seite anderswo. Alle, die dein Profil sehen dürfen, sehen ihn.
+- **Menü hinzufügen**: ein Tab, der eines deiner Webseiten-Menüs (angelegt unter Webseiten → Menüs) samt Untermenüs öffnet. Du kannst mehrere hinzufügen, jedes wird ein eigener Tab. Alle, die deine Webseiten sehen dürfen, sehen ihn; private Einträge sehen nur die Leute, die du ausgewählt hast. Wenn du das Menü umbenennst oder löschst, steht am Tab **Menü nicht gefunden**: Bearbeite ihn und wähl das Menü neu.
 
 Solange du hier nichts änderst und keine App ausblendest, einblendest oder
 installierst, sehen Besucher die Apps, die in deiner Navigation stehen.

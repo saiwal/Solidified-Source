@@ -5,7 +5,7 @@ import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import type { LayoutChrome } from "@utsukta/spa-core/lib/useLayoutChrome";
-import NavItem from "../NavItem";
+import NavItem, { NavMenu } from "../NavItem";
 import Slot from "../Slot";
 import { NavUtilityIcons } from "../NavUtilities";
 import ChannelSwitcher from "../ChannelSwitcher";
@@ -302,19 +302,21 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
                       <Show when={item.separatorBefore}>
                         <hr class="my-1.5 mx-2 border-rim" />
                       </Show>
-                      <NavItem
-                        href={item.href}
-                        link={item.link}
-                        label={item.label}
-                        icon={item.icon}
-                        badge={item.badge}
-                        draggable={editingWidgets()}
-                        dragging={desktopNavDrag.draggingKey() === item.path}
-                        onDragHandlePointerDown={(e) => {
-                          e.preventDefault();
-                          desktopNavDrag.beginDrag(item);
-                        }}
-                      />
+                      <Show when={!item.items} fallback={<NavMenu item={item} />}>
+                        <NavItem
+                          href={item.href}
+                          link={item.link}
+                          label={item.label}
+                          icon={item.icon}
+                          badge={item.badge}
+                          draggable={editingWidgets()}
+                          dragging={desktopNavDrag.draggingKey() === item.path}
+                          onDragHandlePointerDown={(e) => {
+                            e.preventDefault();
+                            desktopNavDrag.beginDrag(item);
+                          }}
+                        />
+                      </Show>
                     </div>
                   )}
                 </For>

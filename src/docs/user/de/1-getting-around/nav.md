@@ -186,7 +186,7 @@ Nur mobil. Öffnet ein Schnellmenü deiner angehefteten Apps, ohne die ganze App
 <!-- links -->
 ## Links
 
-Ein Link, der keine App dieses Hubs ist: in deiner eigenen Navigation einer, den du unter Einstellungen → Navigation hinzugefügt hast, auf einem Kanal einer, den sein Inhaber für Besucher hinzugefügt hat. Eine Seite dieses Hubs öffnet sich hier, jede andere Adresse in einem neuen Tab.
+Ein Link, der keine App dieses Hubs ist: in deiner eigenen Navigation einer, den du unter Einstellungen → Navigation hinzugefügt hast, auf einem Kanal einer, den sein Inhaber für Besucher hinzugefügt hat. Eine Seite dieses Hubs öffnet sich hier, jede andere Adresse in einem neuen Tab. Auf einem Kanal kann es auch ein Menü mit Webseiten des Inhabers sein: Ein Klick öffnet es, ein weiterer schließt es.
 
 <!-- actions -->
 ## Aktionen

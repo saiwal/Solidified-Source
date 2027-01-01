@@ -45,7 +45,7 @@ const SIGIL: Partial<Record<FilterField, string>> = {
 
 /** Which ops each field offers — drives the UI dropdown and validates a parse. */
 export const FIELD_OPS: Record<FilterField, FilterOp[]> = {
-  text: ["is"],
+  text: ["contains"],
   regex: ["is"],
   hashtag: ["is", "any", "count"],
   mention: ["is", "any", "count"],
@@ -134,7 +134,7 @@ function parseCond(raw: string): FilterCond | null {
   }
   if (s.startsWith("?")) return { field: "raw", op: "is", value: s };
   if (s.startsWith("/")) return { field: "regex", op: "is", value: s };
-  return { field: "text", op: "is", value: s };
+  return { field: "text", op: "contains", value: s };
 }
 
 /**

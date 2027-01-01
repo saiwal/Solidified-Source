@@ -245,7 +245,7 @@ Navigation → Visitors' tabs), separate from the owner's nav. `Api/ChannelTabs.
 place that knows the tabs: `all()` lists what the channel could offer (apps it
 has installed, Graph when switched on, a shop with products), `visible()` what
 an observer's permissions leave of it, which is `/spa/nav`'s `channel_tabs`. The
-list is pconfig `spa/channel_tabs` `{order, hidden}`, both tab ids; a tab it
+list is pconfig `spa/channel_tabs` `{order, hidden, links}`, the first two tab ids; a tab it
 doesn't name (an app installed later) is shown, last. The ids are stored, so
 never rename one.
 
@@ -254,7 +254,22 @@ an app the owner hid isn't a tab. `detachFromNav()` freezes that state into a
 list right before an app is installed, removed, hidden, shown or favorited, so from then on the two are
 apart. A link the owner added is a tab too: `links` in the same pconfig, the
 link's id as tab id, sent with its name as `label`, shown to whoever may see
-the profile (`view_profile`). Apps are told apart by `ChannelTabs::appRoot()`, which keeps Calendar and
+the profile (`view_profile`).
+
+A webpage menu is a tab the same way, a link whose url is `menu:<name>` (the
+form that nests one menu in another). `NavLinks::clean()` takes that only for
+this list, not for one's own nav. `/spa/nav` sends such a tab with `items`, the
+tree `Menus::tree()` resolves for the observer: three levels, each item behind
+its own ACL. It needs `view_pages`, and one with nothing in it for the visitor is
+left out. On the client it is a `NavItemDef` with `items`: no link, so its `href`
+is only a key, and whatever renders nav items must draw it as something that
+opens. The rail has `NavMenu` (`NavItem.tsx`), the top bar a `Popover`, the phone
+drawer a group of its own; all three hold `MenuAccordion`
+(`shared/views/MenuTree.tsx`), which the menu widgets use too. Search lists its
+pages through `menuPages()`. The tab goes by the menu's name, as the widgets do,
+so renaming the menu loses it; Settings marks it.
+
+Apps are told apart by `ChannelTabs::appRoot()`, which keeps Calendar and
 CardDAV (both `/cdav/…`) separate. Hiding a tab is not access control.
 
 ## Mobile app drawer & bar

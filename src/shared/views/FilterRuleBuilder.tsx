@@ -60,7 +60,7 @@ export default function FilterRuleBuilder(props: {
       if (idx !== i) return c;
       const merged = { ...c, ...next };
       // Switching field can orphan the operator (e.g. `count` on a category).
-      if (next.field && !FIELD_OPS[merged.field].includes(merged.op)) merged.op = "is";
+      if (next.field && !FIELD_OPS[merged.field].includes(merged.op)) merged.op = FIELD_OPS[merged.field][0];
       return merged;
     });
     emit({ ...rules(), conds });
@@ -112,6 +112,11 @@ export default function FilterRuleBuilder(props: {
                     {(o) => <option value={o}>{t(`filters.op_${o}` as any)}</option>}
                   </For>
                 </Select>
+              </Show>
+
+              {/* Nothing to choose, but worth saying: body text finds parts of words. */}
+              <Show when={c().field === "text"}>
+                <span class="text-sm text-muted">{t("filters.op_contains")}</span>
               </Show>
 
               <Show when={c().op !== "any"}>

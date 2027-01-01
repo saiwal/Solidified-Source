@@ -1,5 +1,6 @@
 import { createMemo, For, Show, untrack } from "solid-js";
-import { MdOutlineCheck, MdOutlineDrag_indicator, MdOutlineExpand_more } from "solid-icons/md";
+import { useLocation } from "@solidjs/router";
+import { MdOutlineDrag_indicator, MdOutlineExpand_more } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { navItemHelpTarget } from "@utsukta/spa-core/lib/useNav";
@@ -9,13 +10,15 @@ import { commitNavOrder } from "@utsukta/spa-core/store/nav-order";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
+import { Popover } from "@ui/Popover";
 import { Avatar } from "@ui/Avatar";
 import { CountBadge } from "@ui/Badge";
 import { IconButton } from "@ui/Button";
 import { getNavIcon } from "@/shared/views/NavItem";
+import { MenuAccordion, menuHas } from "@/shared/views/MenuTree";
 import { useNavLink } from "@/shared/views/nav-link";
 import { NavUtilityIcons } from "@/shared/views/NavUtilities";
-import { switchToChannel } from "@/shared/views/ChannelSwitcher";
+import { ChannelMenuItems } from "@/shared/views/ChannelSwitcher";
 import BrandBlock from "@/shared/views/layout/BrandBlock";
 import { anyUnread, groupLabel, groupNavItems } from "@/shared/views/layout/app-categories";
 import { NavItemMenu } from "@/shared/views/layout/NavItemMenu";
@@ -32,7 +35,8 @@ const str = (v: string | (() => string)) => (typeof v === "function" ? v() : v);
  *
  * Same data and rules as DesktopMenu: in your own context the tabs are your
  * favorites and the rest of the apps sit grouped in the Apps menu; visiting a
- * channel the tabs are that channel's flat tab list. The account menu holds
+ * channel the tabs are that channel's flat tab list, in which a webpage menu
+ * is a tab with a dropdown. The account menu holds
  * DesktopMenu's ActionList items (settings, manage, logout…); with the
  * channel switcher on, /manage expands in place into the channel list (as
  * menu items — the rail's inline accordion would break menu semantics).
@@ -59,6 +63,31 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
   });
 
   const navLink = useNavLink();
+  const location = useLocation();
+  const MenuTab = (p: { item: NavItemDef }) => (
+    <Popover
+      placement="bottom-start"
+      class="w-64 max-h-[70vh] overflow-y-auto"
+      trigger={(trigger, open) => (
+        <button
+          type="button"
+          {...trigger}
+          ref={[trigger.ref, helpable(() => navItemHelpTarget(p.item))]}
+          data-active={menuHas(p.item.items!, location.pathname) ? "" : undefined}
+          class="hz-topbar-tab flex shrink-0 items-center gap-1 px-4"
+        >
+          {str(p.item.label)}
+          <MdOutlineExpand_more size={16} class={open() ? "rotate-180" : ""} />
+        </button>
+      )}
+    >
+      {(close) => (
+        <nav aria-label={str(p.item.label)}>
+          <MenuAccordion items={p.item.items!} onNavigate={close} />
+        </nav>
+      )}
+    </Popover>
+  );
   // The current tab is the router's `data-active` (path or path prefix,
   // query ignored) — see NavItem on why we don't write aria-current here.
   const Tab = (p: { item: NavItemDef }) => {
@@ -86,18 +115,20 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
             <MdOutlineDrag_indicator size={16} />
           </IconButton>
         </Show>
-      <a
-        ref={helpable(() => navItemHelpTarget(p.item))}
-        href={str(p.item.href)}
-        target={anchor().target}
-        rel={anchor().rel}
-        onClick={(e) => anchor().open?.(e)}
-        class="hz-topbar-tab flex shrink-0 items-center gap-2 px-4"
-      >
-        <span aria-hidden="true" class="flex">{getNavIcon(p.item.icon, 18)}</span>
-        <span>{str(p.item.label)}</span>
-        <CountBadge n={Number(p.item.badge?.() ?? 0)} />
-      </a>
+      <Show when={!p.item.items} fallback={<MenuTab item={p.item} />}>
+        <a
+          ref={helpable(() => navItemHelpTarget(p.item))}
+          href={str(p.item.href)}
+          target={anchor().target}
+          rel={anchor().rel}
+          onClick={(e) => anchor().open?.(e)}
+          class="hz-topbar-tab flex shrink-0 items-center gap-2 px-4"
+        >
+          <span aria-hidden="true" class="flex">{getNavIcon(p.item.icon, 18)}</span>
+          <span>{str(p.item.label)}</span>
+          <CountBadge n={Number(p.item.badge?.() ?? 0)} />
+        </a>
+      </Show>
       </div>
       </NavItemMenu>
     );
@@ -210,19 +241,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                   <div aria-hidden="true" class="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-muted">
                     {str(item.label)}
                   </div>
-                  <For each={navChannels()}>
-                    {(ch) => (
-                      <MenuItem
-                        disabled={ch.nick === navViewer()?.nick}
-                        icon={ch.nick === navViewer()?.nick ? <MdOutlineCheck size={18} /> : undefined}
-                        onClick={() => switchToChannel(ch.id)}
-                      >
-                        {ch.name}
-                      </MenuItem>
-                    )}
-                  </For>
-                  <MenuItem href="/new_channel">{t("nav.new_channel")}</MenuItem>
-                  <MenuItem href="/manage">{t("nav.manage_channels")}</MenuItem>
+                  <ChannelMenuItems channels={navChannels()} currentNick={navViewer()?.nick} iconSize={18} />
                   <MenuSeparator />
                 </Show>
               )}

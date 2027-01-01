@@ -1,4 +1,5 @@
 import { type Component } from "solid-js";
+import type { MenuTreeItem } from "../lib/menus";
 
 export type NavContext =
   | "owner"
@@ -32,6 +33,9 @@ export interface NavItemDef {
   sectionLabel?: string | (() => string);
   /** A link someone added to the nav, not a page of a module (see useNavLink). */
   link?: boolean;
+  /** A webpage menu a channel's owner put among the visitors' tabs: it opens in
+   *  place and leads nowhere itself (`href` is only its key). */
+  items?: MenuTreeItem[];
 }
 
 type SlotLoader = () => Promise<{ default: Component }>;

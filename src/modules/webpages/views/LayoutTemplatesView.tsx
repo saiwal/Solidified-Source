@@ -29,7 +29,7 @@ import {
 import { creating, setCreating, setCurrentPageTemplateId } from "../store";
 import { editingWidgets, setEditingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import TemplateNameForm from "@/shared/views/TemplateNameForm";
-import { MdOutlineDashboard, MdOutlineEdit, MdFillCheck } from "solid-icons/md";
+import { MdOutlineDashboard, MdOutlineDashboard_customize, MdFillCheck } from "solid-icons/md";
 import { Button, IconButton } from "@ui/Button";
 import { Select } from "@ui/Field";
 
@@ -192,7 +192,7 @@ export default function LayoutTemplatesView() {
                         pressed={selectedTemplateId() === id && editingWidgets()}
                         onClick={() => editTemplate(id)}
                       >
-                        <Show when={selectedTemplateId() === id && editingWidgets()} fallback={<MdOutlineEdit size={14} />}>
+                        <Show when={selectedTemplateId() === id && editingWidgets()} fallback={<MdOutlineDashboard_customize size={14} />}>
                           <MdFillCheck size={14} />
                         </Show>
                       </IconButton>

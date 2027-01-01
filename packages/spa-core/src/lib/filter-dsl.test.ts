@@ -38,6 +38,8 @@ assert.deepEqual(parse("#*")!.conds[0], { field: "hashtag", op: "any", value: ""
 assert.deepEqual(parse("lang!=de")!.conds[0], { field: "lang", op: "not", value: "de" });
 assert.deepEqual(parse("?verb == Announce")!.conds[0],
   { field: "raw", op: "is", value: "?verb == Announce" });
+// Plain text is core's stristr(): part of a word is enough, so it is "contains"
+assert.deepEqual(parse("summer")!.conds[0], { field: "text", op: "contains", value: "summer" });
 // `$` has no count form in MessageFilter — `$>2` is a literal category name
 assert.deepEqual(parse("$>2")!.conds[0], { field: "category", op: "is", value: ">2" });
 // nor does a non-numeric `#>` — that is a tag search for ">x"
@@ -68,8 +70,8 @@ assert.equal(compile({ join: "any", conds: [{ field: "regex", op: "is", value: "
 assert.equal(compile({ join: "any", conds: [{ field: "regex", op: "is", value: "/x/i" }] }), "/x/i");
 // Empty rows are dropped, so a half-filled builder never emits a stray joiner
 assert.equal(compile({ join: "all", conds: [
-  { field: "text", op: "is", value: "summer" },
-  { field: "text", op: "is", value: "  " },
+  { field: "text", op: "contains", value: "summer" },
+  { field: "text", op: "contains", value: "  " },
 ] }), "summer");
 
 // Sender fields compile to the flat helper keys FilesByRules.php injects, and

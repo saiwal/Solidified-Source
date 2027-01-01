@@ -4,21 +4,23 @@ namespace Utsukta\SpaCore\Api;
 /**
  * Links a channel adds itself: to its own nav (pconfig spa/nav_links) and,
  * separately, to the tabs its visitors get (`links` in spa/channel_tabs).
- * Each is {id, name, url}.
+ * Each is {id, name, url}. Among the tabs a url may also be "menu:<name>", one
+ * of the channel's webpage menus: the form that nests one menu in another.
  */
 final class NavLinks
 {
     /** + id = the link's nav path. Favorites, groups, hiding and order all go by path, so they take links as they are. */
     public const PATH = '/nav-link/';
 
-    /** The well-formed ones of a client's or a stored list. */
-    public static function clean($raw): array
+    /** The well-formed ones of a client's or a stored list; with $menus, a menu is well-formed too. */
+    public static function clean($raw, bool $menus = false): array
     {
         $out = [];
         foreach (is_array($raw) ? $raw : [] as $l) {
             $id = is_string($l['id'] ?? null) ? $l['id'] : '';
             $name = is_string($l['name'] ?? null) ? mb_substr(trim(notags($l['name'])), 0, 60) : '';
             $url = self::url($l['url'] ?? null);
+            if ($menus && ($menu = self::menu($l['url'] ?? null)) !== '') $url = "menu:$menu";
             if (preg_match('/^l[a-z0-9]{1,20}$/', $id) && $name !== '' && $url !== '' && count($out) < 50)
                 $out[$id] = ['id' => $id, 'name' => $name, 'url' => $url];
         }
@@ -35,6 +37,12 @@ final class NavLinks
             $url = str_starts_with($m[1], '/') ? $m[1] : "/$m[1]";
         // "//host" and "/\host" would leave the hub.
         return strlen($url) <= 2000 && preg_match('#^(/(?!/)|https?://[^\s<>"\\\\/?\#]+)[^\s<>"\\\\]*$#i', $url) ? $url : '';
+    }
+
+    /** The menu a url of the form "menu:<name>" names; '' = not one. */
+    public static function menu($raw): string
+    {
+        return is_string($raw) && preg_match('/^menu:\s*(\S[^\x00-\x1f]{0,254})$/iu', trim($raw), $m) ? $m[1] : '';
     }
 
     /** The links in the channel's own nav. */

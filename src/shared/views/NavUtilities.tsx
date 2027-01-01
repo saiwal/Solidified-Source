@@ -3,7 +3,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import HelpTrigger from "./HelpTrigger";
 import { BiRegularInfoCircle, BiRegularRss } from "solid-icons/bi";
-import { MdFillCheck, MdOutlineEdit } from "solid-icons/md";
+import { MdFillCheck, MdOutlineDashboard_customize } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
 import { useViewerRole, usePageNick } from "@utsukta/spa-core/store/site-config";
@@ -42,7 +42,7 @@ export function NavUtilityIcons(props: { moduleId?: string; class?: string }) {
           data-key="layout.edit"
           ref={helpable(() => "widgets.entering_edit_mode")}
         >
-          <Show when={editingWidgets()} fallback={<MdOutlineEdit size={18} />}>
+          <Show when={editingWidgets()} fallback={<MdOutlineDashboard_customize size={18} />}>
             <MdFillCheck size={18} />
           </Show>
         </IconButton>

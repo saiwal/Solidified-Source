@@ -269,7 +269,7 @@ class Nav
                     $front_page = Webpages::frontPagePath($puid, $subject_nick, $ob_hash);
                 }
 
-                $channel_tabs = ChannelTabs::visible($puid, $subject_nick, $p);
+                $channel_tabs = ChannelTabs::visible($puid, $subject_nick, $p, $ob_hash);
                 foreach ($channel_tabs as $i => $tab) {
                     if ($tab['id'] === 'webpages' && $front_page)
                         $channel_tabs[$i]['url'] = z_root() . $front_page;

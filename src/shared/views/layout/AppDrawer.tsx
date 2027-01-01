@@ -18,6 +18,7 @@ import SearchFilters from "../search/SearchFilters";
 import { contentEntries, loadJumpLabels, prefixEntries, useJumpItems } from "../search/CommandPalette";
 import { emptyFilters, parseTerm, useContentSearch, usePrefixSearch, useSearchScope } from "../search/search";
 import { getNavIcon } from "../NavItem";
+import { MenuAccordion, menuHas } from "../MenuTree";
 import { useNavLink } from "../nav-link";
 import { NavUtilityIcons } from "../NavUtilities";
 import BrandBlock from "./BrandBlock";
@@ -68,8 +69,9 @@ export function TileFace(props: { icon: JSX.Element; label: string; badge?: numb
   );
 }
 
-// What a tile's star pins and whether it's a favorite.
-type StarFor = (item: NavItemDef) => { target: FavoriteTarget; on: boolean };
+// What a tile's star pins and whether it's a favorite; none on someone else's
+// channel, whose tabs can't go in your nav.
+type StarFor = (item: NavItemDef) => { target: FavoriteTarget; on: boolean } | undefined;
 
 function AppTile(props: {
   item: NavItemDef;
@@ -83,9 +85,9 @@ function AppTile(props: {
   return (
     <NavItemMenu
       item={props.item}
-      favorite={props.starFor(props.item).on}
+      favorite={!!props.starFor(props.item)?.on}
       group={props.group}
-      disabled={!props.group}
+      disabled={!props.group || !props.starFor(props.item)}
       onNavigate={props.onNavigate}
     >
     <div ref={helpable(() => navItemHelpTarget(props.item))} class="relative">
@@ -162,6 +164,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
     navItems,
     closeAll,
     activeModuleId,
+    viewerRole,
   } = props.chrome;
 
   const [openGroup, setOpenGroup] = createSignal<string | null>(null);
@@ -196,13 +199,16 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
     ...contentEntries(results() ?? [], (r) => t(`layout.palette_type_${r.type}`)),
   ]);
 
-  const groups = createMemo(() =>
-    groupNavItems(navItems(), navData()),
-  );
+  // A visited channel's menus are groups of their own, before its apps.
+  const groups = createMemo(() => [
+    ...navItems().filter((i) => i.items).map((i) => ({ id: i.path, name: labelOf(i), items: [], menu: i.items })),
+    ...groupNavItems(navItems().filter((i) => !i.items), navData()).map((g) => ({ ...g, menu: undefined })),
+  ]);
 
   const favorites = useFavorites(navItems);
   const pinnedPaths = createMemo(() => new Set(favorites().map((i) => i.path)));
   const starFor: StarFor = (item) => {
+    if (viewerRole() !== "owner") return undefined;
     const target = favoriteTarget(item, [
       ...(navData()?.pinned ?? []),
       ...(navData()?.featured ?? []),
@@ -221,7 +227,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
       void loadJumpLabels();
       // Read once per opening, on purpose.
       const current = untrack(() => groups().find((g) =>
-        g.items.some((item) => moduleIdForPath(item.path) === activeModuleId()),
+        g.menu ? menuHas(g.menu, window.location.pathname) : g.items.some((item) => moduleIdForPath(item.path) === activeModuleId()),
       ));
       setOpenGroup(current?.id ?? null);
     },
@@ -315,7 +321,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                         {groupLabel(group, t)}
                       </span>
                       <span class="text-xs font-normal tabular-nums text-muted">
-                        {group.items.length}
+                        {(group.menu ?? group.items).length}
                       </span>
                       <span aria-hidden="true" class="flex text-muted">
                         <MdOutlineExpand_more
@@ -327,12 +333,19 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                     </button>
                   )}
                 >
-                  <AppGrid
-                    items={group.items}
-                    onNavigate={closeAll}
-                    starFor={starFor}
-                    group={group.id}
-                  />
+                  <Show
+                    when={group.menu}
+                    fallback={
+                      <AppGrid
+                        items={group.items}
+                        onNavigate={closeAll}
+                        starFor={starFor}
+                        group={group.id}
+                      />
+                    }
+                  >
+                    {(menu) => <MenuAccordion items={menu()} onNavigate={closeAll} />}
+                  </Show>
                 </Collapsible>
               )}
             </For>

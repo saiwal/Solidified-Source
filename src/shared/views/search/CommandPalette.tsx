@@ -24,6 +24,7 @@ import { Avatar } from "@ui/Avatar";
 import { RemovableChip } from "@ui/Chip";
 import type { HelpSearchResult } from "@/modules/help/api";
 import { getNavIcon } from "../NavItem";
+import { menuPages } from "../MenuTree";
 import ResultList, { entryId, type Entry } from "./ResultList";
 import SearchFilters from "./SearchFilters";
 import {
@@ -51,7 +52,7 @@ export function useJumpItems(navItems: Accessor<NavItemDef[]>): Accessor<NavItem
     const ok = (ctx?: NavContext | NavContext[]) =>
       local ? visibleForOwner(ctx) : !ctx || [ctx].flat().some((c) => c === "all" || c === r);
     const active = (id: string) => isModuleActive(id, installed(), disabledFrontendModules());
-    const out = [...navItems()];
+    const out = navItems().flatMap((i) => (i.items ? menuPages(i) : [i]));
     const reachable = new Set(out.map((i) => moduleIdForPath(i.path)));
     for (const m of mods) {
       const nav = m.navItem;

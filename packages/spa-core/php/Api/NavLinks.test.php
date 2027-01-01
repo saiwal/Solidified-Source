@@ -49,6 +49,9 @@ $l = NavLinks::clean([['id' => 'l1', 'name' => ' <b>Docs</b> ', 'url' => '/help'
     ['id' => '../x', 'name' => 'x', 'url' => '/x'], ['id' => 'l3', 'name' => 'x', 'url' => 'ftp://x'], 'junk', ['id' => ['l4']]]);
 check('a list keeps only what is complete', count($l) === 1 && $l[0]['id'] === 'l1' && !str_contains($l[0]['name'], '<'));
 check('no list is an empty one', NavLinks::clean(null) === [] && NavLinks::clean('x') === []);
+$m = [['id' => 'l1', 'name' => 'Pages', 'url' => 'menu: main menu '], ['id' => 'l2', 'name' => 'x', 'url' => 'menu:']];
+check('a menu only where menus are allowed', NavLinks::clean($m) === []
+    && array_column(NavLinks::clean($m, true), 'url') === ['menu:main menu']);
 check('a path knows its link', NavLinks::knows('/nav-link/l1', ['l1']) && !NavLinks::knows('/nav-link/l2', ['l1']) && NavLinks::knows('/wiki/me', []));
 
 echo $fail ? "\n$fail failed\n" : "\nall ok\n";

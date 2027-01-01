@@ -21,19 +21,31 @@ function get_pconfig($uid, $cat, $k, $default = '') { return $GLOBALS['pconfig']
 function set_pconfig($uid, $cat, $k, $v) { $GLOBALS['pconfig']["$cat/$k"] = $v; }
 function notags($s) { return str_replace(['<', '>'], '', (string) $s); }
 function random_string($n = 8) { return str_repeat('x', $n); }
-function prepare_text($body, $mime = '') { return $body; }
+function prepare_text($body, $mime = '') { $GLOBALS['rendered'] = ($GLOBALS['rendered'] ?? 0) + 1; return $body; }
 function html2plain($s, $len = 0, $exact = false) { return $s; }
 function store_item_tag($uid, $oid, $otype, $ttype, $term, $url) { $GLOBALS['tagged'][] = [$oid, $term]; }
 function q($sql, ...$args) { return []; }
 function dbesc($s) { return $s; }
-function datetime_convert() { return '2026-01-01 00:00:00'; }
+function datetime_convert() { return '2026-01-10 00:00:00'; }
 
 require_once __DIR__ . '/FilesByRules.php';
 
 class RulesProbe
 {
     use Utsukta\SpaCore\Api\Concerns\FilesByRules;
-    public function apply(array &$items, int $uid): void { $this->applyInboxRules($items, $uid); }
+    public int $fetches = 0;
+    /** $mailbox stands in for the item table, in any order; the closure is the
+     *  contract HqMessages::threadsSince() fulfils in SQL. */
+    public function apply(array $mailbox, int $uid): void
+    {
+        usort($mailbox, fn($a, $b) => [$a['received'], $a['id']] <=> [$b['received'], $b['id']]);
+        $this->applyInboxRules($uid, function ($received, $id, $n) use ($mailbox) {
+            $this->fetches++;
+            return array_slice(array_values(array_filter($mailbox,
+                fn($i) => [$i['received'], $i['id']] > [$received, $id])), 0, $n);
+        });
+    }
+    public static function startNow(int $uid): void { self::startRulesNow($uid); }
 }
 
 $fail = 0;
@@ -72,37 +84,56 @@ $GLOBALS['pconfig']['spa/inbox_rules'] = json_encode([
     ['id' => 'r2', 'name' => 'Off',  'folder' => 'Nope', 'expr' => 'rust', 'enabled' => false],
 ]);
 
-$mk = fn($id, $created, $body, $terms = []) =>
-    ['id' => $id, 'parent' => $id, 'created' => $created, 'body' => $body, 'term' => $terms];
+$mk = fn($id, $received, $body, $terms = []) =>
+    ['id' => $id, 'parent' => $id, 'received' => $received, 'body' => $body, 'term' => $terms];
+$cursor = fn() => $GLOBALS['pconfig']['spa/rules_cursor'] ?? null;
 
-// First run: no cursor. Adopt the high-water mark, file nothing — otherwise
-// saving a rule would refile the entire mailbox on the next page load.
-$items = [$mk(1, '2026-01-10 00:00:00', 'about rust')];
-$p->apply($items, 7);
+// First run: no cursor. Start from now, file nothing — otherwise saving a rule
+// would refile the entire mailbox on the next page load.
+$p->apply([$mk(1, '2026-01-09 00:00:00', 'about rust')], 7);
 check('first run files nothing', $GLOBALS['tagged'], []);
-check('first run adopts the newest created', $GLOBALS['pconfig']['spa/rules_cursor'], '2026-01-10 00:00:00');
+check('first run starts from now', $cursor(), '2026-01-10 00:00:00');
 
 // Newer post matching an enabled rule gets filed; the disabled one is ignored.
-$GLOBALS['tagged'] = [];
-$items = [$mk(2, '2026-01-11 00:00:00', 'more rust'), $mk(3, '2026-01-12 00:00:00', 'cats')];
-$p->apply($items, 7);
+$box = [$mk(1, '2026-01-09 00:00:00', 'about rust'), $mk(2, '2026-01-11 00:00:00', 'more rust'), $mk(3, '2026-01-12 00:00:00', 'cats')];
+$p->apply($box, 7);
 check('matching post is filed once', $GLOBALS['tagged'], [[2, 'Rust']]);
-check('cursor advances to the newest seen', $GLOBALS['pconfig']['spa/rules_cursor'], '2026-01-12 00:00:00');
-check('filed folder is visible in the same response',
-    array_column($items[0]['term'], 'term'), ['Rust']);
+check('cursor advances to the last seen', $cursor(), '2026-01-12 00:00:00 3');
+check('no language rule: nothing is rendered', $GLOBALS['rendered'] ?? 0, 0);
 
-// Same items again: everything is at or below the cursor, so nothing re-files.
+// Same mailbox again: everything is at or below the cursor, so nothing re-files.
 // This is what stops a post you unfiled by hand coming straight back.
 $GLOBALS['tagged'] = [];
-$p->apply($items, 7);
+$p->apply($box, 7);
 check('a second pass re-files nothing', $GLOBALS['tagged'], []);
+
+// Deliveries come in bursts: one stored in the same second as the last one seen
+// still counts as new.
+$box[] = $mk(4, '2026-01-12 00:00:00', 'rust, same second');
+$p->apply($box, 7);
+check('same second, later id is still new', $GLOBALS['tagged'], [[4, 'Rust']]);
 
 // A post already carrying the folder is skipped even when newer than the cursor.
 $GLOBALS['tagged'] = [];
-$items = [$mk(4, '2026-01-13 00:00:00', 'rust again',
-    [['ttype' => TERM_FILE, 'term' => 'Rust']])];
-$p->apply($items, 7);
+$p->apply([$mk(5, '2026-01-13 00:00:00', 'rust again',
+    [['ttype' => TERM_FILE, 'term' => 'Rust']])], 7);
 check('already-filed post is not re-tagged', $GLOBALS['tagged'], []);
+
+// More than one batch since the last visit: every one of them is considered, and
+// the reset value (epoch, no id) reaches the whole mailbox.
+$n = RulesProbe::RULES_BATCH * 2 + 5;
+$box = array_map(fn($i) => $mk($i, '2026-01-01 00:00:00', 'rust'), range(1, $n));
+$GLOBALS['pconfig']['spa/rules_cursor'] = '0001-01-01 00:00:00';
+$GLOBALS['tagged'] = [];
+$p->fetches = 0;
+$p->apply($box, 7);
+check('a backlog is worked through in one go', count($GLOBALS['tagged']), $n);
+check('in batches', $p->fetches, 3);
+check('and the cursor lands on its end', $cursor(), "2026-01-01 00:00:00 $n");
+
+// Turning rules on after a break: what arrived meanwhile is left alone.
+RulesProbe::startNow(7);
+check('startRulesNow moves the cursor to now', $cursor(), '2026-01-10 00:00:00');
 
 // Sender rules read the flat keys the trait injects from $item['author'],
 // which is an array and so unreachable by MessageFilter's ?field tester.
@@ -123,16 +154,22 @@ check('sender rules match on name and address', $GLOBALS['tagged'],
 // An item with no author array must not fatal or match an empty-string rule.
 $GLOBALS['pconfig']['spa/rules_cursor'] = '2026-01-01 00:00:00';
 $GLOBALS['tagged'] = [];
-$items = [$mk(8, '2026-01-22 00:00:00', 'hello')];
-$p->apply($items, 7);
+$p->apply([$mk(8, '2026-01-22 00:00:00', 'hello')], 7);
 check('missing author is harmless', $GLOBALS['tagged'], []);
+
+// A language rule is the one that needs the rendered text.
+$GLOBALS['pconfig']['spa/inbox_rules'] = json_encode([['id' => 'l', 'folder' => 'German', 'expr' => 'lang=de']]);
+$GLOBALS['rendered'] = 0;
+$p->apply([$mk(9, '2026-01-23 00:00:00', 'hallo')], 7);
+check('a language rule renders the post', $GLOBALS['rendered'], 1);
 
 // No rules at all must cost nothing and never touch the cursor.
 $GLOBALS['pconfig'] = [];
 $GLOBALS['tagged'] = [];
-$items = [$mk(5, '2026-02-01 00:00:00', 'rust')];
-$p->apply($items, 7);
+$p->fetches = 0;
+$p->apply([$mk(5, '2026-02-01 00:00:00', 'rust')], 7);
 check('no rules: nothing filed', $GLOBALS['tagged'], []);
+check('no rules: nothing fetched', $p->fetches, 0);
 check('no rules: no cursor written', isset($GLOBALS['pconfig']['spa/rules_cursor']), false);
 
 echo $fail ? "\n$fail check(s) failed\n" : "\nFilesByRules: ok\n";

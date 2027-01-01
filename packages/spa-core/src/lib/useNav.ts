@@ -99,6 +99,10 @@ export function opensElsewhere(item: Pick<NavItemDef, "href" | "link">): boolean
 }
 
 function tabToNavItem(tab: NavChannelTab, t: (key: string) => string): NavItemDef {
+  if (tab.items) {
+    const key = LINK_PATH + tab.id;
+    return { label: tab.label ?? "", icon: tab.icon, href: key, path: key, helpTarget: "nav.links", items: tab.items };
+  }
   if (tab.label) return linkToNavItem({ id: tab.id, name: tab.label, url: tab.url });
   const href = toSpaHref(tab.url);
   return {

@@ -186,7 +186,7 @@ const Slot: Component<SlotProps> = (props) => {
   // ── Edit mode ───────────────────────────────────────────────────────────────
 
   // Editing only applies to your own layout, on your own pages. When this
-  // slot is templated, editing still applies here directly (same pencil,
+  // slot is templated, editing still applies here directly (same button,
   // same in-place UI as any module) — it just saves to the template.
   const editing = () => props.editable === true && editingWidgets() && isPageOwner();
 

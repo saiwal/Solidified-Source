@@ -15,7 +15,7 @@ import { MdFillClose, MdFillExpand_more, MdFillMenu } from "solid-icons/md";
 import { fetchMenuTree } from "@utsukta/spa-core/lib/menus";
 import type { MenuTreeItem } from "@utsukta/spa-core/lib/menus";
 import { useFloating } from "@utsukta/spa-core/lib/useFloating";
-import { MenuAccordion, MenuLink } from "./menu-shared";
+import { MenuAccordion, MenuLink } from "@/shared/views/MenuTree";
 import { Card } from "@ui/Card";
 
 const topItemClass =

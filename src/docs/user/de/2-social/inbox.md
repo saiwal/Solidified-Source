@@ -45,9 +45,17 @@ ein Muster, ein Hashtag, eine Erwähnung, eine Kategorie, eine Sprache, Name ode
 Absenders, oder ein Datum, bis zu dem die Regel läuft (**Nur bis**). **Als Text bearbeiten** zeigt
 dieselbe Regel als Ausdruck, für fortgeschrittene Filter.
 
-Die automatische Ablage läuft, wenn der Posteingang lädt, und gilt für Nachrichten, die ab dann
-eintreffen. **Auf vorhandene Nachrichten anwenden** legt auch ab, was du schon hast – Beiträge,
-die du von Hand aus einem Ordner genommen hast, können dabei erneut abgelegt werden.
+**Beitragstext** findet auch Wortteile: `apfel` trifft auch *Apfelmus* und *Bratapfel*. Ein
+**Hashtag** muss ganz übereinstimmen. Groß- und Kleinschreibung ist bei beiden egal, außer bei
+Buchstaben wie ö oder é: Um *Köln* und *KÖLN* zu finden, nimm **Text entspricht Muster** mit
+`/köln/iu`.
+
+Die automatische Ablage läuft, wenn der Posteingang lädt, und geht alles durch, was seit dem
+letzten Mal eingetroffen ist; Beiträge von vor dem Anlegen der Regel bleiben, wo sie sind. Sie
+prüft den ersten Beitrag einer Unterhaltung, nicht die Antworten. **Auf vorhandene Nachrichten
+anwenden** legt auch ab, was du schon hast – Beiträge, die du von Hand aus einem Ordner genommen
+hast, können dabei erneut abgelegt werden. Bei einem sehr großen Posteingang braucht das ein paar
+Ladevorgänge, die ältesten Nachrichten zuerst.
 
 <!-- what_gets_saved_for_offline -->
 ## Was offline gespeichert wird

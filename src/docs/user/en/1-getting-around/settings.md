@@ -125,6 +125,7 @@ on, in the order you choose.
 - **Switch**: shows or hides that tab for visitors. The channel itself is always there.
 - **Handle**: drag a tab to another place, or use the arrow keys.
 - **Add link**: a tab that leads to any address, such as your shop or a page on another site. Everyone who may see your profile sees it.
+- **Add menu**: a tab that opens one of your webpage menus (made under Webpages → Menus), submenus included. Add as many as you like; each is a tab of its own. Everyone who may see your webpages sees it, and items you keep private show only to the people you chose. If you rename or delete the menu, the tab is marked **Menu not found**: edit it and pick the menu again.
 
 Until you change something here, or hide, show or install an app, visitors see
 the apps you have in your nav.

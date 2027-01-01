@@ -69,6 +69,33 @@ class HqMessages
         return $sql . protect_sprintf($self->blockedItemSql($uid, $self->blockedXchans($uid), $alias));
     }
 
+    /** The next $limit threads to arrive after ($received, $id), for the inbox
+     *  rules. Trash and blocked senders are left out, as they are in the feeds. */
+    private function threadsSince(int $uid, string $received, int $id, int $limit, string $item_normal_i): array
+    {
+        $blocked = protect_sprintf($this->blockedItemSql($uid, $this->blockedXchans($uid), 'i'));
+        $items = q("SELECT i.* FROM item i
+            WHERE i.uid = %d AND i.item_thread_top = 1
+            AND i.received >= '%s' AND (i.received > '%s' OR i.id > %d)
+            AND NOT EXISTS (SELECT 1 FROM term t WHERE t.oid = i.id AND t.uid = i.uid
+                AND t.ttype = %d AND t.term = '%s')
+            $blocked
+            $item_normal_i
+            ORDER BY i.received ASC, i.id ASC
+            LIMIT %d",
+            intval($uid),
+            dbescdate($received),
+            dbescdate($received),
+            intval($id),
+            intval(TERM_FILE),
+            dbesc(self::TRASH),
+            intval($limit)
+        ) ?: [];
+        $items = fetch_post_tags($items);
+        xchan_query($items, false);
+        return $items;
+    }
+
     public function get(): void
     {
         $offset = max(0, intval($_GET['offset'] ?? 0));
@@ -219,6 +246,15 @@ class HqMessages
                 AND term = '" . protect_sprintf(dbesc(self::TRASH)) . "') ";
         }
 
+        // Auto-file what arrived since the last run by the user's inbox rules,
+        // before the query so this page already shows the folders. Only when the
+        // inbox itself loads: not for a page further down or a filtered feed.
+        if ($type === '' && $offset === 0 && $search_sql === '' && $xchan_sql === ''
+            && !$unread && ($q['file'] ?? '') === '') {
+            $this->applyInboxRules($uid, fn($received, $id, $n) =>
+                $this->threadsSince($uid, $received, $id, $n, $item_normal_i));
+        }
+
         // Affinity filtering reads abook; nothing else here needs the join.
         $abook_join = $f['needs_abook']
             ? " LEFT JOIN abook ON (i.owner_xchan = abook.abook_xchan AND abook.abook_channel = $uid) "
@@ -250,16 +286,6 @@ class HqMessages
         $items = fetch_post_tags($items);
 
         xchan_query($items, false);
-
-        // Auto-file by the user's inbox rules. After xchan_query, which is what
-        // puts the author's name and address on the row for the sender rules.
-        // Only the unfiltered first page: the cursor may only advance past posts
-        // we have actually all seen, and any filter or offset makes this page a
-        // subset of what arrived.
-        if ($type === '' && $offset === 0 && $search_sql === '' && $xchan_sql === ''
-            && !$unread && $author === '' && ($q['file'] ?? '') === '') {
-            $this->applyInboxRules($items, $uid);
-        }
 
         // Messenger groups DM threads by who is on them: everyone but us. The
         // channel, author, owner and ACL, looked up in one pass for the page.

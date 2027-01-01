@@ -96,9 +96,9 @@ Stored ids that point at unknown, global, context-disallowed, or uninstalled-app
 
 ## Edit Mode
 
-Local users get a pencil toggle in the right-sidebar header (visible on all breakpoints — the sidebar is a drawer on mobile, a column on `xl`). While editing, each widget shows a header with move-up / move-down / remove controls and an inert, dimmed preview; below the list sit an "Add widget" picker (widgets allowed in the current module whose backing app is installed) and a "Reset to defaults" button (shown only when the page is customised). Every action saves immediately and optimistically via `saveSlotLayout`; failures roll back and raise an error toast.
+Local users get an "Edit layout" button among the nav's utility icons (`NavUtilities.tsx`; on a phone they are in the app drawer). While editing, each widget shows a header with move-up / move-down / remove controls and an inert, dimmed preview; below the list sit an "Add widget" picker (widgets allowed in the current module whose backing app is installed) and a "Reset to defaults" button (shown only when the page is customised). Every action saves immediately and optimistically via `saveSlotLayout`; failures roll back and raise an error toast.
 
-State: `editingWidgets` / `setEditingWidgets` in `widget-layout.ts`; only `<Slot>` instances rendered with the `editable` prop show edit chrome. Global widgets are not editable. The pencil and the edit chrome only appear on pages you own (`viewerRole() === "owner"`) — editing always targets your own layout, and edit mode auto-exits when navigating to someone else's page.
+State: `editingWidgets` / `setEditingWidgets` in `widget-layout.ts`; only `<Slot>` instances rendered with the `editable` prop show edit chrome. Global widgets are not editable. The button and the edit chrome only appear on pages you own (`viewerRole() === "owner"`) — editing always targets your own layout, and edit mode auto-exits when navigating to someone else's page.
 
 ## The Slot Component
 
@@ -199,8 +199,8 @@ covered next.
 Placing widgets in a template works exactly like placing widgets anywhere
 else in this app — there is deliberately no separate template-editing
 screen or panel. Visit any page that has the template assigned, toggle the
-same "Edit layout" pencil any owner already has (`AppShell.tsx`'s right
-sidebar header), and arrange widgets directly in the real rendered
+same "Edit layout" button any owner already has (the nav's utility
+icons), and arrange widgets directly in the real rendered
 header/top-banner/sidebar/footer, same as editing `channel`'s or `hq`'s
 module-level layout. This was an earlier design's whole complication — a
 first pass built a separate boxed/tabbed `TemplateWidgetsEditor` component
@@ -270,12 +270,12 @@ read-only preview component embedded in the composer's own form, rendering
 a second copy of the resolved widgets in a box. That was rejected in favor
 of this one: it's the *actual* page regions doing the previewing, so there's
 only one rendering path to maintain, and — since the owner already has the
-"Edit layout" pencil available on any page they own — those regions aren't
+"Edit layout" button available on any page they own — those regions aren't
 just a preview, they're immediately editable too, at the same time as the
 page's title/body, using the exact same `<Slot editable>` mechanism as any
 other module (see "Editing a templated slot" above). The composer also puts
-a pencil/checkmark button of its own next to the "Page layout" select —
-identical in behavior to `AppShell.tsx`'s sidebar toggle (same
+an "Edit layout" button of its own next to the "Page layout" select —
+identical in behavior to the one in `NavUtilities.tsx` (same
 `editingWidgets`/`setEditingWidgets`, `widgets.edit_layout`/`done_editing`
 labels), just placed where the author is already looking instead of making
 them go find the sidebar header.

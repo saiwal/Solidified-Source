@@ -13,6 +13,8 @@ Die Hauptansicht von Webseiten zeigt alle veröffentlichten Seiten. Klick einen 
 
 In deinem eigenen Kanal wechselst du mit den Reitern neben dem Titel zwischen deinen **Seiten**, **Menüs**, **Layouts** und **Blöcken**. Die **+**-Schaltfläche legt etwas Neues von der Art an, die du gerade ansiehst.
 
+Ein Menü kann auch ein Tab auf deinem Kanal sein: **Einstellungen → Navigation → Tabs für Besucher → Menü hinzufügen**.
+
 ![Webseiten-Liste mit Seitentiteln und Beschreibungen](../../en/3-your-content/webpages/list.png)
 
 <!-- reading_a_page -->

@@ -2191,6 +2191,12 @@ export type RawDictionary = {
     link_place: string;
     link_own_note: string;
     link_tabs_note: string;
+    menu_add: string;
+    menu_edit: string;
+    menu_remove: string;
+    menu_remove_confirm: string;
+    menu_note: string;
+    menu_gone: string;
     desc_channel_tabs: string;
     tabs_always: string;
     tabs_show: string;

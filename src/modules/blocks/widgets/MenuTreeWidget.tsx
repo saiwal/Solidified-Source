@@ -10,7 +10,7 @@ import { usePageNick } from "@utsukta/spa-core/store/site-config";
 import { editingWidgets } from "@utsukta/spa-core/store/widget-layout";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { fetchMenuTree } from "@utsukta/spa-core/lib/menus";
-import { MenuAccordion } from "./menu-shared";
+import { MenuAccordion } from "@/shared/views/MenuTree";
 import { Card } from "@ui/Card";
 import { WidgetShell } from "@ui/WidgetShell";
 

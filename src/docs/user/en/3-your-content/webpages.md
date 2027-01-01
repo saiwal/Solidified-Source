@@ -12,6 +12,8 @@ The main Webpages view shows all published pages. Click a page title to read it.
 
 On your own channel, tabs beside the title switch between your **Pages**, **Menus**, **Layouts** and **Blocks**. The **+** button makes a new one of the kind you are looking at.
 
+A menu can also be a tab on your channel: **Settings → Navigation → Visitors' tabs → Add menu**.
+
 ![Webpages list with page titles and descriptions](webpages/list.png)
 
 ## Reading a Page

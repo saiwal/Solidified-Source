@@ -1,5 +1,6 @@
 import { apiError } from "./fetch";
 import { translate } from "../i18n";
+import type { MenuTreeItem } from "./menus";
 // shared/lib/nav-api.ts
 
 export interface NavViewer {
@@ -96,8 +97,10 @@ export interface NavChannelTab {
   id: string;
   url: string;
   icon: string;
-  /** Only on a link the owner added: its name. */
+  /** Only on a link or a menu the owner added: its name. */
   label?: string;
+  /** Only on a menu (url "menu:<name>"): what this viewer may see of it. */
+  items?: MenuTreeItem[];
 }
 
 /** A link someone added to their nav (pconfig spa/nav_links): a path on this hub, or an http(s) address. */

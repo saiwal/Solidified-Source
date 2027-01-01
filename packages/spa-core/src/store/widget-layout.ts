@@ -182,7 +182,7 @@ function writeCache(layout: WidgetLayout | null): void {
 const [layout, setLayout] = createSignal<WidgetLayout | null>(readCache());
 
 // UI state: whether the sidebar is in widget-edit mode (toggled from Layout's
-// pencil button, consumed by Slot). Session-only, never persisted.
+// "Edit layout" button, consumed by Slot). Session-only, never persisted.
 const [editingWidgets, setEditingWidgets] = createSignal(false);
 export { editingWidgets, setEditingWidgets };
 

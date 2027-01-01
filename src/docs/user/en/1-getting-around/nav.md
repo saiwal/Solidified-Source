@@ -150,7 +150,7 @@ Mobile only. Opens a quick menu of the apps you have pinned, without opening the
 
 ## Links
 
-A link that isn't one of this hub's apps: in your own nav one you added in Settings → Navigation, on a channel one its owner added for visitors. A page of this hub opens here, any other address in a new tab.
+A link that isn't one of this hub's apps: in your own nav one you added in Settings → Navigation, on a channel one its owner added for visitors. A page of this hub opens here, any other address in a new tab. On a channel it can also be a menu of its owner's webpages: click it to open it, and again to close it.
 
 ## Actions
 

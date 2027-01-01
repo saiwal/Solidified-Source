@@ -2,6 +2,7 @@
 namespace Utsukta\SpaCore\Api;
 
 use Utsukta\SpaCore\Api\Handlers\Links;
+use Utsukta\SpaCore\Api\Handlers\Menus;
 
 /**
  * The tabs a channel shows its visitors: which of those it could offer, and in
@@ -25,7 +26,7 @@ class ChannelTabs
     /**
      * Every tab the channel could show, in the owner's order.
      * `perm` is what an observer needs to see it ('' = nothing). Only a link
-     * has a `label`; clients name the others.
+     * or a menu (url "menu:<name>") has a `label`; clients name the others.
      *
      * @return array<int, array{id: string, url: string, icon: string, perm: string, shown: bool, label?: string}>
      */
@@ -60,19 +61,27 @@ class ChannelTabs
 
         $set = self::setting($uid, $installed);
         // A link has no permissions of its own, so it shows with the profile:
-        // a closed channel doesn't tell strangers about it.
-        foreach ($set['links'] as $l)
-            $tabs[] = ['id' => $l['id'], 'url' => $l['url'], 'icon' => 'link', 'perm' => 'view_profile', 'label' => $l['name']];
+        // a closed channel doesn't tell strangers about it. A menu is a webpage's.
+        foreach ($set['links'] as $l) {
+            [$icon, $perm] = NavLinks::menu($l['url']) !== '' ? ['menu', 'view_pages'] : ['link', 'view_profile'];
+            $tabs[] = ['id' => $l['id'], 'url' => $l['url'], 'icon' => $icon, 'perm' => $perm, 'label' => $l['name']];
+        }
         return self::arrange(array_values($tabs), $set['order'], $set['hidden']);
     }
 
-    /** What an observer with these permissions (get_all_perms()) sees. */
-    public static function visible(int $uid, string $nick, array $perms): array
+    /**
+     * What an observer with these permissions (get_all_perms()) sees. A menu
+     * brings its `items` (Menus::tree()); one with nothing in it for them is
+     * no tab.
+     */
+    public static function visible(int $uid, string $nick, array $perms, string $ob_hash = ''): array
     {
         $out = [];
         foreach (self::all($uid, $nick) as $t) {
-            if ($t['shown'] && ($t['perm'] === '' || !empty($perms[$t['perm']])))
-                $out[] = array_diff_key($t, ['perm' => 1, 'shown' => 1]);
+            if (!$t['shown'] || ($t['perm'] !== '' && empty($perms[$t['perm']]))) continue;
+            $menu = NavLinks::menu($t['url']);
+            if ($menu !== '' && !($t['items'] = Menus::tree($uid, $ob_hash, $menu)['items'] ?? [])) continue;
+            $out[] = array_diff_key($t, ['perm' => 1, 'shown' => 1]);
         }
         return $out;
     }
@@ -92,7 +101,7 @@ class ChannelTabs
     {
         $ids = fn($list) => array_values(array_unique(array_filter($list,
             fn($id) => is_string($id) && preg_match('/^[a-z0-9-]{1,32}$/', $id))));
-        $links ??= NavLinks::clean(self::saved($uid)['links'] ?? null);
+        $links ??= NavLinks::clean(self::saved($uid)['links'] ?? null, true);
         set_pconfig($uid, 'spa', 'channel_tabs', json_encode(['order' => $ids($order), 'hidden' => $ids($hidden), 'links' => $links]));
     }
 
@@ -131,7 +140,7 @@ class ChannelTabs
         $saved = self::saved($uid);
         if ($saved)
             return ['order' => (array) ($saved['order'] ?? []), 'hidden' => (array) ($saved['hidden'] ?? []),
-                'links' => NavLinks::clean($saved['links'] ?? null)];
+                'links' => NavLinks::clean($saved['links'] ?? null, true)];
         $nav = self::roots(\Zotlabs\Lib\Apps::app_list($uid, false, ['nav_pinned_app', 'nav_featured_app']) ?: []);
         // Only installed ones, so a later install isn't hidden from the start.
         return ['order' => [], 'links' => [], 'hidden' => array_keys(array_filter(self::APPS,

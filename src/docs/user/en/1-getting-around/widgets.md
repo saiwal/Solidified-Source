@@ -8,7 +8,7 @@ The right sidebar (and a few other regions, like above content, header, footer) 
 
 ## Entering Edit Mode
 
-On any page you own, click the **pencil icon** (**Edit layout**) among the icons at the top of the page (on a phone, in the app drawer). Every widget region gets a dashed outline, and each widget shows a small toolbar with width, move, remove, and (for some widgets) settings controls, plus an **Add widget** button at the bottom of the list. Click the **✓** (**Done editing**) when you're finished.
+On any page you own, click the **blocks with a plus** (**Edit layout**) among the icons at the top of the page (on a phone, in the app drawer). Every widget region gets a dashed outline, and each widget shows a small toolbar with width, move, remove, and (for some widgets) settings controls, plus an **Add widget** button at the bottom of the list. Click the **✓** (**Done editing**) when you're finished.
 
 ![Right sidebar in edit mode with per-widget toolbars and an Add widget button](widgets/edit-mode.png)
 

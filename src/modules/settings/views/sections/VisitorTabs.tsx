@@ -1,5 +1,7 @@
 import { For, Show, createSignal, untrack } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
+import { createQueryResource } from "@utsukta/spa-core/lib/createQueryResource";
+import { fetchMyMenus } from "@utsukta/spa-core/lib/menus";
 import { useQuery, useQueryClient } from "@utsukta/spa-core/lib/query";
 import { createDragReorder } from "@utsukta/spa-core/lib/useDragReorder";
 import { channelTabLabel } from "@utsukta/spa-core/lib/useNav";
@@ -13,16 +15,18 @@ import { ListRowSkeletons } from "@/shared/views/ui";
 import { ErrorState } from "@ui/ErrorState";
 import { MdFillAdd } from "solid-icons/md";
 import ArrangeRow from "./ArrangeRow";
-import LinkDialog, { type LinkFields } from "./LinkDialog";
+import LinkDialog, { menuUrl, type LinkFields } from "./LinkDialog";
 
 interface ChannelTab {
   id: string;
   icon: string;
   shown: boolean;
-  /** Both only on a link the owner added. */
+  /** Both only on a link or a menu ("menu:<name>") the owner added. */
   name?: string;
   url?: string;
 }
+
+const isMenu = (tab: ChannelTab) => !!tab.url?.startsWith("menu:");
 
 const KEY = ["settings", "channel-tabs"] as const;
 const URL = "/spa/settings/channel-tabs";
@@ -65,14 +69,18 @@ export default function VisitorTabs() {
     }
   };
 
-  const [linkForm, setLinkForm] = createSignal<{ tab?: ChannelTab } | null>(null);
+  const [menus] = createQueryResource("my-menus", fetchMyMenus);
+  // Renamed or deleted since: visitors get no tab for it.
+  const menuGone = (tab: ChannelTab) => isMenu(tab) && !!menus() && !menus()!.some((m) => menuUrl(m) === tab.url);
+
+  const [linkForm, setLinkForm] = createSignal<{ tab?: ChannelTab; menu: boolean } | null>(null);
   // Not shown before the hub took the address; what it refuses, the form says.
-  const saveLink = async (old: ChannelTab | undefined, fields: LinkFields) => {
-    const tab = { id: `l${Date.now().toString(36)}`, icon: "link", shown: true, ...old, ...fields };
+  const saveLink = async (old: ChannelTab | undefined, fields: LinkFields, icon: string) => {
+    const tab = { id: `l${Date.now().toString(36)}`, icon, shown: true, ...old, ...fields };
     queryClient.setQueryData(KEY, await post(old ? tabs().map((x) => (x.id === tab.id ? tab : x)) : [...tabs(), tab]));
   };
   const deleteLink = (tab: ChannelTab) => {
-    if (confirm(t("settings.link_delete_confirm", { name: name(tab) }))) void save(tabs().filter((x) => x.id !== tab.id));
+    if (confirm(t(isMenu(tab) ? "settings.menu_remove_confirm" : "settings.link_delete_confirm", { name: name(tab) }))) void save(tabs().filter((x) => x.id !== tab.id));
   };
 
   const reorder = (ids: string[]) => save(ids.map((id) => tabs().find((x) => x.id === id)!));
@@ -106,10 +114,17 @@ export default function VisitorTabs() {
                 onGrab={() => drag.beginDrag(tab())}
                 onStep={(by) => step(tab(), by)}
               >
+                <Show when={menuGone(tab())}>
+                  <span class="text-xs text-warning-txt">{t("settings.menu_gone")}</span>
+                </Show>
                 <Show when={tab().url}>
                   <Menu label={t("layout.nav_item_options", { name: name(tab()) })} class="w-44">
-                    <MenuItem onClick={() => setLinkForm({ tab: tab() })}>{t("settings.link_edit")}</MenuItem>
-                    <MenuItem danger onClick={() => deleteLink(tab())}>{t("settings.link_delete")}</MenuItem>
+                    <MenuItem disabled={isMenu(tab()) && !menus()} onClick={() => setLinkForm({ tab: tab(), menu: isMenu(tab()) })}>
+                      {t(isMenu(tab()) ? "settings.menu_edit" : "settings.link_edit")}
+                    </MenuItem>
+                    <MenuItem danger onClick={() => deleteLink(tab())}>
+                      {t(isMenu(tab()) ? "settings.menu_remove" : "settings.link_delete")}
+                    </MenuItem>
                   </Menu>
                 </Show>
                 <Show
@@ -127,14 +142,18 @@ export default function VisitorTabs() {
           </For>
         </ul>
         <p class="sr-only" aria-live="polite">{moved()}</p>
-        <Button size="sm" variant="ghost" class="mt-3" onClick={() => setLinkForm({})}><MdFillAdd size={16} /> {t("settings.link_add")}</Button>
+        <div class="mt-3 flex flex-wrap gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setLinkForm({ menu: false })}><MdFillAdd size={16} /> {t("settings.link_add")}</Button>
+          <Button size="sm" variant="ghost" disabled={!menus()} onClick={() => setLinkForm({ menu: true })}><MdFillAdd size={16} /> {t("settings.menu_add")}</Button>
+        </div>
         <p class="mt-3 px-1.5 text-xs leading-relaxed text-muted">{t("settings.tabs_note")}</p>
         <Show when={linkForm()}>
           {(form) => (
             <LinkDialog
               link={untrack(() => { const tab = form().tab; return tab && { name: tab.name!, url: tab.url! }; })}
-              note={t("settings.link_tabs_note")}
-              onSave={(fields) => saveLink(untrack(() => form().tab), fields)}
+              menus={untrack(() => (form().menu ? menus() : undefined))}
+              note={t(form().menu ? "settings.menu_note" : "settings.link_tabs_note")}
+              onSave={(fields) => saveLink(untrack(() => form().tab), fields, untrack(() => (form().menu ? "menu" : "link")))}
               onClose={() => setLinkForm(null)}
             />
           )}
