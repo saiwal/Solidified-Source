@@ -162,3 +162,16 @@ Without it the hub works exactly as before.
 - **Running the sidecar** gives ready-made setup for your server: a systemd service and the web-server rule for nginx or Apache. It needs [Bun](https://bun.sh) installed. The service contains the hub's secret, so keep it private; **New secret** replaces it, after which the sidecar must be restarted with the new one.
 
 On a Docker install (solidified-plus) the sidecar comes preconfigured. Installation: see the admin guide, [Live sidecar](/help/admin/live-sidecar).
+
+<!-- navigation -->
+## Navigation
+
+The nav a new channel on this hub starts with. Without one, new channels get
+the built-in groups and the apps the hub installs for everyone.
+
+1. Arrange your own nav under **Settings → Navigation**: groups, order, favorites, hidden apps.
+2. Come back here and choose **Copy my nav**. **Copy the links I added too** is off at first, as your links may be meant for you alone.
+
+What you copied stays as it is when you change your own nav later; copy it again to update it. **Go back to the built-in nav** removes it.
+
+Channels that already exist keep their nav. Their owners can switch with **Reset to this hub's nav** in their settings. An app a channel hasn't installed is left out until it is.

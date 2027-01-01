@@ -96,6 +96,15 @@ export interface NavChannelTab {
   id: string;
   url: string;
   icon: string;
+  /** Only on a link the owner added: its name. */
+  label?: string;
+}
+
+/** A link someone added to their nav (pconfig spa/nav_links): a path on this hub, or an http(s) address. */
+export interface NavLink {
+  id: string;
+  name: string;
+  url: string;
 }
 
 /** Site config of the openstreetmap addon (see Api/Handlers/Nav.php). */
@@ -134,6 +143,10 @@ export interface NavApiResponse {
   hidden_paths: string[];
   /** Your own grouping of the nav, null = the built-in one — owner only */
   nav_groups: NavGroupsSetting | null;
+  /** Links you added, in the lists above as /nav-link/<id> — owner only */
+  nav_links: NavLink[];
+  /** The admin set up a nav to start from, which a reset goes back to — owner only */
+  nav_default: boolean;
   /** User's featured app selection (nav_featured_app) — empty for non-local users */
   featured: NavApp[];
   /** Full built-in system app list (syslist / get_system_apps) — available to all users */
@@ -276,6 +289,8 @@ export async function fetchNavApi(channelNick?: string): Promise<NavApiResponse>
     pinned_paths:     raw.pinned_paths ?? [],
     hidden_paths:     raw.hidden_paths ?? [],
     nav_groups:       raw.nav_groups ?? null,
+    nav_links:        raw.nav_links ?? [],
+    nav_default:      raw.nav_default ?? false,
     featured,
     system_apps,
     channel_tabs:     raw.channel_tabs ?? [],

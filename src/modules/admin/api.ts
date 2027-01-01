@@ -6,7 +6,7 @@ import type {
   AdminQueue, AdminQueueworker, QueueworkerSettings,
   AdminProfileFields, ProfdefField, DbUpdate, AdminLogs,
   AdminServiceClass, AdminServiceClasses, ServiceClassProperties,
-  SettingsForm, AdminLive,
+  SettingsForm, AdminLive, AdminNav,
 } from "./types";
 import { translate } from "@utsukta/spa-core/i18n";
 
@@ -261,3 +261,8 @@ export const saveLogSettings = (settings: { debugging: boolean; logfile: string;
 
 export const fetchAdminLive = () => get<AdminLive>("live");
 export const saveAdminLive = async (data: Partial<AdminLive> & { regenerate_secret?: boolean; block_host?: string }): Promise<void> => { await post("live", data); };
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+
+export const fetchAdminNav = () => get<AdminNav>("navigation");
+export const saveAdminNav = (data: { action: "copy"; links: boolean } | { action: "clear" }) => post<AdminNav>("navigation", data);

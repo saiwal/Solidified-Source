@@ -3,6 +3,8 @@ namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Live;
+use Utsukta\SpaCore\Api\NavDefaults;
+use Utsukta\SpaCore\Api\NavLinks;
 use Utsukta\SpaCore\Api\Response;
 use Zotlabs\Lib\Config;
 use Zotlabs\Lib\Queue as LibQueue;
@@ -148,6 +150,7 @@ class Admin
             case 'db-updates':     $this->getDbUpdates();     break;
             case 'logs':           $this->getLogs();          break;
             case 'live':           $this->getLive();          break;
+            case 'navigation':     $this->getNavigation();    break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -174,6 +177,7 @@ class Admin
             case 'queueworker':     $this->postQueueworker();    break;
             case 'inspect-queue':   $this->postQueue();          break;
             case 'live':            $this->postLive();           break;
+            case 'navigation':      $this->postNavigation();     break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -943,6 +947,33 @@ class Admin
                 Config::Set('system', $k, intval((bool) $data[$k]));
 
         Response::send(['status' => 'ok']);
+    }
+
+    // ── Navigation (the nav a new channel starts with) ─────────────────────────
+
+    private function getNavigation(): void
+    {
+        $d = NavDefaults::get();
+        Response::send([
+            'default'  => $d ? [
+                'saved'     => $d['saved'] ?? null,
+                // Groups are listed by name only when the admin gave them one.
+                'groups'    => array_values(array_filter(array_column($d['groups'] ?? [], 'name'))),
+                'favorites' => count($d['pinned'] ?? []) + count(array_keys($d['apps'] ?? [], 'pinned', true)),
+                'links'     => $d['links'] ?? [],
+            ] : null,
+            'my_links' => NavLinks::own(local_channel()),
+        ]);
+    }
+
+    /** {action: "copy", links: bool} takes your nav as the default, {action: "clear"} drops it. */
+    private function postNavigation(): void
+    {
+        $action = Auth::$parsedBody['action'] ?? '';
+        if ($action === 'copy') NavDefaults::saveFrom(local_channel(), !empty(Auth::$parsedBody['links']));
+        elseif ($action === 'clear') NavDefaults::clear();
+        else Response::error(400, 'Invalid request');
+        $this->getNavigation();
     }
 
     // ── Live (the optional Bun sidecar) ────────────────────────────────────────

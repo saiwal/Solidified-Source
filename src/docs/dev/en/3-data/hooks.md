@@ -70,6 +70,7 @@ payload by reference and a literal is a PHP fatal. Assign it to a variable first
 | `post_remote`, `post_remote_update` | `quotes.php` `quote_post_remote` | `QuoteIngest::onPostRemote` | Expands a zot quote-post's bare `RE: <url>` into a stored `[share]` block, as core already does for ActivityPub. |
 | `item_stored` | `forumnotify.php` `forum_item_stored` | `ForumNotify::onItemStored` | Notifies the sender of a forum DM about comments on the forum's repost of it, which core doesn't do. |
 | `encode_person` | `chatids.php` `chatids_encode_person` | `ChatAddresses::encodePerson` | Publishes a public profile's Matrix / Delta Chat addresses as ActivityPub actor fields. [Chat apps](chat-apps) |
+| `create_identity` | `navdefaults.php` `navdefaults_create_identity` | `NavDefaults::onCreate` | Gives a new channel the nav its hub's admin set up. [Navigation](nav-system) |
 | `cron` | `cartsubs.php` `cartsubs_cron` | `Handlers\Cart::onCron` | Expires cart subscriptions and purges abandoned carts. [Cart](cart) |
 | `collect_public_recipients` | `grouponly.php` `grouponly_collect` | `GroupOnly::collect` | Narrows a group-only public post's delivery to the groups it mentions. [Group-only delivery](group-only-delivery) |
 | `permissions_list` | `articleperms.php` `articleperms_permissions_list` | `ArticlePerms::permissionsList` | Adds the `write_articles` permission (who may submit articles). Registration also runs `ArticlePerms::migrate()`, seeding it from `write_pages`. [Co-authored articles](article-coauthoring) |

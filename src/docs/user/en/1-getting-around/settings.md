@@ -104,7 +104,9 @@ you took out.
 - **⋯ on an app**: the same moves as a menu, handy on a phone.
 - **⋯ on a group**: rename it or move it up or down. A group you added can be deleted; its apps go back to the group they came from.
 - **Add group**: makes a group of your own. Your nav leaves out empty groups.
+- **Add link**: puts any address in your nav, under a name you choose: a page of this hub, a search you run often, another site. Edit or delete it from its **⋯**. Only you see it.
 - **Reset groups and order**: back to the built-in groups, in alphabetical order. Favorites and hidden apps stay as they are.
+- **Reset to this hub's nav** is there instead if your admin set up a nav for this hub. It also replaces your favorites and hidden apps. Links you added stay.
 
 A hidden app stays on, and search (Ctrl+K) still finds it. To turn an app off,
 use **Integrations**.
@@ -120,6 +122,7 @@ on, in the order you choose.
 
 - **Switch**: shows or hides that tab for visitors. The channel itself is always there.
 - **Handle**: drag a tab to another place, or use the arrow keys.
+- **Add link**: a tab that leads to any address, such as your shop or a page on another site. Everyone who may see your profile sees it.
 
 Until you change something here, or hide, show or install an app, visitors see
 the apps you have in your nav.

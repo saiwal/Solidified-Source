@@ -3,6 +3,8 @@ namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\ChannelTabs;
+use Utsukta\SpaCore\Api\NavDefaults;
+use Utsukta\SpaCore\Api\NavLinks;
 use Utsukta\SpaCore\Api\ColorSchemes;
 use Utsukta\SpaCore\Api\HubDefaults;
 use Utsukta\SpaCore\Api\Response;
@@ -666,7 +668,9 @@ class Settings
     {
         $channel = App::get_channel();
         Response::send(['tabs' => array_map(
-            fn($t) => ['id' => $t['id'], 'icon' => $t['icon'], 'shown' => $t['shown']],
+            // A link of the owner's has its name and address too.
+            fn($t) => ['id' => $t['id'], 'icon' => $t['icon'], 'shown' => $t['shown']]
+                + (isset($t['label']) ? ['name' => $t['label'], 'url' => $t['url']] : []),
             ChannelTabs::all(intval($channel['channel_id']), $channel['channel_address'])
         )]);
     }
@@ -846,7 +850,7 @@ class Settings
      * other hubs never learn the app list changed. System apps and
      * user-created apps ride different sync keys.
      */
-    private static function syncApp(int $uid, string $guid): void
+    public static function syncApp(int $uid, string $guid): void
     {
         $sync = q("SELECT * FROM app WHERE app_channel = %d AND app_id = '%s' LIMIT 1",
             intval($uid), dbesc($guid));
@@ -1001,7 +1005,11 @@ class Settings
             case 'channel-tabs':
                 if (!is_array($data['order'] ?? null) || !is_array($data['hidden'] ?? null))
                     Response::error(400, 'Invalid request');
-                ChannelTabs::save($uid, $data['order'], $data['hidden']);
+                // Without `links` (an older client) they stay as they are.
+                $links = isset($data['links']) ? NavLinks::clean($data['links']) : null;
+                if ($links !== null && count($links) !== count((array) $data['links']))
+                    Response::error(400, 'Invalid URL');
+                ChannelTabs::save($uid, $data['order'], $data['hidden'], $links);
                 $this->sendChannelTabs();
                 break;
             case 'features':
@@ -1248,7 +1256,7 @@ class Settings
     {
         $action = $data['action'] ?? '';
 
-        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'groups', 'toggle-frontend', 'kanban', 'startpage', 'article_reviewers'], true))
+        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'groups', 'links', 'reset', 'toggle-frontend', 'kanban', 'startpage', 'article_reviewers'], true))
             Response::error(400, 'Invalid request');
 
         // The cards module's kanban board — a plain per-user flag rather than an
@@ -1297,6 +1305,24 @@ class Settings
             if ($set) set_pconfig($uid, 'spa', 'nav_groups', json_encode($set));
             else del_pconfig($uid, 'spa', 'nav_groups');
             Response::send(['status' => 'ok']);
+        }
+
+        // Your own links in your nav, the whole list.
+        if ($action === 'links') {
+            $links = NavLinks::clean($data['links'] ?? null);
+            if (!is_array($data['links'] ?? null) || count($links) !== count($data['links']))
+                Response::error(400, 'Invalid URL');
+            NavLinks::saveOwn($uid, $links);
+            Response::send(['status' => 'ok']);
+        }
+
+        // Back to the nav this hub's admin set up, else to the built-in groups in alphabetical order.
+        if ($action === 'reset') {
+            if (!NavDefaults::apply($uid)) {
+                del_pconfig($uid, 'spa', 'nav_groups');
+                del_pconfig($uid, 'spa', 'nav_order');
+            }
+            Response::send(['status' => 'ok', 'nav_order' => NavLinks::paths($uid, 'nav_order')]);
         }
 
         if ($action === 'toggle-frontend') {

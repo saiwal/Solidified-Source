@@ -9,7 +9,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { ModuleDef, NavContext, NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { getModules, isAppInstalled, isModuleActive, moduleIdForPath } from "@utsukta/spa-core/module-registry";
-import { visibleForOwner } from "@utsukta/spa-core/lib/useNav";
+import { opensElsewhere, visibleForOwner } from "@utsukta/spa-core/lib/useNav";
 import { ensureNamespaces } from "@utsukta/spa-core/i18n";
 import { isLocalUser } from "@utsukta/spa-core/store/auth-store";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
@@ -83,7 +83,7 @@ export function loadJumpLabels(mods: ModuleDef[] = getModules().filter((m) => m.
 export function navEntries(items: NavItemDef[], term: string, group: string): Entry[] {
   const q = term.trim().toLowerCase();
   const hits = q ? items.filter((i) => label(i).toLowerCase().includes(q)) : items.slice(0, 8);
-  return hits.map((i) => ({ key: `nav:${i.path}`, group, title: label(i), href: href(i), icon: getNavIcon(i.icon, 18) }));
+  return hits.map((i) => ({ key: `nav:${i.path}`, group, title: label(i), href: href(i), external: opensElsewhere(i), icon: getNavIcon(i.icon, 18) }));
 }
 
 export function contentEntries(results: FindResult[], groupOf: (r: FindResult) => string): Entry[] {

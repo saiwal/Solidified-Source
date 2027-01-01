@@ -19,6 +19,7 @@ import { Avatar } from "@ui/Avatar";
 import { IconButton } from "@ui/Button";
 import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { getNavIcon } from "../NavItem";
+import { useNavLink } from "../nav-link";
 import { switchToChannel } from "../ChannelSwitcher";
 import AppDrawer, { TileFace, tileClass } from "./AppDrawer";
 import { anyUnread } from "./app-categories";
@@ -61,6 +62,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
   } = props.chrome;
 
   const favorites = useFavorites(navItems);
+  const navLink = useNavLink();
   const isAuthenticated = () =>
     !!(navViewer()?.is_local || navViewer()?.is_remote || navViewer()?.is_admin);
 
@@ -146,7 +148,9 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
               {(item) => (
                 <a
                   href={hrefOf(item)}
-                  onClick={() => setFavOpen(false)}
+                  target={navLink(item).target}
+                  rel={navLink(item).rel}
+                  onClick={(e) => { navLink(item).open?.(e); setFavOpen(false); }}
                   class={`${tileClass} data-active:!text-accent-txt`}
                 >
                   <TileFace icon={getNavIcon(item.icon, 24)} label={labelOf(item)} badge={item.badge?.()} />

@@ -103,6 +103,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
       >
         <NavItem
           href={p.item.href}
+          link={p.item.link}
           label={p.item.label}
           icon={p.item.icon}
           badge={p.item.badge}
@@ -303,6 +304,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
                       </Show>
                       <NavItem
                         href={item.href}
+                        link={item.link}
                         label={item.label}
                         icon={item.icon}
                         badge={item.badge}

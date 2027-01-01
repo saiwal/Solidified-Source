@@ -108,7 +108,9 @@ Zuerst kommen deine Favoriten, dann deine Apps in Gruppen. Unter
 - **⋯ an einer App**: dasselbe als Menü, praktisch am Handy.
 - **⋯ an einer Gruppe**: benenne sie um oder verschieb sie nach oben oder unten. Eine selbst angelegte Gruppe kannst du löschen; ihre Apps gehen dahin zurück, wo sie herkamen.
 - **Gruppe hinzufügen**: legt eine eigene Gruppe an. Leere Gruppen zeigt deine Navigation nicht.
+- **Link hinzufügen**: setzt eine beliebige Adresse unter einem Namen deiner Wahl in deine Navigation: eine Seite dieses Hubs, eine Suche, die du oft brauchst, eine andere Website. Über **⋯** bearbeitest oder löschst du ihn. Nur du siehst ihn.
 - **Gruppen und Reihenfolge zurücksetzen**: zurück zu den eingebauten Gruppen in alphabetischer Reihenfolge. Favoriten und ausgeblendete Apps bleiben, wie sie sind.
+- **Auf die Navigation dieses Hubs zurücksetzen** steht stattdessen da, wenn dein Admin eine Navigation für diesen Hub eingerichtet hat. Das ersetzt auch deine Favoriten und ausgeblendeten Apps. Von dir hinzugefügte Links bleiben.
 
 Eine ausgeblendete App bleibt an, und die Suche (Strg+K) findet sie weiterhin.
 Ausschalten kannst du eine App unter **Integrationen**.
@@ -124,6 +126,7 @@ so weiter, in der Reihenfolge, die du wählst.
 
 - **Schalter**: zeigt den Tab Besuchern oder blendet ihn aus. Der Kanal selbst ist immer da.
 - **Griff**: zieh einen Tab an eine andere Stelle, oder nimm die Pfeiltasten.
+- **Link hinzufügen**: ein Tab, der zu einer beliebigen Adresse führt, etwa zu deinem Shop oder einer Seite anderswo. Alle, die dein Profil sehen dürfen, sehen ihn.
 
 Solange du hier nichts änderst und keine App ausblendest, einblendest oder
 installierst, sehen Besucher die Apps, die in deiner Navigation stehen.

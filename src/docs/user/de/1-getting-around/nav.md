@@ -183,6 +183,11 @@ Nur mobil. Öffnet die App-Schublade: oben das Seitenlogo, dann deine angeheftet
 
 Nur mobil. Öffnet ein Schnellmenü deiner angehefteten Apps, ohne die ganze App-Schublade zu öffnen. Apps heftest du mit dem Stern in der App-Schublade oder unter Einstellungen → Navigation an oder ab. Ein Bereich innerhalb einer App, etwa Hubs im Verzeichnis oder Privatsphäre in den Einstellungen, hat seinen eigenen Stern in der Bereichsliste dieser App. Solange nichts angeheftet ist, erklärt es dir, wie das geht.
 
+<!-- links -->
+## Links
+
+Ein Link, der keine App dieses Hubs ist: in deiner eigenen Navigation einer, den du unter Einstellungen → Navigation hinzugefügt hast, auf einem Kanal einer, den sein Inhaber für Besucher hinzugefügt hat. Eine Seite dieses Hubs öffnet sich hier, jede andere Adresse in einem neuen Tab.
+
 <!-- actions -->
 ## Aktionen
 

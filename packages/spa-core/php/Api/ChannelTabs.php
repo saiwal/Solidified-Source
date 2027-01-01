@@ -5,9 +5,9 @@ use Utsukta\SpaCore\Api\Handlers\Links;
 
 /**
  * The tabs a channel shows its visitors: which of those it could offer, and in
- * what order, is the owner's own list (Settings → Channel tabs; pconfig
- * spa/channel_tabs {order, hidden}, both tab ids), separate from the owner's
- * nav. Hiding a tab only takes the link away: the permissions of the page
+ * what order, is the owner's own list (Settings → Navigation; pconfig
+ * spa/channel_tabs {order, hidden, links}: tab ids, and the owner's own links,
+ * which are tabs too), separate from the owner's nav. Hiding a tab only takes the link away: the permissions of the page
  * behind it decide who gets in, and a visitor without them never sees the tab.
  */
 class ChannelTabs
@@ -24,9 +24,10 @@ class ChannelTabs
 
     /**
      * Every tab the channel could show, in the owner's order.
-     * `perm` is what an observer needs to see it ('' = nothing).
+     * `perm` is what an observer needs to see it ('' = nothing). Only a link
+     * has a `label`; clients name the others.
      *
-     * @return array<int, array{id: string, url: string, icon: string, perm: string, shown: bool}>
+     * @return array<int, array{id: string, url: string, icon: string, perm: string, shown: bool, label?: string}>
      */
     public static function all(int $uid, string $nick): array
     {
@@ -58,6 +59,10 @@ class ChannelTabs
             !isset(self::APPS[$t['id']]) || isset($installed[self::APPS[$t['id']]]));
 
         $set = self::setting($uid, $installed);
+        // A link has no permissions of its own, so it shows with the profile:
+        // a closed channel doesn't tell strangers about it.
+        foreach ($set['links'] as $l)
+            $tabs[] = ['id' => $l['id'], 'url' => $l['url'], 'icon' => 'link', 'perm' => 'view_profile', 'label' => $l['name']];
         return self::arrange(array_values($tabs), $set['order'], $set['hidden']);
     }
 
@@ -67,7 +72,7 @@ class ChannelTabs
         $out = [];
         foreach (self::all($uid, $nick) as $t) {
             if ($t['shown'] && ($t['perm'] === '' || !empty($perms[$t['perm']])))
-                $out[] = ['id' => $t['id'], 'url' => $t['url'], 'icon' => $t['icon']];
+                $out[] = array_diff_key($t, ['perm' => 1, 'shown' => 1]);
         }
         return $out;
     }
@@ -82,11 +87,13 @@ class ChannelTabs
         ], $tabs);
     }
 
-    public static function save(int $uid, array $order, array $hidden): void
+    /** $links: a clean list (NavLinks), null = keep the saved ones. */
+    public static function save(int $uid, array $order, array $hidden, ?array $links = null): void
     {
         $ids = fn($list) => array_values(array_unique(array_filter($list,
-            fn($id) => is_string($id) && preg_match('/^[a-z-]{1,32}$/', $id))));
-        set_pconfig($uid, 'spa', 'channel_tabs', json_encode(['order' => $ids($order), 'hidden' => $ids($hidden)]));
+            fn($id) => is_string($id) && preg_match('/^[a-z0-9-]{1,32}$/', $id))));
+        $links ??= NavLinks::clean(self::saved($uid)['links'] ?? null);
+        set_pconfig($uid, 'spa', 'channel_tabs', json_encode(['order' => $ids($order), 'hidden' => $ids($hidden), 'links' => $links]));
     }
 
     /**
@@ -118,15 +125,16 @@ class ChannelTabs
         return is_array($raw) ? $raw : null;
     }
 
-    /** @return array{order: string[], hidden: string[]} */
+    /** @return array{order: string[], hidden: string[], links: array} */
     private static function setting(int $uid, array $installed): array
     {
         $saved = self::saved($uid);
         if ($saved)
-            return ['order' => (array) ($saved['order'] ?? []), 'hidden' => (array) ($saved['hidden'] ?? [])];
+            return ['order' => (array) ($saved['order'] ?? []), 'hidden' => (array) ($saved['hidden'] ?? []),
+                'links' => NavLinks::clean($saved['links'] ?? null)];
         $nav = self::roots(\Zotlabs\Lib\Apps::app_list($uid, false, ['nav_pinned_app', 'nav_featured_app']) ?: []);
         // Only installed ones, so a later install isn't hidden from the start.
-        return ['order' => [], 'hidden' => array_keys(array_filter(self::APPS,
+        return ['order' => [], 'links' => [], 'hidden' => array_keys(array_filter(self::APPS,
             fn($root) => isset($installed[$root]) && !isset($nav[$root])))];
     }
 

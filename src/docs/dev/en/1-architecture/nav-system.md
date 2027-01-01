@@ -29,7 +29,7 @@ const navItems = useNav(subjectNick);  // () => NavItemDef[]
 |---------|-----------|
 | `local` (visiting someone else's channel) | Channel tabs only |
 | `anonymous` or `remote` (visiting a channel) | Channel tabs + system apps |
-| `owner` (own channel / personal pages) | Pinned + featured (if installed) + admin (if admin) |
+| `owner` (own channel / personal pages) | Pinned + featured (if installed) + your links + admin (if admin) |
 | Visitor not on a channel | System apps only |
 
 ### App Filtering
@@ -212,6 +212,32 @@ Every move goes through `moveNavItem()` (`layout/nav-arrange.ts`), followed by
 long-press in the rail, the top bar and the phone drawer. It is a shortcut:
 whatever it does must stay possible in Settings → Navigation.
 
+## Links you add
+
+Pconfig `spa/nav_links`, a list of `{id, name, url}` (owner only,
+`navData().nav_links`). A link's nav path is `/nav-link/<id>`, so favorites,
+groups, hiding and order hold it like any other item; `/nav-link/…` is never a
+route. `Api/NavLinks.php` is the one check of an address: an http(s) one, or a
+path on this hub (a full address of this hub is stored as its path). Save the
+whole list with `{action: "links", links}`; a link that's gone also leaves the
+favorites and the hidden ones.
+
+Everything that renders a nav item takes `target`, `rel` and the click from
+`useNavLink()` (`shared/views/nav-link.ts`): an address no module serves opens in
+a new tab, and one with a query is navigated to by us, because the router would
+mark `/network?search=x` as the current page on all of `/network`.
+
+## The hub's own nav
+
+Admin → Navigation copies the admin's arrangement into site config
+`spa/nav_defaults` (`Api/NavDefaults.php`), with `$nick` in place of the
+channel's name. A new channel gets a copy, once: groups, order and links in the
+`create_identity` hook, favorites and hidden apps on its first `GET /spa/nav`,
+since core installs a channel's apps only then (pconfig `spa/nav_start` marks it).
+Nothing else reads it, so changing it later changes no channel. Reset in
+Settings → Navigation (`{action: "reset"}`, `navData().nav_default`) applies it
+to a channel that already exists, and keeps the links added there.
+
 ## Visitors' channel tabs
 
 What a visitor's nav shows on a channel is the owner's own list (Settings →
@@ -226,7 +252,9 @@ never rename one.
 A channel that never saved a list follows its nav, as every channel did before:
 an app the owner hid isn't a tab. `detachFromNav()` freezes that state into a
 list right before an app is installed, removed, hidden, shown or favorited, so from then on the two are
-apart. Apps are told apart by `ChannelTabs::appRoot()`, which keeps Calendar and
+apart. A link the owner added is a tab too: `links` in the same pconfig, the
+link's id as tab id, sent with its name as `label`, shown to whoever may see
+the profile (`view_profile`). Apps are told apart by `ChannelTabs::appRoot()`, which keeps Calendar and
 CardDAV (both `/cdav/…`) separate. Hiding a tab is not access control.
 
 ## Mobile app drawer & bar

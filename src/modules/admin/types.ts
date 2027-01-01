@@ -1,3 +1,5 @@
+import type { NavLink } from "@utsukta/spa-core/lib/nav-api";
+
 // ── Summary ───────────────────────────────────────────────────────────────────
 
 export interface AdminSummary {
@@ -419,4 +421,12 @@ export interface AdminLive {
   connections: number;
   /** Connected observers grouped by home hub, busiest first; host "" = unknown. */
   hubs: { host: string; url: string; observers: number; conns: number; blocked: boolean }[];
+}
+
+// ── Navigation (the nav a new channel starts with) ────────────────────────────
+
+export interface AdminNav {
+  /** null = the built-in nav. `groups` are those with a name of their own. */
+  default: { saved: string; groups: string[]; favorites: number; links: NavLink[] } | null;
+  my_links: NavLink[];
 }

@@ -13,6 +13,7 @@ import { Avatar } from "@ui/Avatar";
 import { CountBadge } from "@ui/Badge";
 import { IconButton } from "@ui/Button";
 import { getNavIcon } from "@/shared/views/NavItem";
+import { useNavLink } from "@/shared/views/nav-link";
 import { NavUtilityIcons } from "@/shared/views/NavUtilities";
 import { switchToChannel } from "@/shared/views/ChannelSwitcher";
 import BrandBlock from "@/shared/views/layout/BrandBlock";
@@ -57,13 +58,11 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
     return groupNavItems(navItems().filter((i) => !fav.has(i.path)), navData());
   });
 
-  // Absolute URLs do a hard navigation (rel=external keeps the router's hands
-  // off). The current tab is the router's `data-active` (path or path prefix,
+  const navLink = useNavLink();
+  // The current tab is the router's `data-active` (path or path prefix,
   // query ignored) — see NavItem on why we don't write aria-current here.
-  const isAbsolute = (h: string) => /^https?:\/\//.test(h);
-
   const Tab = (p: { item: NavItemDef }) => {
-    const href = () => str(p.item.href);
+    const anchor = () => navLink(p.item);
     return (
       <NavItemMenu item={p.item} favorite section={!navItems().some((i) => i.path === p.item.path)} disabled={!grouped()}>
       <div
@@ -89,8 +88,10 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
         </Show>
       <a
         ref={helpable(() => navItemHelpTarget(p.item))}
-        href={href()}
-        rel={isAbsolute(href()) ? "external" : undefined}
+        href={str(p.item.href)}
+        target={anchor().target}
+        rel={anchor().rel}
+        onClick={(e) => anchor().open?.(e)}
         class="hz-topbar-tab flex shrink-0 items-center gap-2 px-4"
       >
         <span aria-hidden="true" class="flex">{getNavIcon(p.item.icon, 18)}</span>
@@ -150,7 +151,13 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                       <For each={group.items}>
                         {(item) => (
                           <NavItemMenu item={item} favorite={false} group={group.id}>
-                            <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
+                            <MenuItem
+                              href={str(item.href)}
+                              target={navLink(item).target}
+                              rel={navLink(item).rel}
+                              onClick={(e) => navLink(item).open?.(e)}
+                              icon={getNavIcon(item.icon, 18)}
+                            >
                               {str(item.label)}
                               <CountBadge n={Number(item.badge?.() ?? 0)} class="ml-auto" />
                             </MenuItem>

@@ -160,3 +160,16 @@ funktioniert der Hub genau wie bisher.
 - **Den Dienst betreiben** liefert fertige Einrichtung für deinen Server: einen systemd-Dienst und die Regel für nginx oder Apache. Dafür muss [Bun](https://bun.sh) installiert sein. Der Dienst enthält das Geheimnis des Hubs, halte ihn privat; **Neues Geheimnis** ersetzt es, danach muss der Dienst damit neu gestartet werden.
 
 Bei einer Docker-Installation (solidified-plus) ist der Dienst schon eingerichtet. Installation: siehe Admin-Handbuch, [Live-Dienst](/help/admin/live-sidecar).
+
+<!-- navigation -->
+## Navigation
+
+Die Navigation, mit der ein neuer Kanal auf diesem Hub beginnt. Ohne sie bekommen
+neue Kanäle die eingebauten Gruppen und die Apps, die der Hub für alle installiert.
+
+1. Richte deine eigene Navigation unter **Einstellungen → Navigation** ein: Gruppen, Reihenfolge, Favoriten, ausgeblendete Apps.
+2. Komm hierher zurück und wähle **Meine Navigation kopieren**. **Auch meine hinzugefügten Links kopieren** ist zuerst aus, denn deine Links sind vielleicht nur für dich gedacht.
+
+Die Kopie bleibt, wie sie ist, wenn du deine eigene Navigation später änderst; kopiere sie erneut, um sie zu aktualisieren. **Zurück zur eingebauten Navigation** entfernt sie.
+
+Bestehende Kanäle behalten ihre Navigation. Ihre Inhaber können mit **Auf die Navigation dieses Hubs zurücksetzen** in ihren Einstellungen wechseln. Eine App, die ein Kanal nicht installiert hat, fehlt, bis er sie installiert.

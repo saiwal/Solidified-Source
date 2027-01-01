@@ -6,15 +6,22 @@ import { channelTabLabel } from "@utsukta/spa-core/lib/useNav";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useI18n, translate } from "@utsukta/spa-core/i18n";
 import { getNavIcon } from "@/shared/views/NavItem";
+import { Button } from "@ui/Button";
+import { Menu, MenuItem } from "@ui/Menu";
 import { Switch } from "@ui/Toggle";
 import { ListRowSkeletons } from "@/shared/views/ui";
 import { ErrorState } from "@ui/ErrorState";
+import { MdFillAdd } from "solid-icons/md";
 import ArrangeRow from "./ArrangeRow";
+import LinkDialog, { type LinkFields } from "./LinkDialog";
 
 interface ChannelTab {
   id: string;
   icon: string;
   shown: boolean;
+  /** Both only on a link the owner added. */
+  name?: string;
+  url?: string;
 }
 
 const KEY = ["settings", "channel-tabs"] as const;
@@ -22,9 +29,21 @@ const URL = "/spa/settings/channel-tabs";
 
 async function request(init?: RequestInit): Promise<ChannelTab[]> {
   const res = await apiFetch(URL, init);
-  if (!res.ok) throw new Error(`${translate("ui.load_failed")} (${res.status})`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error?.message ?? `${translate("ui.load_failed")} (${res.status})`);
+  }
   return (await res.json()).data.tabs;
 }
+
+const post = (tabs: ChannelTab[]) => request({
+  method: "POST",
+  body: JSON.stringify({
+    order: tabs.map((x) => x.id),
+    hidden: tabs.filter((x) => !x.shown).map((x) => x.id),
+    links: tabs.filter((x) => x.url).map(({ id, name, url }) => ({ id, name, url })),
+  }),
+});
 
 /** What visitors find in the nav of your channel, and in what order. Your own
  *  nav is the other tab (OwnNav); the two don't affect each other. */
@@ -33,20 +52,27 @@ export default function VisitorTabs() {
   const queryClient = useQueryClient();
   const query = useQuery(() => ({ queryKey: KEY, queryFn: () => request() }));
   const tabs = () => query.data ?? [];
-  const name = (tab: ChannelTab) => channelTabLabel(tab.id, t as (key: string) => string);
+  const name = (tab: ChannelTab) => tab.name ?? channelTabLabel(tab.id, t as (key: string) => string);
 
   // Shown at once; the hub's answer (or, after a failure, its list) follows.
   const save = async (next: ChannelTab[]) => {
     queryClient.setQueryData(KEY, next);
     try {
-      await request({
-        method: "POST",
-        body: JSON.stringify({ order: next.map((x) => x.id), hidden: next.filter((x) => !x.shown).map((x) => x.id) }),
-      });
+      await post(next);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("ui.error_title"));
       void queryClient.invalidateQueries({ queryKey: KEY });
     }
+  };
+
+  const [linkForm, setLinkForm] = createSignal<{ tab?: ChannelTab } | null>(null);
+  // Not shown before the hub took the address; what it refuses, the form says.
+  const saveLink = async (old: ChannelTab | undefined, fields: LinkFields) => {
+    const tab = { id: `l${Date.now().toString(36)}`, icon: "link", shown: true, ...old, ...fields };
+    queryClient.setQueryData(KEY, await post(old ? tabs().map((x) => (x.id === tab.id ? tab : x)) : [...tabs(), tab]));
+  };
+  const deleteLink = (tab: ChannelTab) => {
+    if (confirm(t("settings.link_delete_confirm", { name: name(tab) }))) void save(tabs().filter((x) => x.id !== tab.id));
   };
 
   const reorder = (ids: string[]) => save(ids.map((id) => tabs().find((x) => x.id === id)!));
@@ -80,6 +106,12 @@ export default function VisitorTabs() {
                 onGrab={() => drag.beginDrag(tab())}
                 onStep={(by) => step(tab(), by)}
               >
+                <Show when={tab().url}>
+                  <Menu label={t("layout.nav_item_options", { name: name(tab()) })} class="w-44">
+                    <MenuItem onClick={() => setLinkForm({ tab: tab() })}>{t("settings.link_edit")}</MenuItem>
+                    <MenuItem danger onClick={() => deleteLink(tab())}>{t("settings.link_delete")}</MenuItem>
+                  </Menu>
+                </Show>
                 <Show
                   when={tab().id !== "stream"}
                   fallback={<span class="pr-1 text-xs text-muted">{t("settings.tabs_always")}</span>}
@@ -95,7 +127,18 @@ export default function VisitorTabs() {
           </For>
         </ul>
         <p class="sr-only" aria-live="polite">{moved()}</p>
+        <Button size="sm" variant="ghost" class="mt-3" onClick={() => setLinkForm({})}><MdFillAdd size={16} /> {t("settings.link_add")}</Button>
         <p class="mt-3 px-1.5 text-xs leading-relaxed text-muted">{t("settings.tabs_note")}</p>
+        <Show when={linkForm()}>
+          {(form) => (
+            <LinkDialog
+              link={untrack(() => { const tab = form().tab; return tab && { name: tab.name!, url: tab.url! }; })}
+              note={t("settings.link_tabs_note")}
+              onSave={(fields) => saveLink(untrack(() => form().tab), fields)}
+              onClose={() => setLinkForm(null)}
+            />
+          )}
+        </Show>
       </Show>
     </Show>
   );

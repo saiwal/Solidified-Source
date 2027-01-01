@@ -148,6 +148,10 @@ Mobile only. Opens the app drawer: the site brand at the top, then your pinned a
 
 Mobile only. Opens a quick menu of the apps you have pinned, without opening the full app drawer. Pin or unpin apps with the star in the app drawer or in Settings → Navigation. A section inside an app, like Hubs in the Directory or Privacy in Settings, has its own star in that app's section list. With nothing pinned yet it tells you how.
 
+## Links
+
+A link that isn't one of this hub's apps: in your own nav one you added in Settings → Navigation, on a channel one its owner added for visitors. A page of this hub opens here, any other address in a new tab.
+
 ## Actions
 
 Mobile only. The bottom bar always has the same four buttons — account, favorites, apps and panel — so it never shifts as you move between pages. A page's own actions sit elsewhere:

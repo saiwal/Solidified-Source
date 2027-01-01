@@ -30,6 +30,8 @@ export interface NavItemDef {
   /** A module's section, whose label reads "Module › Section": its own name,
    *  for places that show it by itself (favorites). */
   sectionLabel?: string | (() => string);
+  /** A link someone added to the nav, not a page of a module (see useNavLink). */
+  link?: boolean;
 }
 
 type SlotLoader = () => Promise<{ default: Component }>;

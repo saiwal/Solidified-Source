@@ -3,6 +3,8 @@ namespace Utsukta\SpaCore\Api\Handlers;
 
 use App;
 use Utsukta\SpaCore\Api\ChannelTabs;
+use Utsukta\SpaCore\Api\NavDefaults;
+use Utsukta\SpaCore\Api\NavLinks;
 use Utsukta\SpaCore\Api\Response;
 
 require_once 'include/security.php';
@@ -155,6 +157,7 @@ class Nav
                 \Zotlabs\Lib\Apps::import_system_apps();
                 set_pconfig($uid, 'system', 'force_import_system_apps', STD_VERSION);
             }
+            NavDefaults::start($uid);
 
             $list = \Zotlabs\Lib\Apps::app_list($uid, false, ['nav_pinned_app']);
             foreach (($list ?: []) as $li)
@@ -383,9 +386,11 @@ class Nav
                 ? (json_decode((string) get_pconfig($uid, 'spa', 'nav_hidden', '[]'), true) ?: [])
                 : [],
             // Your own grouping of the nav (pconfig spa/nav_groups), null = the built-in one.
-            'nav_groups'       => $is_owner
-                ? self::cleanGroups(json_decode((string) get_pconfig($uid, 'spa', 'nav_groups', ''), true))
-                : null,
+            'nav_groups'       => $is_owner ? self::groups($uid) : null,
+            // Links you added: {id, name, url}, in the lists above as /nav-link/<id>.
+            'nav_links'        => $is_owner ? NavLinks::own($uid) : [],
+            // Whether the admin set a nav to start from, which is what a reset goes back to.
+            'nav_default'      => $is_owner && NavDefaults::get() !== null,
             'featured'         => $featured,
             'system_apps'      => $system_apps,
             'channel_tabs'     => $channel_tabs,
@@ -414,7 +419,7 @@ class Nav
     }
 
     /** Path of an app's page: app_url is "<page>[, <settings page>]". */
-    private static function appPath(string $url): string
+    public static function appPath(string $url): string
     {
         $url = trim(explode(',', str_replace('$baseurl', z_root(), $url))[0]);
         return (string) parse_url($url, PHP_URL_PATH);
@@ -435,6 +440,11 @@ class Nav
 
     /** Nav groups every client has (app-categories.ts); a user's own ones are `g…`. */
     private const GROUPS = ['social', 'productivity', 'entertainment', 'system'];
+
+    public static function groups(int $uid): ?array
+    {
+        return self::cleanGroups(json_decode((string) get_pconfig($uid, 'spa', 'nav_groups', ''), true));
+    }
 
     /**
      * A nav grouping with everything malformed left out, or null when nothing is

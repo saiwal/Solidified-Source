@@ -18,6 +18,7 @@ export const ADMIN_ITEMS: SubPageItem[] = [
   { path: "dbsync", label: () => useI18n().t("admin.db_title") },
   { path: "logs", label: () => useI18n().t("admin.logs_title") },
   { path: "live", label: () => useI18n().t("admin.live_title") },
+  { path: "navigation", label: () => useI18n().t("admin.nav_title") },
 ];
 // Derive all sub-routes from ADMIN_ITEMS so the list is always in sync.
 // Every path points to the same SettingsView — it does the section switching.

@@ -12,7 +12,7 @@ import {
 
 import { isAdmin } from "../store/auth-store";
 import type { NavItemDef } from "../types/module.types";
-import type { NavActions, NavChannelTab, NavApp } from "../lib/nav-api";
+import type { NavActions, NavChannelTab, NavApp, NavLink } from "../lib/nav-api";
 import { biToNavIcon } from "../lib/nav-api";
 import { appLabel } from "./app-labels";
 import { getRoutes, getSpaExclusiveNavItems, getModule, moduleIdForPath } from "../module-registry";
@@ -83,7 +83,23 @@ export function channelTabLabel(id: string, t: (key: string) => string): string 
   return TAB_LABEL_KEYS[id] ? t(TAB_LABEL_KEYS[id]) : id;
 }
 
+/** + id = a link's nav path (NavLinks::PATH): what favorites, groups, hiding and order know it by. */
+const LINK_PATH = "/nav-link/";
+
+export function linkToNavItem(link: NavLink): NavItemDef {
+  const item = { label: link.name, href: link.url, path: LINK_PATH + link.id, helpTarget: "nav.links", link: true };
+  return { ...item, icon: opensElsewhere(item) ? "external" : "link" };
+}
+
+/** A link that isn't a page of this app: another site, or something the hub serves itself (a file). */
+export function opensElsewhere(item: Pick<NavItemDef, "href" | "link">): boolean {
+  if (!item.link) return false;
+  const path = (typeof item.href === "function" ? item.href() : item.href).split(/[?#]/)[0];
+  return path !== "/" && !(path.startsWith("/") && getModule(moduleIdForPath(path)));
+}
+
 function tabToNavItem(tab: NavChannelTab, t: (key: string) => string): NavItemDef {
+  if (tab.label) return linkToNavItem({ id: tab.id, name: tab.label, url: tab.url });
   const href = toSpaHref(tab.url);
   return {
     label: channelTabLabel(tab.id, t),
@@ -295,9 +311,12 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
         items.splice(at === -1 ? items.length : at, 0, item);
       }
 
-      // Merge apps and SPA-exclusive modules into one reorderable list —
-      // the user can drag any of them into any position in the live nav.
-      return applyNavItemOrder(dedupByHref(items));
+      const links = (navData()?.nav_links ?? []).map(linkToNavItem)
+        .filter((i) => !navData()!.hidden_paths.includes(i.path));
+
+      // Apps, SPA-exclusive modules and links are one reorderable list — the
+      // user can drag any of them into any position in the live nav.
+      return applyNavItemOrder([...dedupByHref(items), ...links]);
     }
 
     // Visitor (anon/remote) not on a channel → system apps only

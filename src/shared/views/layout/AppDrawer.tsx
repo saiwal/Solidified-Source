@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { MdOutlineExpand_more } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
@@ -18,6 +18,7 @@ import SearchFilters from "../search/SearchFilters";
 import { contentEntries, loadJumpLabels, prefixEntries, useJumpItems } from "../search/CommandPalette";
 import { emptyFilters, parseTerm, useContentSearch, usePrefixSearch, useSearchScope } from "../search/search";
 import { getNavIcon } from "../NavItem";
+import { useNavLink } from "../nav-link";
 import { NavUtilityIcons } from "../NavUtilities";
 import BrandBlock from "./BrandBlock";
 import { FavoriteStar, type FavoriteTarget } from "../FavoriteStar";
@@ -77,6 +78,8 @@ function AppTile(props: {
   /** The nav group it is listed in; none among search results, which get no menu. */
   group?: string;
 }) {
+  const navLink = useNavLink();
+  const anchor = () => navLink(props.item);
   return (
     <NavItemMenu
       item={props.item}
@@ -88,7 +91,9 @@ function AppTile(props: {
     <div ref={helpable(() => navItemHelpTarget(props.item))} class="relative">
       <a
         href={hrefOf(props.item)}
-        onClick={props.onNavigate}
+        target={anchor().target}
+        rel={anchor().rel}
+        onClick={(e) => { anchor().open?.(e); props.onNavigate(); }}
         class={`${tileClass} data-active:!text-accent-txt`}
       >
         <TileFace icon={getNavIcon(props.item.icon, 24)} label={labelOf(props.item)} badge={props.item.badge?.()} />
@@ -214,9 +219,10 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
         return;
       }
       void loadJumpLabels();
-      const current = groups().find((g) =>
+      // Read once per opening, on purpose.
+      const current = untrack(() => groups().find((g) =>
         g.items.some((item) => moduleIdForPath(item.path) === activeModuleId()),
-      );
+      ));
       setOpenGroup(current?.id ?? null);
     },
   );

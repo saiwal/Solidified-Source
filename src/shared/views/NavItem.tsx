@@ -44,9 +44,12 @@ import {
   MdFillHub,
   MdFillMode_comment,
   MdFillSearch,
+  MdFillLink,
+  MdFillOpen_in_new,
 } from "solid-icons/md";
 import { IconButton } from "@ui/Button";
 import { CountBadge } from "@ui/Badge";
+import { useNavLink } from "./nav-link";
 
 
 const ICON_MAP: Record<string, (size: number) => JSX.Element> = {
@@ -99,6 +102,8 @@ const ICON_MAP: Record<string, (size: number) => JSX.Element> = {
   matrix: (s) => <MdFillForum size={s} />,
   moderate: (s) => <MdFillGavel size={s} />,
   poll: (s) => <MdFillPoll size={s} />,
+  link: (s) => <MdFillLink size={s} />,
+  external: (s) => <MdFillOpen_in_new size={s} />,
 };
 
 export function getNavIcon(token?: string, size = 20): JSX.Element {
@@ -111,6 +116,8 @@ interface Props {
   href: string | (() => string);
   label: string | (() => string);
   icon?: string;
+  /** NavItemDef.link: one somebody added. */
+  link?: boolean;
   /** Live count badge (an unread total). Falsy = nothing rendered. */
   badge?: () => number | undefined;
   /** Renders a drag handle beside the link so the item can be reordered. */
@@ -136,7 +143,10 @@ const NavItem: Component<Props> = (props) => {
 
   // Absolute URLs (http/https) must do a hard navigation so the target
   // domain serves its own theme rather than the SPA intercepting the route.
-  const isAbsolute = () => /^https?:\/\//.test(href());
+  // (An added link opens in its own way: useNavLink.)
+  const isAbsolute = () => !props.link && /^https?:\/\//.test(href());
+  const navLink = useNavLink();
+  const anchor = () => navLink({ href: href(), link: props.link });
 
   // The current item is the router's `data-active` (path or path prefix, query
   // ignored), which it sets on every <a href> it routes. Don't bind
@@ -158,7 +168,13 @@ const NavItem: Component<Props> = (props) => {
     <Show
       when={isAbsolute()}
       fallback={
-        <a href={href()} class={`${itemClass} ${activeClass}`}>
+        <a
+          href={href()}
+          target={anchor().target}
+          rel={anchor().rel}
+          onClick={(e) => anchor().open?.(e)}
+          class={`${itemClass} ${activeClass}`}
+        >
           {content()}
         </a>
       }

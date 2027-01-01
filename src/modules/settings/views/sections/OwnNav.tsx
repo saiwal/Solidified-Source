@@ -2,8 +2,8 @@ import { For, Show, createMemo, createSignal, untrack } from "solid-js";
 import { MdFillAdd } from "solid-icons/md";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { useQuery } from "@utsukta/spa-core/lib/query";
-import { normaliseApp } from "@utsukta/spa-core/lib/nav-api";
-import { appNavigable, appToNavItem, spaNavItems, useNav } from "@utsukta/spa-core/lib/useNav";
+import { normaliseApp, type NavLink } from "@utsukta/spa-core/lib/nav-api";
+import { appNavigable, appToNavItem, linkToNavItem, spaNavItems, useNav } from "@utsukta/spa-core/lib/useNav";
 import { createDragReorder } from "@utsukta/spa-core/lib/useDragReorder";
 import { useNavData } from "@utsukta/spa-core/store/nav-store";
 import { useSubjectNick } from "@utsukta/spa-core/store/site-config";
@@ -14,13 +14,14 @@ import { ListRowSkeletons } from "@/shared/views/ui";
 import type { FavoriteTarget } from "@/shared/views/FavoriteStar";
 import { useFavorites } from "@/shared/views/layout/favorites";
 import { favoriteTarget, groupLabel, groupNavItems, navGroups, type NavGroup } from "@/shared/views/layout/app-categories";
-import { FAVORITES, HIDDEN, moveNavItem, refreshNav, saveNavGroups, saveNavOrder } from "@/shared/views/layout/nav-arrange";
+import { FAVORITES, HIDDEN, moveNavItem, refreshNav, resetNav, saveNavGroups, saveNavLinks, saveNavOrder } from "@/shared/views/layout/nav-arrange";
 import { NavMoveItems } from "@/shared/views/layout/NavItemMenu";
 import { Button } from "@ui/Button";
 import { Input } from "@ui/Field";
-import { Menu, MenuItem } from "@ui/Menu";
+import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { fetchIntegrations } from "./AppConfigModal";
 import ArrangeRow from "./ArrangeRow";
+import LinkDialog, { type LinkFields } from "./LinkDialog";
 
 // The page is one flat list, so a row can be dragged past a heading: each
 // heading (key "#<place>") is followed by what is in it (key = nav path).
@@ -73,7 +74,8 @@ export default function OwnNav() {
       ...(query.data?.apps ?? [])
         .filter((a) => a.installed && !a.pinned && !a.featured && appNavigable(a.url))
         .map((a) => row(appToNavItem(normaliseApp({ ...a, label: a.name }), t as (key: string) => string), { name: a.name })),
-      ...spaNavItems().filter((i) => nav?.hidden_paths.includes(i.path)).map((i) => row(i)),
+      ...[...spaNavItems(), ...(nav?.nav_links ?? []).map(linkToNavItem)]
+        .filter((i) => nav?.hidden_paths.includes(i.path)).map((i) => row(i)),
     ].filter((l) => !inNav.has(l.key)).sort((a, b) => a.label.localeCompare(b.label));
 
     return [
@@ -181,11 +183,21 @@ export default function OwnNav() {
   // The hub drops the places of the group's apps, which puts them back in their own.
   const remove = (group: NavGroup) => saveGroups((all) => all.filter((g) => g.id !== group.id));
   const reset = () => {
-    if (!confirm(t("settings.nav_reset_confirm"))) return;
-    save(async () => {
-      await saveNavGroups({ groups: [], apps: {} });
-      await saveNavOrder([]);
-    });
+    if (confirm(t(navData()?.nav_default ? "settings.nav_reset_hub_confirm" : "settings.nav_reset_confirm"))) save(resetNav);
+  };
+
+  // ── Links ──
+  const links = () => navData()?.nav_links ?? [];
+  const linkOf = (line: Line) => links().find((l) => linkToNavItem(l).path === line.key);
+  const [linkForm, setLinkForm] = createSignal<{ link?: NavLink } | null>(null);
+  const saveLink = async (old: NavLink | undefined, fields: LinkFields, place: string) => {
+    await queue;
+    const link = { id: old?.id ?? `l${Date.now().toString(36)}`, ...fields }, item = linkToNavItem(link);
+    await saveNavLinks(old ? links().map((l) => (l.id === link.id ? link : l)) : [...links(), link]);
+    save(async () => { if (!old) await moveNavItem(item, { path: item.path }, {}, place, navData()); });
+  };
+  const deleteLink = (link: NavLink) => {
+    if (confirm(t("settings.link_delete_confirm", { name: link.name }))) save(() => saveNavLinks(links().filter((l) => l.id !== link.id)));
   };
 
   const GroupMenu = (p: { group: NavGroup }) => {
@@ -278,6 +290,15 @@ export default function OwnNav() {
                     section={line().section}
                     onMove={(to) => moveTo(line(), places().get(line().key)!, to)}
                   />
+                  <Show when={linkOf(line())}>
+                    {(link) => (
+                      <>
+                        <MenuSeparator />
+                        <MenuItem onClick={() => setLinkForm({ link: link() })}>{t("settings.link_edit")}</MenuItem>
+                        <MenuItem danger onClick={() => deleteLink(link())}>{t("settings.link_delete")}</MenuItem>
+                      </>
+                    )}
+                  </Show>
                 </Menu>
               </ArrangeRow>
             </Show>
@@ -287,8 +308,25 @@ export default function OwnNav() {
       <p class="sr-only" aria-live="polite">{said()}</p>
       <div class="mt-3 flex flex-wrap items-center gap-2 px-1.5">
         <Button size="sm" variant="ghost" onClick={add}><MdFillAdd size={16} /> {t("settings.nav_add_group")}</Button>
-        <Button size="sm" variant="ghost" onClick={reset}>{t("settings.nav_reset")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setLinkForm({})}><MdFillAdd size={16} /> {t("settings.link_add")}</Button>
+        <Button size="sm" variant="ghost" onClick={reset}>
+          {navData()?.nav_default ? t("settings.nav_reset_hub") : t("settings.nav_reset")}
+        </Button>
       </div>
+      <Show when={linkForm()}>
+        {(form) => (
+          <LinkDialog
+            link={form().link}
+            places={[
+              { value: FAVORITES, label: t("layout.favorites") },
+              ...navGroups(navData()).map((g) => ({ value: g.id, label: groupLabel(g, t) })),
+            ]}
+            note={t("settings.link_own_note")}
+            onSave={(fields, place) => saveLink(untrack(() => form().link), fields, place)}
+            onClose={() => setLinkForm(null)}
+          />
+        )}
+      </Show>
     </Show>
   );
 }

@@ -34,6 +34,7 @@ final class SpaTheme
         ['chat_post', 'live', 'live_chat_post'],
         ['item_stored', 'live', 'live_item_stored'],
         ['enotify_store_end', 'live', 'live_notify'],
+        ['create_identity', 'navdefaults', 'navdefaults_create_identity'],
     ];
 
     public static function owner(): ?string

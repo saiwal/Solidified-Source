@@ -1,6 +1,6 @@
 import { translate } from "@utsukta/spa-core/i18n";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import type { NavApiResponse, NavGroupsSetting } from "@utsukta/spa-core/lib/nav-api";
+import type { NavApiResponse, NavGroupsSetting, NavLink } from "@utsukta/spa-core/lib/nav-api";
 import { queryClient } from "@utsukta/spa-core/lib/query-client";
 import { navOrder, showNavOrder } from "@utsukta/spa-core/store/nav-order";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
@@ -9,12 +9,13 @@ import type { FavoriteTarget } from "../FavoriteStar";
 import { withGroup } from "./app-categories";
 
 /** One change to the user's apps or nav; throws the hub's message. */
-export async function integrationAction(body: object): Promise<void> {
+export async function integrationAction(body: object): Promise<{ nav_order?: string[] }> {
   const res = await apiFetch("/spa/settings/integrations", { method: "POST", body: JSON.stringify(body) });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
     throw new Error(err?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
   }
+  return (await res.json()).data;
 }
 
 /** The app list first: it holds what a switch in Integrations shows, and a row
@@ -42,6 +43,14 @@ export async function saveNavOrder(order: string[]): Promise<void> {
   }
 }
 
+/** The links you added to your nav, all of them. */
+export const saveNavLinks = (links: NavLink[]) => integrationAction({ action: "links", links });
+
+/** Back to this hub's own nav if its admin set one up, else to the built-in groups in alphabetical order. */
+export async function resetNav(): Promise<void> {
+  showNavOrder((await integrationAction({ action: "reset" })).nav_order ?? []);
+}
+
 /** Where an item can go besides a group (by its id). */
 export const FAVORITES = "favorites", HIDDEN = "hidden", SHOWN = "shown";
 
@@ -56,8 +65,8 @@ export interface NavPlace {
  * favorites or the hidden ones, back to the group it has. Follow with refreshNav().
  */
 export async function moveNavItem(item: NavItemDef, target: FavoriteTarget, from: NavPlace, to: string, nav?: NavApiResponse): Promise<void> {
-  if (to === FAVORITES) return integrationAction({ ...target, action: "pin", enabled: true });
-  if (to === HIDDEN) return integrationAction({ ...target, action: "nav", enabled: false });
+  if (to === FAVORITES) return void await integrationAction({ ...target, action: "pin", enabled: true });
+  if (to === HIDDEN) return void await integrationAction({ ...target, action: "nav", enabled: false });
   if (to !== SHOWN) await saveNavGroups(withGroup(item, to, nav));
   // Un-favoriting keeps an app in the nav.
   if (from.favorite) await integrationAction({ ...target, action: "pin", enabled: false });
