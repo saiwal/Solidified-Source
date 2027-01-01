@@ -72,7 +72,7 @@ const KNOWN_META: Record<string, BucketMeta> = {
   dm: { labelKey: "notify.bucket_dm", Icon: MdFillMail, href: "/hq" },
   home: { labelKey: "notify.bucket_home", Icon: MdFillHome, href: "/channel" },
   notify: { labelKey: "notify.bucket_notify", Icon: MdFillNotifications, href: "/notify" },
-  intros: { labelKey: "notify.bucket_intros", Icon: MdFillPeople, href: "/directory/connections" },
+  intros: { labelKey: "notify.bucket_intros", Icon: MdFillPeople, href: "/connections" },
   pubs: { labelKey: "notify.bucket_pubs", Icon: MdFillPublic },
   files: { labelKey: "notify.bucket_files", Icon: MdFillInsert_drive_file },
   all_events: { labelKey: "notify.bucket_all_events", Icon: MdFillEvent, href: "/cdav/calendar" },

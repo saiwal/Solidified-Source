@@ -78,10 +78,15 @@ const TAB_LABEL_KEYS: Record<string, string> = {
   shop: "nav.shop",
 };
 
+/** What a channel tab is called; Settings → Navigation lists them by it. */
+export function channelTabLabel(id: string, t: (key: string) => string): string {
+  return TAB_LABEL_KEYS[id] ? t(TAB_LABEL_KEYS[id]) : id;
+}
+
 function tabToNavItem(tab: NavChannelTab, t: (key: string) => string): NavItemDef {
   const href = toSpaHref(tab.url);
   return {
-    label: TAB_LABEL_KEYS[tab.id] ? t(TAB_LABEL_KEYS[tab.id]) : tab.id,
+    label: channelTabLabel(tab.id, t),
     icon: tab.icon,
     href,
     path: urlToPath(href),
@@ -101,7 +106,7 @@ function tabToNavItem(tab: NavChannelTab, t: (key: string) => string): NavItemDe
 // may also own alias routes for *other* apps — the directory module answers
 // /connections so pasted classic links work — and relabelling those made the
 // Connections app render as a second "Directory".
-function appToNavItem(app: NavApp, t: (key: string) => string): NavItemDef {
+export function appToNavItem(app: NavApp, t: (key: string) => string): NavItemDef {
   const href = toSpaHref(app.url);
   const path = urlToPath(href);
   const mod = getModule(moduleIdForPath(path));
@@ -148,8 +153,7 @@ function isSpaApp(app: NavApp, spaRoots: Set<string>): boolean {
  * /nsfw or an external Report Bug link have no SPA page at all), and the owning
  * module must declare a navItem (the Invite module deliberately declares none,
  * since its UI is a section of the directory and Nav.php drops it from every
- * app list). Used by settings/integrations to hide a nav toggle that can only
- * ever be a no-op.
+ * app list). Settings → Navigation lists a hidden app only if so.
  */
 export function appNavigable(url: string): boolean {
   const href = toSpaHref(url);
@@ -212,6 +216,12 @@ function dedupByHref(items: NavItemDef[]): NavItemDef[] {
   });
 }
 
+/** SPA-only modules (no Hubzilla app) an owner's nav can show: they opt in with hidden: false. */
+export function spaNavItems(): NavItemDef[] {
+  return getSpaExclusiveNavItems(disabledFrontendModules())
+    .filter((item) => item.hidden === false && visibleForOwner(item.context));
+}
+
 // ── useNav ────────────────────────────────────────────────────────────────────
 export function useNav(subjectNick: () => string): () => NavItemDef[] {
   const channelNav = useChannelNav(subjectNick);
@@ -219,6 +229,7 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
   const featuredApps = useFeaturedApps();
   const systemApps = useSystemApps();
   const installedApps = useInstalledApps();
+  const navData = useNavData();
   const viewerRole = useViewerRole();
   const { t } = useI18n();
   const anyT = t as (key: string) => string;
@@ -272,12 +283,11 @@ export function useNav(subjectNick: () => string): () => NavItemDef[] {
         appToNavItem(a, anyT),
       );
 
-      // SPA-exclusive modules (no appUrlSlug) opt in with hidden: false. They
-      // slot into the featured apps (alphabetical from Nav.php) by label rather
+      // SPA-only modules slot into the featured apps (alphabetical from Nav.php) by label rather
       // than trailing after them; a drag order from applyNavItemOrder still wins.
       const label = (i: NavItemDef) => (typeof i.label === "function" ? i.label() : i.label);
-      for (const item of getSpaExclusiveNavItems(disabledFrontendModules())) {
-        if (item.hidden !== false || !visibleForOwner(item.context)) continue;
+      for (const item of spaNavItems()) {
+        if (navData()?.hidden_paths.includes(item.path)) continue;
         const name = label(item);
         const at = items.findIndex(
           (other, i) => i >= filteredPinned.length && label(other).localeCompare(name) > 0,

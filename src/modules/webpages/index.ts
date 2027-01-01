@@ -1,6 +1,7 @@
 import { registerModule } from '@utsukta/spa-core/module-registry';
 import { useI18n } from '@utsukta/spa-core/i18n';
 import { usePageNick } from '@utsukta/spa-core/store/site-config';
+import { currentNick } from '@utsukta/spa-core/store/auth-store';
 import { currentPageTemplateId, currentPageChrome } from './store';
 
 registerModule({
@@ -21,6 +22,11 @@ registerModule({
     { path: '/webpages/:nick',           component: () => import('./views/WebpagesView') },
     { path: '/page/:nick/*path',         component: () => import('./views/PageView') },
   ],
+  searchItems: (['menus', 'layouts', 'blocks'] as const).map((tab) => ({
+    path: () => `/webpages/${currentNick()}/${tab}`,
+    label: () => useI18n().t(`webpages.manage_${tab}`),
+    context: 'owner' as const,
+  })),
   navItem: {
     label: () => useI18n().t('nav.webpages'),
     icon: 'webpages',

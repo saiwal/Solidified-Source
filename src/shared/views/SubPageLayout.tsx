@@ -3,8 +3,9 @@ import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { createMediaQuery } from "@solid-primitives/media";
 import { useViewerRole } from "@utsukta/spa-core/store/site-config";
-import { useInstalledApps } from "@utsukta/spa-core/store/nav-store";
-import { isAppInstalled } from "@utsukta/spa-core/module-registry";
+import { useInstalledApps, useNavData } from "@utsukta/spa-core/store/nav-store";
+import { getModule, isAppInstalled, moduleIdForPath } from "@utsukta/spa-core/module-registry";
+import { FavoriteStar } from "./FavoriteStar";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { CardHeader } from "@ui/Card";
 import { helpable } from "@utsukta/spa-core/lib/helpable";
@@ -12,6 +13,7 @@ import { helpable } from "@utsukta/spa-core/lib/helpable";
 export type SubPageContext = "owner" | "local" | "remote" | "anonymous" | "all";
 
 export interface SubPageItem {
+  /** Below `base`. "" = the base page itself is this section. */
   path: string;
   label: string | (() => string);
   icon?: JSX.Element;
@@ -54,6 +56,8 @@ interface Props {
 // section per base outside the component lifecycle instead.
 const lastKeyByBase = new Map<string, string>();
 
+const sectionPath = (base: string, key: string) => (key ? `${base}/${key}` : base);
+
 function isVisible(item: SubPageItem, role: string, installed: Set<string>): boolean {
   if (item.requiresApp && !isAppInstalled(installed, item.requiresApp)) return false;
   if (!item.context || item.context === "all") return true;
@@ -75,32 +79,33 @@ export default function SubPageLayout(props: Props) {
     props.items.filter((item) => isVisible(item, role(), installedApps())),
   );
 
-  const atBase = () =>
-    location.pathname === props.base ||
-    location.pathname === props.base + "/";
+  // Where the phone's section menu lives: the base path, unless a section has
+  // that one (Connections opens on the list).
+  const menuPath = () => (props.items.some((i) => !i.path) ? `${props.base}/sections` : props.base);
+  const atMenu = () => location.pathname.replace(/\/$/, "") === menuPath();
 
   // Remember the last section visited so the overview list (mobile) keeps it
-  // highlighted after "< Back" navigates to the bare base path, which has no
+  // highlighted after "< Back" navigates to the menu path, which has no
   // section segment for props.activeKey to derive from — and so returning to
   // the module from elsewhere reopens that section on desktop.
   // Only record while the URL really is under this base: ProfilesView renders
   // with base="/settings" from /profiles and would otherwise poison the map.
   const [lastKey, setLastKey] = createSignal(untrack(() => lastKeyByBase.get(props.base) ?? props.activeKey));
-  createEffect(() => (location.pathname.startsWith(props.base + "/") ? [props.base, props.activeKey] as const : null), (at) => {
+  createEffect(() => (!atMenu() && `${location.pathname}/`.startsWith(props.base + "/") ? [props.base, props.activeKey] as const : null), (at) => {
     if (!at) return;
     setLastKey(at[1]);
     lastKeyByBase.set(at[0], at[1]);
   });
 
-  // Desktop never renders the bare base path: with no section segment the
+  // Desktop never renders the menu path: with no section segment the
   // rendered section falls back to a role default while the nav highlights the
   // remembered one, and the section component gets re-created out from under
   // whatever module-level paging state it shares. Redirect to the real URL.
-  // Mobile keeps the base path — there it *is* the section menu.
+  // Mobile keeps it — there it *is* the section menu.
   createEffect(() => {
-    if (!atBase() || !isDesktop()) return null;
+    if (!atMenu() || !isDesktop()) return null;
     const key = lastKey();
-    return visibleItems().some((item) => item.path === key) ? `${props.base}/${key}` : null;
+    return visibleItems().some((item) => item.path === key) ? sectionPath(props.base, key) : null;
   }, (to) => {
     if (to) navigate(to, { replace: true });
   });
@@ -116,7 +121,7 @@ export default function SubPageLayout(props: Props) {
     return () => ro.disconnect();
   });
 
-  const highlightKey = () => (atBase() ? lastKey() : props.activeKey);
+  const highlightKey = () => (atMenu() ? lastKey() : props.activeKey);
 
   const activeItem = () =>
     visibleItems().find((item) => item.path === props.activeKey);
@@ -133,7 +138,7 @@ export default function SubPageLayout(props: Props) {
           "w-full md:w-[224px] lg:w-[240px]",
           "border-b md:border-b-0",
           "md:sticky md:top-0 md:self-start md:overflow-y-auto overscroll-contain",
-          atBase() ? "flex" : "hidden md:flex",
+          atMenu() ? "flex" : "hidden md:flex",
         ].join(" ")}
         style={isDesktop() && paneH() ? { "max-height": `${paneH()}px` } : undefined}
       >
@@ -157,15 +162,15 @@ export default function SubPageLayout(props: Props) {
           // The divider lives here, not on the sticky (content-height) aside,
           // so it still runs the full page height.
           "flex-1 min-w-0 flex flex-col border-rim md:border-l",
-          atBase() ? "hidden md:flex" : "flex",
+          atMenu() ? "hidden md:flex" : "flex",
         ].join(" ")}
       >
         {/* Mobile back bar */}
-        <Show when={!atBase()}>
+        <Show when={!atMenu()}>
           <CardHeader class="flex items-center gap-2 md:hidden shrink-0">
             <button
               type="button"
-              onClick={() => navigate(props.base)}
+              onClick={() => navigate(menuPath())}
               class="flex items-center gap-1.5 text-sm text-muted hover:text-txt transition-colors"
               aria-label={t("layout.back")}
             >
@@ -182,13 +187,13 @@ export default function SubPageLayout(props: Props) {
           </CardHeader>
         </Show>
 
-        {/* At the base path the redirect effect above is about to navigate to
+        {/* At the menu path the redirect effect above is about to navigate to
             base/<key>, which remounts this whole layout. Mounting children here
             too would leave two overlapping instances of the same lazy() section
             component, and solid's lazy nulls its shared resource in the first
             instance's onCleanup — the survivor then renders blank forever.
-            Mobile hides <main> at the base path anyway. */}
-        <Show when={!atBase()}>
+            Mobile hides <main> at the menu path anyway. */}
+        <Show when={!atMenu()}>
           <div class={`hz-subpage ${props.contentClass ?? "flex-1 min-w-0"}`} ref={helpable(() => props.help?.(props.activeKey))}>
             {props.children}
           </div>
@@ -207,19 +212,29 @@ function SubPageNav(props: {
   help?: (path: string) => string | undefined;
 }) {
   const { t } = useI18n();
+  const role = useViewerRole();
+  const navData = useNavData();
+  // A section the jump list knows can be a favorite of its own (useFavorites
+  // finds it there); an inbox folder or an address book can't.
+  const canStar = (path: string) =>
+    role() === "owner" &&
+    !!getModule(moduleIdForPath(path))?.searchItems?.some((s) => s.path === path);
   return (
     // hz-subnav and hz-subpage hooks: for overlay themes (gazette's style manual).
     <nav class="hz-subnav py-2 flex-1" aria-label={t("layout.section_navigation")}>
       {props.items.map((item) => {
         const active = () => item.path === props.activeKey;
+        const path = () => sectionPath(props.base, item.path);
+        const starred = () => navData()?.pinned_paths.includes(path()) ?? false;
         return (
           <>
+            <div class="group/fav relative">
             {/* aria-current "true", never "page", on any routed <a> (here, wiki,
                 help, messenger): the router owns "page" (exact URL match) and
                 removes one it wrote first as soon as a query is added. */}
             <a
               ref={[item.ref, helpable(() => props.help?.(item.path))]}
-              href={`${props.base}/${item.path}`}
+              href={path()}
               aria-current={active() ? "true" : undefined}
               class={[
                 "hz-subnav-item flex items-center gap-3 mx-2 px-3 py-2 rounded-xl text-sm",
@@ -227,6 +242,8 @@ function SubPageNav(props: {
                 active()
                   ? "bg-elevated text-txt font-medium"
                   : "text-muted hover:bg-elevated/60 hover:text-txt",
+                // Room for the star; on a phone it sits before the chevron.
+                canStar(path()) ? "md:pr-10" : "",
                 item.dropTarget ? "ring-1 ring-dashed ring-accent/40" : "",
                 item.highlight ? "!ring-2 !ring-accent !bg-accent/15 !text-txt" : "",
               ].join(" ")}
@@ -239,12 +256,23 @@ function SubPageNav(props: {
               <span class="flex-1 min-w-0 truncate">{typeof item.label === "function" ? item.label() : item.label}</span>
               {item.trailing}
               <svg xmlns="http://www.w3.org/2000/svg"
-                class="w-3.5 h-3.5 text-muted opacity-40 md:hidden shrink-0"
+                class={`w-3.5 h-3.5 text-muted opacity-40 md:hidden shrink-0 ${canStar(path()) ? "ml-5" : ""}`}
                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </a>
+            {/* A sibling of the link, not inside it. Hidden until hover only
+                where there is hover; a phone's row keeps its chevron. */}
+            <Show when={canStar(path())}>
+              <FavoriteStar
+                on={starred()}
+                target={{ path: path() }}
+                size={14}
+                class={`absolute right-9 md:right-3 top-1/2 -translate-y-1/2 ${starred() ? "" : "text-muted/60 [@media(hover:hover)]:opacity-0 group-hover/fav:opacity-100 focus-visible:opacity-100"}`}
+              />
+            </Show>
+            </div>
             {item.dividerAfter && <hr class="my-2 mx-3 border-rim" />}
           </>
         );

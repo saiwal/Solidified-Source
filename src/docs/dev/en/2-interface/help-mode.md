@@ -67,7 +67,7 @@ Shared hooks cover whole areas without per-call-site wiring:
 
 - `SubPageLayout`'s `help={(path) => target}` puts a target on each nav row
   and on the open section's page (settings → `settings.<path>`, admin →
-  `admin.<path>`, directory → `connections.<path>`, inbox).
+  `admin.<path>`, connections and directory → `connections.<path>`, inbox).
 - Settings `Group` takes `help="settings.<slug>"` for its card.
 - `ComposerModal`'s `helpTarget` also adds a help-mode button to the dialog
   header — the dialog is modal, so the nav's button can't be clicked.

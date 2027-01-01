@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import {
   MdFillChevron_right,
@@ -21,7 +21,8 @@ import { Menu, MenuItem, MenuSeparator } from "@ui/Menu";
 import { getNavIcon } from "../NavItem";
 import { switchToChannel } from "../ChannelSwitcher";
 import AppDrawer, { TileFace, tileClass } from "./AppDrawer";
-import { anyUnread, pinnedNavItems } from "./app-categories";
+import { anyUnread } from "./app-categories";
+import { useFavorites } from "./favorites";
 
 function labelOf(item: NavItemDef): string {
   return typeof item.label === "function" ? item.label() : item.label;
@@ -48,7 +49,6 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
     moreOpen,
     setMoreOpen,
     setMoreButtonRef,
-    navData,
     navItems,
     navViewer,
     actionItems,
@@ -60,7 +60,7 @@ export default function MobileMenu(props: { chrome: LayoutChrome }) {
     navChannels,
   } = props.chrome;
 
-  const favorites = createMemo(() => pinnedNavItems(navItems(), navData()?.pinned ?? [], navData()?.pinned_paths));
+  const favorites = useFavorites(navItems);
   const isAuthenticated = () =>
     !!(navViewer()?.is_local || navViewer()?.is_remote || navViewer()?.is_admin);
 

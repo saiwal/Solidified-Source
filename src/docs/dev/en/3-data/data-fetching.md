@@ -110,7 +110,7 @@ Writes use `useMutation`; on success they either **invalidate** the affected key
 Reference implementations:
 
 - `src/modules/settings/store/useSectionForm.ts` — the query + mutation pair every settings section uses. Save → `invalidateQueries(["settings", section])` → form re-renders with server truth.
-- `src/modules/settings/views/sections/IntegrationsSection.tsx` — one mutation invalidating **two** caches (`["settings", "integrations"]` and `["nav"]`, via `refetchNavData()`), per-row busy state derived from `mutation.isPending` + `mutation.variables`.
+- `src/modules/settings/views/sections/IntegrationsSection.tsx` — a plain async save refreshing **two** caches in order (`["settings", "integrations"]`, then `["nav"]`, in `refreshNav()`), and a second click on a row that is still saving ignored rather than its switch disabled, which would drop the focus.
 - `src/modules/settings/views/sections/FeaturesSection.tsx` — `queryClient.setQueryData` to flip one feature's flag without refetching the whole list.
 
 ```typescript

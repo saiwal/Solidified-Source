@@ -768,6 +768,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
   /* Pressed icon buttons that sit on a fill: IconButton's own
      `text-accent-txt!` would put orange on orange. */
   :is(.rich-editor [role="toolbar"], .hz-lcars-left) .hz-btn-icon[aria-pressed="true"],
+  .hz-subnav > div > button,
   .hz-btn-icon[aria-pressed="true"]:hover:not(.hz-composer-header *) { color: var(--lcars-ink) !important; }
   .hz-tabs-segmented .hz-tab[aria-selected="true"] .hz-count { background: var(--lcars-ink) !important; color: var(--lcars-orange) !important; }
 }
@@ -991,13 +992,15 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
    router marks every link into the same page as the current "page".) */
 :is(.hz-subnav-item, .hz-wiki-contents-item)[aria-current], .hz-toc-item[aria-current="location"] { margin-right: 0; background: var(--lcars-orange); color: var(--lcars-ink); }
 :is(.hz-subnav-item, .hz-wiki-contents-item, .hz-toc-item):focus-visible { outline: 2px solid var(--lcars-ink); outline-offset: -5px; }
-:is(.hz-subnav > .hz-subnav-item, .hz-wiki-contents > .hz-wiki-contents-item):first-of-type { border-top-left-radius: 1.5rem; }
-.hz-subnav > .hz-subnav-item:last-child { border-bottom-left-radius: 1.5rem; }
+:is(.hz-subnav > :first-child > .hz-subnav-item, .hz-wiki-contents > .hz-wiki-contents-item:first-of-type) { border-top-left-radius: 1.5rem; }
+.hz-subnav > :last-child > .hz-subnav-item { border-bottom-left-radius: 1.5rem; }
 /* A page's own headings are sentences on several levels: they keep their case
    and the base's indent. */
 .hz-toc > div { display: flex; flex-direction: column; gap: var(--lcars-gap); }
 .hz-toc-item { flex: none; min-height: 1.875rem; text-align: left; text-transform: none; letter-spacing: 0; }
 .hz-toc-item[class*="pl-"] { padding-left: 1.5rem; }
+/* The label is set to the right, so the favorite star takes the left end. */
+.hz-subnav > div > button { right: auto; left: 0.5rem; background: none; }
 .hz-subnav hr { height: 0.5rem; margin: 0; border: 0; }
 @media (min-width: 768px) {
   .hz-subnav-aside { width: 11.5rem; border: 0; background: none; }
@@ -1555,7 +1558,7 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-dir-card:is(:hover, :focus-within) .hz-dir-name { background: var(--lcars-orange); color: var(--lcars-ink); }
 .hz-dir-addr { padding-left: 0.9rem; color: var(--lcars-lavender); }
 .hz-dir-actions { border: 0; }
-:is(.hz-conn-name, .hz-title-name, [data-module="directory"] .hz-row-title) { color: var(--lcars-orange); font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.03em; }
+:is(.hz-conn-name, .hz-title-name, [data-module="directory"] .hz-row-title, [data-module="connections"] .hz-row-title) { color: var(--lcars-orange); font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.03em; }
 /* The row's end block shows the state its badge names. */
 .hz-conn-row:has(.hz-badge-accent) { border-left-color: var(--lcars-orange); }
 .hz-conn-row:has(.hz-badge-warning) { border-left-color: var(--color-warning); }

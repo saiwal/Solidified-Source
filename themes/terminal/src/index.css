@@ -781,7 +781,7 @@ main :is(h1, .hz-module-title) > svg { display: none; }
   [data-module="webpages"] { --cmd: "$ ls pages/  "; }
   [data-module="cal"] { --cmd: "$ cal  "; }
   [data-module="notify"] { --cmd: "$ tail log  "; }
-  [data-module="directory"] { --cmd: "$ who  "; }
+  :is([data-module="directory"], [data-module="connections"]) { --cmd: "$ who  "; }
   [data-module="bookmarks"] { --cmd: "$ cat links  "; }
   [data-module="notepad"] { --cmd: "$ vi notes  "; }
   [data-module="wiki"] { --cmd: "$ apropos  "; }

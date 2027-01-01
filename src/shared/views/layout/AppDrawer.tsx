@@ -22,11 +22,12 @@ import { NavUtilityIcons } from "../NavUtilities";
 import BrandBlock from "./BrandBlock";
 import { FavoriteStar, type FavoriteTarget } from "../FavoriteStar";
 import {
-  categoryApps,
   favoriteTarget,
+  groupLabel,
   groupNavItems,
-  pinnedNavItems,
 } from "./app-categories";
+import { useFavorites } from "./favorites";
+import { NavItemMenu } from "./NavItemMenu";
 
 function labelOf(item: NavItemDef): string {
   return typeof item.label === "function" ? item.label() : item.label;
@@ -73,8 +74,17 @@ function AppTile(props: {
   item: NavItemDef;
   onNavigate: () => void;
   starFor: StarFor;
+  /** The nav group it is listed in; none among search results, which get no menu. */
+  group?: string;
 }) {
   return (
+    <NavItemMenu
+      item={props.item}
+      favorite={props.starFor(props.item).on}
+      group={props.group}
+      disabled={!props.group}
+      onNavigate={props.onNavigate}
+    >
     <div ref={helpable(() => navItemHelpTarget(props.item))} class="relative">
       <a
         href={hrefOf(props.item)}
@@ -96,6 +106,7 @@ function AppTile(props: {
         )}
       </Show>
     </div>
+    </NavItemMenu>
   );
 }
 
@@ -103,6 +114,7 @@ function AppGrid(props: {
   items: NavItemDef[];
   onNavigate: () => void;
   starFor: StarFor;
+  group?: string;
 }) {
   return (
     <div class="grid grid-cols-4 gap-1">
@@ -112,6 +124,7 @@ function AppGrid(props: {
             item={item}
             onNavigate={props.onNavigate}
             starFor={props.starFor}
+            group={props.group}
           />
         )}
       </For>
@@ -179,19 +192,11 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
   ]);
 
   const groups = createMemo(() =>
-    groupNavItems(navItems(), categoryApps(navData())),
+    groupNavItems(navItems(), navData()),
   );
 
-  const pinnedPaths = createMemo(
-    () =>
-      new Set(
-        pinnedNavItems(
-          navItems(),
-          navData()?.pinned ?? [],
-          navData()?.pinned_paths,
-        ).map((i) => i.path),
-      ),
-  );
+  const favorites = useFavorites(navItems);
+  const pinnedPaths = createMemo(() => new Set(favorites().map((i) => i.path)));
   const starFor: StarFor = (item) => {
     const target = favoriteTarget(item, [
       ...(navData()?.pinned ?? []),
@@ -208,7 +213,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
         setQuery("");
         return;
       }
-      loadJumpLabels();
+      void loadJumpLabels();
       const current = groups().find((g) =>
         g.items.some((item) => moduleIdForPath(item.path) === activeModuleId()),
       );
@@ -301,7 +306,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                       class="hz-drawer-group-head w-full min-h-12 flex items-center gap-2 px-4 text-left text-sm font-semibold text-txt hover:bg-elevated transition-colors"
                     >
                       <span class="flex-1 min-w-0 truncate">
-                        {t(group.labelKey)}
+                        {groupLabel(group, t)}
                       </span>
                       <span class="text-xs font-normal tabular-nums text-muted">
                         {group.items.length}
@@ -320,6 +325,7 @@ export default function AppDrawer(props: { chrome: LayoutChrome }) {
                     items={group.items}
                     onNavigate={closeAll}
                     starFor={starFor}
+                    group={group.id}
                   />
                 </Collapsible>
               )}

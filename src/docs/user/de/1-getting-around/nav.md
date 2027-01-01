@@ -69,10 +69,15 @@ Ein privater, persönlicher Schmierzettel, den nur du siehst.
 
 Beiträge und Seiten, die du dir für später gemerkt hast.
 
+<!-- connections -->
+## Verbindungen
+
+Die Leute, mit denen du verbunden bist, und die Werkzeuge dafür: Kontaktrollen, Privatsphäre-Gruppen, Gastzugang und Quellen.
+
 <!-- directory -->
 ## Verzeichnis
 
-Andere Kanäle auf dieser Seite und im ganzen Netzwerk suchen und durchstöbern.
+Neue Leute finden: andere Kanäle auf dieser Seite und im ganzen Netzwerk suchen und durchstöbern, Vorschläge, Einladungen und eine Liste öffentlicher Hubs.
 
 <!-- profile -->
 ## Profil
@@ -176,7 +181,7 @@ Nur mobil. Öffnet die App-Schublade: oben das Seitenlogo, dann deine angeheftet
 <!-- favorites -->
 ## Favoriten
 
-Nur mobil. Öffnet ein Schnellmenü deiner angehefteten Apps, ohne die ganze App-Schublade zu öffnen. Apps heftest du mit dem Stern in der App-Schublade oder unter Einstellungen → Integrationen an oder ab. Solange nichts angeheftet ist, erklärt es dir, wie das geht.
+Nur mobil. Öffnet ein Schnellmenü deiner angehefteten Apps, ohne die ganze App-Schublade zu öffnen. Apps heftest du mit dem Stern in der App-Schublade oder unter Einstellungen → Navigation an oder ab. Ein Bereich innerhalb einer App, etwa Hubs im Verzeichnis oder Privatsphäre in den Einstellungen, hat seinen eigenen Stern in der Bereichsliste dieser App. Solange nichts angeheftet ist, erklärt es dir, wie das geht.
 
 <!-- actions -->
 ## Aktionen

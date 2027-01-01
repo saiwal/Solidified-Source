@@ -190,19 +190,6 @@ export function getSpaExclusiveNavItems(disabledFrontendModules?: Set<string>): 
   return result;
 }
 
-// Modules that declare frontendFeature — enumerable for the Settings UI.
-export function getFrontendToggleableModules(): {
-  id: string;
-  navItem?: NavItemDef;
-  frontendFeature: NonNullable<ModuleDef["frontendFeature"]>;
-}[] {
-  const result: ReturnType<typeof getFrontendToggleableModules> = [];
-  for (const [id, mod] of modules) {
-    if (mod.frontendFeature) result.push({ id, navItem: mod.navItem, frontendFeature: mod.frontendFeature });
-  }
-  return result;
-}
-
 // Resolve the module ID for a given pathname by matching against registered
 // route patterns. Falls back to the first URL segment so existing behaviour
 // is preserved for modules whose route root matches their module ID.

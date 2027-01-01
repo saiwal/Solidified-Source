@@ -89,6 +89,46 @@ these limits to the new role's defaults. Changes apply when you save.
 
 ---
 
+<!-- navigation -->
+## Navigation
+
+What your nav shows you, and what visitors can open on your channel. The two
+are separate: changing one doesn't change the other.
+
+### Your nav
+
+Your favorites come first, then your apps in groups. **Hidden** holds the ones
+you took out.
+
+- **Handle**: drag an app to another place or under another heading. Dropping it under **Favorites** makes it a favorite, under **Hidden** takes it out of your nav. Or focus the handle and press the up and down arrow keys.
+- **⋯ on an app**: the same moves as a menu, handy on a phone.
+- **⋯ on a group**: rename it or move it up or down. A group you added can be deleted; its apps go back to the group they came from.
+- **Add group**: makes a group of your own. Your nav leaves out empty groups.
+- **Reset groups and order**: back to the built-in groups, in alphabetical order. Favorites and hidden apps stay as they are.
+
+A hidden app stays on, and search (Ctrl+K) still finds it. To turn an app off,
+use **Integrations**.
+
+You can also right-click an app in the nav itself, or press and hold it in the
+app drawer on a phone, for the same choices.
+
+<!-- channel-tabs -->
+### Visitors' tabs
+
+What visitors can open on your channel: About, Articles, Photos, Files and so
+on, in the order you choose.
+
+- **Switch**: shows or hides that tab for visitors. The channel itself is always there.
+- **Handle**: drag a tab to another place, or use the arrow keys.
+
+Until you change something here, or hide, show or install an app, visitors see
+the apps you have in your nav.
+
+Your permissions still decide who gets in. A visitor only sees the tabs they
+may open, and hiding a tab doesn't close its page to people who have the link.
+
+---
+
 ## Privacy
 
 Who can see your channel and interact with it.
@@ -250,16 +290,17 @@ reset, not moved to other keys.
 
 ## Integrations
 
-Apps add features to your channel. This list is where you install them and
-choose where they appear.
+Apps add features to your channel. This list is where you turn them on
+and off.
 
 ![Integrations settings section](settings/integrations.png)
 
-- **Search apps…** filters the list.
-- **Installed** turns an app on or off for this channel. **Install** and **Remove** do the same from the app's row.
-- **Nav**: **Show in nav** pins the app to your sidebar. **Hide from nav** keeps it installed, but only in the app tray.
-- **Configure** opens an app's own settings, where it has any.
-- **Frontend** marks features of this interface (like Inbox, Tools and Games) rather than server apps. Turning one off only hides it here.
+- **Search apps…** filters the list. **Installed** and **Available** narrow it to apps that are on or off.
+- **Switch**: turns an app on or off for this channel. Turning off a part of this interface, like Inbox, Tools and Games, only hides it here.
+- **Gear**: opens an app's own settings, where it has any.
+- A long description is cut short. Click it to read the rest.
+
+Where an app goes in your nav is set in **Navigation**.
 
 ---
 

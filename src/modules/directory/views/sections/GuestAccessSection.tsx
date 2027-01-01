@@ -23,7 +23,7 @@ import { Modal, ModalPanel } from "@ui/Modal";
 import { ListRowSkeletons } from "@/shared/views/ui";
 
 /**
- * Guest Access — /directory/guest-access.
+ * Guest Access — /connections/guest-access.
  *
  * Guest tokens are pseudo-contacts (each carries a real xchan + abook row and
  * is granted access like any connection), so they live with connections and

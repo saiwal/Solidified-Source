@@ -56,9 +56,13 @@ A private, personal scratchpad only you can see.
 
 Posts and pages you've bookmarked for later.
 
+## Connections
+
+The people you're connected to, with the tools that act on them: contact roles, privacy groups, guest access and sources.
+
 ## Directory
 
-Search and browse other channels on this site and across the network.
+Find new people: search and browse other channels on this site and across the network, suggestions, invites, and a list of public hubs.
 
 ## Profile
 
@@ -142,7 +146,7 @@ Mobile only. Opens the app drawer: the site brand at the top, then your pinned a
 
 ## Favorites
 
-Mobile only. Opens a quick menu of the apps you have pinned, without opening the full app drawer. Pin or unpin apps with the star in the app drawer or in Settings → Integrations. With nothing pinned yet it tells you how.
+Mobile only. Opens a quick menu of the apps you have pinned, without opening the full app drawer. Pin or unpin apps with the star in the app drawer or in Settings → Navigation. A section inside an app, like Hubs in the Directory or Privacy in Settings, has its own star in that app's section list. With nothing pinned yet it tells you how.
 
 ## Actions
 

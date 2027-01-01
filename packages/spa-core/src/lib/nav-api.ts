@@ -106,6 +106,13 @@ export interface OsmConfig {
   marker: number;
 }
 
+/** pconfig spa/nav_groups: groups in your order (name "" = a built-in one's own),
+ *  and the group of each nav path you moved. */
+export interface NavGroupsSetting {
+  groups: { id: string; name: string }[];
+  apps: Record<string, string>;
+}
+
 export interface NavApiResponse {
   viewer: NavViewer;
   actions: NavActions;
@@ -123,6 +130,10 @@ export interface NavApiResponse {
   pinned: NavApp[];
   /** Favorited nav paths with no app behind them (SPA-only modules) — owner only */
   pinned_paths: string[];
+  /** SPA-only modules taken out of the nav, by nav path — owner only */
+  hidden_paths: string[];
+  /** Your own grouping of the nav, null = the built-in one — owner only */
+  nav_groups: NavGroupsSetting | null;
   /** User's featured app selection (nav_featured_app) — empty for non-local users */
   featured: NavApp[];
   /** Full built-in system app list (syslist / get_system_apps) — available to all users */
@@ -263,6 +274,8 @@ export async function fetchNavApi(channelNick?: string): Promise<NavApiResponse>
     nav_channel_select: raw.nav_channel_select ?? false,
     pinned,
     pinned_paths:     raw.pinned_paths ?? [],
+    hidden_paths:     raw.hidden_paths ?? [],
+    nav_groups:       raw.nav_groups ?? null,
     featured,
     system_apps,
     channel_tabs:     raw.channel_tabs ?? [],

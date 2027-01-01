@@ -7,6 +7,7 @@ export const nav: RawDictionary["nav"] = {
   calendar:      "Calendar",
   cart:          "Cart",
   chat:          "Chatrooms",
+  connections:   "Connections",
   directory:     "Directory",
   files:         "Files",
   help:          "Help",

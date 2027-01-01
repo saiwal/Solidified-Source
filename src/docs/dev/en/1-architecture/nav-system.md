@@ -90,16 +90,18 @@ These two lists are never mixed for the same request. The nav switches between t
 ## Desktop rail groups
 
 `DesktopMenu.tsx`, in your own context (`viewerRole() === "owner"`): favorites
-(pinned apps, `pinnedNavItems()`) always shown on top, then every other nav item
-in `@ui/Collapsible` categories from `groupNavItems()` — the same
-`app-categories.ts` grouping the mobile drawer uses. Groups open independently;
+(`useFavorites()`) always shown on top, then every other nav item
+in `@ui/Collapsible` groups from `groupNavItems()` — the same
+`app-categories.ts` grouping the mobile drawer and the top bar's Apps menu use
+(see "Groups and Settings → Navigation"). Groups open independently;
 the open set is a per-browser convenience in localStorage `hz-nav-groups`.
 Navigating into an app opens its group; a closed group shows a dot when one of
 its items has a badge (`anyUnread()`), as do the top bar's Apps menu and the
 phone bar's Apps button. The app drawer's tiles show the number. Visiting a channel the rail stays the flat tab list (a
 channel's sections aren't apps to categorise). In edit-layout mode the groups
-stay and the favorites get drag handles — `nav_order` only sorts pinned apps
-server-side anyway (`commitNavOrder` with the favorites as the subset).
+stay and the favorites get drag handles (`commitNavOrder` with the favorites as
+the subset). `nav_order` is a list of nav *paths*; `Nav::sortByNavOrder()`
+applies it to `pinned` and `pinned_paths` too, so other clients get the order.
 
 ## Desktop rail header & footer
 
@@ -143,10 +145,9 @@ and a short list isn't dimmed for no reason.
 
 A favorite is Hubzilla's `nav_pinned_app`; "in the nav" is pinned *or*
 `nav_featured_app`. `FavoriteStar` (`shared/views/FavoriteStar.tsx`) toggles it
-from three places: Settings → Integrations (before the app icon, keyed by the
-canonical app `name`), the desktop rail (hover/focus star) and the mobile drawer
-(corner star on each tile) — the last two key by the app's raw `url`, because
-`/spa/nav` names are translated. All post `action: "pin"` to
+from the desktop rail (hover/focus star) and the mobile drawer (corner star on
+each tile), keyed by the app's raw `url`, because `/spa/nav` names are
+translated; `nav` takes a `url` too. All post `action: "pin"` to
 `/spa/settings/integrations`:
 
 | action | enabled | result |
@@ -158,8 +159,75 @@ canonical app `name`), the desktop rail (hover/focus star) and the mobile drawer
 
 SPA-only modules (messenger, inbox…) have no app, so their star pins the nav
 *path* instead: `pin` with `path` toggles it in pconfig `spa`/`pinned_paths`,
-returned as `navData().pinned_paths` (owner only). `favoriteTarget()` in
+returned as `navData().pinned_paths` (owner only). Likewise `nav` with
+`path` hides one (pconfig `spa`/`nav_hidden`, `navData().hidden_paths`); `useNav`
+leaves it out, Ctrl+K still has it. `favoriteTarget()` in
 `app-categories.ts` picks app url vs path; `pinnedNavItems()` merges both.
+
+A section inside a module is a favorite the same way, by path
+(`/directory/hubs`). `SubPageLayout` puts a star on every row whose path is in
+the module's `searchItems`. List favorites with `useFavorites(navItems)`
+(`layout/favorites.ts`), never `pinnedNavItems()` alone: it finds the pinned
+paths the nav doesn't have in the Ctrl+K jump list, so a section gets its name
+and gates from there.
+
+## Connections and Directory
+
+Two modules, one shell (`directory/views/ConnectionsShellView.tsx`):
+`/connections/*` is the people you know (list, contact roles, privacy groups,
+guest access, sources), `/directory/*` finding new ones (people, suggestions,
+invite, hubs). The list is `/connections` itself — a `SubPageItem` with
+`path: ""` — so a phone's section menu is at `/connections/sections` instead of
+the base path. The old `/directory/<section>` addresses redirect
+(`connections/views/MovedRedirect.tsx`).
+
+## Groups and Settings → Navigation
+
+Your nav's groups are the four built-in ones of `app-categories.ts` unless you
+changed them: pconfig `spa/nav_groups`, returned as `navData().nav_groups`
+(owner only, null = never changed):
+
+```json
+{ "groups": [{ "id": "greading", "name": "Reading" }, { "id": "social", "name": "" }],
+  "apps": { "/articles/me": "greading" } }
+```
+
+`groups` is the order; `name: ""` is a built-in group under its own, translated
+name; a built-in group it doesn't list follows at the end, so they can't be
+deleted. Your own ids are `g…`. `apps` (nav path → group) holds only what you
+moved, so a new app still sorts itself. `Nav::cleanGroups()` validates it on
+write and read; the client reads it through `navGroups()`/`groupNavItems()` and
+names a group with `groupLabel()`. Order inside a group is `nav_order`, the one
+list for the whole nav. Save with `POST /spa/settings/integrations`
+`{action: "groups", groups, apps}`.
+
+Settings → Navigation (`settings/views/sections/NavigationSection.tsx`) has two
+tabs. `OwnNav.tsx` is one flat drag list in which headings are entries too, so
+dropping a row under a heading is what moves it; changes are saved one after the
+other, and the list stays as arranged until the last one is in. `VisitorTabs.tsx`
+is the next section.
+
+Every move goes through `moveNavItem()` (`layout/nav-arrange.ts`), followed by
+`refreshNav()`. `NavItemMenu.tsx` offers the same moves on right-click or
+long-press in the rail, the top bar and the phone drawer. It is a shortcut:
+whatever it does must stay possible in Settings → Navigation.
+
+## Visitors' channel tabs
+
+What a visitor's nav shows on a channel is the owner's own list (Settings →
+Navigation → Visitors' tabs), separate from the owner's nav. `Api/ChannelTabs.php` is the one
+place that knows the tabs: `all()` lists what the channel could offer (apps it
+has installed, Graph when switched on, a shop with products), `visible()` what
+an observer's permissions leave of it, which is `/spa/nav`'s `channel_tabs`. The
+list is pconfig `spa/channel_tabs` `{order, hidden}`, both tab ids; a tab it
+doesn't name (an app installed later) is shown, last. The ids are stored, so
+never rename one.
+
+A channel that never saved a list follows its nav, as every channel did before:
+an app the owner hid isn't a tab. `detachFromNav()` freezes that state into a
+list right before an app is installed, removed, hidden, shown or favorited, so from then on the two are
+apart. Apps are told apart by `ChannelTabs::appRoot()`, which keeps Calendar and
+CardDAV (both `/cdav/…`) separate. Hiding a tab is not access control.
 
 ## Mobile app drawer & bar
 
@@ -172,8 +240,7 @@ returned as `navData().pinned_paths` (owner only). `favoriteTarget()` in
   The count never changes, so the bar doesn't reflow on navigation. Page
   actions are not in the bar — see "Contextual page actions". Every slot is
   `flex-1 min-w-0` so labels truncate instead of one button stretching.
-- **Favorites** are the user's Hubzilla pinned apps (`navData().pinned`) plus
-  pinned SPA-only paths (`navData().pinned_paths`). They are matched back to `NavItemDef`s by path, so the
+- **Favorites** come from `useFavorites()`, as on the desktop rail, so the
   bar's quick menu and the drawer show the same resolved labels/icons.
 - **`AppDrawer.tsx`**: centred brand (`BrandBlock`) → centred utility icon row
   (`NavUtilityIcons`) → app groups, with `SearchField` pinned in a footer at the

@@ -277,7 +277,7 @@ const SourceRow: Component<{
           <MdFillWarning size={13} class="mt-0.5 shrink-0" />
           <span>
             {t("sources.no_republish")}{" "}
-            <a href="/directory/connections" class="underline">
+            <a href="/connections" class="underline">
               {t("sources.review_connection")}
             </a>
           </span>

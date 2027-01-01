@@ -7,7 +7,7 @@
 import { createMemo, createSignal, onCleanup, onSettled, Show, untrack, type Accessor } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { useI18n } from "@utsukta/spa-core/i18n";
-import type { NavContext, NavItemDef } from "@utsukta/spa-core/types/module.types";
+import type { ModuleDef, NavContext, NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { getModules, isAppInstalled, isModuleActive, moduleIdForPath } from "@utsukta/spa-core/module-registry";
 import { visibleForOwner } from "@utsukta/spa-core/lib/useNav";
 import { ensureNamespaces } from "@utsukta/spa-core/i18n";
@@ -63,7 +63,8 @@ export function useJumpItems(navItems: Accessor<NavItemDef[]>): Accessor<NavItem
       for (const s of m.searchItems ?? []) {
         if (!ok(s.context) || (s.module && !active(s.module))) continue;
         if (s.requiresApp && !isAppInstalled(installed(), s.requiresApp)) continue;
-        out.push({ label: () => `${label(nav)} › ${label(s)}`, icon: nav.icon, path: s.path, href: s.path });
+        const path = typeof s.path === "function" ? s.path() : s.path;
+        out.push({ label: () => `${label(nav)} › ${label(s)}`, sectionLabel: s.label, icon: nav.icon, path, href: path });
       }
     }
     const seen = new Set<string>();
@@ -74,9 +75,8 @@ export function useJumpItems(navItems: Accessor<NavItemDef[]>): Accessor<NavItem
 /** Sub-section labels live in module namespaces that load with the module's
  *  chunk; fetch them when a search opens so they match before the module was
  *  ever visited. */
-export function loadJumpLabels() {
-  void ensureNamespaces([...new Set(getModules().filter((m) => m.searchItems)
-    .flatMap((m) => [m.id.replace(/-/g, "_"), ...(m.i18n ?? [])]))]);
+export function loadJumpLabels(mods: ModuleDef[] = getModules().filter((m) => m.searchItems)): Promise<void> {
+  return ensureNamespaces([...new Set(mods.flatMap((m) => [m.id.replace(/-/g, "_"), ...(m.i18n ?? [])]))]);
 }
 
 /** Nav items as palette entries: all matches, or the first few when idle. */
@@ -188,7 +188,7 @@ function Palette(props: { navItems: Accessor<NavItemDef[]>; onClose: () => void 
   const [showFilters, setShowFilters] = createSignal(false);
   const [active, setActive] = createSignal(0);
   const jumpItems = useJumpItems(props.navItems);
-  loadJumpLabels();
+  void loadJumpLabels();
   const { results } = useContentSearch(term, filters, scope.canSearch, scope.channel);
   const prefix = usePrefixSearch(term, locale);
   const mode = () => parseTerm(term()).mode;

@@ -169,9 +169,10 @@ plus the palette open signal), `ResultList`, `SearchFilters`, and
 content). The jumps (`useJumpItems`) are the nav, plus — for a local user —
 every other active module the viewer may open, plus each module's
 sub-sections from `ModuleDef.searchItems` (settings pages, admin pages,
-directory tabs, tools, games), labelled "Module › Section" and gated like
+connections and directory sections, messenger tabs, webpage managers, tools, games), labelled "Module › Section" and gated like
 `SubPageLayout`'s items (`context`, `requiresApp`, `module`). A module with a
-static sub-page list adds it there; data-driven lists (inbox folders, address
+static sub-page list adds it there, which also makes each one starrable as a
+favorite (`path` may be a function when it holds your nick); data-driven lists (inbox folders, address
 books) aren't listed. On mobile, the app drawer's search matches the same `useJumpItems`
 list and runs the same `useContentSearch`
 under its app matches. Visitors only get the app jump.

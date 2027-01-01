@@ -44,7 +44,7 @@ export default function SearchView() {
   }, { replace: true });
 
   const jumpItems = useJumpItems(useNav(useSubjectNick()));
-  loadJumpLabels();
+  void loadJumpLabels();
   const { results } = useContentSearch(term, filters, scope.canSearch, scope.channel);
   const prefix = usePrefixSearch(term, locale);
   const mode = () => parseTerm(term()).mode;

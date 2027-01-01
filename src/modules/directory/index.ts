@@ -1,44 +1,9 @@
+// Finding people and hubs. Those you already know are the connections module.
 import { registerModule } from "@utsukta/spa-core/module-registry";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import type { SubPageItem } from "@/shared/views/SubPageLayout";
 
-export const CONNECTIONS_ITEMS: SubPageItem[] = [
-  {
-    path: "connections",
-    label: () => useI18n().t("directory.connections"),
-    context: "owner",
-    requiresApp: "/connections",
-  },
-  {
-    path: "contact-roles",
-    label: () => useI18n().t("directory.contact_roles"),
-    context: "owner",
-    requiresApp: "/permcats",
-  },
-  {
-    path: "privacy-groups",
-    label: () => useI18n().t("directory.privacy_groups"),
-    context: "owner",
-    requiresApp: "/group",
-  },
-  // Guest tokens are pseudo-contacts (they carry a real xchan + abook row and
-  // are granted access like any connection), so they belong with connections
-  // rather than in their own top-level nav entry.
-  {
-    path: "guest-access",
-    label: () => useI18n().t("guest_access.title"),
-    context: "owner",
-    requiresApp: "/tokens",
-  },
-  // A source is a connection whose posts you republish, so it belongs with the
-  // other per-connection tools rather than in its own top-level nav entry.
-  {
-    path: "sources",
-    label: () => useI18n().t("sources.title"),
-    context: "owner",
-    dividerAfter: true,
-    requiresApp: "/sources",
-  },
+export const DIRECTORY_ITEMS: SubPageItem[] = [
   {
     path: "people",
     label: () => useI18n().t("directory.people_groups"),
@@ -61,7 +26,7 @@ export const CONNECTIONS_ITEMS: SubPageItem[] = [
   { path: "hubs", label: () => useI18n().t("directory.hubs"), context: "all" },
 ];
 
-const subRoutes = CONNECTIONS_ITEMS.map((item) => ({
+const subRoutes = DIRECTORY_ITEMS.map((item) => ({
   path: `/directory/${item.path}`,
   component: () => import("./views/ConnectionsShellView"),
 }));
@@ -69,7 +34,7 @@ const subRoutes = CONNECTIONS_ITEMS.map((item) => ({
 registerModule({
   id: "directory",
   search: { prefix: "@" },
-  i18n: ["chat", "guest_access", "invite", "sources"],
+  i18n: ["invite"],
   routes: [
     {
       path: "/directory",
@@ -80,13 +45,10 @@ registerModule({
       component: () => import("./views/ConnectionsShellView"),
     },
     ...subRoutes,
-    // Classic-Hubzilla entry points people paste into webpages / menus.
+    // Classic-Hubzilla entry point people paste into webpages / menus.
     { path: "/follow", component: () => import("./views/FollowView") },
-    // Classic Hubzilla's own paths for these sections: the same shell, not a redirect.
-    { path: "/connections", component: () => import("./views/ConnectionsShellView") },
-    { path: "/tokens", component: () => import("./views/ConnectionsShellView") },
   ],
-  searchItems: CONNECTIONS_ITEMS.map((i) => ({ ...i, path: `/directory/${i.path}` })),
+  searchItems: DIRECTORY_ITEMS.map((i) => ({ ...i, path: `/directory/${i.path}` })),
   navItem: {
     label: () => useI18n().t("nav.directory"),
     icon: "directory",

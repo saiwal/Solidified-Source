@@ -271,7 +271,7 @@ function ConnectionEditorModal(props: Props) {
                     {t("connection.role")}
                   </label>
                   <Show when={isAppInstalled(installedApps(), "/permcats")}>
-                    <ManageLink href="/directory/contact-roles" label={t("connection.manage_roles")} onClick={props.onClose} />
+                    <ManageLink href="/connections/contact-roles" label={t("connection.manage_roles")} onClick={props.onClose} />
                   </Show>
                 </div>
                 <Show
@@ -344,7 +344,7 @@ function ConnectionEditorModal(props: Props) {
                       {t("connection.privacy_groups")}
                     </p>
                     <Show when={isAppInstalled(installedApps(), "/group")}>
-                      <ManageLink href="/directory/privacy-groups" label={t("connection.manage_groups")} onClick={props.onClose} />
+                      <ManageLink href="/connections/privacy-groups" label={t("connection.manage_groups")} onClick={props.onClose} />
                     </Show>
                   </div>
                   <div class="flex flex-wrap gap-2">

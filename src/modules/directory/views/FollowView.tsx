@@ -35,7 +35,7 @@ export default function FollowView() {
 
     if (!url) {
       toast.error(t("directory.follow_no_url"));
-      navigate("/directory/connections", { replace: true });
+      navigate("/connections", { replace: true });
       return;
     }
     if (!a.isLocal) {
@@ -48,10 +48,10 @@ export default function FollowView() {
     // is how adding someone from the search box already confirms itself.
     connectToChannel(url)
       .then(({ abook_id }) =>
-        navigate(`/directory/connections?open=${abook_id}`, { replace: true }))
+        navigate(`/connections?open=${abook_id}`, { replace: true }))
       .catch((e: unknown) => {
         toast.error(e instanceof Error ? e.message : String(e));
-        navigate("/directory/connections", { replace: true });
+        navigate("/connections", { replace: true });
       });
   });
 

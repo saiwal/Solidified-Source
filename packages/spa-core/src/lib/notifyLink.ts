@@ -11,8 +11,7 @@ function toPath(href: string): string {
 }
 
 // Classic Hubzilla's "intro" (new connection request) notifications link to
-// connections#<abook_id> — the classic connections page, which the SPA
-// doesn't route.
+// connections#<abook_id>; the SPA's list opens the request from ?open=.
 const INTRO_LINK_RE = /^\/connections#(\d+)$/;
 
 // abook_id if this notify_link is a connection-request intro, else null —
@@ -34,6 +33,6 @@ export function resolveNotifyPath(href?: string): string {
   if (!href) return "#";
   const path = toPath(href);
   const introMatch = path.match(INTRO_LINK_RE);
-  if (introMatch) return `/directory/connections?open=${introMatch[1]}`;
+  if (introMatch) return `/connections?open=${introMatch[1]}`;
   return path;
 }

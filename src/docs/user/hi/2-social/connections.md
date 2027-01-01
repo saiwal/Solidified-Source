@@ -1,9 +1,9 @@
 # Connections, डायरेक्टरी और प्राइवेसी समूह
 
-Connections क्षेत्र (`/directory`, या nav में **Directory**) वह जगह है जहाँ आप
-संभालते हैं कि आप किससे जुड़े हैं, नए लोग ढूँढते हैं, और अपने connections को
-समूहों में बाँटते हैं। इसके सेक्शन बाईं ओर सूचीबद्ध हैं। कुछ तभी दिखते हैं जब उनका
-ऐप इंस्टॉल हो (देखें **Settings → Integrations**)।
+Nav में **Connections** (`/connections`) वह जगह है जहाँ आप संभालते हैं कि आप किससे
+जुड़े हैं और अपने connections को समूहों में बाँटते हैं। **Directory** (`/directory`) में
+आप नए लोग और hubs ढूँढते हैं। दोनों के सेक्शन बाईं ओर सूचीबद्ध हैं। कुछ तभी दिखते हैं
+जब उनका ऐप इंस्टॉल हो (देखें **Settings → Integrations**)।
 
 ![सेक्शन टैब वाला Connections क्षेत्र](../../en/2-social/connections/connections.png)
 

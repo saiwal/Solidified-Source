@@ -9,6 +9,7 @@ export const SETTINGS_ITEMS: SubPageItem[] = [
   { path: "profile",       label: () => useI18n().t("settings.title_profile") },
   { path: "account",       label: () => useI18n().t("settings.title_account") },
   { path: "channel",       label: () => useI18n().t("settings.title_channel") },
+  { path: "navigation",    label: () => useI18n().t("settings.title_navigation") },
   { path: "privacy",       label: () => useI18n().t("settings.title_privacy") },
   { path: "locations",     label: () => useI18n().t("settings.title_locations") },
   { path: "notifications", label: () => useI18n().t("settings.title_notifications") },

@@ -1339,7 +1339,7 @@ main > div:has(> div > .hz-wiki-headword) .hz-btn:not(.hz-btn-primary):is(:hover
 /* ── Sub-pages: directory, settings, address books, admin ───────────
    The column of names on the left runs the whole height, each a cell. */
 .hz-subnav-aside { align-self: stretch; max-height: none !important; overflow: visible; box-shadow: 0 var(--r) 0 var(--ink); }
-.hz-subnav > .hz-subnav-item:last-child { border-bottom: 0; }
+.hz-subnav > :last-child > .hz-subnav-item { border-bottom: 0; }
 .hz-subnav { position: sticky; top: 0; padding: 0; }
 .hz-subnav-item { margin: 0; padding: .875rem var(--pad); border-bottom: var(--row); color: var(--ink); }
 .hz-subnav > hr { height: .75rem; margin: 0; border: 0; border-bottom: var(--row); background: var(--hatch); }

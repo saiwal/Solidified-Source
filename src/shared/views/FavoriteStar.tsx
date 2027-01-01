@@ -1,11 +1,9 @@
 import { createSignal } from "solid-js";
 import { MdFillStar, MdOutlineStar_border } from "solid-icons/md";
-import { useI18n, translate } from "@utsukta/spa-core/i18n";
-import { apiFetch } from "@utsukta/spa-core/lib/fetch";
-import { queryClient } from "@utsukta/spa-core/lib/query-client";
-import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
+import { useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { IconButton } from "@ui/Button";
+import { integrationAction, refreshNav } from "./layout/nav-arrange";
 
 export type FavoriteTarget = { name: string } | { url: string } | { path: string };
 
@@ -16,18 +14,8 @@ export type FavoriteTarget = { name: string } | { url: string } | { path: string
  * Un-favoriting keeps the app in the nav.
  */
 export async function setAppFavorite(target: FavoriteTarget, on: boolean): Promise<void> {
-  const res = await apiFetch("/spa/settings/integrations", {
-    method: "POST",
-    body: JSON.stringify({ ...target, action: "pin", enabled: on }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
-  }
-  await Promise.all([
-    refetchNavData(),
-    queryClient.invalidateQueries({ queryKey: ["settings", "integrations"] }),
-  ]);
+  await integrationAction({ ...target, action: "pin", enabled: on });
+  await refreshNav();
 }
 
 /** Star toggle for one app; filled when it's a favorite. */

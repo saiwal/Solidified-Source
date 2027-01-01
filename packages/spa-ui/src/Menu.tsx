@@ -53,6 +53,7 @@ function MenuPanel(props: {
   createEffect(pop.positioned, (shown) => { if (shown) items()[0]?.focus({ preventScroll: true }); });
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (!panel?.contains(e.target as Node)) return; // from a menu opened over this one
     // A text field inside the menu (TrackMenu's "new playlist") keeps its keys.
     const typing = (e.target as HTMLElement).matches?.("input, textarea, select");
     if (typing && e.key !== "Escape") return;
@@ -74,6 +75,8 @@ function MenuPanel(props: {
           <div
             ref={(el) => { panel = el; pop.floating(el); }}
             role="menu"
+            // A press in here must not close a panel this one was opened from.
+            data-popover-child
             aria-label={props.label}
             style={pop.style()}
             class={`${menuPanelClass} ${props.class ?? ""}`}

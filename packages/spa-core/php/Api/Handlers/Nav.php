@@ -2,6 +2,7 @@
 namespace Utsukta\SpaCore\Api\Handlers;
 
 use App;
+use Utsukta\SpaCore\Api\ChannelTabs;
 use Utsukta\SpaCore\Api\Response;
 
 require_once 'include/security.php';
@@ -141,6 +142,7 @@ class Nav
 
         $baseurl = z_root();
         $pinned = [];
+        $nav_order = [];
 
         if ($is_local) {
             if (get_pconfig($uid, 'system', 'import_system_apps') !==
@@ -162,19 +164,8 @@ class Nav
             usort($pinned, 'Zotlabs\Lib\Apps::app_name_compare');
             $pinned = \Zotlabs\Lib\Apps::app_order($uid, $pinned, 'nav_pinned_app');
 
-            $nav_order_raw = get_pconfig($uid, 'spa', 'nav_order', '');
-            if ($nav_order_raw) {
-                $nav_order = json_decode($nav_order_raw, true);
-                if (is_array($nav_order) && count($nav_order) > 0) {
-                    $order_idx = array_flip($nav_order);
-                    $n = count($nav_order);
-                    usort($pinned, function ($a, $b) use ($order_idx, $n) {
-                        $ia = $order_idx[$a['name'] ?? ''] ?? $n;
-                        $ib = $order_idx[$b['name'] ?? ''] ?? $n;
-                        return $ia - $ib;
-                    });
-                }
-            }
+            $nav_order = json_decode((string) get_pconfig($uid, 'spa', 'nav_order', '[]'), true) ?: [];
+            $pinned = self::sortByNavOrder($pinned, $nav_order);
         } else {
             // translate=false — $app['name'] is matched below against literal
             // canonical names; a translated name would silently drop these
@@ -268,17 +259,6 @@ class Nav
                     ];
                 }
 
-                // First url segment of every app the owner shows in their own
-                // nav (pinned or featured) — an app tab appears for visitors
-                // only when the owner has that app switched on in nav.
-                $owner_nav = [];
-                $nav_list = \Zotlabs\Lib\Apps::app_list($puid, false, ['nav_pinned_app', 'nav_featured_app']);
-                foreach (($nav_list ?: []) as $li) {
-                    $u = trim(explode(',', (string) ($li['app_url'] ?? ''))[0]);
-                    $u = str_replace(['$baseurl', z_root()], '', $u);
-                    $owner_nav[explode('/', ltrim($u, '/'))[0]] = true;
-                }
-
                 // The webpage the owner picked as front page; visitors of
                 // /channel/<nick> are taken there.
                 if (!$is_owner && !empty($p['view_pages'])
@@ -286,118 +266,23 @@ class Nav
                     $front_page = Webpages::frontPagePath($puid, $subject_nick, $ob_hash);
                 }
 
-                $channel_tabs[] = [
-                    'id' => 'stream',
-                    'url' => z_root() . '/channel/' . $subject_nick,
-                    'icon' => 'home',
-                ];
-
-                if (!empty($p['view_profile']))
-                    $channel_tabs[] = [
-                        'id'    => 'profile',
-                        'url'   => z_root() . '/profile/' . $subject_nick,
-                        'icon'  => 'person',
-                    ];
-
-                if (!empty($p['view_stream']) &&
-                    \Zotlabs\Lib\Apps::system_app_installed($puid, 'Articles'))
-                    $channel_tabs[] = [
-                        'id' => 'articles-tab',
-                        'url' => z_root() . '/articles/' . $subject_nick,
-                        'icon' => 'articles',
-                    ];
-
-                if (!empty($p['view_pages']) &&
-                    \Zotlabs\Lib\Apps::addon_app_installed($puid, 'cards'))
-                    $channel_tabs[] = [
-                        'id' => 'cards-tab',
-                        'url' => z_root() . '/cards/' . $subject_nick,
-                        'icon' => 'cards',
-                    ];
-
-                if (!empty($p['view_storage'])) {
-                    $channel_tabs[] = [
-                        'id' => 'photos',
-                        'url' => z_root() . '/photos/' . $subject_nick,
-                        'icon' => 'image',
-                    ];
-                    $channel_tabs[] = [
-                        'id' => 'files',
-                        'url' => z_root() . '/cloud/' . $subject_nick,
-                        'icon' => 'folder',
-                    ];
+                $channel_tabs = ChannelTabs::visible($puid, $subject_nick, $p);
+                foreach ($channel_tabs as $i => $tab) {
+                    if ($tab['id'] === 'webpages' && $front_page)
+                        $channel_tabs[$i]['url'] = z_root() . $front_page;
+                    // The owner has Messenger in their nav.
+                    if ($tab['id'] === 'messenger' && $is_owner)
+                        unset($channel_tabs[$i]);
                 }
+                $channel_tabs = array_values($channel_tabs);
 
-                if (!empty($p['view_stream'])) {
+                if ($is_owner && (menu_list_count($uid, '', MENU_BOOKMARK)
+                    + menu_list_count($uid, '', MENU_SYSTEM | MENU_BOOKMARK)))
                     $channel_tabs[] = [
-                        'id' => 'calendar',
-                        'url' => z_root() . '/cal/' . $subject_nick,
-                        'icon' => 'calendar',
+                        'id'    => 'bookmarks',
+                        'url'   => z_root() . '/bookmarks',
+                        'icon'  => 'bookmark',
                     ];
-                }
-
-                // Messenger: a visitor's DMs with this channel and the rooms it
-                // lets them into (the owner has it in their nav). Anonymous
-                // visitors get it too — the route sends them to log in.
-                if (!$is_owner)
-                    $channel_tabs[] = [
-                        'id' => 'messenger',
-                        'url' => z_root() . '/messenger/' . $subject_nick,
-                        'icon' => 'chat',
-                    ];
-
-                if ($is_owner) {
-                    $has_bookmarks = menu_list_count($uid, '', MENU_BOOKMARK)
-                                   + menu_list_count($uid, '', MENU_SYSTEM | MENU_BOOKMARK);
-                    if ($has_bookmarks)
-                        $channel_tabs[] = [
-                            'id'    => 'bookmarks',
-                            'url'   => z_root() . '/bookmarks',
-                            'icon'  => 'bookmark',
-                        ];
-                }
-
-                if (\Zotlabs\Lib\Apps::system_app_installed($puid, 'Webpages'))
-                    $channel_tabs[] = [
-                        'id' => 'webpages',
-                        'url' => z_root() . ($front_page ?: '/page/' . $subject_nick . '/home'),
-                        'icon' => 'webpages',
-                    ];
-
-                if (\Zotlabs\Lib\Apps::system_app_installed($puid, 'Wiki'))
-                    $channel_tabs[] = [
-                        'id' => 'wiki',
-                        'url' => z_root() . '/wiki/' . $subject_nick,
-                        'icon' => 'wiki',
-                    ];
-
-                // Graph is an SPA frontend feature, not a Hubzilla app: the tab
-                // follows the owner's Settings → Integrations switch.
-                if (Links::enabledFor($puid))
-                    $channel_tabs[] = [
-                        'id'   => 'graph',
-                        'url'  => z_root() . '/graph/' . $subject_nick,
-                        'icon' => 'graph',
-                    ];
-
-                $skulist = get_pconfig($puid, 'cart-manualcat', 'skulist') ?: [];
-                if (!empty($skulist))
-                    $channel_tabs[] = [
-                        'id'    => 'shop',
-                        'url'   => z_root() . '/cart/' . $subject_nick,
-                        'icon'  => 'cart',
-                    ];
-
-                // Tab id → url segment of the app that backs it. Tabs not
-                // listed here (stream, profile, messenger, bookmarks, shop)
-                // aren't per-app nav toggles and stay permission-gated only.
-                $tab_app = [
-                    'articles-tab' => 'articles', 'cards-tab' => 'cards',
-                    'photos' => 'photos', 'files' => 'cloud', 'calendar' => 'cdav',
-                    'webpages' => 'webpages', 'wiki' => 'wiki',
-                ];
-                $channel_tabs = array_values(array_filter($channel_tabs, fn($tab) =>
-                    !isset($tab_app[$tab['id']]) || isset($owner_nav[$tab_app[$tab['id']]])));
             }
         }
 
@@ -485,11 +370,22 @@ class Nav
             'channels'         => $channels,
             'nav_channel_select' => $nav_channel_select,
             'pinned'           => $pinned,
-            // Favorites that aren't Hubzilla apps (SPA-only modules like
-            // messenger/inbox): nav paths in pconfig spa/pinned_paths.
+            // Favorites that aren't Hubzilla apps: nav paths in pconfig
+            // spa/pinned_paths, of SPA-only modules (/messenger) and of
+            // sections inside a module (/directory/hubs).
             'pinned_paths'     => $is_owner
-                ? (json_decode((string) get_pconfig($uid, 'spa', 'pinned_paths', '[]'), true) ?: [])
+                ? self::sortByNavOrder(
+                    json_decode((string) get_pconfig($uid, 'spa', 'pinned_paths', '[]'), true) ?: [],
+                    $nav_order)
                 : [],
+            // SPA-only modules the user took out of their nav (pconfig spa/nav_hidden).
+            'hidden_paths'     => $is_owner
+                ? (json_decode((string) get_pconfig($uid, 'spa', 'nav_hidden', '[]'), true) ?: [])
+                : [],
+            // Your own grouping of the nav (pconfig spa/nav_groups), null = the built-in one.
+            'nav_groups'       => $is_owner
+                ? self::cleanGroups(json_decode((string) get_pconfig($uid, 'spa', 'nav_groups', ''), true))
+                : null,
             'featured'         => $featured,
             'system_apps'      => $system_apps,
             'channel_tabs'     => $channel_tabs,
@@ -515,6 +411,55 @@ class Nav
             // own locale from whatever classic Hubzilla is already using.
             'language'         => (string) App::$language,
         ]);
+    }
+
+    /** Path of an app's page: app_url is "<page>[, <settings page>]". */
+    private static function appPath(string $url): string
+    {
+        $url = trim(explode(',', str_replace('$baseurl', z_root(), $url))[0]);
+        return (string) parse_url($url, PHP_URL_PATH);
+    }
+
+    /**
+     * Apps (or bare nav paths) in the order the user dragged them to: pconfig
+     * spa/nav_order, a list of nav paths. What it doesn't name keeps its place
+     * after those.
+     */
+    public static function sortByNavOrder(array $items, array $order): array
+    {
+        $at = array_flip(array_filter($order, 'is_string'));
+        $pos = fn($i) => $at[self::appPath((string) (is_array($i) ? ($i['url'] ?? '') : $i))] ?? PHP_INT_MAX;
+        usort($items, fn($a, $b) => $pos($a) <=> $pos($b));
+        return $items;
+    }
+
+    /** Nav groups every client has (app-categories.ts); a user's own ones are `g…`. */
+    private const GROUPS = ['social', 'productivity', 'entertainment', 'system'];
+
+    /**
+     * A nav grouping with everything malformed left out, or null when nothing is
+     * left: `groups` in the user's order ({id, name}; '' = a built-in group's own
+     * name), `apps` nav path → group id, only for the ones the user moved.
+     */
+    public static function cleanGroups($raw): ?array
+    {
+        if (!is_array($raw)) return null;
+        $groups = [];
+        foreach (is_array($raw['groups'] ?? null) ? $raw['groups'] : [] as $g) {
+            $id = is_string($g['id'] ?? null) ? $g['id'] : '';
+            $name = is_string($g['name'] ?? null) ? mb_substr(trim(notags($g['name'])), 0, 40) : '';
+            $own = (bool) preg_match('/^g[a-z0-9]{1,20}$/', $id);
+            if (($own ? $name !== '' : in_array($id, self::GROUPS, true)) && count($groups) < 40)
+                $groups[$id] = ['id' => $id, 'name' => $name];
+        }
+        $apps = [];
+        foreach (is_array($raw['apps'] ?? null) ? $raw['apps'] : [] as $path => $id) {
+            if (is_string($id) && (isset($groups[$id]) || in_array($id, self::GROUPS, true))
+                && preg_match('#^/[^\s<>"]{1,200}$#', (string) $path) && count($apps) < 500)
+                $apps[$path] = $id;
+        }
+        // An object even when empty, so clients always get the same type.
+        return $groups || $apps ? ['groups' => array_values($groups), 'apps' => (object) $apps] : null;
     }
 
     /**

@@ -49,7 +49,7 @@ export default function ChannelConnectionsWidget() {
               {t("widgets.view_all")} ({total()})
             </a>
             <Show when={viewerRole() === "owner"}>
-              <a href="/directory/connections" class="text-xs text-muted hover:underline">
+              <a href="/connections" class="text-xs text-muted hover:underline">
                 {t("widgets.manage")}
               </a>
             </Show>

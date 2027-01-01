@@ -44,7 +44,7 @@ for (const f of walk("src").concat(walk("packages/spa-core/src"), walk("packages
 }
 
 // SubPageLayout `help={(p) => `<doc>.${p}`}`: every section path of its list.
-for (const [doc, file] of [["settings", "src/modules/settings/index.ts"], ["admin", "src/modules/admin/index.ts"], ["connections", "src/modules/directory/index.ts"]])
+for (const [doc, file] of [["settings", "src/modules/settings/index.ts"], ["admin", "src/modules/admin/index.ts"], ["connections", "src/modules/connections/index.ts"], ["connections", "src/modules/directory/index.ts"]])
   for (const m of readFileSync(file, "utf8").matchAll(/\bpath:\s*"([\w-]+)"/g)) targets.push([file, `${doc}.${m[1]}`]);
 
 let bad = 0;

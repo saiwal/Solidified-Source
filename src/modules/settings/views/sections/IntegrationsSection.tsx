@@ -1,90 +1,61 @@
 import { Show, For, createSignal, createMemo } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { toast } from "@utsukta/spa-core/store/toast";
-import { useQuery, useMutation, useQueryClient } from "@utsukta/spa-core/lib/query";
+import { useQuery, useQueryClient } from "@utsukta/spa-core/lib/query";
 import SubPageContent from "@/shared/views/SubPageContent";
-import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { getNavIcon, biToNavIcon } from "@/shared/views/NavItem";
 import { MdOutlineSettings } from "solid-icons/md";
 import { refetchNavData } from "@utsukta/spa-core/store/nav-store";
-import { useI18n, translate } from "@utsukta/spa-core/i18n";
+import { useI18n } from "@utsukta/spa-core/i18n";
 import { appDescription, appLabel } from "@utsukta/spa-core/lib/app-labels";
-import { appNavigable } from "@utsukta/spa-core/lib/useNav";
 import NsfwConfigModal from "./NsfwConfigModal";
 import CardsConfigModal from "./CardsConfigModal";
 import ArticlesConfigModal from "./ArticlesConfigModal";
 import { fetchIntegrations, type IntegrationApp } from "./AppConfigModal";
 import StartpageConfigModal from "./StartpageConfigModal";
-import { getFrontendToggleableModules, frontendFeatureEnabled } from "@utsukta/spa-core/module-registry";
+import { frontendFeatureEnabled, getModules } from "@utsukta/spa-core/module-registry";
 import { disabledFrontendModules, setFrontendModuleEnabled } from "@utsukta/spa-core/store/disabled-frontend-modules";
 import { IconButton } from "@ui/Button";
-import { FavoriteStar } from "@/shared/views/FavoriteStar";
-import { Input } from "@ui/Field";
+import { integrationAction, refreshNav } from "@/shared/views/layout/nav-arrange";
+import { SearchField } from "@ui/SearchField";
 import { Switch } from "@ui/Toggle";
 import { EmptyState } from "@ui/EmptyState";
 import { Tabs } from "@ui/Tabs";
 import { Card } from "@ui/Card";
+import { ListRowSkeletons } from "@/shared/views/ui";
+import AppTile from "./AppTile";
 
 type AppEntry = IntegrationApp;
 
 /** Installed apps that get a gear on their row (lowercased app names). */
 const CONFIGURABLE_APPS = new Set(["nsfw", "cards", "startpage", "articles"]);
 
-type AppAction = "install" | "uninstall" | "nav";
 type FilterTab = "all" | "installed" | "available";
 
-// One list holds both backend apps and frontend-only features; `app` is unset
-// for the latter, which have no nav toggle and no server round-trip.
+// One list holds Hubzilla apps and the SPA's own optional modules, whose
+// switch is a frontend feature.
 interface Row {
   key: string;
   label: string;
   description: string;
   icon: JSX.Element;
   enabled: boolean;
-  frontend: boolean;
   app?: AppEntry;
-}
-
-
-async function appAction(name: string, action: AppAction, enabled?: boolean): Promise<void> {
-  const res = await apiFetch("/spa/settings/integrations", {
-    method: "POST",
-    body: JSON.stringify({ name, action, ...(enabled !== undefined ? { enabled } : {}) }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `${translate("ui.error_title")} (${res.status})`);
-  }
+  /** The frontend feature its switch flips. */
+  feature?: string;
 }
 
 function AppIcon(props: { app: AppEntry }) {
-  const { t } = useI18n();
-  const biIcon = () => {
-    const photo = props.app.photo;
-    if (photo.startsWith("icon:")) return photo.slice(5);
-    return "";
-  };
-  const iconKey = () => biToNavIcon(biIcon()) || props.app.name.toLowerCase();
-  const isUrl = () => !props.app.photo.startsWith("icon:") && props.app.photo !== "";
-
+  const isUrl = () => props.app.photo !== "" && !props.app.photo.startsWith("icon:");
+  const iconKey = () =>
+    biToNavIcon(props.app.photo.startsWith("icon:") ? props.app.photo.slice(5) : "") || props.app.name.toLowerCase();
   return (
-    <Show
-      when={isUrl()}
-      fallback={
-        <div class="w-9 h-9 rounded-lg bg-elevated flex items-center justify-center text-txt shrink-0">
-          {getNavIcon(iconKey(), 18)}
-        </div>
-      }
-    >
-      <img
-        src={props.app.photo}
-        alt={appLabel(props.app.name, t)}
-        class="w-9 h-9 rounded-lg object-cover shrink-0 bg-elevated p-2"
-      />
+    <Show when={isUrl()} fallback={getNavIcon(iconKey(), 18)}>
+      {/* Decorative: the app's name is right beside it. */}
+      <img src={props.app.photo} alt="" class="h-full w-full object-cover p-2" />
     </Show>
   );
 }
-
 
 export default function IntegrationsSection() {
   const { t } = useI18n();
@@ -105,28 +76,24 @@ export default function IntegrationsSection() {
       description: appDescription(app.name, app.description),
       icon: <AppIcon app={app} />,
       enabled: app.installed,
-      frontend: false,
       app,
     }));
 
+    const str = (v?: string | (() => string)) => (typeof v === "function" ? v() : v) ?? "";
     const disabled = disabledFrontendModules();
-    const features: Row[] = getFrontendToggleableModules().map((mod) => {
+    const own: Row[] = getModules().flatMap((mod) => {
       const f = mod.frontendFeature;
-      return {
-        key: `feat:${mod.id}`,
-        label: typeof f.label === "function" ? f.label() : f.label,
-        description: (typeof f.description === "function" ? f.description() : f.description) ?? "",
-        icon: (
-          <div class="w-9 h-9 rounded-lg bg-elevated flex items-center justify-center text-txt shrink-0">
-            {getNavIcon(mod.navItem?.icon ?? mod.id, 18)}
-          </div>
-        ),
+      return f ? [{
+        key: `own:${mod.id}`,
+        label: str(f.label ?? mod.navItem?.label),
+        description: str(f.description),
+        icon: getNavIcon(mod.navItem?.icon ?? mod.id, 18),
         enabled: frontendFeatureEnabled(f, mod.id, disabled),
-        frontend: true,
-      };
+        feature: mod.id,
+      }] : [];
     });
 
-    return [...apps, ...features].sort((a, b) => a.label.localeCompare(b.label));
+    return [...apps, ...own].sort((a, b) => a.label.localeCompare(b.label));
   });
 
   const filtered = createMemo(() => {
@@ -140,28 +107,25 @@ export default function IntegrationsSection() {
     });
   });
 
-  const appMutation = useMutation(() => ({
-    mutationFn: ({ app, action, enabled }: { app: AppEntry; action: AppAction; enabled?: boolean }) =>
-      appAction(app.name, action, enabled),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["settings", "integrations"] });
-      refetchNavData();
-    },
-    onError: (e) => {
+  // A second click while a row is saving does nothing. Its switch isn't
+  // disabled for that: a disabled control loses the keyboard focus.
+  const saving = new Set<string>();
+  const toggleApp = async (row: Row) => {
+    if (saving.has(row.key)) return;
+    saving.add(row.key);
+    try {
+      await integrationAction({ name: row.app!.name, action: row.enabled ? "uninstall" : "install" });
+      await refreshNav();
+    } catch (e) {
       toast.error(e instanceof Error ? e.message : t("ui.error_title"));
-    },
-  }));
-
-  // While the mutation is in flight, `variables` holds the pending {app, action}
-  const isBusy = (name: string) =>
-    appMutation.isPending && appMutation.variables?.app.name === name;
-
-  const run = (app: AppEntry, action: AppAction, enabled?: boolean) =>
-    appMutation.mutate({ app, action, enabled });
-
+    } finally {
+      saving.delete(row.key);
+    }
+  };
+  // The promise is for Switch, which re-syncs when it settles.
   const toggleRow = (row: Row) => {
-    if (row.app) run(row.app, row.app.installed ? "uninstall" : "install");
-    else setFrontendModuleEnabled(row.key.slice(5), !row.enabled);
+    if (row.app) return toggleApp(row);
+    setFrontendModuleEnabled(row.feature!, !row.enabled);
   };
 
   const TABS: { value: FilterTab; labelKey: string }[] = [
@@ -175,119 +139,47 @@ export default function IntegrationsSection() {
       title={t("settings.title_integrations")}
       description={t("settings.desc_integrations")}
     >
-		<Card class="p-5 space-y-4">
-      <div class="flex gap-2 flex-wrap">
-        <Tabs
-          label={t("settings.title_integrations")}
-          value={filter()}
-          onChange={setFilter}
-          items={TABS.map((tab) => ({ value: tab.value, label: t(tab.labelKey as any) }))}
-        />
-        <Input
-          class="flex-1 min-w-40"
-          type="search"
-          placeholder={t("settings.integ_search_placeholder")}
-          value={search()}
-          onInput={(e) => setSearch(e.currentTarget.value)}
-        />
-      </div>
+      <Card class="p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-1.5">
+          <Tabs
+            label={t("settings.title_integrations")}
+            value={filter()}
+            onChange={setFilter}
+            items={TABS.map((tab) => ({ value: tab.value, label: t(tab.labelKey as any) }))}
+          />
+          <SearchField
+            class="min-w-40 flex-1"
+            value={search()}
+            onInput={setSearch}
+            label={t("settings.integ_search_placeholder")}
+            placeholder={t("settings.integ_search_placeholder")}
+            clearLabel={t("ui.clear")}
+          />
+        </div>
 
-      <Show when={!query.isPending} fallback={<Skeleton />}>
-        <Show
-          when={filtered().length > 0}
-          fallback={
-            <EmptyState>{t("settings.integ_no_results")}</EmptyState>
-          }
-        >
-          {/* Column headers — the per-row labels used to repeat on every line */}
-          <div class="hidden sm:flex items-center gap-3 pb-1 border-b border-rim
-                      text-[10px] uppercase tracking-wide text-muted">
-            <span class="flex-1">{t("settings.integ_app_label")}</span>
-            <span class="w-11 text-center">{t("settings.integ_nav_label")}</span>
-            <span class="w-11 text-center">{t("settings.integ_install_label")}</span>
-            <span class="w-7" />
-          </div>
+        <p class="px-1.5 text-xs leading-relaxed text-muted">
+          {t("settings.integ_nav_hint")}{" "}
+          <a href="/settings/navigation" class="text-accent-txt hover:underline">{t("settings.title_navigation")}</a>
+        </p>
 
-          <div class="divide-y divide-rim">
-            <For each={filtered()}>
-              {(row) => (
-                // Grid, not flex: below sm the description drops to its own
-                // row spanning under the controls — beside ~200px of fixed
-                // controls it got ~130px at 360px. From sm up it sits under
-                // the label as before, icon and controls centred across both.
-                <div class="grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-3 py-3">
-                  <div class="col-start-1 row-start-1 sm:row-end-3 flex items-center gap-1">
-                    {/* Favorite = pinned; same "can the nav show it" rule as the Nav
-                        toggle. A spacer keeps icons aligned on rows without one. */}
-                    <Show
-                      when={row.app?.installed && appNavigable(row.app.url)}
-                      fallback={<span class="w-7 shrink-0" />}
-                    >
-                      <FavoriteStar on={row.app!.pinned} target={{ name: row.app!.name }} />
-                    </Show>
-                    {row.icon}
-                  </div>
-
-                  <p class="col-start-2 row-start-1 min-w-0 text-sm font-medium text-txt leading-snug">
-                    {row.label}
-                    <Show when={row.frontend}>
-                      <span class="ml-2 align-middle rounded px-1.5 py-0.5 text-[10px] font-normal
-                                   uppercase tracking-wide bg-elevated text-muted">
-                        {t("settings.integ_frontend_badge")}
-                      </span>
-                    </Show>
-                  </p>
-                  <Show when={row.description}>
-                    <p class="col-start-2 col-end-6 sm:col-end-3 row-start-2 min-w-0 text-xs text-muted mt-0.5 leading-relaxed">{row.description}</p>
-                  </Show>
-
-                  <div class="col-start-3 row-start-1 sm:row-end-3 w-11 flex justify-center">
-                    {/* No toggle for an app the nav can never show (NSFW, Invite, Chatrooms) */}
-                    <Show when={row.app?.installed && appNavigable(row.app.url)}>
-                      <input
-                        type="checkbox"
-                        class="w-4 h-4 accent-accent cursor-pointer
-                               disabled:opacity-40 disabled:cursor-not-allowed
-                               focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        checked={!!(row.app!.pinned || row.app!.featured)}
-                        disabled={isBusy(row.app!.name)}
-                        title={row.app!.pinned || row.app!.featured
-                          ? t("settings.integ_hide_nav")
-                          : t("settings.integ_show_nav")}
-                        onChange={() =>
-                          run(row.app!, "nav", !(row.app!.pinned || row.app!.featured))}
-                      />
-                    </Show>
-                  </div>
-
-                  <div class="col-start-4 row-start-1 sm:row-end-3 w-11 flex justify-center">
-                    <Switch
-                      checked={row.enabled}
-                      disabled={!!row.app && isBusy(row.app.name)}
-                      label={row.enabled ? t("settings.integ_remove") : t("settings.integ_install")}
-                      onChange={() => toggleRow(row)}
-                    />
-                  </div>
-
-                  {/* Config lives after the toggles, not between them */}
-                  <div class="col-start-5 row-start-1 sm:row-end-3 w-7">
-                    <Show when={row.app?.installed && CONFIGURABLE_APPS.has(row.app.name.toLowerCase())}>
-                      <IconButton
-                        label={t("settings.integ_configure")}
-                        size="sm"
-                        onClick={() => setConfigApp(row.app!.name.toLowerCase())}
-                      >
-                        <MdOutlineSettings size={16} />
-                      </IconButton>
-                    </Show>
-                  </div>
-                </div>
-              )}
-            </For>
-          </div>
+        <Show when={!query.isPending} fallback={<ListRowSkeletons count={8} />}>
+          <Show when={filtered().length > 0} fallback={<EmptyState>{t("settings.integ_no_results")}</EmptyState>}>
+            <ul class="space-y-0.5">
+              {/* Keyed: a refetch updates the rows in place, so the control
+                  you just used keeps its focus. */}
+              <For each={filtered()} keyed={(row) => row.key}>
+                {(row) => (
+                  <AppRow
+                    row={row()}
+                    onToggle={() => toggleRow(row())}
+                    onConfigure={() => setConfigApp(row().app!.name.toLowerCase())}
+                  />
+                )}
+              </For>
+            </ul>
+          </Show>
         </Show>
-      </Show>
-</Card>
+      </Card>
       <Show when={configApp() === "nsfw"}>
         <NsfwConfigModal onClose={() => setConfigApp(null)} />
       </Show>
@@ -322,23 +214,43 @@ export default function IntegrationsSection() {
   );
 }
 
-function Skeleton() {
+/**
+ * One app. What it is on the left, its switch on the right; before it the
+ * gear of an app with settings of its own, while it is on.
+ */
+function AppRow(props: { row: Row; onToggle: () => void | Promise<void>; onConfigure: () => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = createSignal(false);
+  const configurable = () => !!props.row.app?.installed && CONFIGURABLE_APPS.has(props.row.app.name.toLowerCase());
   return (
-    <div class="divide-y divide-rim animate-pulse">
-      <For each={[0, 1, 2, 3, 4, 5]}>
-        {() => (
-          <div class="flex items-center gap-3 py-3">
-            <div class="w-9 h-9 rounded-lg bg-elevated shrink-0" />
-            <div class="flex-1 space-y-1.5">
-              <div class="h-3.5 w-32 rounded bg-elevated" />
-              <div class="h-3 w-48 rounded bg-elevated" />
-            </div>
-            <div class="h-6 w-11 rounded-full bg-elevated" />
-            <div class="h-6 w-11 rounded-full bg-elevated" />
-            <div class="w-7" />
-          </div>
-        )}
-      </For>
-    </div>
+    <li class="group/app grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-1.5 py-2 transition-colors hover:bg-elevated/40">
+      <AppTile off={!props.row.enabled}>{props.row.icon}</AppTile>
+
+      <div class="min-w-0">
+        <p class={`text-sm font-medium leading-snug ${props.row.enabled ? "text-txt" : "text-muted"}`}>{props.row.label}</p>
+        <Show when={props.row.description}>
+          {/* Two lines; a tap, or tabbing into the row, shows the rest. */}
+          <p
+            class={`mt-0.5 text-xs leading-relaxed text-muted ${open() ? "" : "line-clamp-2 group-has-[:focus-visible]/app:line-clamp-none"}`}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {props.row.description}
+          </p>
+        </Show>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <Show when={configurable()}>
+          <IconButton label={t("settings.integ_configure")} size="sm" class="text-muted" onClick={props.onConfigure}>
+            <MdOutlineSettings size={16} />
+          </IconButton>
+        </Show>
+        <Switch
+          checked={props.row.enabled}
+          label={`${props.row.enabled ? t("settings.integ_remove") : t("settings.integ_install")}: ${props.row.label}`}
+          onChange={props.onToggle}
+        />
+      </div>
+    </li>
   );
 }

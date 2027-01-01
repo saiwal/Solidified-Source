@@ -135,7 +135,7 @@ const ShareModal: Component<Props> = (props) => {
     }
   }
 
-  // Creating a guest here saves the round trip to /directory/guest-access when
+  // Creating a guest here saves the round trip to /connections/guest-access when
   // the channel has no guest yet — which is the common case the moment someone
   // wants to hand a private post to an outsider.
   const [newGuestOpen, setNewGuestOpen] = createSignal(false);

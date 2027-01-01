@@ -3,6 +3,7 @@ import { createEffect, createRoot } from "solid-js";
 import { registerModule } from "@utsukta/spa-core/module-registry";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { usePageNick } from "@utsukta/spa-core/store/site-config";
+import { currentNick } from "@utsukta/spa-core/store/auth-store";
 import { chatNavBadge } from "@/modules/chat/unread";
 import { loadSession, matrixEnabled, matrixUnread } from "./matrix-session";
 
@@ -22,6 +23,10 @@ registerModule({
     { path: "/chat/*rest", component: messengerView },
   ],
   requiresAuth: true,
+  searchItems: [
+    { path: () => `/chat/${currentNick()}`, label: () => useI18n().t("messenger.tab_rooms"), context: "owner", requiresApp: "/chat/" },
+    { path: () => `/messenger/${currentNick()}/matrix`, label: () => useI18n().t("matrix.title"), context: "owner", module: "matrix" },
+  ],
   navItem: {
     label: () => useI18n().t("nav.messenger"),
     icon: "chat",

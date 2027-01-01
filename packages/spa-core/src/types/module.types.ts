@@ -27,6 +27,9 @@ export interface NavItemDef {
   helpTarget?: string;
   /** Draw a divider above this item (visitor nav: channel tabs | site apps). */
   separatorBefore?: boolean;
+  /** A module's section, whose label reads "Module › Section": its own name,
+   *  for places that show it by itself (favorites). */
+  sectionLabel?: string | (() => string);
 }
 
 type SlotLoader = () => Promise<{ default: Component }>;
@@ -128,10 +131,11 @@ export interface SlotsDef {
 }
 
 /** A sub-section of a module (a settings page, a directory tab, a tool) that
- *  the Ctrl+K palette can jump to. Same gates as SubPageLayout's items. */
+ *  the Ctrl+K palette can jump to, and that can be a favorite. Same gates as
+ *  SubPageLayout's items. */
 export interface SearchItemDef {
-  /** Absolute path, e.g. "/settings/privacy". */
-  path: string;
+  /** Absolute path, e.g. "/settings/privacy"; a function when it holds your nick. */
+  path: string | (() => string);
   label: string | (() => string);
   context?: NavContext | NavContext[];
   /** Url fragment of a Hubzilla app that must be installed (SubPageItem.requiresApp). */

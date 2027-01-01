@@ -1,6 +1,6 @@
 import { moduleIdForPath } from "@utsukta/spa-core/module-registry";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
-import type { NavApp } from "@utsukta/spa-core/lib/nav-api";
+import type { NavApiResponse, NavApp } from "@utsukta/spa-core/lib/nav-api";
 
 /** For the dot on a closed menu or group: it hides the unread badges of the apps in it. */
 export const anyUnread = (items: NavItemDef[]): boolean => items.some((i) => (i.badge?.() ?? 0) > 0);
@@ -19,6 +19,7 @@ const BY_MODULE: Record<string, AppCategory> = {
   channel: "social",
   network: "social",
   pubstream: "social",
+  connections: "social",
   directory: "social",
   viewconnections: "social",
   messenger: "social",
@@ -165,9 +166,11 @@ function appPath(app: NavApp): string {
 }
 
 /**
- * "Favorites" = the apps the user pinned to the nav (Hubzilla's
- * nav_pinned_app), matched back to nav items by path, plus `extraPaths` —
- * SPA-only modules, which have no app to pin (pconfig spa/pinned_paths).
+ * Which nav items are favorites: the apps the user pinned to the nav
+ * (Hubzilla's nav_pinned_app), matched back to nav items by path, plus
+ * `extraPaths` — SPA-only modules, which have no app to pin (pconfig
+ * spa/pinned_paths). To list the favorites use useFavorites(), which also
+ * finds the sections pinned out of a module.
  */
 export function pinnedNavItems(items: NavItemDef[], pinned: NavApp[], extraPaths: string[] = []): NavItemDef[] {
   const paths = new Set([...pinned.map(appPath), ...extraPaths]);
@@ -188,15 +191,46 @@ export function favoriteTarget(item: NavItemDef, apps: NavApp[]): { url: string 
   return app ? { url: app.url_raw } : { path: item.path };
 }
 
-/** Nav items split into the drawer/rail categories, empty groups dropped. */
-export function groupNavItems(items: NavItemDef[], apps: NavApp[]) {
-  return APP_CATEGORIES.map((cat) => ({
-    ...cat,
-    items: items.filter((item) => appCategory(item, apps) === cat.id),
-  })).filter((group) => group.items.length > 0);
-}
+/** What grouping needs of /spa/nav. */
+type NavData = Pick<NavApiResponse, "system_apps" | "pinned" | "featured" | "nav_groups">;
 
 /** The apps core describes (system + the viewer's pinned/featured), for appCategory(). */
-export function categoryApps(d?: { system_apps?: NavApp[]; pinned?: NavApp[]; featured?: NavApp[] }): NavApp[] {
-  return [...(d?.system_apps ?? []), ...(d?.pinned ?? []), ...(d?.featured ?? [])];
+const categoryApps = (d?: NavData): NavApp[] => [...(d?.system_apps ?? []), ...(d?.pinned ?? []), ...(d?.featured ?? [])];
+
+export interface NavGroup {
+  id: string;
+  /** The user's name for it; "" = a built-in group under its own. */
+  name: string;
+  labelKey?: (typeof APP_CATEGORIES)[number]["labelKey"];
+}
+
+export const groupLabel = (group: NavGroup, t: (key: NonNullable<NavGroup["labelKey"]>) => string): string =>
+  group.name || (group.labelKey ? t(group.labelKey) : "");
+
+/** Every group in the user's order (Settings → Navigation), then any built-in one their list doesn't name. */
+export function navGroups(d?: Pick<NavData, "nav_groups">): NavGroup[] {
+  const builtIn = new Map<string, NavGroup>(APP_CATEGORIES.map((c) => [c.id, { ...c, name: "" }]));
+  const saved = (d?.nav_groups?.groups ?? []).map((g) => ({ ...builtIn.get(g.id), ...g }));
+  const have = new Set(saved.map((g) => g.id));
+  return [...saved, ...[...builtIn.values()].filter((g) => !have.has(g.id))];
+}
+
+/** Nav items split into the user's groups, empty ones dropped. */
+export function groupNavItems(items: NavItemDef[], d?: NavData, keepEmpty = false): (NavGroup & { items: NavItemDef[] })[] {
+  const groups = navGroups(d), ids = new Set(groups.map((g) => g.id)), apps = categoryApps(d);
+  const groupOf = (item: NavItemDef) => {
+    const moved = d?.nav_groups?.apps[item.path];
+    return moved && ids.has(moved) ? moved : appCategory(item, apps);
+  };
+  return groups
+    .map((g) => ({ ...g, items: items.filter((item) => groupOf(item) === g.id) }))
+    .filter((g) => keepEmpty || g.items.length > 0);
+}
+
+/** The saved grouping with one item moved; only moves away from its own category are kept. */
+export function withGroup(item: NavItemDef, groupId: string, d?: NavData): NavApiResponse["nav_groups"] & {} {
+  const apps = { ...d?.nav_groups?.apps };
+  if (appCategory(item, categoryApps(d)) === groupId) delete apps[item.path];
+  else apps[item.path] = groupId;
+  return { groups: d?.nav_groups?.groups ?? [], apps };
 }

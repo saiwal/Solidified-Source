@@ -93,6 +93,47 @@ Rolle zurück. Änderungen gelten beim Speichern.
 
 ---
 
+<!-- navigation -->
+## Navigation
+
+Was deine Navigation dir zeigt und was Besucher auf deinem Kanal öffnen können.
+Beides ist getrennt: Das eine zu ändern ändert das andere nicht.
+
+### Deine Navigation
+
+Zuerst kommen deine Favoriten, dann deine Apps in Gruppen. Unter
+**Ausgeblendet** stehen die, die du herausgenommen hast.
+
+- **Griff**: zieh eine App an eine andere Stelle oder unter eine andere Überschrift. Unter **Favoriten** wird sie zum Favoriten, unter **Ausgeblendet** verschwindet sie aus deiner Navigation. Oder setz den Fokus auf den Griff und drück die Pfeiltasten hoch und runter.
+- **⋯ an einer App**: dasselbe als Menü, praktisch am Handy.
+- **⋯ an einer Gruppe**: benenne sie um oder verschieb sie nach oben oder unten. Eine selbst angelegte Gruppe kannst du löschen; ihre Apps gehen dahin zurück, wo sie herkamen.
+- **Gruppe hinzufügen**: legt eine eigene Gruppe an. Leere Gruppen zeigt deine Navigation nicht.
+- **Gruppen und Reihenfolge zurücksetzen**: zurück zu den eingebauten Gruppen in alphabetischer Reihenfolge. Favoriten und ausgeblendete Apps bleiben, wie sie sind.
+
+Eine ausgeblendete App bleibt an, und die Suche (Strg+K) findet sie weiterhin.
+Ausschalten kannst du eine App unter **Integrationen**.
+
+Dieselbe Auswahl bekommst du mit einem Rechtsklick auf eine App in der
+Navigation, am Handy, indem du sie in der App-Schublade gedrückt hältst.
+
+<!-- channel-tabs -->
+### Tabs für Besucher
+
+Was Besucher auf deinem Kanal öffnen können: Über, Artikel, Fotos, Dateien und
+so weiter, in der Reihenfolge, die du wählst.
+
+- **Schalter**: zeigt den Tab Besuchern oder blendet ihn aus. Der Kanal selbst ist immer da.
+- **Griff**: zieh einen Tab an eine andere Stelle, oder nimm die Pfeiltasten.
+
+Solange du hier nichts änderst und keine App ausblendest, einblendest oder
+installierst, sehen Besucher die Apps, die in deiner Navigation stehen.
+
+Wer hineinkommt, entscheiden weiter deine Berechtigungen. Besucher sehen nur die
+Tabs, die sie öffnen dürfen, und einen Tab auszublenden schließt die Seite nicht
+für Leute, die den Link haben.
+
+---
+
 <!-- privacy -->
 ## Privatsphäre
 
@@ -264,16 +305,17 @@ ausschalten oder zurücksetzen, nicht verlegen.
 <!-- integrations -->
 ## Integrationen
 
-Apps fügen deinem Kanal Funktionen hinzu. In dieser Liste installierst du sie und bestimmst,
-wo sie erscheinen.
+Apps fügen deinem Kanal Funktionen hinzu. In dieser Liste schaltest du sie ein
+und aus.
 
 ![Integrations-Einstellungen](../../en/1-getting-around/settings/integrations.png)
 
-- **Apps durchsuchen…** filtert die Liste.
-- **Installiert** schaltet eine App für diesen Kanal ein oder aus. **Installieren** und **Entfernen** tun dasselbe in der Zeile der App.
-- **Nav**: **In Navigation anzeigen** heftet die App an deine Seitenleiste. **Aus Navigation ausblenden** lässt sie installiert, aber nur in der App-Leiste.
-- **Konfigurieren** öffnet die eigenen Einstellungen einer App, falls sie welche hat.
-- **Frontend** kennzeichnet Funktionen dieser Oberfläche (wie Posteingang, Werkzeuge und Spiele) statt Server-Apps. Eine auszuschalten, blendet sie nur hier aus.
+- **Apps durchsuchen…** filtert die Liste. **Installiert** und **Verfügbar** zeigen nur Apps, die an oder aus sind.
+- **Schalter**: schaltet eine App für diesen Kanal ein oder aus. Einen Teil dieser Oberfläche auszuschalten, wie Posteingang, Werkzeuge und Spiele, blendet ihn nur hier aus.
+- **Zahnrad**: öffnet die eigenen Einstellungen einer App, falls sie welche hat.
+- Lange Beschreibungen sind gekürzt. Klick darauf, um den Rest zu lesen.
+
+Wo eine App in deiner Navigation steht, stellst du unter **Navigation** ein.
 
 ---
 

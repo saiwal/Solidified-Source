@@ -1,9 +1,9 @@
 # Verbindungen, Verzeichnis und Privatsphäre-Gruppen
 
-Der Bereich Verbindungen (`/directory`, oder **Verzeichnis** in der Navigation) ist der Ort,
-an dem du verwaltest, mit wem du verbunden bist, neue Leute findest und deine Verbindungen in
-Gruppen sortierst. Seine Bereiche stehen links. Manche erscheinen nur, wenn ihre App installiert
-ist (siehe **Einstellungen → Integrationen**).
+Unter **Verbindungen** in der Navigation (`/connections`) verwaltest du, mit wem du verbunden
+bist, und sortierst deine Verbindungen in Gruppen. Im **Verzeichnis** (`/directory`) findest du
+neue Leute und Hubs. Die Bereiche stehen jeweils links. Manche erscheinen nur, wenn ihre App
+installiert ist (siehe **Einstellungen → Integrationen**).
 
 ![Verbindungsbereich mit Bereichs-Tabs](../../en/2-social/connections/connections.png)
 

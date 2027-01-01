@@ -16,7 +16,9 @@ import { getNavIcon } from "@/shared/views/NavItem";
 import { NavUtilityIcons } from "@/shared/views/NavUtilities";
 import { switchToChannel } from "@/shared/views/ChannelSwitcher";
 import BrandBlock from "@/shared/views/layout/BrandBlock";
-import { anyUnread, categoryApps, groupNavItems, pinnedNavItems } from "@/shared/views/layout/app-categories";
+import { anyUnread, groupLabel, groupNavItems } from "@/shared/views/layout/app-categories";
+import { NavItemMenu } from "@/shared/views/layout/NavItemMenu";
+import { useFavorites } from "@/shared/views/layout/favorites";
 
 const str = (v: string | (() => string)) => (typeof v === "function" ? v() : v);
 
@@ -44,7 +46,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
   } = props.chrome;
 
   const grouped = () => viewerRole() === "owner";
-  const favorites = createMemo(() => pinnedNavItems(navItems(), navData()?.pinned ?? [], navData()?.pinned_paths));
+  const favorites = useFavorites(navItems);
   // DesktopMenu's two drags: favorites commit to the server's nav_order; a
   // visited channel's flat list uses the chrome's own (the rail isn't mounted
   // in this theme, so nothing else holds it).
@@ -52,7 +54,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
   const drag = () => (grouped() ? favDrag : desktopNavDrag);
   const groups = createMemo(() => {
     const fav = new Set(favorites().map((i) => i.path));
-    return groupNavItems(navItems().filter((i) => !fav.has(i.path)), categoryApps(navData()));
+    return groupNavItems(navItems().filter((i) => !fav.has(i.path)), navData());
   });
 
   // Absolute URLs do a hard navigation (rel=external keeps the router's hands
@@ -63,6 +65,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
   const Tab = (p: { item: NavItemDef }) => {
     const href = () => str(p.item.href);
     return (
+      <NavItemMenu item={p.item} favorite section={!navItems().some((i) => i.path === p.item.path)} disabled={!grouped()}>
       <div
         // One-time read: a ref binds once at mount (drag() reads viewerRole).
         ref={untrack(() => drag().registerRef(p.item.path))}
@@ -95,6 +98,7 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
         <CountBadge n={Number(p.item.badge?.() ?? 0)} />
       </a>
       </div>
+      </NavItemMenu>
     );
   };
 
@@ -141,14 +145,16 @@ export default function TopBar(props: { chrome: LayoutChrome }) {
                   {(group) => (
                     <div class="w-44">
                       <div aria-hidden="true" class="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-muted">
-                        {t(group.labelKey)}
+                        {groupLabel(group, t)}
                       </div>
                       <For each={group.items}>
                         {(item) => (
-                          <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
-                            {str(item.label)}
-                            <CountBadge n={Number(item.badge?.() ?? 0)} class="ml-auto" />
-                          </MenuItem>
+                          <NavItemMenu item={item} favorite={false} group={group.id}>
+                            <MenuItem href={str(item.href)} icon={getNavIcon(item.icon, 18)}>
+                              {str(item.label)}
+                              <CountBadge n={Number(item.badge?.() ?? 0)} class="ml-auto" />
+                            </MenuItem>
+                          </NavItemMenu>
                         )}
                       </For>
                     </div>

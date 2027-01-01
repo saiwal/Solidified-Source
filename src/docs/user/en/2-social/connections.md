@@ -1,9 +1,9 @@
 # Connections, Directory, and Privacy Groups
 
-The Connections area (`/directory`, or **Directory** in the nav) is where you
-manage who you're connected to, find new people, and sort your connections
-into groups. Its sections are listed on the left. Some only appear when their
-app is installed (see **Settings → Integrations**).
+**Connections** in the nav (`/connections`) is where you manage who you're
+connected to and sort them into groups. **Directory** (`/directory`) is where
+you find new people and hubs. Each lists its sections on the left. Some only
+appear when their app is installed (see **Settings → Integrations**).
 
 ![Connections shell view with sections tabs](connections/connections.png)
 

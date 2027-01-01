@@ -3,7 +3,7 @@
 // Persists the user's preferred nav item order (keyed by NavItemDef.path) to
 // pconfig (cat "spa", key "nav_order"), with a localStorage cache so the nav
 // doesn't flash the default order before pconfig loads. Set by dragging items
-// directly in the live nav (Layout.tsx) — there is no settings-page UI for this.
+// in the live nav (edit mode) or on Settings → Navigation.
 
 import { createSignal } from "solid-js";
 import type { NavItemDef } from "../types/module.types";
@@ -46,14 +46,17 @@ export { navOrder };
 // Called from auth-store with the pconfig value at boot — the server wins,
 // including its absence (a reset on another device must clear this cache too).
 export function initNavOrder(raw: string | undefined): void {
-  const parsed = raw !== undefined ? parseOrder(raw) : [];
-  setNavOrderSignal(parsed);
-  writeCache(parsed);
+  showNavOrder(raw !== undefined ? parseOrder(raw) : []);
+}
+
+/** Shows this order without saving it; [] = alphabetical. */
+export function showNavOrder(order: string[]): void {
+  setNavOrderSignal(order);
+  writeCache(order);
 }
 
 function persist(order: string[]): void {
-  setNavOrderSignal(order);
-  writeCache(order);
+  showNavOrder(order);
   apiFetch("/spa/settings/integrations", {
     method: "POST",
     body: JSON.stringify({ action: "reorder", order }),
@@ -78,12 +81,13 @@ export function applyNavItemOrder(items: NavItemDef[]): NavItemDef[] {
 // Commit a new order for a *subset* of the nav (e.g. just the mobile bottom
 // tab bar, or just the "more" drawer overflow, or the full desktop list).
 // Items outside the subset keep their absolute position; the subset's
-// relative order is replaced with `subsetPathsInOrder`.
+// relative order is replaced with `subsetPathsInOrder`. A favorite may be a
+// section of a module (/directory/hubs), which the nav doesn't list: those
+// take places after it.
 export function commitNavOrder(fullOrderedItems: NavItemDef[], subsetPathsInOrder: string[]): void {
   const subset = new Set(subsetPathsInOrder);
+  const full = fullOrderedItems.map((item) => item.path);
   let i = 0;
-  const next = fullOrderedItems.map((item) =>
-    subset.has(item.path) ? subsetPathsInOrder[i++] : item.path,
-  );
-  persist(next);
+  persist([...full, ...subsetPathsInOrder.filter((p) => !full.includes(p))]
+    .map((path) => (subset.has(path) ? subsetPathsInOrder[i++] : path)));
 }

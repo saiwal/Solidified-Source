@@ -104,7 +104,7 @@ const GroupRow: Component<{ group: PrivacyGroup }> = (props) => {
   const [deleteBusy, setDeleteBusy] = createSignal(false);
   const [expanded, setExpanded] = createSignal(false);
   const [members, setMembers] = createSignal<GroupContact[] | null>(null);
-  const href = () => `/directory/privacy-groups/${props.group.id}`;
+  const href = () => `/connections/privacy-groups/${props.group.id}`;
 
   async function handleDelete() {
     if (!confirm(t("directory.confirm_delete_group", { name: props.group.name }))) return;

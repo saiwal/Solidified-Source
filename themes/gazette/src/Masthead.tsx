@@ -19,7 +19,7 @@ import DOMPurify from "dompurify";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { moduleIdForPath } from "@utsukta/spa-core/module-registry";
 import type { LayoutChrome } from "@utsukta/spa-core/lib/useLayoutChrome";
-import { pinnedNavItems } from "@/shared/views/layout/app-categories";
+import { useFavorites } from "@/shared/views/layout/favorites";
 
 const FRONT = new Set(["hq", "network", "login", "register", "password-reset", "logout"]);
 
@@ -38,11 +38,9 @@ export default function Masthead(props: { chrome: LayoutChrome }) {
     const v = nd?.viewer;
     return v?.nick ? { nick: v.nick, name: v.name, created: v.created ?? null } : null;
   };
+  const favorites = useFavorites(navItems);
   const folio = () => {
-    const nd = navData();
-    const tabs = viewerRole() === "owner"
-      ? pinnedNavItems(navItems(), nd?.pinned ?? [], nd?.pinned_paths)
-      : navItems();
+    const tabs = viewerRole() === "owner" ? favorites() : navItems();
     const n = tabs.findIndex((tab) => moduleIdForPath(tab.path) === activeModuleId()) + 1;
     return n < 10 ? n : 0;
   };

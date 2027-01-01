@@ -1,9 +1,9 @@
-import { lazy, createMemo, onSettled, Loading, Show } from "solid-js";
+import { lazy, createMemo, onSettled, Loading, Show, untrack } from "solid-js";
 import { Dynamic } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import SubPageLayout from "@/shared/views/SubPageLayout";
-import { useViewerRole } from "@utsukta/spa-core/store/site-config";
-import { CONNECTIONS_ITEMS } from "../index";
+import { CONNECTIONS_ITEMS } from "@/modules/connections";
+import { DIRECTORY_ITEMS } from "../index";
 import { Skeleton } from "@ui/Skeleton";
 import { cardClass } from "@ui/Card";
 import { ListRowSkeletons } from "@/shared/views/ui";
@@ -23,37 +23,35 @@ const SECTIONS: Record<string, ReturnType<typeof lazy>> = {
 
 const PrivacyGroupDetail = lazy(() => import("./sections/PrivacyGroupDetailView"));
 
-// Classic Hubzilla's own paths, served here as sections (registered in index.ts).
-const CLASSIC_PATHS: Record<string, string> = { connections: "connections", tokens: "guest-access" };
-
-const DEFAULT_BY_ROLE: Partial<Record<string, string>> = {
-  owner:     "connections",
-  local:     "people",
-  remote:    "people",
-  anonymous: "people",
-};
-
+/**
+ * One shell for two modules: /connections/* (the people you know) and
+ * /directory/* (finding new ones), each with its own nav entry and sidebar.
+ */
 export default function ConnectionsShellView() {
   const location = useLocation();
   const navigate = useNavigate();
-  const role = useViewerRole();
+  // One-time read: each module's routes mount their own shell, and the path
+  // already names the next page while this one is leaving.
+  const directory = untrack(() => location.pathname.startsWith("/directory"));
 
   // parts[0] = section slug, parts[1] = optional id
-  // e.g. /directory/privacy-groups/26  →  ["privacy-groups", "26"]
-  //      /connections, /tokens         →  ["connections"], ["guest-access"] (classic paths)
-  //      /directory/privacy-groups     →  ["privacy-groups"]
-  //      /directory                    →  []
+  // e.g. /connections/privacy-groups/26  →  ["privacy-groups", "26"]
+  //      /directory/hubs                 →  ["hubs"]
+  //      /tokens                         →  ["guest-access"] (classic path)
+  //      /connections, /directory        →  []
   const pathParts = createMemo<string[]>(() => {
-    const parts = location.pathname.replace(/^\/directory\/?|^\//, "").split("/").filter(Boolean);
-    if (parts[0] in CLASSIC_PATHS) parts[0] = CLASSIC_PATHS[parts[0]];
-    return parts;
+    const [root, ...rest] = location.pathname.split("/").filter(Boolean);
+    return root === "tokens" ? ["guest-access"] : rest;
   });
 
+  // Anything else under /connections (classic's /connections/pending) is the
+  // list, whose item path is "".
+  const items = directory ? DIRECTORY_ITEMS : CONNECTIONS_ITEMS;
   const activeKey = createMemo<string>(() => {
     const seg = pathParts()[0] ?? "";
-    if (seg && seg in SECTIONS) return seg;
-    return DEFAULT_BY_ROLE[role()] ?? "people";
+    return items.some((i) => i.path === seg) ? seg : directory ? "people" : "";
   });
+  const section = () => activeKey() || "connections";
 
   // Id is whatever sits after the section slug in the URL — no useParams needed.
   const groupId = createMemo<string | null>(() => {
@@ -72,15 +70,15 @@ export default function ConnectionsShellView() {
   });
 
   return (
-    <SubPageLayout base="/directory" items={CONNECTIONS_ITEMS} activeKey={activeKey()} help={(p) => `connections.${p}`}>
-      <Loading fallback={<SectionSkeleton grid={["people", "suggest", "hubs"].includes(activeKey())} />}>
+    <SubPageLayout base={directory ? "/directory" : "/connections"} items={items} activeKey={activeKey()} help={(p) => `connections.${p || "connections"}`}>
+      <Loading fallback={<SectionSkeleton grid={["people", "suggest", "hubs"].includes(section())} />}>
         <Show
           when={groupId() !== null}
-          fallback={<Dynamic component={SECTIONS[activeKey()]} />}
+          fallback={<Dynamic component={SECTIONS[section()]} />}
         >
           <PrivacyGroupDetail
             id={groupId()!}
-            onDeleted={() => navigate("/directory/privacy-groups", { replace: true })}
+            onDeleted={() => navigate("/connections/privacy-groups", { replace: true })}
           />
         </Show>
       </Loading>

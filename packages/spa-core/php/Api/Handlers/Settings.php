@@ -2,6 +2,7 @@
 namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\ChannelTabs;
 use Utsukta\SpaCore\Api\ColorSchemes;
 use Utsukta\SpaCore\Api\HubDefaults;
 use Utsukta\SpaCore\Api\Response;
@@ -58,6 +59,9 @@ class Settings
                 break;
             case 'integrations':
                 $this->getIntegrationsSettings();
+                break;
+            case 'channel-tabs':
+                $this->sendChannelTabs();
                 break;
             case 'danger':
                 $this->getDangerSettings();
@@ -657,6 +661,16 @@ class Settings
         ]);
     }
 
+    /** The tabs visitors can get, in the owner's order, each shown or not. */
+    private function sendChannelTabs(): void
+    {
+        $channel = App::get_channel();
+        Response::send(['tabs' => array_map(
+            fn($t) => ['id' => $t['id'], 'icon' => $t['icon'], 'shown' => $t['shown']],
+            ChannelTabs::all(intval($channel['channel_id']), $channel['channel_address'])
+        )]);
+    }
+
     private function getIntegrationsSettings(): void
     {
         $uid = local_channel();
@@ -984,6 +998,12 @@ class Settings
             case 'integrations':
                 $this->postIntegrationsSettings($uid, $data);
                 break;
+            case 'channel-tabs':
+                if (!is_array($data['order'] ?? null) || !is_array($data['hidden'] ?? null))
+                    Response::error(400, 'Invalid request');
+                ChannelTabs::save($uid, $data['order'], $data['hidden']);
+                $this->sendChannelTabs();
+                break;
             case 'features':
                 $this->postFeaturesSettings($uid, $data);
                 break;
@@ -1228,7 +1248,7 @@ class Settings
     {
         $action = $data['action'] ?? '';
 
-        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'toggle-frontend', 'kanban', 'startpage', 'article_reviewers'], true))
+        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'groups', 'toggle-frontend', 'kanban', 'startpage', 'article_reviewers'], true))
             Response::error(400, 'Invalid request');
 
         // The cards module's kanban board — a plain per-user flag rather than an
@@ -1271,6 +1291,14 @@ class Settings
             Response::send(['status' => 'ok']);
         }
 
+        // Your own nav groups; an empty set goes back to the built-in ones.
+        if ($action === 'groups') {
+            $set = Nav::cleanGroups($data);
+            if ($set) set_pconfig($uid, 'spa', 'nav_groups', json_encode($set));
+            else del_pconfig($uid, 'spa', 'nav_groups');
+            Response::send(['status' => 'ok']);
+        }
+
         if ($action === 'toggle-frontend') {
             $id = notags(trim($data['id'] ?? ''));
             if (!$id) Response::error(400, 'Invalid request');
@@ -1289,22 +1317,28 @@ class Settings
             Response::send(['status' => 'ok']);
         }
 
-        // A favorite with no app behind it (SPA-only module): just a nav path.
-        if ($action === 'pin' && isset($data['path'])) {
+        // An entry with no app behind it (SPA-only module, or a favorite
+        // section): just its nav path. Same rules as the app terms below — a
+        // favorite is always in the nav, and hiding unpins.
+        if (in_array($action, ['pin', 'nav'], true) && isset($data['path'])) {
             $path = trim((string) $data['path']);
             if (!preg_match('#^/[A-Za-z0-9/_-]*$#', $path)) Response::error(400, 'Invalid path');
-            $paths = json_decode((string) get_pconfig($uid, 'spa', 'pinned_paths', '[]'), true);
-            if (!is_array($paths)) $paths = [];
-            $paths = array_values(array_diff($paths, [$path]));
-            if (!empty($data['enabled'])) $paths[] = $path;
-            set_pconfig($uid, 'spa', 'pinned_paths', json_encode($paths));
+            $on = !empty($data['enabled']);
+            $set = function (string $key, bool $in) use ($uid, $path): void {
+                $paths = json_decode((string) get_pconfig($uid, 'spa', $key, '[]'), true);
+                $paths = array_values(array_diff(is_array($paths) ? $paths : [], [$path]));
+                if ($in) $paths[] = $path;
+                set_pconfig($uid, 'spa', $key, json_encode($paths));
+            };
+            if ($action === 'pin' || !$on) $set('pinned_paths', $on);
+            $set('nav_hidden', $action === 'nav' && !$on);
             Response::send(['status' => 'ok']);
         }
 
         $name = notags(trim($data['name'] ?? ''));
-        // The nav (rail/drawer star) only knows an app by url: /spa/nav sends
-        // translated names, which don't match app_name. Pin only.
-        $url = ($action === 'pin') ? trim((string) ($data['url'] ?? '')) : '';
+        // The nav only knows an app by url: /spa/nav sends translated names,
+        // which don't match app_name.
+        $url = in_array($action, ['pin', 'nav'], true) ? trim((string) ($data['url'] ?? '')) : '';
         if (!$name && !$url) Response::error(400, 'Invalid request');
 
         // Key on the installed row's own guid: getIntegrationsSettings() matches
@@ -1317,6 +1351,7 @@ class Settings
             : q("SELECT app_id FROM app WHERE app_channel = %d AND app_url = '%s' AND app_deleted = 0 LIMIT 1",
                 intval($uid), dbesc($url));
         if (!$name && !$row) Response::error(404, 'App not found');
+        ChannelTabs::detachFromNav($uid);
         $guid = $row ? $row[0]['app_id'] : hash('whirlpool', $name);
 
         if ($action === 'install') {

@@ -19,7 +19,9 @@ import BrandBlock from "./BrandBlock";
 import CoverCard from "./CoverCard";
 import type { NavItemDef } from "@utsukta/spa-core/types/module.types";
 import { FavoriteStar } from "../FavoriteStar";
-import { anyUnread, categoryApps, favoriteTarget, groupNavItems, pinnedNavItems } from "./app-categories";
+import { anyUnread, favoriteTarget, groupLabel, groupNavItems } from "./app-categories";
+import { NavItemMenu } from "./NavItemMenu";
+import { useFavorites } from "./favorites";
 
 // Which rail group is expanded (at most one: opening another closes it) —
 // a per-browser convenience, so best-effort.
@@ -79,25 +81,22 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
   // In your own context the rail is favorites (always shown) + the other apps
   // in collapsible categories. Visiting a channel it stays the flat list of
   // that channel's tabs (+ site apps): those are sections of one channel, not
-  // apps to categorise. In edit-layout mode the favorites are what's dragged —
-  // the server's nav_order only ever sorts pinned apps anyway.
+  // apps to categorise. In edit-layout mode the favorites are what's dragged.
   const grouped = () => viewerRole() === "owner";
-  const favorites = createMemo(() => pinnedNavItems(navItems(), navData()?.pinned ?? [], navData()?.pinned_paths));
+  const favorites = useFavorites(navItems);
   const favDrag = createDragReorder(favorites, (i) => i.path, (order) =>
     commitNavOrder(navItems(), order),
   );
   const groups = createMemo(() => {
     const fav = new Set(favorites().map((i) => i.path));
-    return groupNavItems(
-      navItems().filter((i) => !fav.has(i.path)),
-      categoryApps(navData()),
-    );
+    return groupNavItems(navItems().filter((i) => !fav.has(i.path)), navData());
   });
 
   // A grouped-mode nav entry with a hover/focus star to (un)favorite it.
-  const RailItem = (p: { item: NavItemDef; favorite: boolean }) => {
+  const RailItem = (p: { item: NavItemDef; favorite: boolean; group?: string }) => {
     const draggable = () => p.favorite && editingWidgets();
     return (
+      <NavItemMenu item={p.item} favorite={p.favorite} group={p.group} section={p.favorite && !navItems().some((i) => i.path === p.item.path)}>
       <div
         ref={[helpable(() => navItemHelpTarget(p.item)), p.favorite ? favDrag.registerRef(p.item.path) : undefined]}
         class={["group/fav relative", { "rounded-xl border border-dashed border-accent/50": draggable() }]}
@@ -124,6 +123,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
           />
         </Show>
       </div>
+      </NavItemMenu>
     );
   };
 
@@ -338,7 +338,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
                           {...trigger}
                           class="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-muted hover:text-txt hover:bg-elevated transition-colors"
                         >
-                          <span class="flex-1 min-w-0 truncate text-left">{t(group.labelKey)}</span>
+                          <span class="flex-1 min-w-0 truncate text-left">{groupLabel(group, t)}</span>
                           <Show when={!openGroups().has(group.id) && anyUnread(group.items)}>
                             <span class="w-1.5 h-1.5 rounded-full bg-accent" />
                           </Show>
@@ -352,7 +352,7 @@ export default function DesktopMenu(props: { chrome: LayoutChrome }) {
                       )}
                     >
                       <For each={group.items}>
-                        {(item) => <RailItem item={item} favorite={false} />}
+                        {(item) => <RailItem item={item} favorite={false} group={group.id} />}
                       </For>
                     </Collapsible>
                   )}
