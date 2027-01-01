@@ -6,12 +6,17 @@
 // the attribute here keeps all of that from matching, now and for any
 // scheme added later, without solidified knowing about LCARS. The observer
 // writes only on a difference, so its own write doesn't loop.
+//
+// The widget style is pinned too: this theme has its own WidgetShell, and the
+// attribute would only bring other looks' edges onto [share] embeds. "card" is
+// the one look without embed rules of its own.
 const root = document.documentElement;
 
 function pin(): void {
   if (root.getAttribute("data-theme") !== "lcars") root.setAttribute("data-theme", "lcars");
   if (!root.classList.contains("dark")) root.classList.add("dark");
+  if (root.dataset.widgetShell !== "card") root.dataset.widgetShell = "card";
 }
 
 pin();
-new MutationObserver(pin).observe(root, { attributes: true, attributeFilter: ["data-theme", "class"] });
+new MutationObserver(pin).observe(root, { attributes: true, attributeFilter: ["data-theme", "class", "data-widget-shell"] });

@@ -1117,14 +1117,16 @@ kbd { border: 0; border-radius: 0.125rem; padding: 0.05rem 0.4rem; background: v
 .hz-comment.border-accent { border-left-color: var(--lcars-orange); background: color-mix(in oklab, var(--lcars-orange) 8%, transparent); }
 .hz-comment .border-t.border-rim { border-top: 2px solid var(--lcars-violet); }
 
-/* [share] embeds: src/index.css restyles .bb-share per the user's saved
-   widget style (<html data-widget-shell>), which this theme ignores. Same
-   specificity as those rules and later in the cascade, so these win for
-   every value: a rail with a rounded foot, no box. */
+/* [share] embeds: a rail with a rounded foot, no box, and no stacked edge on
+   an embedded card. scheme-lock.ts pins <html data-widget-shell>, so the
+   per-look embed rules in src/index.css never match; the attribute is in the
+   selector to outrank "Translucent surfaces". */
 :root[data-widget-shell] .bb-share {
   border: 0;
   border-left: 6px solid var(--lcars-violet);
   border-radius: 0 0 0 1rem;
+  box-shadow: none;
+  margin-right: 0;
   background: transparent;
   padding: 0;
 }

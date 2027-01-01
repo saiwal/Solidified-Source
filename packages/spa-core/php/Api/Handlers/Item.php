@@ -1125,7 +1125,7 @@ class Item
         if ($existing) {
             // Undo
             drop_item($existing[0]['id'], DROPITEM_PHASE1);
-            Master::Summon(['Notifier', 'drop', $existing[0]['id']]);
+            self::summonWithApproval('drop', ['item_id' => $existing[0]['id']]);
             $state = 'removed';
         } else {
             $datarray = self::buildReactionArray(
@@ -1180,7 +1180,7 @@ class Item
         if ($existing) {
             // Always remove the old RSVP first
             drop_item($existing[0]['id'], DROPITEM_PHASE1);
-            Master::Summon(['Notifier', 'drop', $existing[0]['id']]);
+            self::summonWithApproval('drop', ['item_id' => $existing[0]['id']]);
 
             // If same verb, this is a toggle-off
             if ($existing[0]['verb'] === $activityVerb) {
@@ -1690,15 +1690,21 @@ class Item
         $signed = ['uid' => $uid, 'author_xchan' => $item[0]['author_xchan'], 'body' => $content];
         item_sign($signed);
 
+        // A row that arrived by delivery (your comment, written on another clone)
+        // carries the encoded original in obj, and encode_activity() sends that
+        // instead of the row. Empty is what a locally written Note has; polls and
+        // events keep theirs, it holds their data.
+        $obj = $item[0]['obj_type'] === 'Note' ? '' : (string) $item[0]['obj'];
+
         q("UPDATE item SET body = '%s', title = '%s', summary = '%s', mimetype = '%s',
                            attach = '%s', edited = '%s', changed = '%s',
-                           sig = '%s', item_verified = %d
+                           sig = '%s', item_verified = %d, obj = '%s'
            WHERE id = %d AND uid = %d",
             dbesc($content), dbesc($title), dbesc($summary), dbesc($mimetype),
             dbesc($attachments ? json_encode($attachments) : ''),
             dbesc($now), dbesc($now),
             dbesc($signed['sig'] ?? ''), intval($signed['item_verified'] ?? 0),
-            $iid, $uid);
+            dbesc($obj), $iid, $uid);
 
         // By item id, not datarray: this path updates the row itself rather
         // than going through item_store_update(), so nothing else would write
@@ -1861,7 +1867,7 @@ class Item
         // existed.
         $wasLocalOnly = (bool) get_iconfig($primary['id'], 'spa', 'local_only');
         if (!$wasLocalOnly && (intval($primary['item_wall']) || $primary['mid'] !== $primary['parent_mid'])) {
-            Master::Summon(['Notifier', 'drop', $primary['id']]);
+            self::summonWithApproval('drop', ['item_id' => $primary['id']]);
         }
 
         json_return_and_die(['success' => true]);

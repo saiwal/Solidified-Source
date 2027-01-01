@@ -21,7 +21,7 @@ core function the SPA already calls, so there is nothing to add.
 | key | core sync site | SPA | status |
 |---|---|---|---|
 | `file` | `include/attach.php` (inside `attach_store`/`attach_delete`) | `Files`, `Photos` | free |
-| `item` | the Notifier carries item sync | `Item` and friends | free |
+| `item` | the Notifier carries item sync | `Item` and friends | free, except a comment edited on another clone — see below |
 | `abook` | `Connedit`, `Defperms`, `Follow`, `Tokens`, `Permcat::assign` | `Connections` | **fixed 2026-09-21** — only `createConnection` synced; `approve()` and `update()` did not |
 | `abook` (bulk) | `Permcat::assign` syncs each row itself | `Connections` bulk role paths | free (their extra `UPDATE abook SET abook_role` duplicates what `assign()` already did) |
 | `app` / `sysapp` | `Appman` on install and delete | `Settings` app actions | **fixed 2026-09-21** — installs and uninstalls reached no clone |
@@ -47,6 +47,30 @@ as omitting it — the Notifier branches on it to decide the audience.
 | edit | `edit_post` | same |
 | delete | `drop` | same |
 | connection permission change | `permission_create` / `permission_update` / `permission_accept` | same |
+
+### Changing a comment from another clone (2026-12-29)
+
+Only the owner of a thread can pass on a change to a comment in it. The Notifier
+sends your edit or delete to the owner (packet type `response`) only on the hub
+that minted the comment's mid (`comment_local_origin()`). On any other clone of
+your channel it sends a plain activity, which zot hubs drop as "not a collection
+activity": the edit showed on the clone you made it on and nowhere else. Core's
+own editor has the same gap.
+
+`SetsConversationTarget::summonWithApproval()` therefore sends that `response`
+itself for `edit_post` and `drop` (`relayFromClone()`), and clone-syncs an edit,
+since the clone the comment came from ignores the owner's relay of it. So summon
+`drop` through `summonWithApproval()` too, not with a bare `Master::Summon`.
+
+`editItem()` also empties `item.obj` on a Note: a row that arrived by delivery
+holds the encoded original there, and `encode_activity()` would send that instead
+of the edited row.
+
+Not covered: threads owned by an ActivityPub account. There the comment belongs
+to the actor of the clone it was written on, so edit it on that clone. And a like
+undone on another clone is gone for everyone but the clone you liked on: core
+stores it there as `/item/<uuid>` and everywhere else as `/activity/<uuid>`, so a
+sync finds no row to change.
 
 ## Notifications (`Enotify::submit`)
 
