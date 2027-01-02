@@ -10,7 +10,7 @@ export interface PollToggleButtonProps {
 const PollToggleButton: Component<PollToggleButtonProps> = (props) => {
   const { t } = useI18n();
   return (
-    <ToggleButton active={props.active} onClick={props.onToggle} title={t("editor.poll_toggle")}>
+    <ToggleButton active={props.active} onClick={props.onToggle} title={t("editor.poll_toggle")} label={t("editor.poll_short")}>
       <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           stroke-linecap="round"

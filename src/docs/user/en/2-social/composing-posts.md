@@ -137,17 +137,21 @@ To embed someone else's post, use **Share → Share as post** in that post's men
 
 ## Post Options
 
-The buttons at the bottom right of the composer:
+The row at the bottom of the composer. On a phone, and while the composer is docked, it shows icons only.
 
-- **Post** publishes. The 🗑 button (**Discard**) closes the composer and keeps a draft, and the eraser (**Clear composer**) empties it.
-- The **⌃** next to Post (**More options**) opens the extra options for this post:
+- **Local only**, next to the privacy picker: the post keeps its audience but isn't sent anywhere. Readers have to visit your channel (turn it on in **Settings → Privacy**).
+- **Poll**: adds options people vote on. Set when it **Expires in**, and whether to **Allow multiple answers**.
+- **Footer**: a short text below the post, like a signature. Switch it off or change it for this post, or keep the text for every new post with **Save as default** (also in **Settings → Channel**). It isn't offered for posts only you or chosen people can see.
+- **Comments**: click it to turn replies off. It then reads **No comments**, and nobody can reply (needs *Disable Comments*).
+- **Post** publishes. To leave without posting, close the composer with **✕**: your text is kept as a draft.
+- The **⌃** next to Post (**More options**) holds the options that need a value. A dot on it means one is set; hover it to see which.
+  - **Expires**: deletes the post at a date you choose (needs *Content Expiration*).
   - **Location**: adds a place name, or exact coordinates with **Use browser location** or **Pick on map**.
   - **Set publish date**: schedules the post. It stays hidden until then (needs the *Delayed Posting* feature).
-  - **Expires**: deletes the post at a date you choose (needs *Content Expiration*).
-  - **Disable comments**: nobody can reply (needs *Disable Comments*).
-  - **Local only (don't deliver)**: the post keeps its audience but isn't sent anywhere. Readers have to visit your channel (turn it on in **Settings → Privacy**).
-  - **Add poll**: adds options people vote on. Set when it **Expires in**, and whether to **Allow multiple answers**.
   - **Encrypt**: locks the post with a password. Readers need the password (tell them separately) and see your optional **Hint**. To change it later, use **Decrypt to edit**.
+  - **Clear composer**: empties it.
+
+**Posting to a forum or community.** When a public post mentions one, a line above this row offers **Send only to** that group, **not to your followers**. It is off unless you started from the forum's own **Post to …** button in Network. The post stays public either way: it is on your channel, it just isn't sent to your followers.
 
 Features are switched on in **Settings → Features**. An option you don't see
 probably needs one turned on.

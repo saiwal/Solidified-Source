@@ -250,6 +250,8 @@ export const settings: RawDictionary["settings"] = {
   channel_timezone:        "Channel timezone",
   channel_defloc:          "Default post location",
   channel_defloc_hint:     "Geographical location to display on your posts.",
+  channel_post_footer:      "Post footer",
+  channel_post_footer_hint: "Added below every new post on your channel, BBCode allowed. Not added to comments or direct messages. Leave it empty for none.",
   channel_allow_location:  "Use browser location",
   channel_adult:           "Adult content",
   channel_adult_hint:      "This channel frequently or regularly publishes adult content.",

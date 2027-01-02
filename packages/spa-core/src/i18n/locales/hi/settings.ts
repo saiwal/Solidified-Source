@@ -249,6 +249,8 @@ export const settings: RawDictionary["settings"] = {
   channel_timezone:        "चैनल का समय क्षेत्र",
   channel_defloc:          "डिफ़ॉल्ट पोस्ट स्थान",
   channel_defloc_hint:     "आपकी पोस्ट पर दिखाया जाने वाला भौगोलिक स्थान।",
+  channel_post_footer:      "पोस्ट फ़ुटर",
+  channel_post_footer_hint: "आपके चैनल की हर नई पोस्ट के नीचे जुड़ता है, BBCode चलता है। टिप्पणियों और सीधे संदेशों में नहीं जुड़ता। न चाहिए तो खाली छोड़ें।",
   channel_allow_location:  "ब्राउज़र स्थान का उपयोग करें",
   channel_adult:           "वयस्क सामग्री",
   channel_adult_hint:      "यह चैनल अक्सर या नियमित रूप से वयस्क सामग्री प्रकाशित करता है।",

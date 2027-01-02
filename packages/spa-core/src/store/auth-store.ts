@@ -41,6 +41,7 @@ export type AuthState = {
   notifyInvertOrder: boolean;
   features: Record<string, boolean>;
   localOnlyPostsEnabled: boolean; // Settings → Privacy opt-in for undelivered "wall only" posts
+  postFooter: string; // pconfig spa/post_footer — added to the channel's own new posts
   // pconfig system/page_mimetype — the channel's default format for new
   // webpages and blocks (Webpages.php:134, Blocks.php:84). '' = bbcode.
   pageMimetype: string;
@@ -78,6 +79,7 @@ const ANONYMOUS: AuthState = {
   notifyInvertOrder: false,
   features: {},
   localOnlyPostsEnabled: false,
+  postFooter: "",
   pageMimetype: "",
   feedContacts: false,
   inboxRules: [],
@@ -207,6 +209,7 @@ async function fetchAuthState(): Promise<AuthState> {
     notifyInvertOrder: !!parseInt(data.system?.invert_notifications_order ?? "0", 10),
     features: (data.features ?? {}) as Record<string, boolean>,
     localOnlyPostsEnabled: isLocal && data.spa?.local_only_posts === "1",
+    postFooter: isLocal ? String(data.spa?.post_footer ?? "") : "",
     pageMimetype: String(data.system?.page_mimetype ?? ""),
     feedContacts: isLocal && data.feed_contacts === true,
     inboxRules: parseInboxRules(isLocal ? data.spa?.inbox_rules : undefined),
@@ -296,6 +299,13 @@ export function isFeedContactsEnabled(): boolean {
 }
 export function isLocalOnlyPostsEnabled(): boolean {
   return authState()?.localOnlyPostsEnabled ?? false;
+}
+export function postFooter(): string {
+  return authState()?.postFooter ?? "";
+}
+/** Patch after saving the footer (Settings → Channel, the composer). */
+export function setPostFooter(text: string) {
+  authActions.mutate((prev) => (prev ? { ...prev, postFooter: text } : prev));
 }
 /** Channel default format for new webpages/blocks; '' means text/bbcode. */
 export function pageMimetype(): string {

@@ -250,6 +250,8 @@ export const settings: RawDictionary["settings"] = {
   channel_timezone:        "Zeitzone des Kanals",
   channel_defloc:          "Standard-Beitragsstandort",
   channel_defloc_hint:     "Geografischer Standort, der bei deinen Beiträgen angezeigt wird.",
+  channel_post_footer:      "Beitragsfußzeile",
+  channel_post_footer_hint: "Steht unter jedem neuen Beitrag in deinem Kanal, BBCode ist erlaubt. Nicht bei Kommentaren oder Direktnachrichten. Leer lassen für keine.",
   channel_allow_location:  "Browser-Standort verwenden",
   channel_adult:           "Nicht jugendfreie Inhalte",
   channel_adult_hint:      "Dieser Kanal veröffentlicht häufig oder regelmäßig nicht jugendfreie Inhalte.",

@@ -6,9 +6,10 @@ addressed to `as:Public`, so a privacy-list post is not an option. Core then
 pushes that public post to *every* connection, because
 `collect_recipients()` (`include/items.php`) only looks at the ACL.
 
-The composer's "Only deliver to mentioned groups" toggle keeps the post public
-but pushes it only to the mentioned groups. It is off by default and appears
-once a public post mentions a group: `mentionedAddrs()` reads the mentions and
+The composer's "Send only to <group>, not to your followers" switch keeps the
+post public but pushes it only to the mentioned groups. It has a line of its own
+above the action bar, because it changes who receives the post. It is off by
+default and appears once a public post mentions a group: `mentionedAddrs()` reads the mentions and
 `GET /spa/xchan?groups=` says which are groups. "Post to forum → Public" in
 Network's forum filter opens the composer with it already on
 (`initialGroupOnly`).

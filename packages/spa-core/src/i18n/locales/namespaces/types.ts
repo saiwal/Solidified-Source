@@ -1554,7 +1554,17 @@ export type RawDictionary = {
     publish_at:               string;
     nocomment_toggle:         string;
     local_only_toggle:        string;
-    group_only_toggle:        string;
+    local_only_short:         string;
+    nocomment_short:          string;
+    comments_short:           string;
+    poll_short:               string;
+    group_only_line:          string;
+    group_only_hint:          string;
+    footer_toggle:            string;
+    footer_on:                string;
+    footer_placeholder:       string;
+    footer_hint:              string;
+    footer_save:              string;
     expire_at:                string;
     dtp_clear:                string;
     dtp_done:                 string;
@@ -2079,6 +2089,8 @@ export type RawDictionary = {
     channel_timezone:        string;
     channel_defloc:          string;
     channel_defloc_hint:     string;
+    channel_post_footer:      string;
+    channel_post_footer_hint: string;
     channel_allow_location:  string;
     channel_adult:           string;
     channel_adult_hint:      string;

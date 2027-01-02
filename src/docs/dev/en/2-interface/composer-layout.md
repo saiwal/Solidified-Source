@@ -23,6 +23,27 @@ chips, and a wide composer moves them into a side column.
 | `panels` | Encrypt, drafts, location… | | main column |
 | `actions` | `ComposerActionBar` | bottom | main column, bottom |
 
+### The action bar
+
+`ComposerActionBar` has room for a few controls, so what goes where follows one
+rule: **one click stays in sight, a value goes in the menu**.
+
+| Prop | Holds | Post composer |
+|---|---|---|
+| `leading` | who gets it | audience picker, local only |
+| `tools` | one-click options about the post | poll, footer, comments on/off |
+| `menu` | options that need a value, and rare actions | expiry, location, publish date, encrypt, clear |
+| `menuSet` | names of the menu options that are set: a dot on the caret, the names in its tooltip | |
+
+Labels are hidden below `wide` and in the dock; give a button a short `label`
+for the row beside its full `title`. A `PopoverButton` in `tools` needs
+`anchorBar`, so its panel hangs off the row's right edge: from a button in the
+middle of a phone's bar it would leave the screen. Only the post composer uses
+`tools` so far. It has no discard button, because the window's ✕ does the same.
+
+An option that changes *who receives* the post and only sometimes applies gets
+a full line in `panels`, right above the bar (group-only delivery).
+
 `editorClass="contents"` lets a composer own the editor box itself.
 CardComposer does, because it swaps the editor for its templates' sub-forms
 and puts the template tabs at the top of that region.

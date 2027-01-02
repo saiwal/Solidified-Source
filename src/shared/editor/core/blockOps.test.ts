@@ -9,7 +9,7 @@ registerHooks({
   resolve: (spec, ctx, next) =>
     next(spec.startsWith("./") && ctx.parentURL?.includes("/editor/core/") && !/\.ts$/.test(spec) ? `${spec}.ts` : spec, ctx),
 });
-const { toggleList, toggleCodeBlock, wrapBlock, unwrapBlock, insertBlock, stripMark, quoteAt } = await import("./blockOps.ts");
+const { toggleList, toggleCodeBlock, wrapBlock, unwrapBlock, insertBlock, stripMark, quoteAt, lastLine } = await import("./blockOps.ts");
 
 const doc = domino.createDocument("<body></body>");
 // domino has no ParentNode.append/prepend.
@@ -69,4 +69,14 @@ const CASES: [string, string, (s: any, m: any) => void, string][] = [
   ["several", "<b>a[a</b> x <b>b]b</b>", strip("b"), "<b>a</b>[a x b]<b>b</b>"],
 ];
 for (const [name, html, fn, want] of CASES) assert.equal(run(html, fn), want, name);
+
+// Where typing at the end goes: into the last paragraph, never after it.
+for (const [html, want] of [
+  ["<p>@{a@b.c} </p>", "P"], ["<p>a</p>\n<p>b</p>\n", "P"], ["<ul><li>x</li></ul><p><br></p>", "P"],
+  ["<p>a</p>tail", "DIV"], ["@{a@b.c} ", "DIV"], ["a <b>b</b>", "DIV"], ["", "DIV"],
+]) {
+  const s = el("div");
+  s.innerHTML = html;
+  assert.equal(lastLine(s).nodeName, want, `last line of ${html}`);
+}
 console.log("blockOps: ok");

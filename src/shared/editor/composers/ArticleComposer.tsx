@@ -36,7 +36,7 @@ import LanguageField from "../components/LanguageField";
 import SeriesField from "../components/SeriesField";
 import { ToggleButton } from "../components/buttons";
 import ComposerActionBar from "../components/ComposerActionBar";
-import { MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
+import { MdFillComment, MdFillComments_disabled, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import DateTimePicker, { pickedToUtc } from "../components/DateTimePicker";
 import ComposerShell from "../components/ComposerShell";
 import OptionalFields from "../components/OptionalFields";
@@ -572,8 +572,9 @@ export default function ArticleComposer(props: Props) {
                 active={noComment()}
                 onClick={() => setNoComment((v) => !v)}
                 title={t("editor.nocomment_toggle")}
+                label={t(noComment() ? "editor.nocomment_short" : "editor.comments_short")}
               >
-                <MdOutlineRemove_circle_outline class="w-3.5 h-3.5 shrink-0" />
+                {noComment() ? <MdFillComments_disabled class="w-3.5 h-3.5 shrink-0" /> : <MdFillComment class="w-3.5 h-3.5 shrink-0" />}
               </ToggleButton>
             </Show>
 

@@ -58,7 +58,8 @@ export function composerTriggerClass(active: boolean, inMenu: boolean): string {
       (active ? "text-accent bg-accent/10" : "text-txt hover:bg-elevated")
     );
   }
-  return buttonClass("ghost", "sm", active);
+  // Below `wide` the label is gone: an icon needs less room around it.
+  return buttonClass("ghost", "sm", active) + " px-2! wide:px-3!";
 }
 
 export interface PrimarySubmitButtonProps {
@@ -96,7 +97,8 @@ export const SecondaryButton: Component<SecondaryButtonProps> = (props) => (
 );
 
 export interface ToggleButtonProps {
-  active: boolean;
+  /** Left out for a plain action that keeps no state. */
+  active?: boolean;
   onClick: () => void;
   /**
    * Both the native tooltip and the visible label. The label is hidden below
@@ -104,6 +106,9 @@ export interface ToggleButtonProps {
    * phone instead of being hidden outright.
    */
   title?: string;
+  /** Shorter label; the tooltip and a screen reader keep `title`, so a label
+   *  may change with the state. */
+  label?: string;
   children: JSX.Element;
 }
 
@@ -114,11 +119,12 @@ export const ToggleButton: Component<ToggleButtonProps> = (props) => {
       type="button"
       onClick={props.onClick}
       title={props.title}
+      aria-label={props.title}
       aria-pressed={props.active === undefined ? undefined : props.active ? "true" : "false"}
-      class={composerTriggerClass(props.active, inMenu)}
+      class={composerTriggerClass(!!props.active, inMenu)}
     >
       {props.children}
-      <span class={inMenu ? "" : "hidden wide:inline"}>{props.title}</span>
+      <span class={inMenu ? "" : "hidden wide:inline"}>{props.label ?? props.title}</span>
     </button>
   );
 };
@@ -157,6 +163,9 @@ export interface PopoverButtonProps {
   /** Highlighted state. Defaults to "panel is open", but a control that holds a
    *  value (a location, an expiry) should stay lit once it has one. */
   active?: boolean;
+  /** Hang the panel off the action bar's right edge, not this button: in the
+   *  middle of a phone's bar a panel has no room on either side. */
+  anchorBar?: boolean;
   children: JSX.Element;
 }
 
@@ -189,7 +198,18 @@ export const PopoverButton: Component<PopoverButtonProps> = (props) => {
   });
 
   return (
-    <span ref={wrapper} class={inMenu ? "flex flex-col gap-1.5 w-full" : "relative inline-flex"}>
+    <span
+      ref={wrapper}
+      // On the wrapper, not the panel: focus is often still on the button.
+      onKeyDown={(e) => {
+        // Stopped as well as handled: the composers bind Escape on the
+        // document to minimize or close, and dismissing a panel should not
+        // also take the composer with it. preventDefault, or the browser
+        // closes the <dialog> around it.
+        if (e.key === "Escape" && props.open()) { e.preventDefault(); e.stopPropagation(); props.setOpen(false); }
+      }}
+      class={inMenu ? "flex flex-col gap-1.5 w-full" : props.anchorBar ? "inline-flex" : "relative inline-flex"}
+    >
       <button
         type="button"
         onClick={() => props.setOpen(!props.open())}
@@ -204,17 +224,11 @@ export const PopoverButton: Component<PopoverButtonProps> = (props) => {
       <Show when={props.open()}>
         <div
           data-composer-popup=""
-          onKeyDown={(e) => {
-            // Stopped as well as handled: the composers bind Escape on the
-            // document to minimize or close, and dismissing a panel should not
-            // also take the composer with it.
-            if (e.key === "Escape") { e.stopPropagation(); props.setOpen(false); }
-          }}
           class={
             inMenu
               // Inline: part of the menu's own scrollable column.
               ? "w-full rounded-lg border border-rim bg-elevated/40 p-2"
-              : "absolute bottom-full left-0 mb-1.5 z-50 max-w-[80vw] " +
+              : `absolute bottom-full ${props.anchorBar ? "right-0 max-w-full" : "left-0 max-w-[80vw]"} mb-1.5 z-50 ` +
                 "bg-surface border border-rim rounded-xl shadow-xl p-3 " +
                 (props.widthClass ?? "w-80")
           }
@@ -236,6 +250,9 @@ export interface SplitSubmitButtonProps {
   menu?: JSX.Element;
   /** Caret button's accessible name — required whenever `menu` is set. */
   menuLabel?: string;
+  /** Names of the options set inside the closed menu: a dot on the caret and
+   *  the names in its tooltip. Empty = nothing set. */
+  menuSet?: string;
   /** Round icon-only variant (chat's send button); `children` is the icon. */
   icon?: boolean;
 }
@@ -251,6 +268,7 @@ export interface SplitSubmitButtonProps {
  */
 export const SplitSubmitButton: Component<SplitSubmitButtonProps> = (props) => {
   const [open, setOpen] = createSignal(false);
+  const menuTitle = () => [props.menuLabel, props.menuSet].filter(Boolean).join(": ");
   let wrapper: HTMLSpanElement | undefined;
 
   createEffect(open, (on) => {
@@ -265,7 +283,13 @@ export const SplitSubmitButton: Component<SplitSubmitButtonProps> = (props) => {
   return (
     // hz-submit-split / hz-submit / hz-submit-menu: hook classes for themes —
     // this is the one raw (non-@ui) button pair left in the composer.
-    <span ref={wrapper} class="hz-submit-split relative inline-flex items-stretch">
+    <span
+      ref={wrapper}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open()) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+      }}
+      class="hz-submit-split relative inline-flex items-stretch"
+    >
       <button
         type="button"
         disabled={props.disabled}
@@ -286,24 +310,24 @@ export const SplitSubmitButton: Component<SplitSubmitButtonProps> = (props) => {
       <Show when={props.menu}>
         <button
           type="button"
-          title={props.menuLabel}
-          aria-label={props.menuLabel}
+          title={menuTitle()}
+          aria-label={menuTitle()}
           aria-expanded={(open()) ? "true" : "false"}
           onClick={() => setOpen(!open())}
           class={
-            "hz-submit-menu " +
+            "hz-submit-menu relative " +
             (props.icon ? "pl-1.5 pr-2 rounded-r-lg" : "px-2 rounded-r-lg") +
             " border-l border-accent-fg/25 bg-accent text-accent-fg hover:opacity-90 active:opacity-80 transition-opacity"
           }
         >
           <MdOutlineExpand_less class={"w-3.5 h-3.5 transition-transform " + (open() ? "rotate-180" : "")} />
+          <Show when={props.menuSet}>
+            <span aria-hidden="true" class="absolute top-1 right-1 size-1.5 rounded-full bg-current" />
+          </Show>
         </button>
 
         <Show when={open()}>
           <div
-            onKeyDown={(e) => {
-              if (e.key === "Escape") { e.stopPropagation(); setOpen(false); }
-            }}
             data-composer-popup=""
             class="absolute bottom-full right-0 mb-1.5 z-50 w-64 max-w-[80vw] max-h-[60vh]
                    overflow-y-auto bg-surface border border-rim rounded-xl shadow-xl p-1.5

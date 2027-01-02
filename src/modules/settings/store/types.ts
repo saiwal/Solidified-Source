@@ -40,6 +40,7 @@ export interface ChannelSettings {
   timezone: string;
   timezones: Record<string, Record<string, string>>; // continent → { zoneId: city }
   defloc: string;
+  post_footer: string;    // BBCode added to the channel's own new posts, '' = none
   allow_location: number; // 0 | 1
   adult: number;          // 0 | 1
   maxreq: number;

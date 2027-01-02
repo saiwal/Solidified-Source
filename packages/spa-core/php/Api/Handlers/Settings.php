@@ -266,6 +266,7 @@ class Settings
             'timezone' => $channel['channel_timezone'],
             'timezones' => get_timezones(),
             'defloc' => $channel['channel_location'],
+            'post_footer' => (string) get_pconfig($uid, 'spa', 'post_footer', ''),
             'allow_location' => (get_pconfig($uid, 'system', 'use_browser_location') ? 1 : 0),
             'adult' => ((intval($channel['channel_pageflags']) & PAGE_ADULT) ? 1 : 0),
             'maxreq' => intval($channel['channel_max_friend_req']),
@@ -1179,6 +1180,13 @@ class Settings
     private function postChannelSettings(int $uid, array $data): void
     {
         $channel = App::get_channel();
+
+        // Only when sent: a client that doesn't know the field must not clear it.
+        if (isset($data['post_footer']))
+            set_pconfig($uid, 'spa', 'post_footer', trim((string) $data['post_footer']));
+        // The composer's "Save as default" sends nothing else.
+        if (array_keys($data) === ['post_footer'])
+            Response::send(['status' => 'ok']);
 
         $role = notags(trim((string) ($data['permissions_role'] ?? '')));
         if (!$role || !in_array($role, array_keys(PermissionRoles::channel_roles()), true))

@@ -11,8 +11,9 @@
  * - Submits to POST /spa/item (SPA Item handler) with JSON body + CSRF token
  */
 
-import { createSignal, onCleanup, useContext, Show, Loading, lazy, type Component, createEffect, untrack } from "solid-js";
-import { MdOutlineClose, MdOutlineGroups, MdOutlineMap, MdOutlineRemove_circle_outline, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
+import { createMemo, createSignal, onCleanup, useContext, Show, Loading, lazy, type Component, createEffect, untrack } from "solid-js";
+import { BiRegularEraser } from "solid-icons/bi";
+import { MdFillComment, MdFillComments_disabled, MdOutlineClose, MdOutlineMap, MdOutlineSchedule, MdOutlineTimer } from "solid-icons/md";
 import { parseCoord, reverseGeocode, type Coord } from "@utsukta/spa-core/lib/osm";
 import { useMapsEnabled } from "@utsukta/spa-core/lib/useOsmMap";
 const MapPickerModal = lazy(() => import("../map/MapPickerModal"));
@@ -46,13 +47,14 @@ import ComposerActionBar from "../components/ComposerActionBar";
 import AttachmentBar from "../attachments/AttachmentBar";
 import { createAttachmentStore } from "../attachments/useAttachments";
 import { useAttachmentActions } from "../attachments/useAttachmentActions";
-import { currentNick, isFeatureEnabled, isLocalOnlyPostsEnabled } from "@utsukta/spa-core/store/auth-store";
+import { currentNick, isFeatureEnabled, isLocalOnlyPostsEnabled, isLocalUser, postFooter } from "@utsukta/spa-core/store/auth-store";
 import { bbcodeToInsert, patchInsertedAlt, missingVideoEmbeds, patchInsertedPoster, appendInsert } from "../attachments/insertHelpers";
 import type { FileAcl } from "@/modules/files/api";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { toast } from "@utsukta/spa-core/store/toast";
 import { useEncrypt } from "../useEncrypt";
 import EncryptToggle from "../components/EncryptToggle";
+import FooterButton from "../components/FooterButton";
 // Lazy: these panels are only ever shown once a user opts into encrypting or
 // decrypting, so their code (and the libsodium-wrappers dependency it
 // eventually triggers via postCrypto.ts) shouldn't sit in every composer's
@@ -60,6 +62,7 @@ import EncryptToggle from "../components/EncryptToggle";
 import { underlineFieldClass } from "../lib/fieldStyles";
 import { Button } from "@ui/Button";
 import { Input } from "@ui/Field";
+import { Toggle } from "@ui/Toggle";
 import { isAction } from "@utsukta/spa-core/lib/shortcuts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -190,6 +193,17 @@ const PostComposer: Component<ComposerProps> = (props) => {
   // again before narrowing anything — GroupOnly.php.
   const [groupOnly, setGroupOnly] = createSignal(untrack(() => !!props.initialGroupOnly));
 
+  // Footer of this post; null = the channel's saved one. The server adds it,
+  // and never to a DM (people but no group, which "only me" is too).
+  const [footerOn, setFooterOn] = createSignal(true);
+  const [footerText, setFooterText] = createSignal<string | null>(null);
+  const footer = () => footerText() ?? postFooter();
+  const footerOffered = () => {
+    if (!isLocalUser() || props.parentId || isEdit() || props.hideAcl || props.wallOwner || acl.mode() === "me") return false;
+    const allow = acl.mode() === "custom" ? [...acl.allowEntries()] : [];
+    return !allow.length || allow.some((k) => k.startsWith("g:"));
+  };
+
   function geotag() {
     if (!navigator.geolocation) return;
     setLocating(true);
@@ -297,6 +311,7 @@ const PostComposer: Component<ComposerProps> = (props) => {
       if (noComment()) payload.nocomment = 1;
       if (localOnly()) payload.local_only = 1;
       if (groupOnly() && mode === "public") payload.group_only = 1;
+      if (footerOffered()) payload.footer = footerOn() ? footer().trim() : "";
 
       if (mode === "public") {
         payload.scope = "public";
@@ -392,10 +407,12 @@ const PostComposer: Component<ComposerProps> = (props) => {
     fetchMentionedGroups,
   );
   // Matched against the body: the last answer stays while a new one loads.
-  const mentionsGroup = () => {
+  const namedGroups = createMemo(() => {
     const groups = mentionedGroups() ?? [];
-    return groups.length > 0 && mentionedAddrs(store.body()).some((a) => groups.includes(a));
-  };
+    return acl.mode() === "public" && groups.length
+      ? mentionedAddrs(store.body()).filter((a) => groups.includes(a))
+      : [];
+  });
 
   // ── Draft extra — the type-specific fields createComposerStore doesn't
   // know about (ACL, expiry, location, delayed publish, no-comment, poll) ──
@@ -411,6 +428,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
       localOnly: localOnly(),
       // Not "groupOnly": drafts saved while it was on by default hold true there.
       onlyGroups: groupOnly(),
+      noFooter: !footerOn(),
+      footerText: footerText(),
     };
     if (mode === "custom") {
       extra.allow = [...acl.allowEntries()];
@@ -434,6 +453,8 @@ const PostComposer: Component<ComposerProps> = (props) => {
     if (typeof extra.noComment === "boolean") setNoComment(extra.noComment);
     if (typeof extra.localOnly === "boolean") setLocalOnly(extra.localOnly);
     if (typeof extra.onlyGroups === "boolean") setGroupOnly(extra.onlyGroups);
+    if (typeof extra.noFooter === "boolean") setFooterOn(!extra.noFooter);
+    if (typeof extra.footerText === "string") setFooterText(extra.footerText);
     const p = extra.poll as { answers: string[]; expireValue: string; expireUnit: string; multiple?: boolean } | undefined;
     if (p) {
       poll.setEnabled(true);
@@ -474,6 +495,9 @@ const PostComposer: Component<ComposerProps> = (props) => {
     setPublishAt("");
     setNoComment(false);
     setLocalOnly(false);
+    setGroupOnly(!!props.initialGroupOnly);
+    setFooterOn(true);
+    setFooterText(null);
     poll.reset();
     categoryTags.setPendingCategory("");
     enc.reset();
@@ -652,7 +676,17 @@ const PostComposer: Component<ComposerProps> = (props) => {
                 <PollPanel poll={poll} />
               </Show>
 
-
+              {/* Group-only delivery: who receives the post, so it is spelled
+                  out in a line of its own, never an icon or a menu row. */}
+              <Show when={namedGroups().length > 0 && !localOnly()}>
+                <Toggle
+                  class="rounded-lg border border-accent bg-accent/10 px-3 py-1.5!"
+                  label={t("editor.group_only_line", { groups: namedGroups().join(", ") })}
+                  hint={t("editor.group_only_hint")}
+                  checked={groupOnly()}
+                  onChange={setGroupOnly}
+                />
+              </Show>
             </>
           }
           actions={
@@ -683,8 +717,58 @@ const PostComposer: Component<ComposerProps> = (props) => {
                   />
                 </Show>
               </Show>
+
+              {/* Local-only (undelivered) post — gated behind Settings → Privacy
+                  opt-in; hidden for wall-to-wall visitor posts since delivery
+                  gates on the poster, not the wall owner (same reasoning as
+                  the hidden ACL picker above). */}
+              <Show when={isLocalOnlyPostsEnabled() && !props.hideAcl && !props.parentId && !isEdit()}>
+                <ToggleButton
+                  active={localOnly()}
+                  onClick={() => setLocalOnly((v) => !v)}
+                  title={t("editor.local_only_toggle")}
+                  label={t("editor.local_only_short")}
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
+                  </svg>
+                </ToggleButton>
+              </Show>
                 </>
               }
+              tools={
+                <>
+              {/* Poll toggle */}
+              <Show when={caps.poll && !props.parentId && !isEdit()}>
+                <PollToggleButton
+                  active={poll.enabled()}
+                  onToggle={() => poll.setEnabled((p) => !p)}
+                />
+              </Show>
+
+              <Show when={footerOffered()}>
+                <FooterButton on={footerOn()} onToggle={setFooterOn} text={footer()} onText={setFooterText} />
+              </Show>
+
+              {/* Disable comments — gated behind Settings → Features → Disable Comments */}
+              <Show when={feature("disable_comments") && !props.parentId && !isEdit()}>
+                <ToggleButton
+                  active={noComment()}
+                  onClick={() => setNoComment((v) => !v)}
+                  title={t("editor.nocomment_toggle")}
+                  label={t(noComment() ? "editor.nocomment_short" : "editor.comments_short")}
+                >
+                  {noComment() ? <MdFillComments_disabled class="w-3.5 h-3.5 shrink-0" /> : <MdFillComment class="w-3.5 h-3.5 shrink-0" />}
+                </ToggleButton>
+              </Show>
+                </>
+              }
+              menuSet={[
+                expiry() && t("editor.expire_at"),
+                (location().trim() || coord()) && t("editor.location_toggle"),
+                publishAt() && t("editor.publish_at"),
+              ].filter(Boolean).join(", ")}
               menu={
                 <>
               {/* Expiry — gated behind Settings → Features → Content Expiration */}
@@ -799,61 +883,16 @@ const PostComposer: Component<ComposerProps> = (props) => {
                 />
               </Show>
 
-              {/* Disable comments — gated behind Settings → Features → Disable Comments */}
-              <Show when={feature("disable_comments") && !props.parentId && !isEdit()}>
-                <ToggleButton
-                  active={noComment()}
-                  onClick={() => setNoComment((v) => !v)}
-                  title={t("editor.nocomment_toggle")}
-                >
-                  <MdOutlineRemove_circle_outline class="w-3.5 h-3.5 shrink-0" />
-                </ToggleButton>
-              </Show>
-
-              {/* Local-only (undelivered) post — gated behind Settings → Privacy
-                  opt-in; hidden for wall-to-wall visitor posts since delivery
-                  gates on the poster, not the wall owner (same reasoning as
-                  the hidden ACL picker above). */}
-              <Show when={isLocalOnlyPostsEnabled() && !props.hideAcl && !props.parentId && !isEdit()}>
-                <ToggleButton
-                  active={localOnly()}
-                  onClick={() => setLocalOnly((v) => !v)}
-                  title={t("editor.local_only_toggle")}
-                >
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
-                  </svg>
-                </ToggleButton>
-              </Show>
-
-              {/* Group-only delivery — public posts that @-mention a group */}
-              <Show when={acl.mode() === "public" && mentionsGroup() && !localOnly() && !props.hideAcl && !props.parentId && !isEdit()}>
-                <ToggleButton
-                  active={groupOnly()}
-                  onClick={() => setGroupOnly((v) => !v)}
-                  title={t("editor.group_only_toggle")}
-                >
-                  <MdOutlineGroups class="w-3.5 h-3.5 shrink-0" />
-                </ToggleButton>
-              </Show>
-
-              {/* Poll toggle */}
-              <Show when={caps.poll && !props.parentId && !isEdit()}>
-                <PollToggleButton
-                  active={poll.enabled()}
-                  onToggle={() => poll.setEnabled((p) => !p)}
-                />
-              </Show>
-
               {/* Encrypt toggle — gated behind Settings → Features → Content Encryption */}
               <Show when={feature("content_encrypt") && !props.parentId}>
                 <EncryptToggle enc={enc} body={store.body} />
               </Show>
+
+              <ToggleButton onClick={resetAll} title={t("editor.clear_composer")}>
+                <BiRegularEraser class="w-3.5 h-3.5 shrink-0" />
+              </ToggleButton>
                 </>
               }
-              onCancel={props.onClose}
-              onClear={resetAll}
               submitDisabled={store.submitting() || attach.uploading()}
               onSubmit={() => void store.submit()}
               submitLabel={

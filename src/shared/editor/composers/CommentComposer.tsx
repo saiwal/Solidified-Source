@@ -2,6 +2,7 @@ import { Show, onCleanup, onSettled, untrack } from "solid-js";
 import { apiFetch } from "@utsukta/spa-core/lib/fetch";
 import { createComposerStore } from "../store/createComposerStore";
 import RichEditor from "../core/RichEditor";
+import { caretToEnd } from "../core/blockOps";
 import { CAPABILITIES } from "../types/editor.types";
 import { useAuth, currentNick, isFeatureEnabled } from "@utsukta/spa-core/store/auth-store";
 import { useNavViewer } from "@utsukta/spa-core/store/nav-store";
@@ -120,12 +121,7 @@ export default function CommentComposer(props: Props) {
       el.setSelectionRange(el.value.length, el.value.length);
       return;
     }
-    const r = document.createRange();
-    r.selectNodeContents(el);
-    r.collapse(false);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(r);
+    caretToEnd(el);
   });
 
   if (!auth()?.isLoggedIn) return null;

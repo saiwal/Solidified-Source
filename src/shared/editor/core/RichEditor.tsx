@@ -21,7 +21,7 @@ import { mapSelection, splice } from "@utsukta/spa-core/lib/collab-text";
 import type { CoEdit } from "@utsukta/spa-core/lib/coedit";
 import { cleanPastedHtml, isInternalPaste } from "./pasteClean";
 import { autoFormatRule, autoFormatTyped } from "./autoFormat";
-import { isEmpty, quoteAt, setBox } from "./blockOps";
+import { caretToEnd, isEmpty, quoteAt, setBox } from "./blockOps";
 import LinkPopover, { normalizeUrl } from "./LinkPopover";
 import TableTools, { addRow } from "./TableTools";
 import FindReplace from "./FindReplace";
@@ -419,12 +419,7 @@ export default function RichEditor(props: Props) {
       const active = document.activeElement;
       // restoreSnapshot places the caret itself, at the step's own position.
       if (!restoring && (editorRef.contains(active) || active === document.body || active === null)) {
-        const range = document.createRange();
-        const sel = window.getSelection();
-        range.selectNodeContents(editorRef);
-        range.collapse(false);
-        sel?.removeAllRanges();
-        sel?.addRange(range);
+        caretToEnd(editorRef);
         // Follow the caret: an inserted image sits below the fold, and its
         // height is only known once it loads, so scroll again on load.
         const el = editorRef;
@@ -1169,12 +1164,7 @@ export default function RichEditor(props: Props) {
       editorRef.innerHTML = padTrailingBlock(sourceToHtml(next, mime()));
       domSig = `${mime()} ${next}`;
       hydrateEmbeds(editorRef);
-      const range = document.createRange();
-      const sel = window.getSelection();
-      range.selectNodeContents(editorRef);
-      range.collapse(false);
-      sel?.removeAllRanges();
-      sel?.addRange(range);
+      caretToEnd(editorRef);
       props.onInput(next);
       return;
     }

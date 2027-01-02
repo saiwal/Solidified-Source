@@ -148,17 +148,21 @@ eine interaktive Karte.
 <!-- post_options -->
 ## Beitragsoptionen
 
-Die Schaltflächen unten rechts im Editor:
+Die Zeile unten im Editor. Auf dem Handy und im angedockten Editor zeigt sie nur Symbole.
 
-- **Veröffentlichen** veröffentlicht. Die Schaltfläche 🗑 (**Verwerfen**) schließt den Editor und behält einen Entwurf, und der Radiergummi (**Editor leeren**) leert ihn.
-- Das **⌃** neben Veröffentlichen (**Weitere Optionen**) öffnet die Zusatzoptionen für diesen Beitrag:
-  - **Ort**: fügt einen Ortsnamen hinzu, oder genaue Koordinaten mit **Browser-Standort verwenden** oder **Auf Karte wählen**.
-  - **Veröffentlichungsdatum festlegen**: plant den Beitrag. Bis dahin bleibt er verborgen (braucht die Funktion *Delayed Posting*).
+- **Nur lokal**, neben der Auswahl des Publikums: Der Beitrag behält sein Publikum, wird aber nirgendwohin geschickt. Leser müssen deinen Kanal besuchen (einschalten unter **Einstellungen → Privatsphäre**).
+- **Umfrage**: fügt Optionen hinzu, über die Leute abstimmen. Lege fest, wann sie abläuft (**Läuft ab in**) und ob **Mehrfachauswahl erlauben** gilt.
+- **Fußzeile**: ein kurzer Text unter dem Beitrag, wie eine Signatur. Schalte sie für diesen Beitrag aus oder ändere sie, oder behalte den Text mit **Als Standard speichern** für jeden neuen Beitrag (auch unter **Einstellungen → Kanal**). Bei Beiträgen, die nur du oder ausgewählte Personen sehen, gibt es sie nicht.
+- **Kommentare**: ein Klick schaltet Antworten aus. Dann steht dort **Keine Kommentare**, und niemand kann antworten (braucht *Disable Comments*).
+- **Veröffentlichen** veröffentlicht. Um ohne Veröffentlichen zu gehen, schließe den Editor mit **✕**: dein Text bleibt als Entwurf erhalten.
+- Das **⌃** neben Veröffentlichen (**Weitere Optionen**) enthält die Optionen, die einen Wert brauchen. Ein Punkt darauf heißt, dass eine gesetzt ist; fahre mit der Maus darüber, um zu sehen, welche.
   - **Läuft ab**: löscht den Beitrag an einem gewählten Datum (braucht *Content Expiration*).
-  - **Kommentare deaktivieren**: niemand kann antworten (braucht *Disable Comments*).
-  - **Nur lokal (keine Zustellung)**: Der Beitrag behält sein Publikum, wird aber nirgendwohin geschickt. Leser müssen deinen Kanal besuchen (einschalten unter **Einstellungen → Privatsphäre**).
-  - **Umfrage hinzufügen**: fügt Optionen hinzu, über die Leute abstimmen. Lege fest, wann sie abläuft (**Läuft ab in**) und ob **Mehrfachauswahl erlauben** gilt.
+  - **Standort**: fügt einen Ortsnamen hinzu, oder genaue Koordinaten mit **Browser-Standort verwenden** oder **Auf Karte wählen**.
+  - **Veröffentlichungsdatum festlegen**: plant den Beitrag. Bis dahin bleibt er verborgen (braucht die Funktion *Delayed Posting*).
   - **Verschlüsseln**: sperrt den Beitrag mit einem Passwort. Leser brauchen das Passwort (sag es ihnen getrennt) und sehen deinen optionalen **Hinweis**. Um ihn später zu ändern, nutze **Zum Bearbeiten entschlüsseln**.
+  - **Editor leeren**: leert ihn.
+
+**An ein Forum oder eine Community schreiben.** Erwähnt ein öffentlicher Beitrag eine Gruppe, bietet eine Zeile darüber an, ihn **nur an** diese Gruppe zu **senden, nicht an deine Follower**. Das ist aus, außer du hast im Netzwerk mit der Schaltfläche **In … posten** des Forums begonnen. Der Beitrag bleibt in jedem Fall öffentlich: er steht in deinem Kanal, wird nur nicht an deine Follower geschickt.
 
 Funktionen schaltest du unter **Einstellungen → Funktionen** ein. Eine Option, die du nicht
 siehst, braucht vermutlich eine eingeschaltete Funktion.

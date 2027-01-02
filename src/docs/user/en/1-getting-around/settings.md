@@ -76,6 +76,7 @@ these limits to the new role's defaults. Changes apply when you save.
 
 - **Channel timezone**: the timezone your dates and events are shown in.
 - **Default post location**: a place name added to your posts. **Use browser location** fills it in from your device.
+- **Post footer**: a short text added below every new post on your channel, like a signature. BBCode, links and `#tags` work. Comments, direct messages and posts on someone else's channel don't get it. The footer becomes part of the post: you can change or remove it by editing that post, and changing it here leaves older posts as they are.
 - **Adult content**: mark this channel as one that regularly publishes adult content.
 - **Maximum friend requests per day**: limits incoming connection requests to cut down on spam. 0 means no limit.
 - **Act as a group/forum channel**: makes the channel work as a forum. Posts sent to it are shared with all its members.

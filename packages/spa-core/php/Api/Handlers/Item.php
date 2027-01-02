@@ -942,6 +942,19 @@ class Item
             'nopush'      => $localOnly || $groupOnly,
         ];
 
+        // The poster's own footer (pconfig spa/post_footer), on their own wall
+        // only and never in a DM (contacts but no groups, core's private = 2).
+        // `footer` overrides it for this post; "" posts without one. Added here,
+        // not in a post_local hook: core looks for duplicates before that hook
+        // runs, and a body that grows a footer afterwards never matches one.
+        $isDm = !empty($fields['contact_allow']) && empty($fields['group_allow']);
+        if ($uid && $profileUid === $uid && $mimetype === 'text/bbcode' && !$isDm) {
+            $footer = trim((string) ($body['footer'] ?? get_pconfig($uid, 'spa', 'post_footer', '')));
+            if ($footer !== '') {
+                $fields['body'] .= "\n[footer]{$footer}[/footer]";
+            }
+        }
+
         if (trim($body['expire'] ?? '')) {
             $fields['expire'] = trim($body['expire']);
         }

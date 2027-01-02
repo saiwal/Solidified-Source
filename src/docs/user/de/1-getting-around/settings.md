@@ -80,6 +80,7 @@ Rolle zurück. Änderungen gelten beim Speichern.
 
 - **Zeitzone des Kanals**: die Zeitzone, in der Daten und Termine angezeigt werden.
 - **Standard-Beitragsstandort**: ein Ortsname, der deinen Beiträgen beigefügt wird. **Browser-Standort verwenden** füllt ihn von deinem Gerät aus.
+- **Beitragsfußzeile**: ein kurzer Text unter jedem neuen Beitrag in deinem Kanal, wie eine Signatur. BBCode, Links und `#tags` funktionieren. Kommentare, Direktnachrichten und Beiträge in fremden Kanälen bekommen sie nicht. Die Fußzeile wird Teil des Beitrags: du kannst sie durch Bearbeiten des Beitrags ändern oder entfernen, und eine Änderung hier lässt ältere Beiträge unverändert.
 - **Nicht jugendfreie Inhalte**: kennzeichnet diesen Kanal als einen, der regelmäßig Inhalte für Erwachsene veröffentlicht.
 - **Maximale Kontaktanfragen pro Tag**: begrenzt eingehende Verbindungsanfragen gegen Spam. 0 heißt keine Grenze.
 - **Als Gruppen-/Forumkanal agieren**: macht den Kanal zum Forum. An ihn gesendete Beiträge werden mit allen Mitgliedern geteilt.

@@ -456,3 +456,22 @@ export function editSurface(surface: HTMLElement, fn: (m: Markers) => void): boo
   if (ok) surface.dispatchEvent(new Event("input", { bubbles: true }));
   return ok;
 }
+
+/** Where text typed at the end of the surface belongs: its last paragraph, or
+ *  the surface itself when the text isn't in one (bbcode). */
+export function lastLine(surface: Element): Element {
+  const p = surface.lastElementChild;
+  return p?.nodeName === "P" && !p.nextSibling?.textContent?.trim() ? p : surface;
+}
+
+/** Caret to the end of the text. Never after the last paragraph: it looks the
+ *  same there, but Firefox starts a new line with what is typed next. */
+export function caretToEnd(surface: Element) {
+  const line = lastLine(surface);
+  const r = document.createRange();
+  r.selectNodeContents(line);
+  r.collapse(line.childNodes.length === 1 && line.firstChild!.nodeName === "BR"); // an empty line: before its <br>
+  const sel = window.getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(r);
+}

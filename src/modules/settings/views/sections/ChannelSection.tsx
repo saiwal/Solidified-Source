@@ -5,12 +5,13 @@ import { useSectionForm } from "../../store/useSectionForm";
 import { SaveBar, Group } from "../../store/FormHelpers";
 import { useI18n } from "@utsukta/spa-core/i18n";
 import { hubText } from "@utsukta/spa-core/lib/app-labels";
+import { setPostFooter } from "@utsukta/spa-core/store/auth-store";
 import FilterRuleBuilder from "@/shared/views/FilterRuleBuilder";
 import { MdOutlineFilter_alt, MdOutlineManage_accounts, MdOutlineShield, MdOutlineTune } from "solid-icons/md";
 
 import { Modal, ModalPanel } from "@ui/Modal";
 import { Button } from "@ui/Button";
-import { Field, Input, Select } from "@ui/Field";
+import { Field, Input, Select, Textarea } from "@ui/Field";
 import { Toggle } from "@ui/Toggle";
 import { Card, CardHeader } from "@ui/Card";
 interface PermRow {
@@ -29,6 +30,7 @@ export default function ChannelSection() {
     saver: saveChannelSettings,
     numericFields: ["allow_location", "adult", "maxreq", "expire", "group_actor"],
     checkboxFields: ["allow_location", "adult"],
+    onSaved: (d) => setPostFooter((d.post_footer ?? "").trim()),
   });
 
   // The permission-limits modal renders in a Portal (outside the <form> DOM tree),
@@ -142,6 +144,9 @@ export default function ChannelSection() {
                 </Field>
                 <Field label={t("settings.channel_defloc")} hint={t("settings.channel_defloc_hint")}>
                   <Input class="w-full" type="text" name="defloc" value={d().defloc} />
+                </Field>
+                <Field label={t("settings.channel_post_footer")} hint={t("settings.channel_post_footer_hint")}>
+                  <Textarea class="w-full" name="post_footer" rows={2} value={d().post_footer} />
                 </Field>
               </div>
               <Toggle name="allow_location" label={t("settings.channel_allow_location")} checked={!!d().allow_location} />

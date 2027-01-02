@@ -79,6 +79,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /item/:mid/delete` | Delete. Open to remote (OWA) visitors for items they authored or own, like core's `item/drop`; editing stays local-only, as in core | `{ success }` |
 | | `POST /item/:mid/accept\|reject\|tentativeaccept` | Exclusive RSVP toggle. Open to remote (OWA) visitors, like core's Like module; only a local user's accept also adds the event to their calendar | `{ success, state, …counts }` |
 | | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
+| | `POST /item` `{ …, footer }` | The poster's footer (pconfig `spa/post_footer`, Settings → Channel; `POST /settings/channel` with only `post_footer` saves just that) is appended as `[footer]…[/footer]` to a new post on their own wall, except a DM. `footer` replaces it for this post, `""` posts without one; leave it out for the saved one | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
 | | `POST /drafts[/:mid[/delete]]` | Create, update, or delete a draft | draft object / `{ status }` |

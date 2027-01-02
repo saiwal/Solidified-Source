@@ -102,6 +102,30 @@ $iid > 0
     ? ok('response carries a numeric data.post.iid')
     : bad('response shape', "      got " . substr(json_encode($res), 0, 200) . "\n");
 
+// ── 1b. the poster's own footer (pconfig spa/post_footer) ──────────────────
+$savedFooter = get_pconfig($uid, 'spa', 'post_footer');
+set_pconfig($uid, 'spa', 'post_footer', 'feat [b]sig[/b]');
+$own = q('SELECT channel_hash FROM channel WHERE channel_id = %d', $uid)[0]['channel_hash'];
+foreach ([
+    'saved footer is added'          => [[], "\n[footer]feat [b]sig[/b][/footer]"],
+    'footer: "" posts without one'   => [['footer' => ''], ''],
+    'footer: text replaces it'       => [['footer' => 'just this'], "\n[footer]just this[/footer]"],
+    'markdown post gets it as bbcode' => [['mimetype' => 'text/markdown'], "\n[footer]feat [b]sig[/b][/footer]"],
+    'a DM gets none'                 => [['scope' => 'custom', 'contact_allow' => [$own]], ''],
+] as $label => [$extra, $want]) {
+    $text = 'feat footer ' . bin2hex(random_bytes(4));
+    $iid  = iidOf(post($nick, $extra + ['scope' => 'public', 'profile_uid' => $uid,
+        'body' => $text, 'mimetype' => 'text/bbcode']));
+    $probes[] = $iid;
+    $got = $iid ? q('SELECT body FROM item WHERE id = %d', $iid)[0]['body'] : '(not stored)';
+    $got === $text . $want
+        ? ok("[footer] $label")
+        : bad("[footer] $label", "      got " . json_encode($got) . "\n");
+}
+$savedFooter === false
+    ? del_pconfig($uid, 'spa', 'post_footer')
+    : set_pconfig($uid, 'spa', 'post_footer', $savedFooter);
+
 // ── 2. Markdown is converted for storage ─────────────────────────────────
 $md  = "feat md " . bin2hex(random_bytes(4)) . "\n\n**bold** and _em_";
 $res = post($nick, ['scope' => 'public', 'profile_uid' => $uid,
@@ -253,7 +277,9 @@ if (!$d) {
 }
 
 foreach (array_filter($probes) as $id) {
-    q('DELETE FROM item WHERE id = %d OR parent = %d', intval($id), intval($id));
+    // By mid, so the copies on connected channels of this hub go too.
+    $m = q('SELECT mid FROM item WHERE id = %d', intval($id));
+    if ($m) q("DELETE FROM item WHERE parent_mid = '%s'", dbesc($m[0]['mid']));
 }
 q("DELETE FROM item WHERE uid = %d AND body LIKE 'feat %%'", intval($uid));
 echo "\nprobes removed\n";

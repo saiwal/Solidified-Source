@@ -1766,8 +1766,8 @@ dialog.inset-0 { background: color-mix(in srgb, var(--ink) 60%, transparent); }
 .hz-composer .shrink-0.pb-1:has(.hz-submit-split) { padding: 0; border-top: var(--rule); }
 .hz-composer .shrink-0.pb-1:has(.hz-submit-split) .flex { gap: 0; align-items: stretch; }
 .hz-composer .shrink-0.pb-1:has(.hz-submit-split) .hz-btn { height: 3.25rem; min-width: 3rem; border: 0; }
-.hz-composer .shrink-0.pb-1:has(.hz-submit-split) .ml-auto > .hz-btn { border-left: var(--row); }
-.hz-composer .shrink-0.pb-1 .hz-submit-split { border-left: var(--rule); box-shadow: none; }
+.hz-composer .shrink-0.pb-1:has(.hz-submit-split) .justify-end > :not(.mr-auto) .hz-btn:not([data-composer-popup] *) { border-left: var(--row); }
+.hz-composer .shrink-0.pb-1 .hz-submit-split { min-height: 3.25rem; border-left: var(--rule); box-shadow: none; }
 .hz-composer .shrink-0.pb-1 .hz-submit { min-width: 9rem; font: 900 1.125rem/1 var(--brut-display); font-synthesis-weight: none; letter-spacing: -.01em; text-transform: uppercase; }
 .hz-composer .shrink-0.pb-1 .hz-submit-menu { min-width: 3rem; border-left: 2px solid currentColor; }
 
